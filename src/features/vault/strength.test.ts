@@ -3,7 +3,9 @@ import { passwordStrength } from "./strength";
 
 describe("passwordStrength", () => {
   it("grades by length, variety and passphrases", () => {
-    expect(passwordStrength("short").score).toBe(0);
+    expect(passwordStrength("abc").label).toBe("Too short");
+    expect(passwordStrength("a😀b").label).toBe("Too short");
+    expect(passwordStrength("a😀b4").label).toBe("Weak");
     expect(passwordStrength("abcdefgh").score).toBe(1);
     expect(passwordStrength("Abcdefgh1234").score).toBe(2);
     expect(passwordStrength("Abcdefgh1234!xyz").score).toBe(3);

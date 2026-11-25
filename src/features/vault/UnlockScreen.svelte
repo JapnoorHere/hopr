@@ -5,7 +5,7 @@ import { blurFade, pop } from "$lib/motion";
 import FieldError from "$lib/ui/FieldError.svelte";
 import { type FieldErrors, focusFirstInvalid } from "$lib/ui/form";
 import PasswordInput from "$lib/ui/PasswordInput.svelte";
-import { strengthMeter } from "./strength";
+import { isMasterPasswordTooShort, MIN_MASTER_PASSWORD, strengthMeter } from "./strength";
 import { vault } from "./vault.svelte";
 
 let mode = $state<"password" | "recover">("password");
@@ -49,8 +49,10 @@ async function recover(e: SubmitEvent) {
   e.preventDefault();
   errors = {};
   if (!recoveryKey.trim()) errors.recoveryKey = "Enter the recovery key you saved";
-  if (newPassword.length < 8)
-    errors.newPassword = newPassword ? "Use at least 8 characters" : "Choose a new master password";
+  if (isMasterPasswordTooShort(newPassword))
+    errors.newPassword = newPassword
+      ? `Use at least ${MIN_MASTER_PASSWORD} characters`
+      : "Choose a new master password";
   else if (newPassword !== confirm)
     errors.confirm = confirm
       ? "The passwords don't match"

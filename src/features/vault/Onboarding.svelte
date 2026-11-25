@@ -3,6 +3,7 @@
  * First run, step by step. Per profile: look, name (if unnamed), master password, recovery
  * key, hosts. Once per computer: the welcome before and the shortcuts after.
  */
+
 import {
   ArrowLeft,
   ArrowRight,
@@ -30,7 +31,7 @@ import { focusFirstInvalid } from "$lib/ui/form";
 import Kbd from "$lib/ui/Kbd.svelte";
 import PasswordInput from "$lib/ui/PasswordInput.svelte";
 import { toast } from "$lib/ui/toast.svelte";
-import { strengthMeter } from "./strength";
+import { isMasterPasswordTooShort, MIN_MASTER_PASSWORD, strengthMeter } from "./strength";
 import { vault, wrap } from "./vault.svelte";
 
 type Step = "welcome" | "look" | "profile" | "secure" | "recovery" | "hosts" | "ready";
@@ -124,7 +125,8 @@ let recoveryKey = $state("");
 async function create() {
   errors = {};
   if (!password) errors.password = "Choose a master password";
-  else if (password.length < 8) errors.password = "Use at least 8 characters";
+  else if (isMasterPasswordTooShort(password))
+    errors.password = `Use at least ${MIN_MASTER_PASSWORD} characters`;
   else if (!confirm) errors.confirm = "Type the password again to confirm it";
   else if (password !== confirm) errors.confirm = "The passwords don't match";
   if (errors.password || errors.confirm) return focusFirstInvalid(form);

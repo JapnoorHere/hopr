@@ -2,7 +2,7 @@
 import { shell } from "$features/shell/shell.state.svelte";
 import { inTauri } from "$lib/ipc";
 import PasswordInput from "$lib/ui/PasswordInput.svelte";
-import { strengthMeter } from "./strength";
+import { isMasterPasswordTooShort, MIN_MASTER_PASSWORD, strengthMeter } from "./strength";
 import { vault } from "./vault.svelte";
 
 const CLIPBOARD = [
@@ -43,6 +43,10 @@ async function setAutoLock(e: Event) {
 
 async function change(e: SubmitEvent) {
   e.preventDefault();
+  if (isMasterPasswordTooShort(next)) {
+    message = { ok: false, text: `Use at least ${MIN_MASTER_PASSWORD} characters` };
+    return;
+  }
   if (next !== confirm) {
     message = { ok: false, text: "The new passwords don't match" };
     return;

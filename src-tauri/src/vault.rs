@@ -42,9 +42,13 @@ fn vault_err(e: VaultError) -> AppError {
     }
 }
 
+const MIN_MASTER_PASSWORD: usize = 4;
+
 fn check_new_password(p: &str) -> Result<(), AppError> {
-    if p.chars().count() < 8 {
-        return Err(AppError::invalid("Use at least 8 characters"));
+    if p.chars().count() < MIN_MASTER_PASSWORD {
+        return Err(AppError::invalid(format!(
+            "Use at least {MIN_MASTER_PASSWORD} characters"
+        )));
     }
     if p.len() > 1024 {
         return Err(AppError::invalid("That password is too long"));
@@ -303,4 +307,16 @@ pub async fn vault_set_clipboard_clear(state: S<'_>, seconds: u32) -> Result<(),
         },
     );
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::check_new_password;
+
+    #[test]
+    fn new_master_password_counts_characters() {
+        assert!(check_new_password("a😀b").is_err());
+        assert!(check_new_password("a😀b4").is_ok());
+        assert!(check_new_password(&"x".repeat(1025)).is_err());
+    }
 }
