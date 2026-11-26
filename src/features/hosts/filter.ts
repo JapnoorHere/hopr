@@ -67,14 +67,21 @@ export interface HostSection {
 const RECENT_COUNT = 5;
 
 /** Favorites, Recent, then one section per group, then ungrouped. Empty sections are dropped. */
-export function sectionHosts(hosts: Host[], groups: Group[], query: string): HostSection[] {
+export function sectionHosts(
+  hosts: Host[],
+  groups: Group[],
+  query: string,
+  showRecentHosts = false,
+): HostSection[] {
   const visible = hosts.filter((h) => matchesQuery(h, query));
   if (query.trim()) return [{ id: "results", title: "Results", hosts: visible }];
 
-  const recent = visible
-    .filter((h) => h.lastConnectedAt)
-    .sort((a, b) => (b.lastConnectedAt ?? "").localeCompare(a.lastConnectedAt ?? ""))
-    .slice(0, RECENT_COUNT);
+  const recent = showRecentHosts
+    ? visible
+        .filter((h) => h.lastConnectedAt)
+        .sort((a, b) => (b.lastConnectedAt ?? "").localeCompare(a.lastConnectedAt ?? ""))
+        .slice(0, RECENT_COUNT)
+    : [];
   const sections: HostSection[] = [
     { id: "favorites", title: "Favorites", hosts: visible.filter((h) => h.favorite) },
     { id: "recent", title: "Recent", hosts: recent },

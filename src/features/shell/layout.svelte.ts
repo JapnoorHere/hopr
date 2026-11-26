@@ -1,5 +1,4 @@
-/** Where the sidebar sits and whether it hides until the pointer reaches its edge. Saved
- *  per device; every window follows a change. */
+/** Layout preferences saved per device. Every window follows a change. */
 import { readJson, writeJson } from "$lib/storage";
 
 export type RailSide = "left" | "right";
@@ -8,10 +7,11 @@ export interface LayoutPrefs {
   railSide: RailSide;
   /** Hidden until the pointer touches that edge of the window. */
   railAutoHide: boolean;
+  showRecentHosts: boolean;
 }
 
 const KEY = "hopr.layout";
-const DEFAULTS: LayoutPrefs = { railSide: "left", railAutoHide: false };
+const DEFAULTS: LayoutPrefs = { railSide: "left", railAutoHide: false, showRecentHosts: false };
 
 export function parseLayout(raw: unknown): LayoutPrefs {
   const r = (raw && typeof raw === "object" ? raw : {}) as Partial<
@@ -20,6 +20,7 @@ export function parseLayout(raw: unknown): LayoutPrefs {
   return {
     railSide: r.railSide === "right" ? "right" : "left",
     railAutoHide: typeof r.railAutoHide === "boolean" ? r.railAutoHide : DEFAULTS.railAutoHide,
+    showRecentHosts: r.showRecentHosts === true,
   };
 }
 

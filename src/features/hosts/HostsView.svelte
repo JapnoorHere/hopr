@@ -13,6 +13,7 @@ import {
 } from "phosphor-svelte";
 import { flip } from "svelte/animate";
 import { SvelteSet } from "svelte/reactivity";
+import { layout } from "$features/shell/layout.svelte";
 import { shell } from "$features/shell/shell.state.svelte";
 import { sessions } from "$features/terminal/session.svelte";
 import { workspaces } from "$features/workspace/workspaces.svelte";
@@ -55,7 +56,9 @@ function setView(v: HostView) {
   writeText(scoped(VIEW_KEY), v);
 }
 
-const sections = $derived(sectionHosts(library.hosts, library.groups, query));
+const sections = $derived(
+  sectionHosts(library.hosts, library.groups, query, layout.current.showRecentHosts),
+);
 const visibleIds = $derived([...new Set(sections.flatMap((s) => s.hosts.map((h) => h.id)))]);
 const empty = $derived(library.loaded && library.hosts.length === 0);
 

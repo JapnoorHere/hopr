@@ -25,6 +25,7 @@ import { sink, slidingPill, springIn } from "$lib/motion";
 import { motion, motionLevel } from "$lib/platform";
 import Modal from "$lib/ui/Modal.svelte";
 import Segmented from "$lib/ui/Segmented.svelte";
+import { layout } from "./layout.svelte";
 import { SECTIONS, type SectionId } from "./settings-sections";
 import { shell } from "./shell.state.svelte";
 
@@ -264,6 +265,17 @@ $effect(() => {
             {#each Object.entries(LOCALES) as [code, l] (code)}<option value={code}>{l.name}</option>{/each}
           </select>
           <p class="mt-2 text-xs text-muted">{t("settings.languageHint")}</p>
+        </div>
+        <div class="group">
+          <h3 class="label-caps mb-2 text-faint">{t("settings.hostList")}</h3>
+          <label class="check">
+            <input
+              type="checkbox"
+              checked={layout.current.showRecentHosts}
+              onchange={(e) => layout.update({ showRecentHosts: e.currentTarget.checked })}
+            />
+            {t("settings.showRecentHosts")}
+          </label>
         </div>
       </section>
 

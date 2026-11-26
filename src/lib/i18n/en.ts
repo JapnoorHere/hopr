@@ -25,6 +25,8 @@ export const en = {
   "density.comfortable": "Comfortable",
   "density.spacious": "Spacious",
   "settings.motion": "Motion",
+  "settings.hostList": "Host list",
+  "settings.showRecentHosts": "Show Recent hosts",
   "settings.motionHint":
     "System follows Windows' animation setting. Reduced keeps short fades and stops movement.",
   "motion.system": "System",

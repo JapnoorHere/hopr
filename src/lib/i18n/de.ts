@@ -25,6 +25,8 @@ export const de: Messages = {
   "density.comfortable": "Normal",
   "density.spacious": "Großzügig",
   "settings.motion": "Bewegung",
+  "settings.hostList": "Hostliste",
+  "settings.showRecentHosts": "Zuletzt verwendete Hosts anzeigen",
   "settings.motionHint":
     "System folgt der Windows-Einstellung für Animationen. Reduziert behält kurze Überblendungen und stoppt Bewegung.",
   "motion.system": "System",

@@ -59,7 +59,7 @@ describe("sectionHosts", () => {
       host({ id: "b", lastConnectedAt: "2026-10-16T10:00:00Z" }),
       host({ id: "c", groupId: "missing" }),
     ];
-    const s = sectionHosts(hosts, [{ id: "g1", name: "Prod", sortOrder: 1 }], "");
+    const s = sectionHosts(hosts, [{ id: "g1", name: "Prod", sortOrder: 1 }], "", true);
     expect(s.map((x) => [x.id, x.hosts.map((h) => h.id)])).toEqual([
       ["favorites", ["a"]],
       ["recent", ["b"]],
@@ -68,8 +68,16 @@ describe("sectionHosts", () => {
     ]);
   });
 
+  it("hides Recent by default without removing recently used hosts from the library", () => {
+    const h = host({ lastConnectedAt: "2026-10-16T10:00:00Z", favorite: true });
+    expect(sectionHosts([h], [], "").map((section) => section.id)).toEqual([
+      "favorites",
+      "ungrouped",
+    ]);
+  });
+
   it("flattens to results when searching", () => {
-    const s = sectionHosts([host({ id: "a" }), host({ id: "b", label: "web" })], [], "web");
+    const s = sectionHosts([host({ id: "a" }), host({ id: "b", label: "web" })], [], "web", true);
     expect(s).toEqual([
       { id: "results", title: "Results", hosts: [expect.objectContaining({ id: "b" })] },
     ]);
