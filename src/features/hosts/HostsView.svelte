@@ -39,7 +39,7 @@ let query = $state("");
 let shells = $state<ShellProfile[]>([]);
 let shellMenu = $state(false);
 let exportMenu = $state(false);
-let rowMenu = $state<string | null>(null);
+let rowMenu = $state<{ sectionId: string; hostId: string } | null>(null);
 let list: HTMLDivElement | undefined = $state();
 const selected = new SvelteSet<string>();
 
@@ -84,9 +84,31 @@ $effect(() => {
   for (const id of selected) if (!library.host(id)) selected.delete(id);
 });
 
-function connect(h: Host) {
-  // The row glows as it turns into a connection.
-  flash(list?.querySelector(`[data-host-id="${h.id}"]`));
+// The menu belongs to the rendered row. Selection and host operations still use the saved host.
+function isMenuOpen(sectionId: string, hostId: string) {
+  return rowMenu?.sectionId === sectionId && rowMenu.hostId === hostId;
+}
+
+function setRowMenu(sectionId: string, hostId: string, open: boolean) {
+  if (open) rowMenu = { sectionId, hostId };
+  else if (isMenuOpen(sectionId, hostId)) rowMenu = null;
+}
+
+$effect(() => {
+  const active = rowMenu;
+  if (
+    active &&
+    !sections.some(
+      (section) =>
+        section.id === active.sectionId && section.hosts.some((host) => host.id === active.hostId),
+    )
+  ) {
+    rowMenu = null;
+  }
+});
+
+function connect(h: Host, row: Element | null | undefined) {
+  flash(row);
   library.connect(h);
 }
 
@@ -118,7 +140,7 @@ function onSearchKey(e: KeyboardEvent) {
     list?.querySelector<HTMLElement>("[data-host-row]")?.focus();
   } else if (e.key === "Enter") {
     const first = sections[0]?.hosts[0];
-    if (first) connect(first);
+    if (first) connect(first, list?.querySelector("[data-host-id]"));
   }
 }
 
@@ -133,7 +155,7 @@ function onRowClick(e: MouseEvent, h: Host) {
     toggleSelect(h.id);
     return;
   }
-  connect(h);
+  connect(h, (e.currentTarget as HTMLElement).closest("[data-host-id]"));
 }
 
 async function exportHosts(format: ExportFormat, ids: string[]) {
@@ -340,15 +362,15 @@ const ENV_LABEL = { none: "", dev: "dev", staging: "staging", prod: "prod" } as 
               </button>
               <HostActionsMenu
                 host={h}
-                open={rowMenu === h.id}
-                onopenchange={(o) => (rowMenu = o ? h.id : null)}
-                onconnect={connect}
+                open={isMenuOpen(section.id, h.id)}
+                onopenchange={(open) => setRowMenu(section.id, h.id, open)}
+                onconnect={(e) => connect(h, (e.currentTarget as HTMLElement).closest("[data-host-id]"))}
               >
                 {#snippet trigger(props)}
                   <button
                     type="button"
                     class="icon"
-                    class:on={rowMenu === h.id}
+                    class:on={isMenuOpen(section.id, h.id)}
                     aria-label="More actions for {h.label}"
                     {...props}
                   >

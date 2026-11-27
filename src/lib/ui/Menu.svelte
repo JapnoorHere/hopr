@@ -23,6 +23,8 @@ interface Props {
   /** Which edge of the button the panel lines up with. */
   align?: "start" | "end";
   width?: string;
+  /** Place the menu above scrollable or transformed content. */
+  floating?: boolean;
   /** Close after an item is chosen (off when an item asks to confirm inside the menu). */
   closeOnSelect?: boolean;
   trigger: Snippet<[MenuTriggerProps]>;
@@ -35,6 +37,7 @@ let {
   label,
   align = "end",
   width = "200px",
+  floating = false,
   closeOnSelect = true,
   trigger,
   children,
@@ -47,10 +50,55 @@ const items = () => [
   ...(panel?.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled)') ?? []),
 ];
 
+const triggerElement = () => root?.querySelector<HTMLElement>('[aria-haspopup="menu"]');
+
 function close(refocus = false) {
   onopenchange(false);
-  if (refocus) root?.querySelector<HTMLElement>('[aria-haspopup="menu"]')?.focus();
+  if (refocus) triggerElement()?.focus({ preventScroll: true });
 }
+
+function placeFloating(anchor: HTMLElement, menu: HTMLElement) {
+  const edge = 8;
+  const gap = 4;
+  const rect = anchor.getBoundingClientRect();
+  const below = window.innerHeight - rect.bottom - gap - edge;
+  const above = rect.top - gap - edge;
+  const height = menu.scrollHeight + (menu.offsetHeight - menu.clientHeight);
+  const opensAbove = height > below && above > below;
+  menu.style.maxHeight = Math.max(0, opensAbove ? above : below) + "px";
+  const left = align === "start" ? rect.left : rect.right - menu.offsetWidth;
+  menu.style.left = Math.max(edge, Math.min(left, window.innerWidth - menu.offsetWidth - edge)) + "px";
+  menu.style.top = (opensAbove ? rect.top - gap - menu.offsetHeight : rect.bottom + gap) + "px";
+}
+
+$effect(() => {
+  const menu = panel;
+  const anchor = triggerElement();
+  if (!floating || !open || !menu || !anchor) return;
+
+  // The top layer escapes clipping and stacking contexts while preserving DOM event bubbling.
+  menu.showPopover();
+  const place = () => placeFloating(anchor, menu);
+  place();
+  for (const item of items()) item.tabIndex = -1;
+  (items()[0] ?? menu).focus({ preventScroll: true });
+
+  const scroll = (e: Event) => {
+    if (!(e.target instanceof Node) || !menu.contains(e.target)) close();
+  };
+  const focus = (e: FocusEvent) => {
+    if (e.target instanceof Node && !root?.contains(e.target)) close();
+  };
+  window.addEventListener("scroll", scroll, true);
+  window.addEventListener("resize", place);
+  window.addEventListener("focusin", focus);
+  return () => {
+    window.removeEventListener("scroll", scroll, true);
+    window.removeEventListener("resize", place);
+    window.removeEventListener("focusin", focus);
+    if (menu.matches(":popover-open")) menu.hidePopover();
+  };
+});
 
 const triggerProps = $derived<MenuTriggerProps>({
   "aria-haspopup": "menu",
@@ -102,7 +150,9 @@ function onkeydown(e: KeyboardEvent) {
 }
 
 function onclick(e: MouseEvent) {
-  if (closeOnSelect && (e.target as Element).closest('[role="menuitem"]')) close();
+  if (closeOnSelect && (e.target as Element).closest('[role="menuitem"]')) {
+    close(floating && panel?.contains(document.activeElement));
+  }
 }
 </script>
 
@@ -113,6 +163,8 @@ function onclick(e: MouseEvent) {
     <div
       class="menu"
       class:start={align === "start"}
+      class:floating
+      popover={floating ? "manual" : undefined}
       style:width
       role="menu"
       tabindex="-1"
@@ -120,8 +172,8 @@ function onclick(e: MouseEvent) {
       bind:this={panel}
       {onkeydown}
       {onclick}
-      in:blurFade={{ y: -4, scale: 0.97, blur: 2, duration: 160 }}
-      out:sink={{ y: -4, scale: 0.97, duration: 100 }}
+      in:blurFade={{ y: -4, scale: 0.97, blur: 2, duration: floating ? 0 : 160 }}
+      out:sink={{ y: -4, scale: 0.97, duration: floating ? 0 : 100 }}
     >
       {@render children()}
     </div>
@@ -143,6 +195,17 @@ function onclick(e: MouseEvent) {
     border-radius: var(--radius);
     box-shadow: var(--shadow-pop);
     transform-origin: top right;
+  }
+  .menu.floating {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    max-width: calc(100vw - 16px);
+    overflow-y: auto;
+    color: var(--text);
+  }
+  .menu.floating:not(:popover-open) {
+    display: none;
   }
   .menu.start {
     right: auto;

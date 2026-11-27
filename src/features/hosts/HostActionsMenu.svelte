@@ -12,7 +12,7 @@ interface Props {
   host: Host;
   open: boolean;
   onopenchange: (open: boolean) => void;
-  onconnect: (h: Host) => void;
+  onconnect: (e: MouseEvent) => void;
   trigger: Snippet<[MenuTriggerProps]>;
 }
 
@@ -35,8 +35,8 @@ async function browse() {
 }
 </script>
 
-<Menu label="Actions for {h.label}" {open} {onopenchange} {trigger}>
-  <button type="button" role="menuitem" class="menu-item" onclick={() => onconnect(h)}>Connect</button>
+<Menu label="Actions for {h.label}" floating {open} {onopenchange} {trigger}>
+  <button type="button" role="menuitem" class="menu-item" onclick={onconnect}>Connect</button>
   <button type="button" role="menuitem" class="menu-item" onclick={() => (library.editing = h.id)}>Edit</button>
   <button type="button" role="menuitem" class="menu-item" onclick={duplicate}>Duplicate</button>
   <button type="button" role="menuitem" class="menu-item" onclick={browse}>Browse files</button>
