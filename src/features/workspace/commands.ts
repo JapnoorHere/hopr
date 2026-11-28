@@ -96,7 +96,6 @@ export function registerAppCommands(): () => void {
       id: "keys",
       title: "Keys",
       group: "General",
-      keys: ["Ctrl+Shift+K"],
       run: () => shell.toggle("keys"),
     },
     {
@@ -236,6 +235,14 @@ export function registerAppCommands(): () => void {
       group: "General",
       keys: ["Ctrl+Shift+`"],
       run: () => void openLocalShell(),
+    },
+    {
+      id: "term.clearBuffer",
+      title: "Clear terminal buffer",
+      group: "Terminal",
+      keys: ["Ctrl+Shift+K"],
+      when: () => !!sessions.active,
+      run: () => sessions.active?.clearBuffer(),
     },
     // Tabs
     {

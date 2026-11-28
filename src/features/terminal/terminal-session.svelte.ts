@@ -34,6 +34,7 @@ export interface TerminalSink {
   write(data: Uint8Array, done: () => void): void;
   /** Buffer as plain text, optionally only the last `maxLines` (copy output, dev E2E hook). */
   snapshot(maxLines?: number): string;
+  clearBuffer(): void;
   /** Open the search bar. */
   find(): void;
   /** Copy the selection to the clipboard. */
@@ -367,6 +368,10 @@ export class TerminalSession {
 
   snapshot(maxLines?: number): string {
     return this.#sink?.snapshot(maxLines) ?? "";
+  }
+
+  clearBuffer() {
+    this.#sink?.clearBuffer();
   }
 
   find() {

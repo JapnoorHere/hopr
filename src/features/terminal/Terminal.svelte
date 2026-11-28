@@ -308,6 +308,11 @@ $effect(() => {
       },
       paste: () => void pasteFromClipboard(),
       // Capped so a huge scrollback can't stall the move to a new window.
+      clearBuffer: () => {
+        search?.clearDecorations();
+        t.clearSelection();
+        t.clear();
+      },
       serialize: () => serializer.serialize({ scrollback: 5000 }),
       jumpPrompt: shell.jumpPrompt,
       hasPrompts: shell.hasPrompts,

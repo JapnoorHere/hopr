@@ -127,6 +127,10 @@ export class Registry {
 
   /** The active command bound to this key event, if any. */
   find(e: KeyboardEvent): Command | undefined {
+    const clear = this.#commands.get("term.clearBuffer");
+    if (clear && (clear.when?.() ?? true) && this.keysOf(clear).some((k) => matches(e, k))) {
+      return clear;
+    }
     return this.all().find((c) => this.keysOf(c).some((k) => matches(e, k)));
   }
 

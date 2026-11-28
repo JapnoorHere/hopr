@@ -42,6 +42,27 @@ describe("shortcuts", () => {
     expect(reg.all()).toEqual([]);
   });
 
+  it("lets terminal clear take precedence over an older Keys binding", () => {
+    const reg = new Registry();
+    let terminal = true;
+    reg.register([
+      { id: "keys", title: "Keys", group: "General", run: () => {} },
+      {
+        id: "term.clearBuffer",
+        title: "Clear terminal buffer",
+        group: "Terminal",
+        keys: ["Ctrl+Shift+K"],
+        run: () => {},
+        when: () => terminal,
+      },
+    ]);
+    reg.setKeys("keys", ["Ctrl+Shift+K"]);
+    const chord = key({ key: "K", code: "KeyK", ctrlKey: true, metaKey: true, shiftKey: true });
+    expect(reg.find(chord)?.id).toBe("term.clearBuffer");
+    terminal = false;
+    expect(reg.find(chord)?.id).toBe("keys");
+  });
+
   it("rebinds commands and persists overrides", () => {
     const store = new Map<string, string>();
     const storage = {
