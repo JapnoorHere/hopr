@@ -38,7 +38,8 @@ What is built from [REVAMP-PLAN.md](REVAMP-PLAN.md) and [RELEASE-ISSUES.md](RELE
 - [x] Editing on this computer: see what changed on both sides before choosing; each copy of Hopr keeps its own files (#39)
 - [x] Transfers continue only from their own bytes, and a cancelled upload leaves nothing behind
 - [x] A dead SFTP session reopens; one slow server no longer holds up the others
-- [ ] Dragging files out to Explorer (needs the system's own drag); comparing two folders
+- [x] Compare the two folders of the Transfer view and copy what is new or newer; copies keep the time of their original
+- [x] Drag files and folders from a server straight into Explorer (tried with a real mouse)
 
 ## Phase 6: everything else
 - [x] Tunnels: cards that read as sentences, a form that asks what you want to do, who has a busy port, back by itself after a drop, Undo
@@ -59,4 +60,14 @@ What is built from [REVAMP-PLAN.md](REVAMP-PLAN.md) and [RELEASE-ISSUES.md](RELE
 - [x] Full screen edge delay and first-time hint, update dot and quiet toast
 
 ## Phase 8: stand out
-- [ ] Not started
+- [x] Suggestions while typing, from history, snippets and folders
+- [x] Quick fixes: the right command is offered after a known mistake, typed but never run
+- [x] Production: a dangerous command asks first, and the focus is on "Don't run"
+- [x] Named workspaces that also start tunnels and open a folder on a server
+- [x] Server glance: processor, memory and disks in a host's details
+- [x] Session timeline: jump through a recording by command
+- [x] Hosts of `~/.ssh/config` read live, with jump hosts and key passphrases
+- [x] Security keys (`id_ed25519_sk`) through Windows' own window (the touch itself needs a person with a key)
+- [x] Port knocking, wake-on-LAN, and work that survives a drop with `tmux` or `screen`
+- [x] Start with 30% less JavaScript: pages load when first opened (#41)
+- Sharing a session needs a server; left for later, as planned

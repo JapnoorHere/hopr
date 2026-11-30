@@ -121,8 +121,8 @@ The engine is good (springs, three levels, exits shorter than entrances). Tighte
 
 | Budget | Target | Today |
 |---|---|---|
-| JavaScript at start | ≤ 200 KB gzip, rest on demand | 343 KB gzip in one file (1.26 MB) |
-| CSS | ≤ 25 KB gzip | 24 KB |
+| JavaScript at start | ≤ 200 KB gzip, rest on demand | Under 200 KB, checked in CI (was 343 KB in one file) |
+| CSS | ≤ 25 KB gzip | 27 KB; CI stops at 30 |
 | Interface fonts at start | 2 files | Subsets load on demand; fine |
 | Feedback after a click | ≤ 100 ms | To measure on a release build |
 | New window usable | ≤ 300 ms | To measure on a release build |

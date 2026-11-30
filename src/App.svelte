@@ -10,7 +10,6 @@ import HostDetails from "$features/hosts/HostDetails.svelte";
 import HostsView from "$features/hosts/HostsView.svelte";
 import { hostlist } from "$features/hosts/hostlist.svelte";
 import { library } from "$features/hosts/library.svelte";
-import Palette from "$features/palette/Palette.svelte";
 import { palette } from "$features/palette/palette-state.svelte";
 import ProfilePicker from "$features/profiles/ProfilePicker.svelte";
 import { profiles } from "$features/profiles/profiles.svelte";
@@ -27,7 +26,6 @@ import Rail from "$features/shell/Rail.svelte";
 import StatusBar from "$features/shell/StatusBar.svelte";
 import { shell } from "$features/shell/shell.state.svelte";
 import TitleBar from "$features/shell/TitleBar.svelte";
-import RunSnippet from "$features/snippets/RunSnippet.svelte";
 import { snippets } from "$features/snippets/snippets.svelte";
 import { syncStore } from "$features/sync/sync.svelte";
 import CloseGuard from "$features/terminal/CloseGuard.svelte";
@@ -459,8 +457,8 @@ function onkeydown(e: KeyboardEvent) {
     {/if}
   </div>
   {#if !fullscreen.on && vault.open && !onboarding && !profiles.picking}<StatusBar />{/if}
-  {#if snippets.pending && vault.unlocked}{#key snippets.pending.snippet}<RunSnippet run={snippets.pending} />{/key}{/if}
-  {#if palette.open && vault.open}<Palette />{/if}
+  {#if snippets.pending && vault.unlocked}{@const RunSnippet = pages.runSnippet.view}{#key snippets.pending.snippet}<RunSnippet run={snippets.pending} />{/key}{/if}
+  {#if palette.open && vault.open}{@const Palette = pages.palette.view}<Palette />{/if}
   {#if isMainWindow && updates.available && !updates.dismissed && (updates.phase !== "idle" || !sessions.activeTab)}<UpdateToast />{/if}
   {#if vault.unlocked && !onboarding}<TransferPill />{/if}
   {#if files.clash && vault.unlocked}{#key files.clash}<ClashDialog question={files.clash} onanswer={(a) => files.answerClash(a)} />{/key}{/if}

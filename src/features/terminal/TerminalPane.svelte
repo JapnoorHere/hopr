@@ -17,13 +17,13 @@ import ConnectCard from "./ConnectCard.svelte";
 import ConnectRoute from "./ConnectRoute.svelte";
 import { sessionSpec } from "./colors";
 import { advance, type Progress, START } from "./connect";
+import { terminalEngine } from "./engine";
 import HostKeyCard from "./HostKeyCard.svelte";
 import IntegrateOffer from "./IntegrateOffer.svelte";
 import { prefs } from "./prefs.svelte";
 import SessionStrip from "./SessionStrip.svelte";
 import { sessions } from "./session.svelte";
 import { describeState, isBusy, nextStep } from "./state";
-import Terminal from "./Terminal.svelte";
 import { type TerminalSession } from "./terminal-session.svelte";
 
 let {
@@ -171,7 +171,10 @@ $effect(() => {
   class:broadcasting={broadcast.includes(session.key)}
   data-broadcasting={broadcast.includes(session.key) ? "" : undefined}
 >
-  <Terminal {session} {active} {shown} />
+  {#if terminalEngine.view}
+    {@const Terminal = terminalEngine.view}
+    <Terminal {session} {active} {shown} />
+  {/if}
   {#if session.target.kind === "host"}<IntegrateOffer {session} />{/if}
   {#if waiting}
     <p class="absolute top-4 left-5 text-sm text-muted" role="status" in:fade={{ duration: motion(160) }}>

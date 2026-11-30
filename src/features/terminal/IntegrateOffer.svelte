@@ -100,4 +100,8 @@ $effect(() => {
     border-radius: var(--radius);
     box-shadow: var(--shadow-pop);
   }
+  /* A question about a command comes first. */
+  :global(div:has(.ask)) > .offer {
+    visibility: hidden;
+  }
 </style>

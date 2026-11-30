@@ -4,7 +4,7 @@ Found on 22 December 2026 by running a separate debug build of Hopr on Windows 1
 
 **How sure:** *Seen* = reproduced in the running app. *Measured* = calculated from the real colours or sizes. *Code* = read in the source, not triggered.
 
-**Status:** only F1–F3 are fixed. Everything else is a finding with a proposed fix.
+**Status (24 December 2026):** fixed, except #8 (fixed here, needs a push to see CI green), #9 (publish the release) and #10 (sign the installer), which need the owner. #40 is labelled "partly translated". What was built is in [REVAMP-PROGRESS.md](REVAMP-PROGRESS.md); the findings below are kept as they were written.
 
 ## Fixed: search highlighting
 

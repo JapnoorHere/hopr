@@ -64,6 +64,7 @@ jobs:
           pnpm check
           pnpm test
           pnpm build
+          node scripts/check-size.mjs
 
   deny:
     runs-on: ubuntu-22.04

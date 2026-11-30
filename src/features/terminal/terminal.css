@@ -159,3 +159,9 @@
   border: 1px solid currentcolor;
   border-radius: 4px;
 }
+
+/* xterm puts a black sheet behind its own background. On scaled screens it showed through as a
+   hairline around the text, plain to see on light themes. */
+.xterm .xterm-viewport {
+  background-color: transparent;
+}

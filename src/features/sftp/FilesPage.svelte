@@ -227,8 +227,8 @@ const summary = $derived(
                 {#each local.places as p (p.path)}<option value={p.path}>{p.name}</option>{/each}
               </select>
               {@render filter(local, "Filter files on this computer")}
-              <button type="button" class="btn-ghost" disabled={!local.selected.length || !files.cwd} onclick={() => files.upload(local.selected)}>
-                <UploadSimple size={14} /> Upload{local.selected.length > 1 ? ` ${local.selected.length}` : ""}
+              <button type="button" class="btn-ghost" aria-label="Upload" title="Upload the selected files" disabled={!local.selected.length || !files.cwd} onclick={() => files.upload(local.selected)}>
+                <UploadSimple size={14} /><span class="word">Upload</span>{local.selected.length > 1 ? local.selected.length : ""}
               </button>
             </div>
             <div class="bar"><PathBar pane={local} crumbs={localCrumbs(local.cwd)} label="Path on this computer" ontyped={(t) => local.goTyped(t)} /></div>
