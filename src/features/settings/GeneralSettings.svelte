@@ -38,7 +38,10 @@ const languages = $derived<{ value: LocalePref; label: string }[]>([
     value: "system",
     label: t("settings.languageSystem", { name: LOCALES[i18n.systemLocale].name }),
   },
-  ...Object.entries(LOCALES).map(([code, l]) => ({ value: code as LocalePref, label: l.name })),
+  ...Object.entries(LOCALES).map(([code, l]) => ({
+    value: code as LocalePref,
+    label: l.partial ? `${l.name} (partly translated)` : l.name,
+  })),
 ]);
 
 async function readOutside() {

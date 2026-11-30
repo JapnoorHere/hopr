@@ -524,6 +524,35 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn options_roundtrip_and_go_away_when_cleared() {
+        use hopr_core::model::HostOptions;
+        let (store, vault) = store_and_vault().await;
+        let options = HostOptions {
+            theme: Some("nord".into()),
+            start_command: Some("htop".into()),
+            start_folder: Some("/var/www".into()),
+            keep_alive_secs: Some(0),
+            encoding: Some("gbk".into()),
+            agent_path: Some(r"\\.\pipe\agent".into()),
+            knock: Some("7000, 8000/udp".into()),
+            wake_mac: Some("00-11-22-aa-bb-cc".into()),
+        }
+        .normalized()
+        .unwrap();
+        let mut i = input("db");
+        i.options = options.clone();
+        let h = store.create_host(&vault, i.clone()).await.unwrap();
+        let kept = store.get_host(&h.id).await.unwrap().options;
+        assert_eq!(kept, options);
+        let copy = store.duplicate_host(&vault, &h.id).await.unwrap();
+        assert_eq!(copy.options, kept);
+
+        i.options = HostOptions::default();
+        store.update_host(&vault, &h.id, i).await.unwrap();
+        assert!(store.get_host(&h.id).await.unwrap().options.is_default());
+    }
+
+    #[tokio::test]
     async fn proxy_settings_and_password_roundtrip() {
         let (store, vault) = store_and_vault().await;
         let mut i = input("db");

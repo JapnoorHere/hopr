@@ -8,8 +8,9 @@ import { de } from "./de";
 import { en, type MessageKey, type Messages } from "./en";
 
 export const LOCALES = {
-  en: { name: "English", messages: en as Messages },
-  de: { name: "Deutsch", messages: de },
+  en: { name: "English", messages: en as Messages, partial: false },
+  // Most screens are still in English: the language list says so before you choose.
+  de: { name: "Deutsch", messages: de, partial: true },
 } as const;
 
 export type Locale = keyof typeof LOCALES;
