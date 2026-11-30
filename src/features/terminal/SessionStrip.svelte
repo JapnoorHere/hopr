@@ -3,6 +3,7 @@
  *  stays readable. */
 import { ArrowClockwise } from "phosphor-svelte";
 import { rise, sink } from "$lib/motion";
+import { span } from "$lib/time";
 import Kbd from "$lib/ui/Kbd.svelte";
 import { sessions } from "./session.svelte";
 import { describeState } from "./state";
@@ -35,10 +36,7 @@ $effect(() => {
 
 const lasted = $derived.by(() => {
   if (!session.readyAt) return "";
-  const s = Math.round(((session.endedAt ?? Date.now()) - session.readyAt) / 1000);
-  if (s < 60) return `${s} s`;
-  const m = Math.round(s / 60);
-  return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`;
+  return span((session.endedAt ?? Date.now()) - session.readyAt);
 });
 const exit = $derived(
   phase.kind === "closed" && phase.reason === "remote_exited" && session.lastCommand?.exit

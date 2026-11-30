@@ -133,6 +133,8 @@ export class TerminalSession {
   #startRan = false;
   /** Set when the other end doesn't speak UTF-8. */
   #codec: Transcoder | null = null;
+  /** What the other end is taken to speak ("" for UTF-8). */
+  encoding = $state("");
   /** Last grid size the terminal asked for. */
   #size = $state.raw<{ cols: number; rows: number } | null>(null);
   /** Last grid size the backend took ("cols x rows"). A size asked for while the session
@@ -172,7 +174,7 @@ export class TerminalSession {
     this.target = target;
     this.#password = password;
     this.#adopted = adopted;
-    this.#codec = transcoder(hostOptions(target)?.encoding);
+    this.setEncoding(hostOptions(target)?.encoding ?? "");
     // A moved session logged in long ago.
     this.#startRan = adopted?.state.kind === "ready";
     if (adopted) {
@@ -182,6 +184,12 @@ export class TerminalSession {
       this.state = { kind: "ready" };
       this.readyAt = Date.now();
     }
+  }
+
+  /** Read and type in another encoding from now on. */
+  setEncoding(name: string) {
+    this.#codec = transcoder(name);
+    this.encoding = this.#codec ? name : "";
   }
 
   /** Columns and rows, for the status bar. */

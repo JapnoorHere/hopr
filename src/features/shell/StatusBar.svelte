@@ -2,6 +2,8 @@
 /** The line under everything: the session in front, and what runs in the background. */
 import { ArrowsDownUp, ArrowsLeftRight, Broadcast } from "phosphor-svelte";
 import { broadcast } from "$features/broadcast/broadcast.svelte";
+import { hostAddress } from "$features/hosts/describe";
+import { library } from "$features/hosts/library.svelte";
 import { formatSpeed } from "$features/sftp/format";
 import { transfers } from "$features/sftp/transfers.svelte";
 import StateDot from "$features/terminal/StateDot.svelte";
@@ -9,6 +11,7 @@ import { sessions } from "$features/terminal/session.svelte";
 import { describeState } from "$features/terminal/state";
 import { tunnels } from "$features/tunnels/tunnels.svelte";
 import { toast } from "$lib/ui/toast.svelte";
+import EncodingMenu from "./EncodingMenu.svelte";
 import { shell } from "./shell.state.svelte";
 
 /** How long "Transfers done" stays. */
@@ -16,6 +19,14 @@ const DONE_MS = 6000;
 
 const active = $derived(shell.page ? null : sessions.active);
 const status = $derived(active ? describeState(active.state) : null);
+/** Where the terminal in front is: typed in by hand, or from the saved host. */
+const where = $derived.by(() => {
+  if (!active) return null;
+  const host = active.target.kind === "host" ? library.host(active.target.hostId) : undefined;
+  return host
+    ? hostAddress({ ...host, jumpHostId: null, proxy: null, proxyCommand: null })
+    : active.address;
+});
 const live = $derived(Object.values(tunnels.status).filter((s) => s.state === "running").length);
 const moving = $derived(transfers.summary);
 
@@ -46,8 +57,8 @@ async function copyAddress(address: string) {
       <StateDot tone={status.tone} label={status.label} />
       <span class="truncate">{status.label}</span>
     </span>
-    {#if active.address}
-      {@const address = active.address}
+    {#if where}
+      {@const address = where}
       <button type="button" class="part tabular truncate" title="Copy the address" onclick={() => copyAddress(address)}>{address}</button>
     {:else}
       <span class="truncate px-1">{active.label}</span>
@@ -81,6 +92,9 @@ async function copyAddress(address: string) {
         Transfers done
       {/if}
     </button>
+  {/if}
+  {#if active && active.target.kind !== "local" && active.state.kind === "ready"}
+    <EncodingMenu session={active} />
   {/if}
   {#if active?.size}
     <span class="part tabular" title="Columns × rows">{active.size.cols}×{active.size.rows}</span>

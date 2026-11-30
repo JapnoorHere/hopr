@@ -3,15 +3,17 @@
  * A folder's files. Only the rows on screen are drawn, so a folder with 50,000 files scrolls
  * like one with ten. The keyboard stays on the list; `aria-activedescendant` names the row.
  */
-import { CaretDown, CaretUp, FolderOpen, PencilSimple, WarningCircle } from "phosphor-svelte";
+import { FolderOpen, PencilSimple, WarningCircle } from "phosphor-svelte";
 import type { Snippet } from "svelte";
 import { fileDrop } from "$lib/filedrop.svelte";
 import { appear } from "$lib/motion";
 import { isWindows } from "$lib/platform";
+import { columns } from "./columns.svelte";
 import type { Mark } from "./compare";
+import FileHead from "./FileHead.svelte";
 import { type DropTarget, dropAt, filedrag } from "./filedrag.svelte";
 import { files } from "./files.svelte";
-import { access, fileTime, formatSize, modeString, octal, type SortKey } from "./format";
+import { access, fileTime, formatSize, modeString, octal } from "./format";
 import { listKey } from "./listkeys";
 import NameField from "./NameField.svelte";
 import type { Pane } from "./pane.svelte";
@@ -141,24 +143,11 @@ function context(e: MouseEvent, at: FileRow | null) {
   else if (!row) pane.clearSelection();
   oncontext(spot ? spot.left + 40 : e.clientX, spot ? spot.bottom : e.clientY, row);
 }
-
-const sorted = (key: SortKey) =>
-  pane.sortKey === key ? (pane.sortAsc ? "ascending" : "descending") : "none";
 </script>
 
-{#snippet column(key: SortKey, text: string, cls: string)}
-  <button type="button" class="col {cls}" aria-label="Sort by {text}{sorted(key) === 'none' ? '' : `, ${sorted(key)}`}" onclick={() => pane.sortBy(key)}>
-    {text}{#if pane.sortKey === key}{#if pane.sortAsc}<CaretUp size={10} weight="bold" />{:else}<CaretDown size={10} weight="bold" />{/if}{/if}
-  </button>
-{/snippet}
-
 <div class="files" class:remote>
-  <div class="head">
-    {@render column("name", "Name", "name")}
-    {@render column("size", "Size", "size")}
-    {@render column("modified", "Modified", "time")}
-    {#if remote}{@render column("access", "Access", "access")}{/if}
-  </div>
+  <div class="inner" style={columns[pane.side].style}>
+  <FileHead {pane} />
   <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
   <div
     class="area"
@@ -199,7 +188,7 @@ const sorted = (key: SortKey) =>
       {#each [62, 40, 78, 54, 46] as w (w)}<div class="bone"><span class="skeleton" style:width="{w}%"></span></div>{/each}
     {:else}
       {#if making}
-        <div class="row">
+        <div class="file-grid row">
           <span class="name">
             {#if making === "folder"}<FolderOpen size={17} class="shrink-0 text-accent" />{:else}<PencilSimple size={17} class="shrink-0 text-muted" />{/if}
             <NameField value="" label={making === "folder" ? "Name of the new folder" : "Name of the new file"} onsave={(n) => files.saveName(n)} oncancel={() => (pane.naming = null)} />
@@ -217,7 +206,7 @@ const sorted = (key: SortKey) =>
             <!-- svelte-ignore a11y_click_events_have_key_events -->
             <div
               id="{uid}-{i}"
-              class="row"
+              class="file-grid row"
               class:chosen={chosen.has(r.path)}
               class:cursor={r.path === pane.cursor}
               class:same={marks && !mark}
@@ -276,6 +265,7 @@ const sorted = (key: SortKey) =>
       <span class="box" style:left="{box.x}px" style:top="{box.y}px" style:width="{box.w}px" style:height="{box.h}px"></span>
     {/if}
   </div>
+  </div>
 </div>
 
 <style>
@@ -287,35 +277,28 @@ const sorted = (key: SortKey) =>
     min-height: 0;
     container: files / inline-size;
   }
-  .head,
-  .row {
+  /* The headings and the rows share one grid. Widths people chose never crowd out the names. */
+  .inner {
+    --cols: minmax(0, 1fr) min(var(--w-size, 72px), 28cqw) min(var(--w-modified, 128px), 28cqw);
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .remote .inner {
+    --cols: minmax(0, 1fr) min(var(--w-size, 72px), 28cqw) min(var(--w-modified, 128px), 28cqw)
+      min(var(--w-access, 136px), 28cqw);
+  }
+  .inner :global(.file-grid) {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 72px 128px;
+    grid-template-columns: var(--cols);
     gap: 12px;
     align-items: center;
     padding: 0 12px;
   }
-  .remote .head,
-  .remote .row {
-    grid-template-columns: minmax(0, 1fr) 72px 128px 136px;
-  }
-  .head {
-    flex-shrink: 0;
-    height: 30px;
+  /* The rows give 10px to the scrollbar. */
+  .inner :global(.file-grid.head) {
     padding-right: 22px;
-    border-bottom: 1px solid var(--border);
-  }
-  .col {
-    display: flex;
-    gap: 4px;
-    align-items: center;
-    height: 22px;
-    font-size: 12px;
-    color: var(--text-muted);
-    border-radius: var(--radius-sm);
-  }
-  .col:hover {
-    color: var(--text);
   }
   .size {
     justify-content: flex-end;
@@ -454,27 +437,21 @@ const sorted = (key: SortKey) =>
     .wide {
       display: none;
     }
-    .access,
-    .col.access {
+    .access {
       display: none;
     }
-    .head,
-    .row,
-    .remote .head,
-    .remote .row {
-      grid-template-columns: minmax(0, 1fr) 64px 124px;
+    .inner,
+    .remote .inner {
+      --cols: minmax(0, 1fr) min(var(--w-size, 64px), 28cqw) min(var(--w-modified, 124px), 38cqw);
     }
   }
   @container files (max-width: 380px) {
-    .time,
-    .col.time {
+    .time {
       display: none;
     }
-    .head,
-    .row,
-    .remote .head,
-    .remote .row {
-      grid-template-columns: minmax(0, 1fr) 64px;
+    .inner,
+    .remote .inner {
+      --cols: minmax(0, 1fr) min(var(--w-size, 64px), 40cqw);
     }
   }
 </style>

@@ -25,12 +25,14 @@ import { NativeTabDrag } from "./native-tab-drag";
 import StateDot from "./StateDot.svelte";
 import { sessions, type Tab } from "./session.svelte";
 import { describeState } from "./state";
+import TabCard from "./TabCard.svelte";
 import TabDragLayer from "./TabDragLayer.svelte";
 import TabList from "./TabList.svelte";
 import TabMenu from "./TabMenu.svelte";
 import TabRename from "./TabRename.svelte";
 import TabTools from "./TabTools.svelte";
 import { START_PX, stripIndex, tabDrag } from "./tabdrag.svelte";
+import { TabHover } from "./tabhover.svelte";
 
 interface Props {
   /** Offer "Move to a new window" on each tab. */
@@ -106,8 +108,12 @@ function scrollTabs(by: number) {
 /** The wheel moves along the tabs. */
 function onwheel(e: WheelEvent) {
   if (!strip || (!more.left && !more.right)) return;
+  hover.dismiss();
   strip.scrollLeft += Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
 }
+
+const hover = new TabHover();
+$effect(() => () => hover.dismiss());
 
 /** The tab right-clicked, and where. */
 let menu = $state<{ tab: Tab; x: number; y: number } | null>(null);
@@ -278,14 +284,19 @@ function grow(_: HTMLElement, { out = false } = {}): TransitionConfig {
       data-tone={info?.tone}
       data-tab={tab.key}
       role="presentation"
-      title={[label, s && s.label !== label ? s.label : null, s?.address, s?.cwd, info?.label].filter(Boolean).join("\n")}
-      onpointerdown={(e) => press(e, tab, label)}
+      onpointerenter={(e) => e.pointerType === "mouse" && !e.buttons && s && hover.enter(tab, e.currentTarget)}
+      onpointerleave={() => hover.leave()}
+      onpointerdown={(e) => {
+        hover.dismiss();
+        press(e, tab, label);
+      }}
       ondblclick={(e) => {
         if (s && !(e.target as Element).closest(".close")) sessions.renaming = tab.key;
       }}
       oncontextmenu={(e) => {
         e.preventDefault();
         if (tab.moving) return;
+        hover.dismiss();
         menu = { tab, x: e.clientX, y: e.clientY };
       }}
       in:grow
@@ -324,7 +335,7 @@ function grow(_: HTMLElement, { out = false } = {}): TransitionConfig {
             <span class={p < parts.length - 1 ? "text-faint" : ""}>{part}</span>
           {/each}
         </span>
-        {#if count > 1}<span class="panes tabular" title="{count} panes">{count}</span>{/if}
+        {#if count > 1}<span class="panes tabular">{count}</span>{/if}
         {#if sessions.panesOf(tab).some((p) => p.recording)}
           <span class="rec" title="Recording (output only)" aria-label="Recording">REC</span>
         {/if}
@@ -344,6 +355,9 @@ function grow(_: HTMLElement, { out = false } = {}): TransitionConfig {
 <TabTools {newTab} />
 </div>
 <TabDragLayer />
+{#if hover.shown && sessions.tabs.includes(hover.shown.tab) && !menu && !tabDrag.tab && sessions.renaming !== hover.shown.tab.key}
+  <TabCard tab={hover.shown.tab} anchor={hover.shown.anchor} />
+{/if}
 {#if menu && sessions.tabs.includes(menu.tab)}
   <TabMenu tab={menu.tab} x={menu.x} y={menu.y} canMove={tearOff} onclose={() => (menu = null)} />
 {/if}
