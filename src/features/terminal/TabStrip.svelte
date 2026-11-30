@@ -1,6 +1,7 @@
 <script lang="ts">
 import {
   ArrowSquareOut,
+  ListBullets,
   Plus,
   SquareSplitHorizontal,
   SquareSplitVertical,
@@ -11,9 +12,11 @@ import { flip } from "svelte/animate";
 import { cubicOut } from "svelte/easing";
 import { fade, type TransitionConfig } from "svelte/transition";
 import { crumbs } from "$features/hosts/chain";
-import { inTauri } from "$lib/ipc";
+import { fullscreen } from "$lib/fullscreen.svelte";
+import { commands, inTauri } from "$lib/ipc";
 import { wiggle } from "$lib/motion";
 import { motion, motionLevel } from "$lib/platform";
+import { isTornOffWindow } from "$lib/window";
 
 /** A background tab wiggles when its bell rings. */
 function ringing(node: HTMLElement, _at: number) {
@@ -24,8 +27,9 @@ function ringing(node: HTMLElement, _at: number) {
   };
 }
 
-import type { Snippet } from "svelte";
+import { type Snippet, tick } from "svelte";
 import IconButton from "$lib/ui/IconButton.svelte";
+import { NativeTabDrag } from "./native-tab-drag";
 import { sessions, type Tab } from "./session.svelte";
 import { describeState } from "./state";
 import TabDragLayer from "./TabDragLayer.svelte";
@@ -35,11 +39,12 @@ import { START_PX, stripIndex, tabDrag } from "./tabdrag.svelte";
 interface Props {
   /** Offer "Move to a new window" on each tab. */
   tearOff?: boolean;
+  acceptDrop?: boolean;
   /** Replaces the new-tab button (the quick terminal opens shells, not the hosts screen). */
   newTab?: Snippet;
 }
 
-let { tearOff = true, newTab }: Props = $props();
+let { tearOff = true, acceptDrop = true, newTab }: Props = $props();
 
 /** Middle-click closes a tab, as in a browser. */
 function middleClose(e: MouseEvent, tab: (typeof sessions.tabs)[number]) {
@@ -48,39 +53,78 @@ function middleClose(e: MouseEvent, tab: (typeof sessions.tabs)[number]) {
   void sessions.closeTab(tab);
 }
 
-// Tabs with a session to show, so each tab is a direct child of the keyed list (flip).
-const rows = $derived(
-  sessions.tabs.flatMap((tab) => {
-    const s = sessions.session(tab.focused);
-    return s ? [{ tab, s }] : [];
-  }),
-);
-
 let strip: HTMLDivElement | undefined = $state();
+$effect(() => {
+  if (!inTauri || !acceptDrop) return;
+  const header = strip?.closest("header");
+  if (!header) return;
+  const register = () => {
+    const { top, height } = header.getBoundingClientRect();
+    void commands.windowDragBar({ top, height }).catch(() => undefined);
+  };
+  const observer = new ResizeObserver(register);
+  observer.observe(header);
+  const frame = header.closest(".header-frame");
+  if (frame) observer.observe(frame);
+  register();
+  return () => {
+    observer.disconnect();
+    void commands.windowDragBar(null).catch(() => undefined);
+  };
+});
+$effect(() => {
+  const active = sessions.activeKey;
+  if (!active) return;
+  void tick().then(() => {
+    const tab = strip?.querySelector<HTMLElement>(`[data-tab="${active}"]`);
+    tab?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  });
+});
 
 /** The tab right-clicked, and where. */
 let menu = $state<{ tab: Tab; x: number; y: number } | null>(null);
 
+let suppressDragClick: string | null = null;
+let abandonPress: (() => void) | null = null;
+let settling = false;
+$effect(() => () => abandonPress?.());
+
 /** Press on a tab: past a few pixels it becomes a drag (reorder, split, or move out). */
 function press(e: PointerEvent, tab: Tab, label: string) {
-  if (e.button !== 0 || (e.target as HTMLElement).closest(".close") || !strip) return;
-  const el = e.currentTarget as HTMLElement;
+  if (
+    settling ||
+    abandonPress ||
+    tab.moving ||
+    e.button !== 0 ||
+    (e.target as HTMLElement).closest(".close") ||
+    !strip
+  )
+    return;
+  const el = ((e.target as HTMLElement).closest("button") ?? e.currentTarget) as HTMLElement;
+  el.setPointerCapture(e.pointerId);
   const start = { x: e.clientX, y: e.clientY };
+  const floating = isTornOffWindow && sessions.tabs.length === 1 && !fullscreen.on;
+  const native = inTauri && tearOff ? new NativeTabDrag(start, label, floating) : null;
+  let tracking = false;
   let dragging = false;
   const move = (m: PointerEvent) => {
     if (m.pointerId !== e.pointerId) return;
     if (!dragging) {
       if (Math.hypot(m.clientX - start.x, m.clientY - start.y) < START_PX || !strip) return;
       dragging = true;
-      // Captured, the pointer keeps reporting outside the window too.
-      el.setPointerCapture(m.pointerId);
-      tabDrag.begin(tab, label);
+      if (!native?.floating) tabDrag.begin(tab, label);
     }
     if (!strip) return;
-    tabDrag.update(m, strip.getBoundingClientRect(), inTauri && tearOff);
-    if (tabDrag.target.kind === "strip") reorder(tab, m.clientX);
+    if (!native?.floating) {
+      tabDrag.update(m, strip.getBoundingClientRect(), inTauri && tearOff);
+      if (tabDrag.target.kind === "strip") reorder(tab, m.clientX);
+    }
+    const nextTracking = floating || tabDrag.target.kind === "outside";
+    if (nextTracking || tracking) native?.update(m, nextTracking);
+    tracking = nextTracking;
   };
   const stop = () => {
+    abandonPress = null;
     window.removeEventListener("pointermove", move);
     window.removeEventListener("pointerup", end);
     window.removeEventListener("pointercancel", end);
@@ -93,13 +137,44 @@ function press(e: PointerEvent, tab: Tab, label: string) {
   };
   const end = (u: PointerEvent) => {
     if (u.pointerId !== e.pointerId || !stop()) return;
-    if (u.type === "pointercancel") tabDrag.cancel();
-    else void tabDrag.drop({ x: u.screenX, y: u.screenY });
+    suppressDragClick = tab.key;
+    setTimeout(() => {
+      suppressDragClick = null;
+    }, 0);
+    if (u.type === "pointercancel" || !strip) {
+      tabDrag.cancel();
+      void native?.cancel().catch(() => undefined);
+      return;
+    }
+    if (!native?.floating) tabDrag.update(u, strip.getBoundingClientRect(), inTauri && tearOff);
+    const outside = floating || tabDrag.target.kind === "outside";
+    if (native && (outside || tracking)) {
+      settling = true;
+      void native
+        .finish(u, outside)
+        .then(async (target) => {
+          if (target) {
+            tabDrag.cancel();
+            await sessions.sendTo(tab, target);
+            return;
+          }
+          if (!native.floating) await tabDrag.drop({ x: u.clientX, y: u.clientY });
+        })
+        .catch(() => tabDrag.cancel())
+        .finally(() => {
+          settling = false;
+        });
+    } else {
+      void tabDrag.drop({ x: u.clientX, y: u.clientY });
+    }
   };
   // Windows took the mouse away (focus moved, Alt+Tab) without a release: put the tab back
   // rather than leave the drag hanging. A normal release reaches `end` first.
   const abandon = () => {
-    if (stop()) tabDrag.cancel();
+    if (stop()) {
+      tabDrag.cancel();
+      void native?.cancel().catch(() => undefined);
+    }
   };
   const windowBlur = (b: FocusEvent) => {
     if (b.target === window) abandon();
@@ -111,6 +186,7 @@ function press(e: PointerEvent, tab: Tab, label: string) {
     if (el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId);
     abandon();
   };
+  abandonPress = abandon;
   // On the window: a quick real-mouse flick leaves the tab before the drag starts.
   window.addEventListener("pointermove", move);
   window.addEventListener("pointerup", end);
@@ -146,42 +222,53 @@ function grow(node: HTMLElement, { out = false } = {}): TransitionConfig {
 }
 </script>
 
-<div class="flex min-w-0 items-center gap-1 pl-1" role="tablist" aria-label="Sessions" bind:this={strip}>
-  {#each rows as { tab, s } (tab.key)}
+<div class="flex min-w-0 items-center gap-1 pl-1">
+<div class="tab-scroll flex min-w-0 items-center gap-1" role="tablist" aria-label="Tabs" bind:this={strip}>
+  {#each sessions.tabs as tab (tab.key)}
+    {@const s = sessions.session(tab.focused)}
+    {@const label = s?.label ?? "New Tab"}
     {@const count = sessions.panesOf(tab).length}
-    {@const info = describeState(s.state)}
-    {@const parts = crumbs([s.origin, ...s.hops])}
+    {@const info = s ? describeState(s.state) : null}
+    {@const parts = s ? crumbs([s.origin, ...s.hops]) : [label]}
     {@const active = tab.key === sessions.activeKey}
     <div
       class="tab"
       class:active
+      aria-busy={tab.moving}
       class:dragging={tabDrag.tab === tab}
       class:away={tabDrag.tab === tab && tabDrag.target.kind !== "strip"}
-      class:prod={s.environment === "prod"}
-      data-tone={info.tone}
+      class:prod={s?.environment === "prod"}
+      data-tone={info?.tone}
       data-tab={tab.key}
       role="presentation"
-      title={info.label}
-      onpointerdown={(e) => press(e, tab, s.label)}
+      title={info?.label ?? label}
+      onpointerdown={(e) => press(e, tab, label)}
       oncontextmenu={(e) => {
         e.preventDefault();
+        if (tab.moving) return;
         menu = { tab, x: e.clientX, y: e.clientY };
       }}
       in:grow
       out:grow={{ out: true }}
       animate:flip={{ duration: motion(200) }}
-      use:ringing={s.bellAt}
+      use:ringing={s?.bellAt ?? 0}
     >
       <button
         type="button"
         role="tab"
         aria-selected={active}
         class="flex min-w-0 items-center gap-1.5 py-1.5 pr-1 pl-3"
-        onclick={() => sessions.activate(tab.key)}
+        onclick={(e) => {
+          if (e.detail === 0 || suppressDragClick !== tab.key) sessions.activate(tab.key);
+        }}
         onmousedown={(e) => e.button === 1 && e.preventDefault()}
         onauxclick={(e) => middleClose(e, tab)}
       >
-        <TerminalWindow size={14} weight="light" class="shrink-0 text-faint" />
+        {#if s}
+          <TerminalWindow size={14} weight="light" class="shrink-0 text-faint" />
+        {:else}
+          <ListBullets size={14} class="shrink-0 text-faint" />
+        {/if}
         <span class="truncate text-xs">
           {#each parts as part, i (i)}
             {#if i > 0}<span class="mx-1 text-faint">›</span>{/if}
@@ -201,23 +288,25 @@ function grow(node: HTMLElement, { out = false } = {}): TransitionConfig {
         <button
           type="button"
           class="close"
-          aria-label="Move {s.label} to a new window"
+          aria-label="Move {label} to a new window"
           title="Move to a new window (Ctrl+Shift+M)"
+          disabled={tab.moving}
           onclick={() => sessions.tearOff(tab)}
         >
           <ArrowSquareOut size={12} />
         </button>
       {/if}
-      <button type="button" class="close" aria-label="Close {s.label}" onclick={() => sessions.closeTab(tab)}>
+      <button type="button" class="close" aria-label="Close {label}" disabled={tab.moving} onclick={() => sessions.closeTab(tab)}>
         <X size={12} />
       </button>
     </div>
   {/each}
+</div>
   {#if newTab}
     {@render newTab()}
   {:else}
-    <div class="mb-1 ml-1">
-      <IconButton label="New tab" shortcut="Ctrl+Shift+T" size={26} tip="bottom-start" onclick={() => sessions.showHome()}>
+    <div class="mb-1 ml-1 shrink-0">
+      <IconButton label="New tab" shortcut="Ctrl+Shift+T" size={26} tip="bottom-start" onclick={() => sessions.newTab()}>
         <Plus size={14} />
       </IconButton>
     </div>
@@ -239,6 +328,11 @@ function grow(node: HTMLElement, { out = false } = {}): TransitionConfig {
 {/if}
 
 <style>
+  .tab-scroll {
+    overflow-x: auto;
+    padding-block: 3px;
+    scrollbar-width: none;
+  }
   .rec {
     flex-shrink: 0;
     padding: 0 4px;
@@ -253,6 +347,7 @@ function grow(node: HTMLElement, { out = false } = {}): TransitionConfig {
     position: relative;
     display: flex;
     align-items: center;
+    flex-shrink: 0;
     max-width: 240px;
     min-width: 0;
     /* Tabs are pills (terminal revamp T2). */

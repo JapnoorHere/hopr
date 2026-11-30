@@ -176,7 +176,7 @@ export const commands = {
 	workspacesList: () => typedError<Workspace[], AppError>(__TAURI_INVOKE("workspaces_list")),
 	/**  Save the current layout under a name (same name replaces). */
 	workspaceSave: (name: string, layoutJson: string) => typedError<Workspace, AppError>(__TAURI_INVOKE("workspace_save", { name, layoutJson })),
-	/**  Overwrite the autosaved last session. */
+	/**  Overwrite this window's contribution to the autosaved last session. */
 	workspaceAutosave: (layoutJson: string) => typedError<null, AppError>(__TAURI_INVOKE("workspace_autosave", { layoutJson })),
 	/**  Delete a named workspace. */
 	workspaceDelete: (id: string) => typedError<null, AppError>(__TAURI_INVOKE("workspace_delete", { id })),
@@ -215,6 +215,12 @@ export const commands = {
 	 *  terminal with it).
 	 */
 	windowVisible: (label: string) => __TAURI_INVOKE<boolean>("window_visible", { label }),
+	/**  Show a newly painted window without switching Windows virtual desktops. */
+	windowPresent: () => __TAURI_INVOKE<void>("window_present"),
+	/**  Close the requested window after its latest layout was saved. */
+	windowClose: () => typedError<null, AppError>(__TAURI_INVOKE("window_close")),
+	/**  Host connections requested from the tray for this window. */
+	trayHostsTake: () => __TAURI_INVOKE<string[]>("tray_hosts_take"),
 	/**  Restart from the UI (after a restore is staged), with the reason logged. */
 	appRestart: (reason: string) => __TAURI_INVOKE<void>("app_restart", { reason }),
 	/**
@@ -225,12 +231,20 @@ export const commands = {
 	/**  The next tabs handed to this window (a tear-off, or tabs dropped on it), once each. */
 	windowHandoffTake: () => __TAURI_INVOKE<string | null>("window_handoff_take"),
 	/**
-	 *  Tabs dragged out of their window and dropped at screen point (x, y), logical pixels:
-	 *  into the tab bar of the Hopr window there, or a new window at that spot. `handoff` is
+	 *  Open a new window for a tab dropped outside, at (x, y) relative to the source webview. `handoff` is
 	 *  the tabs with their live session ids and scrollback (JSON), as for a tear-off.
 	 *  Returns the label of the window that takes them.
 	 */
 	windowTabDrop: (handoff: string, x: number | null, y: number | null) => typedError<string, AppError>(__TAURI_INVOKE("window_tab_drop", { handoff, x, y })),
+	windowDragBar: (bar: {
+	top: number | null,
+	height: number | null,
+} | null) => __TAURI_INVOKE<void>("window_drag_bar", { bar }),
+	/**  Move a floating window and preview an eligible receiving tab bar without changing focus. */
+	windowDragTrack: (pointer: DragPointer) => typedError<string | null, AppError>(__TAURI_INVOKE("window_drag_track", { pointer })),
+	windowDragEnd: (cancel: boolean) => __TAURI_INVOKE<void>("window_drag_end", { cancel }),
+	/**  Open a full Hopr window on this desktop. */
+	windowNew: () => typedError<string, AppError>(__TAURI_INVOKE("window_new")),
 	/**  The other app windows (not quick terminals), main first. */
 	windowList: () => __TAURI_INVOKE<WindowEntry[]>("window_list"),
 	/**  Move tabs (a handoff, as for a tear-off) into another open window, and bring it up. */
@@ -405,12 +419,15 @@ export const commands = {
 export const events = {
 	editEvent: makeEvent<EditEvent>("edit-event"),
 	groupRunEvent: makeEvent<GroupRunEvent>("group-run-event"),
+	mainTabsClosedEvent: makeEvent<MainTabsClosedEvent>("main-tabs-closed-event"),
 	sessionStateEvent: makeEvent<SessionStateEvent>("session-state-event"),
+	tabAttachPreviewEvent: makeEvent<TabAttachPreviewEvent>("tab-attach-preview-event"),
 	tabsArrivedEvent: makeEvent<TabsArrivedEvent>("tabs-arrived-event"),
 	transfer: makeEvent<Transfer>("transfer"),
 	trayConnectEvent: makeEvent<TrayConnectEvent>("tray-connect-event"),
 	tunnelStatsEvent: makeEvent<TunnelStatsEvent>("tunnel-stats-event"),
 	vaultLockedEvent: makeEvent<VaultLockedEvent>("vault-locked-event"),
+	vaultUnlockedEvent: makeEvent<VaultUnlockedEvent>("vault-unlocked-event"),
 };
 
 /* Types */
@@ -652,6 +669,21 @@ export type Direction =
 "upload" | 
 /**  Remote → local. */
 "download";
+
+export type DragBar = {
+	top: number | null,
+	height: number | null,
+};
+
+export type DragPointer = {
+	x: number | null,
+	y: number | null,
+	startX: number | null,
+	startY: number | null,
+	floating: boolean,
+	tracking: boolean,
+	title: string,
+};
 
 /**  What happened to a locally edited file. */
 export type EditEvent = {
@@ -1033,6 +1065,9 @@ export type LocalEntry = {
 	modified: number | null,
 };
 
+/**  The primary window owns app-level tasks. Keep its webview alive while other windows use them. */
+export type MainTabsClosedEvent = null;
+
 /**  Serial parity. */
 export type Parity = 
 /**  None. */
@@ -1399,6 +1434,11 @@ export type SyncStatus = {
 	devices: SyncDevice[],
 };
 
+export type TabAttachPreviewEvent = {
+	source: string,
+	title: string | null,
+};
+
 /**  Tabs arrived in this window (merged by a drag): take them with `window_handoff_take`. */
 export type TabsArrivedEvent = null;
 
@@ -1596,6 +1636,8 @@ export type VaultStatus = {
 	/**  Seconds before a copied secret is cleared from the clipboard (0 = never). */
 	clipboardClearSecs: number,
 };
+
+export type VaultUnlockedEvent = null;
 
 /**  Another Hopr window a tab can move to (tab menu, "Move to window"). */
 export type WindowEntry = {

@@ -47,6 +47,7 @@ class VaultStore {
       this.#setUnlocked(false);
       this.lockReason = e.payload.reason;
     });
+    await events.vaultUnlockedEvent.listen(() => void this.refresh());
     await this.refresh();
     // Every window runs this; the main window (or the quick terminal opened on its own)
     // unlocks with the remembered key at startup.

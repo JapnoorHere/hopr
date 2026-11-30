@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { panes } from "$features/workspace/layout";
 import { sessions } from "./session.svelte";
+import { contains, newWindowZone, splitSide } from "./tabdrag.svelte";
 import type { TabTarget } from "./terminal-session.svelte";
 
 const local = (label: string): TabTarget => ({ kind: "local", shellId: "cmd", label });
@@ -11,6 +12,47 @@ async function reset() {
 
 describe("sessions store (tabs + panes)", () => {
   beforeEach(reset);
+
+  it("opens separate blank tabs and replaces only the selected one when connecting", () => {
+    const first = sessions.newTab();
+    first.query = "first";
+    first.quickConnect = "user@example.test";
+    const second = sessions.newTab();
+    expect(second.query).toBe("");
+    expect(second.quickConnect).toBe("");
+    expect(sessions.activeTab).toBeNull();
+    sessions.activate(first.key);
+    sessions.open(local("one"));
+    expect(sessions.activeTab?.key).toBe(first.key);
+    expect(sessions.tabs).toHaveLength(2);
+    expect(second.isHome).toBe(true);
+    expect(sessions.snapshot().tabs).toHaveLength(1);
+  });
+
+  it("accepts a detached blank tab and keeps its draft", () => {
+    expect(
+      sessions.adopt(
+        JSON.stringify({ home: { query: "filter", quickConnect: "user@draft.test" }, adopted: [] }),
+      ),
+    ).toBe(true);
+    expect(sessions.selectedTab?.isHome).toBe(true);
+    expect(sessions.selectedTab?.query).toBe("filter");
+    expect(sessions.selectedTab?.quickConnect).toBe("user@draft.test");
+    expect(sessions.list).toHaveLength(0);
+  });
+
+  it("uses visible pane edges for split and a separate target for detach", () => {
+    const pane = { left: 20, top: 60, width: 800, height: 500 };
+    expect(splitSide(pane, 30, 250)).toBe("left");
+    expect(splitSide(pane, 810, 250)).toBe("right");
+    expect(splitSide(pane, 400, 70)).toBe("top");
+    expect(splitSide(pane, 400, 550)).toBe("bottom");
+    expect(splitSide(pane, 400, 300)).toBeNull();
+    expect(splitSide(pane, 15, 250)).toBeNull();
+    const zone = newWindowZone(900, 620);
+    expect(contains(zone, 450, 585)).toBe(true);
+    expect(contains(zone, 450, 310)).toBe(false);
+  });
 
   it("opens tabs, cycles and jumps to them", () => {
     sessions.open(local("a"));

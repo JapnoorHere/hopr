@@ -2,6 +2,7 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { untrack } from "svelte";
 import BroadcastBanner from "$features/broadcast/BroadcastBanner.svelte";
+import { broadcast } from "$features/broadcast/broadcast.svelte";
 import { grouprun } from "$features/grouprun/grouprun.svelte";
 import RunOnHosts from "$features/grouprun/RunOnHosts.svelte";
 import HistoryDrawer from "$features/history/HistoryDrawer.svelte";
@@ -27,6 +28,7 @@ import FilesDrawer from "$features/sftp/FilesDrawer.svelte";
 import { files } from "$features/sftp/files.svelte";
 import TransferPill from "$features/sftp/TransferPill.svelte";
 import { transfers } from "$features/sftp/transfers.svelte";
+import FullscreenHeader from "$features/shell/FullscreenHeader.svelte";
 import Rail from "$features/shell/Rail.svelte";
 import SettingsDrawer from "$features/shell/SettingsDrawer.svelte";
 import StatusBar from "$features/shell/StatusBar.svelte";
@@ -45,6 +47,7 @@ import { registerAppCommands } from "$features/workspace/commands";
 import Workspace from "$features/workspace/Workspace.svelte";
 import { workspaces } from "$features/workspace/workspaces.svelte";
 import { appearance } from "$lib/design/appearance.svelte";
+import { fullscreen } from "$lib/fullscreen.svelte";
 import { i18n } from "$lib/i18n/i18n.svelte";
 import { commands, events, inTauri } from "$lib/ipc";
 import { matches, shortcuts } from "$lib/shortcuts";
@@ -53,6 +56,21 @@ import Toaster from "$lib/ui/Toaster.svelte";
 import { isMainWindow, isTornOffWindow } from "$lib/window";
 
 const onboarding = $derived(!!vault.status && (!vault.status.exists || vault.showRecovery));
+const protectedView = $derived(
+  !vault.unlocked || onboarding || profiles.picking || profiles.switching !== null,
+);
+const terminalFullscreen = $derived(
+  fullscreen.on &&
+    !broadcast.pending &&
+    !protectedView &&
+    !!sessions.activeTab &&
+    !shell.drawer &&
+    library.editing === null &&
+    !library.deploying &&
+    !files.dual &&
+    !grouprun.open &&
+    !history.replaying,
+);
 
 $effect(() => registerAppCommands());
 
@@ -88,13 +106,19 @@ $effect(() => {
   if (vault.unlocked && isMainWindow) void tunnels.autostart();
 });
 
+$effect(() => {
+  if (vault.unlocked && !onboarding && !isTornOffWindow && sessions.tabs.length === 0) {
+    sessions.newTab();
+  }
+});
+
 // Main window: open the startup workspace or offer the last session, then autosave.
 $effect(() => {
   if (isMainWindow && vault.unlocked) void workspaces.startup();
 });
 $effect(() => {
-  if (!isMainWindow) return;
-  workspaces.changed(JSON.stringify(sessions.snapshot()));
+  if (!vault.unlocked || onboarding || profiles.switching) return;
+  workspaces.changed(JSON.stringify(sessions.snapshot()), isMainWindow);
 });
 
 // Each saved workspace is a palette command.
@@ -143,6 +167,49 @@ $effect(() => {
   };
 });
 
+$effect(() => {
+  if (!inTauri) return;
+  let disposed = false;
+  let unlisten: (() => void) | undefined;
+  void getCurrentWindow()
+    .onCloseRequested(async (event) => {
+      if (sessions.tabs.some((tab) => tab.moving)) {
+        event.preventDefault();
+        return;
+      }
+      event.preventDefault();
+      if (vault.unlocked && !profiles.switching) {
+        await workspaces.flush(JSON.stringify(sessions.snapshot()));
+      }
+      await commands.windowClose();
+    })
+    .then((u) => {
+      if (disposed) u();
+      else unlisten = u;
+    });
+  return () => {
+    disposed = true;
+    unlisten?.();
+  };
+});
+$effect(() => {
+  if (!inTauri || !isMainWindow) return;
+  let disposed = false;
+  let unlisten: (() => void) | undefined;
+  void events.mainTabsClosedEvent
+    .listen(() => {
+      for (const tab of sessions.tabs) void sessions.closeTab(tab);
+    })
+    .then((u) => {
+      if (disposed) u();
+      else unlisten = u;
+    });
+  return () => {
+    disposed = true;
+    unlisten?.();
+  };
+});
+
 // Main window: tray "Recent hosts" and picking one there.
 $effect(() => {
   if (!isMainWindow || !inTauri || !vault.unlocked) return;
@@ -154,18 +221,30 @@ $effect(() => {
   void commands.traySetRecent(recent);
 });
 $effect(() => {
-  if (!isMainWindow || !inTauri) return;
+  if (!inTauri || !vault.unlocked || onboarding || profiles.picking) return;
+  let disposed = false;
   let unlisten: (() => void) | undefined;
+  const connect = async () => {
+    if (!library.loaded) await library.refresh();
+    if (disposed) return;
+    for (const id of await commands.trayHostsTake()) {
+      const host = library.host(id);
+      if (host && vault.unlocked) library.connect(host);
+    }
+  };
   void events.trayConnectEvent
-    .listen(async (e) => {
-      if (!library.loaded) await library.refresh();
-      const h = library.host(e.payload.hostId);
-      if (h && vault.unlocked) library.connect(h);
-    })
+    .listen(() => void connect())
     .then((u) => {
-      unlisten = u;
+      if (disposed) u();
+      else {
+        unlisten = u;
+        void connect();
+      }
     });
-  return () => unlisten?.();
+  return () => {
+    disposed = true;
+    unlisten?.();
+  };
 });
 
 // The window's title names the tab in front (taskbar, and "Move to another window").
@@ -175,42 +254,29 @@ $effect(() => {
   void getCurrentWindow().setTitle(label ? `Hopr — ${label}` : "Hopr");
 });
 
-/** Take every tab handed to this window (torn off into it, or dropped on its tab bar). */
-async function takeHandoffs() {
-  for (let h = await commands.windowHandoffTake(); h; h = await commands.windowHandoffTake()) {
-    sessions.adopt(h);
-  }
-}
-
-// Tabs dragged onto this window from another one.
-$effect(() => {
-  if (!inTauri) return;
-  let unlisten: (() => void) | undefined;
-  void events.tabsArrivedEvent
-    .listen(() => void takeHandoffs())
-    .then((u) => {
-      unlisten = u;
-    });
-  return () => unlisten?.();
-});
-
-// Torn-off window: take over the tab handed to it; closing the window closes its tabs,
-// and the window goes away with its last tab.
+// Subscribe before taking queued tabs so launch and cross-window drops share one path.
 let adopted = $state(false);
 $effect(() => {
-  if (!isTornOffWindow || !inTauri) return;
-  void takeHandoffs().then(() => {
-    adopted = true;
-  });
+  if (!inTauri || !vault.unlocked || onboarding || profiles.picking) return;
+  let disposed = false;
   let unlisten: (() => void) | undefined;
-  void getCurrentWindow()
-    .onCloseRequested(async () => {
-      await Promise.all(sessions.tabs.map((t) => sessions.closeTab(t)));
-    })
+  const take = async () => {
+    await sessions.takeHandoffs();
+    if (!disposed) adopted = true;
+  };
+  void events.tabsArrivedEvent
+    .listen(() => void take())
     .then((u) => {
-      unlisten = u;
+      if (disposed) u();
+      else {
+        unlisten = u;
+        void take();
+      }
     });
-  return () => unlisten?.();
+  return () => {
+    disposed = true;
+    unlisten?.();
+  };
 });
 $effect(() => {
   if (isTornOffWindow && adopted && sessions.tabs.length === 0) void getCurrentWindow().close();
@@ -278,7 +344,9 @@ function onkeydown(e: KeyboardEvent) {
 {/snippet}
 
 <div class="app-root flex h-full flex-col bg-bg text-fg">
-  <TitleBar />
+  <FullscreenHeader tucked={terminalFullscreen} {protectedView} broadcasting={broadcast.active}>
+    <TitleBar showFocusedLabel={terminalFullscreen} acceptDrop={!protectedView} />
+  </FullscreenHeader>
   <div class="relative flex min-h-0 flex-1">
     {#if profiles.picking}<ProfilePicker dismissible={profiles.fromMenu} />{/if}
     {#if profiles.switching}<SwitchCover />{/if}
@@ -286,36 +354,40 @@ function onkeydown(e: KeyboardEvent) {
       <Onboarding />
     {:else if vault.status}
       {#if vault.everUnlocked}
-        <Rail />
-        <main class="relative flex min-w-0 flex-1">
-          <!-- Every session stays mounted so background tabs keep their scrollback. -->
-          {#each sessions.tabs as tab (tab.key)}
-            <Workspace {tab} visible={tab.key === sessions.activeKey} />
-          {/each}
-          {#if files.dual}<DualPane />{/if}
-          {#if grouprun.open}<RunOnHosts />{/if}
-          <BroadcastBanner />
-          {#if history.replaying}{#key history.replaying}<Replay name={history.replaying} />{/key}{/if}
-          {#if !sessions.activeTab}
-            <HostsView />
+        <div class="flex min-h-0 min-w-0 flex-1" class:opacity-0={fullscreen.on && protectedView} inert={fullscreen.on && protectedView}>
+          {#if !fullscreen.on || (!protectedView && !terminalFullscreen)}<Rail />{/if}
+          <main class="relative flex min-w-0 flex-1">
+            <!-- Every session stays mounted so background tabs keep their scrollback. -->
+            {#each sessions.sessionTabs as tab (tab.key)}
+              <Workspace {tab} visible={tab.key === sessions.activeKey} immersive={terminalFullscreen} />
+            {/each}
+            {#if files.dual}<DualPane />{/if}
+            {#if grouprun.open}<RunOnHosts />{/if}
+            <BroadcastBanner />
+            {#if history.replaying}{#key history.replaying}<Replay name={history.replaying} />{/key}{/if}
+            {#if sessions.selectedTab?.isHome}
+              {#key sessions.selectedTab.key}
+                <HostsView tab={sessions.selectedTab} />
+              {/key}
+            {/if}
+          </main>
+          <!-- Side panels dock to the right of the content, full height. -->
+          {#if library.editing !== null}
+            {#key library.editing}
+              <HostEditor id={library.editing === "new" ? null : library.editing} />
+            {/key}
+          {:else if library.deploying}
+            <DeployKeyDrawer hostId={library.deploying.hostId} keyId={library.deploying.keyId} />
           {/if}
-        </main>
-        <!-- Side panels dock to the right of the content, full height. -->
-        {#if library.editing !== null}
-          {#key library.editing}
-            <HostEditor id={library.editing === "new" ? null : library.editing} />
-          {/key}
-        {:else if library.deploying}
-          <DeployKeyDrawer hostId={library.deploying.hostId} keyId={library.deploying.keyId} />
-        {/if}
-        {@render drawer()}
+          {@render drawer()}
+        </div>
       {/if}
       {#if !vault.unlocked}
         <UnlockScreen />
       {/if}
     {/if}
   </div>
-  {#if vault.unlocked && !onboarding}<StatusBar />{/if}
+  {#if !fullscreen.on && vault.unlocked && !onboarding}<StatusBar />{/if}
   {#if palette.open && vault.unlocked}<Palette />{/if}
   {#if isMainWindow && updates.available && !updates.dismissed}<UpdateToast />{/if}
   {#if vault.unlocked && !onboarding}<TransferPill />{/if}

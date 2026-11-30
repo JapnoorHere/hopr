@@ -25,7 +25,7 @@ async function pick(p: Profile) {
     open = false;
     return;
   }
-  if (sessions.tabs.length > 0 && confirming?.id !== p.id) {
+  if (sessions.sessionTabs.length > 0 && confirming?.id !== p.id) {
     confirming = p;
     return;
   }
@@ -72,7 +72,7 @@ function close() {
             onconfirm={() => confirming && pick(confirming)}
             oncancel={() => (confirming = null)}
           >
-            Switching closes {sessions.tabs.length} open tab{sessions.tabs.length === 1 ? "" : "s"}.
+            Switching closes {sessions.sessionTabs.length} open tab{sessions.sessionTabs.length === 1 ? "" : "s"}.
           </ConfirmBar>
         </div>
       {/if}

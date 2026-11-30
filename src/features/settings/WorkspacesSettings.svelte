@@ -23,7 +23,7 @@ let nameError = $state<string | null>(null);
 async function save(e: SubmitEvent) {
   e.preventDefault();
   nameError = null;
-  if (sessions.tabs.length === 0) {
+  if (sessions.sessionTabs.length === 0) {
     toast.info("Open the tabs you want first; a workspace saves the current layout");
     return;
   }

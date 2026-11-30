@@ -55,6 +55,7 @@ pub(crate) struct Recorder {
 /// Per-session bookkeeping beside the actor: output sink, recording, counters.
 pub(crate) struct Live {
     sink: Mutex<Sink>,
+    owner: Mutex<String>,
     pub rec: Mutex<Option<Recorder>>,
     bytes_in: AtomicU64,
     bytes_out: AtomicU64,
@@ -88,6 +89,35 @@ impl SessionManager {
         }
         self.lock()?.insert(handle.id.clone(), handle);
         Ok(())
+    }
+
+    /// Close the sessions left in a destroyed window. Tabs already transferred belong to their destination.
+    pub(crate) async fn close_window(&self, label: &str) {
+        let ids: Vec<_> = self
+            .lives
+            .lock()
+            .map(|lives| {
+                lives
+                    .iter()
+                    .filter(|(_, live)| live.owner.lock().is_ok_and(|owner| *owner == label))
+                    .map(|(id, _)| id.clone())
+                    .collect()
+            })
+            .unwrap_or_default();
+        for id in ids {
+            if let Ok(handle) = self.get(&id) {
+                let _ = handle.close().await;
+            }
+        }
+    }
+
+    pub(crate) fn move_owner(&self, id: &str, from: &str, to: &str) {
+        if let Ok(live) = self.live(id)
+            && let Ok(mut label) = live.owner.lock()
+            && *label == from
+        {
+            *label = to.to_owned();
+        }
     }
 
     /// Close every session (another profile is being opened).

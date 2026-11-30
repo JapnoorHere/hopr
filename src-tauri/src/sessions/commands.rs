@@ -24,7 +24,7 @@ use crate::state::AppState;
 #[tauri::command]
 #[specta::specta]
 pub async fn session_open(
-    app: AppHandle,
+    window: tauri::WebviewWindow,
     manager: State<'_, SessionManager>,
     state: State<'_, Arc<AppState>>,
     target: ConnectTarget,
@@ -33,6 +33,7 @@ pub async fn session_open(
     output: Channel<RawBytes>,
 ) -> Result<SessionId, AppError> {
     check_size(cols, rows)?;
+    let app = window.app_handle().clone();
     let id = uuid::Uuid::new_v4().to_string();
     let (tx, rx) = mpsc::channel(OUTPUT_CAPACITY);
     let flow = Arc::new(FlowControl::default());
@@ -138,6 +139,7 @@ pub async fn session_open(
     };
     let live = Arc::new(Live {
         sink: Mutex::new(Sink::Window(output)),
+        owner: Mutex::new(window.label().to_owned()),
         rec: Mutex::new(None),
         bytes_in: AtomicU64::new(0),
         bytes_out: AtomicU64::new(0),
@@ -181,6 +183,11 @@ pub async fn session_open(
         },
     ));
     manager.insert(handle.clone(), live.clone())?;
+    if app.get_webview_window(window.label()).is_none() {
+        let _ = handle.close().await;
+        manager.remove(&id);
+        return Err(AppError::invalid("The terminal window has closed"));
+    }
     forward_state(app, handle, state.inner().clone(), audit_target, live);
     Ok(id)
 }
@@ -350,15 +357,31 @@ pub fn session_prompt_response(
 #[tauri::command]
 #[specta::specta]
 pub fn session_detach(
+    window: tauri::WebviewWindow,
     manager: State<'_, SessionManager>,
     ids: Vec<String>,
 ) -> Result<(), AppError> {
-    for id in ids {
-        let live = manager.live(&id)?;
-        if let Ok(mut s) = live.sink.lock()
-            && matches!(*s, Sink::Window(_))
+    let mut ids = ids;
+    ids.sort_unstable();
+    ids.dedup();
+    let lives: Vec<_> = ids.iter().filter_map(|id| manager.live(id).ok()).collect();
+    for live in &lives {
+        if !live
+            .owner
+            .lock()
+            .is_ok_and(|owner| *owner == window.label())
         {
-            *s = Sink::Held(Vec::new());
+            return Err(AppError::invalid("This session belongs to another window"));
+        }
+    }
+    let mut sinks: Vec<_> = lives
+        .iter()
+        .map(|live| live.sink.lock())
+        .collect::<Result<_, _>>()
+        .map_err(|_| AppError::new(ErrorCode::Internal, "Session output unavailable"))?;
+    for sink in &mut sinks {
+        if matches!(**sink, Sink::Window(_)) {
+            **sink = Sink::Held(Vec::new());
         }
     }
     Ok(())
@@ -368,11 +391,19 @@ pub fn session_detach(
 #[tauri::command]
 #[specta::specta]
 pub fn session_attach(
+    window: tauri::WebviewWindow,
     manager: State<'_, SessionManager>,
     id: String,
     output: Channel<RawBytes>,
 ) -> Result<(), AppError> {
     let live = manager.live(&id)?;
+    if !live
+        .owner
+        .lock()
+        .is_ok_and(|owner| *owner == window.label())
+    {
+        return Err(AppError::invalid("This session belongs to another window"));
+    }
     let mut s = live
         .sink
         .lock()

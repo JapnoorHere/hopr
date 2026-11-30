@@ -102,6 +102,7 @@ function record(e: KeyboardEvent) {
             type="button"
             class="btn-ghost flex-1"
             autofocus
+            data-shortcut-recorder
             onkeydown={record}
             onblur={() => (recording = false)}
           >

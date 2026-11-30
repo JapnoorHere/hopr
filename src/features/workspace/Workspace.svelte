@@ -6,12 +6,17 @@ import { blurFade } from "$lib/motion";
 import { motionLevel } from "$lib/platform";
 import { type Divider, dividers, ratioFor, rects } from "./layout";
 
-let { tab, visible }: { tab: Tab; visible: boolean } = $props();
+let {
+  tab,
+  visible,
+  immersive = false,
+}: { tab: Tab; visible: boolean; immersive?: boolean } = $props();
 
 let host: HTMLDivElement | undefined = $state();
 const boxes = $derived(rects(tab.layout));
 const lines = $derived(dividers(tab.layout));
 const multi = $derived(boxes.size > 1);
+const edgeToEdge = $derived(immersive && (!multi || tab.zoomed !== null));
 
 // Zooming a pane in or out grows it from where it was (FLIP: the layout jumps once, a
 // transform covers the difference), so the terminal resizes once instead of every frame.
@@ -91,8 +96,8 @@ function drag(e: PointerEvent, d: Divider) {
 </script>
 
 <!-- The desk: panes sit on it as cards with a 6 px gutter (terminal revamp T2). -->
-<div class="desk frame absolute inset-0" class:invisible={!visible}>
-<div class="absolute inset-[3px]" bind:this={host}>
+<div data-tab-workspace={tab.key} class="desk frame absolute inset-0" class:invisible={!visible} class:edge-to-edge={edgeToEdge}>
+<div class="workspace-area absolute inset-[3px]" bind:this={host}>
   {#each sessions.panesOf(tab) as s (s.key)}
     {@const hidden = tab.zoomed !== null && tab.zoomed !== s.key}
     <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -147,6 +152,14 @@ function drag(e: PointerEvent, d: Divider) {
       border-color var(--dur) var(--ease-out),
       box-shadow var(--dur-slow) var(--ease-out),
       filter var(--dur-slow) var(--ease-out);
+  }
+  .edge-to-edge .workspace-area,
+  .edge-to-edge .card {
+    inset: 0;
+  }
+  .edge-to-edge .card {
+    border: 0;
+    border-radius: 0;
   }
   /* In a split, the focused card lifts with a faint accent ring; the others rest. */
   .pane.focused .card {

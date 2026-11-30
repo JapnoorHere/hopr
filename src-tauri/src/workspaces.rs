@@ -1,10 +1,13 @@
 //! Workspace IPC (R6): named layouts, the autosaved last session, the startup workspace.
 
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use hopr_core::AppError;
 use hopr_core::model::Workspace;
-use tauri::State;
+use serde::Deserialize;
+use serde_json::{Value, json};
+use tauri::{Manager, State, WebviewWindow};
 
 use crate::state::AppState;
 
@@ -44,16 +47,69 @@ pub async fn workspace_save(
     Ok(state.store.save_workspace(name, &layout_json).await?)
 }
 
-/// Overwrite the autosaved last session.
+/// Tabs in a single full Hopr window, sent using the saved-workspace format.
+#[derive(Deserialize)]
+pub(crate) struct WindowLayout {
+    version: u32,
+    tabs: Vec<Value>,
+    active: usize,
+}
+
+fn combined_layout(windows: &BTreeMap<String, WindowLayout>) -> String {
+    let mut tabs = Vec::new();
+    let mut active = 0;
+    for (label, layout) in windows {
+        if label == "main" {
+            active = tabs.len() + layout.active.min(layout.tabs.len().saturating_sub(1));
+        }
+        tabs.extend_from_slice(&layout.tabs);
+    }
+    json!({"version": 1, "tabs": tabs, "active": active}).to_string()
+}
+
+pub(crate) async fn forget_window(state: &AppState, label: &str) {
+    let mut windows = state.workspace_windows.lock().await;
+    let removed = windows.remove(label).is_some();
+    if removed && !windows.is_empty() && state.is_unlocked() {
+        let _ = state
+            .store
+            .autosave_workspace(&combined_layout(&windows))
+            .await;
+    }
+}
+
+/// Overwrite this window's contribution to the autosaved last session.
 #[tauri::command]
 #[specta::specta]
-pub async fn workspace_autosave(state: S<'_>, layout_json: String) -> Result<(), AppError> {
+pub async fn workspace_autosave(
+    window: WebviewWindow,
+    state: S<'_>,
+    layout_json: String,
+) -> Result<(), AppError> {
     // Autosave isn't user activity, so it must not postpone auto-lock.
     if !state.is_unlocked() {
         return Ok(());
     }
     check_layout(&layout_json)?;
-    Ok(state.store.autosave_workspace(&layout_json).await?)
+    let layout: WindowLayout = serde_json::from_str(&layout_json)
+        .map_err(|_| AppError::invalid("Invalid workspace layout"))?;
+    if layout.version != 1 {
+        return Err(AppError::invalid("Invalid workspace layout"));
+    }
+    let mut windows = state.workspace_windows.lock().await;
+    let label = window.label();
+    if window.app_handle().get_webview_window(label).is_none() || !state.is_unlocked() {
+        return Ok(());
+    }
+    if layout.tabs.is_empty() {
+        windows.remove(label);
+    } else {
+        windows.insert(label.to_owned(), layout);
+    }
+    Ok(state
+        .store
+        .autosave_workspace(&combined_layout(&windows))
+        .await?)
 }
 
 /// Delete a named workspace.
@@ -70,4 +126,36 @@ pub async fn workspace_delete(state: S<'_>, id: String) -> Result<(), AppError> 
 pub async fn workspace_set_startup(state: S<'_>, id: Option<String>) -> Result<(), AppError> {
     state.require_unlocked()?;
     Ok(state.store.set_startup_workspace(id.as_deref()).await?)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn autosave_combines_windows_and_keeps_primary_focus() {
+        let windows = BTreeMap::from([
+            (
+                "main".to_owned(),
+                WindowLayout {
+                    version: 1,
+                    tabs: vec![json!("one"), json!("two")],
+                    active: 1,
+                },
+            ),
+            (
+                "win-other".to_owned(),
+                WindowLayout {
+                    version: 1,
+                    tabs: vec![json!("three")],
+                    active: 0,
+                },
+            ),
+        ]);
+        let saved: Value = serde_json::from_str(&combined_layout(&windows)).unwrap();
+        assert_eq!(
+            saved,
+            json!({"version": 1, "tabs": ["one", "two", "three"], "active": 1})
+        );
+    }
 }

@@ -30,6 +30,7 @@ pub struct VaultLockedEvent {
 pub struct AppState {
     pub store: Store,
     vault: RwLock<Option<Arc<UnlockedVault>>>,
+    pub(crate) vault_creation: tokio::sync::Mutex<()>,
     last_activity: AtomicU64,
     auto_lock_minutes: AtomicU32,
     clipboard_clear_secs: AtomicU32,
@@ -37,7 +38,9 @@ pub struct AppState {
     data_dir: RwLock<PathBuf>,
     /// Tabs handed to a window (torn off, or dropped on it), by window label, in order,
     /// until it picks them up.
-    pub handoffs: Mutex<HashMap<String, Vec<String>>>,
+    pub(crate) handoffs: Mutex<HashMap<String, Vec<crate::winmgr::PendingHandoff>>>,
+    pub(crate) workspace_windows:
+        tokio::sync::Mutex<std::collections::BTreeMap<String, crate::workspaces::WindowLayout>>,
 }
 
 /// A host named in an audit entry: `(id, label)`.
@@ -60,11 +63,13 @@ impl AppState {
         Self {
             store,
             vault: RwLock::new(None),
+            vault_creation: tokio::sync::Mutex::new(()),
             last_activity: AtomicU64::new(now_secs()),
             auto_lock_minutes: AtomicU32::new(auto_lock_minutes),
             clipboard_clear_secs: AtomicU32::new(clipboard_clear_secs),
             data_dir: RwLock::new(data_dir),
             handoffs: Mutex::new(HashMap::new()),
+            workspace_windows: tokio::sync::Mutex::new(std::collections::BTreeMap::new()),
         }
     }
 

@@ -19,13 +19,14 @@ import { tick } from "svelte";
 import { commands, inTauri, type WindowEntry } from "$lib/ipc";
 import { blurFade, sink } from "$lib/motion";
 import { formatShortcut } from "$lib/platform";
+import { shortcuts } from "$lib/shortcuts";
 import { sessions, type Tab } from "./session.svelte";
 
 interface Props {
   tab: Tab;
   x: number;
   y: number;
-  /** Offer moving to other windows (not in the quick terminal). */
+  /** Offer moving terminal tabs to other windows. */
   canMove: boolean;
   onclose: () => void;
 }
@@ -142,7 +143,8 @@ function title(w: WindowEntry): string {
   in:blurFade={{ y: -4, scale: 0.97, blur: 2, duration: 140 }}
   out:sink={{ y: -4, scale: 0.97, duration: 90 }}
 >
-  {@render item("New tab", Plus, () => sessions.showHome(), "Ctrl+Shift+T")}
+  {@render item("New tab", Plus, () => shortcuts.get("tab.new")?.run(), "Ctrl+Shift+T")}
+  {#if !tab.isHome}
   {@render item("Duplicate", Copy, () => sessions.duplicate(tab))}
   <hr class="menu-sep" />
   {@render item("Split right", SquareSplitHorizontal, () => sessions.splitTab(tab, "row"), "Ctrl+Shift+D")}
@@ -153,6 +155,7 @@ function title(w: WindowEntry): string {
       if (s) sessions.paneToTab(s);
     })}
     {@render item(`Separate ${count} panes into tabs`, Rows, () => sessions.separate(tab))}
+  {/if}
   {/if}
   {#if canMove && inTauri}
     <hr class="menu-sep" />

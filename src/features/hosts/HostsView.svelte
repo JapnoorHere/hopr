@@ -15,7 +15,7 @@ import { flip } from "svelte/animate";
 import { SvelteSet } from "svelte/reactivity";
 import { layout } from "$features/shell/layout.svelte";
 import { shell } from "$features/shell/shell.state.svelte";
-import { sessions } from "$features/terminal/session.svelte";
+import { sessions, type Tab } from "$features/terminal/session.svelte";
 import { workspaces } from "$features/workspace/workspaces.svelte";
 import { saveText } from "$lib/download";
 import HoprMark from "$lib/icons/HoprMark.svelte";
@@ -35,7 +35,7 @@ import HostActionsMenu from "./HostActionsMenu.svelte";
 import { library, PING_INTERVAL_MS } from "./library.svelte";
 import QuickConnect from "./QuickConnect.svelte";
 
-let query = $state("");
+let { tab }: { tab: Tab } = $props();
 let shells = $state<ShellProfile[]>([]);
 let shellMenu = $state(false);
 let exportMenu = $state(false);
@@ -57,7 +57,7 @@ function setView(v: HostView) {
 }
 
 const sections = $derived(
-  sectionHosts(library.hosts, library.groups, query, layout.current.showRecentHosts),
+  sectionHosts(library.hosts, library.groups, tab.query, layout.current.showRecentHosts),
 );
 const visibleIds = $derived([...new Set(sections.flatMap((s) => s.hosts.map((h) => h.id)))]);
 const empty = $derived(library.loaded && library.hosts.length === 0);
@@ -183,7 +183,7 @@ const ENV_LABEL = { none: "", dev: "dev", staging: "staging", prod: "prod" } as 
       <input
         class="input search"
         placeholder="Search hosts, tags, users (tag:db, env:prod)"
-        bind:value={query}
+        bind:value={tab.query}
         onkeydown={onSearchKey}
         spellcheck="false"
         aria-label="Search hosts"
@@ -222,7 +222,7 @@ const ENV_LABEL = { none: "", dev: "dev", staging: "staging", prod: "prod" } as 
     </Menu>
   </header>
 
-  <QuickConnect />
+  <QuickConnect {tab} />
   {#if workspaces.offer}
     <div class="offer" role="status" aria-label="Restore last session">
       <span class="flex-1 text-sm text-fg">
@@ -324,7 +324,7 @@ const ENV_LABEL = { none: "", dev: "dev", staging: "staging", prod: "prod" } as 
                 ></span>
                 <span class="who min-w-0 flex-1">
                   <span class="block truncate text-sm text-fg">
-                    {#each highlight(h.label, query) as part, pi (pi)}{#if part.hit}<mark class="hit">{part.text}</mark>{:else}{part.text}{/if}{/each}
+                    {#each highlight(h.label, tab.query) as part, pi (pi)}{#if part.hit}<mark class="hit">{part.text}</mark>{:else}{part.text}{/if}{/each}
                   </span>
                   <span class="tabular block truncate text-xs text-faint">
                     {hostAddress(h, h.jumpHostId ? library.host(h.jumpHostId)?.label : undefined)}
@@ -384,7 +384,7 @@ const ENV_LABEL = { none: "", dev: "dev", staging: "staging", prod: "prod" } as 
           </div>
         </section>
       {:else}
-        <p class="px-2 py-6 text-center text-sm text-muted">No hosts match “{query}”.</p>
+        <p class="px-2 py-6 text-center text-sm text-muted">No hosts match “{tab.query}”.</p>
       {/each}
       <p class="px-2 text-xs text-faint">
         <Kbd keys="Ctrl+Shift+P" /> palette · <Kbd keys="Ctrl+Shift+L" /> lock · ↑↓ then Enter to connect · Ctrl+click to select

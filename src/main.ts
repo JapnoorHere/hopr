@@ -3,7 +3,6 @@ import "@fontsource-variable/geist-mono";
 import "@fontsource/commit-mono";
 import "@fontsource-variable/jetbrains-mono";
 import "./app.css";
-import { getCurrentWindow } from "@tauri-apps/api/window";
 import { mount } from "svelte";
 import { appearance } from "$lib/design/appearance.svelte";
 import App from "./App.svelte";
@@ -13,8 +12,9 @@ import QuickTerminal from "./features/shell/QuickTerminal.svelte";
 import { prefs } from "./features/terminal/prefs.svelte";
 import { initSessionEvents } from "./features/terminal/terminal-session.svelte";
 import { vault } from "./features/vault/vault.svelte";
+import { fullscreen } from "./lib/fullscreen.svelte";
 import { i18n } from "./lib/i18n/i18n.svelte";
-import { inTauri } from "./lib/ipc";
+import { commands, inTauri } from "./lib/ipc";
 import { shortcuts } from "./lib/shortcuts";
 import { readText, removeKey, SWITCHED_KEY, safeSessionStorage, writeText } from "./lib/storage";
 import { isQuickWindow } from "./lib/window";
@@ -77,6 +77,7 @@ new MutationObserver(() => {
   attributeFilter: ["value"],
 });
 
+fullscreen.listen();
 mount(isQuickWindow ? QuickTerminal : App, { target });
 
 // App windows open hidden: show this one once its first frame is on screen, so it never
@@ -84,10 +85,5 @@ mount(isQuickWindow ? QuickTerminal : App, { target });
 // not bring it back. The quick terminal shows itself.
 if (inTauri && !isQuickWindow && !readText(SHOWN_KEY, safeSessionStorage())) {
   writeText(SHOWN_KEY, "1", safeSessionStorage());
-  requestAnimationFrame(() =>
-    requestAnimationFrame(() => {
-      const w = getCurrentWindow();
-      void w.show().then(() => w.setFocus());
-    }),
-  );
+  requestAnimationFrame(() => requestAnimationFrame(() => void commands.windowPresent()));
 }

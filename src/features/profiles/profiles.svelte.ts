@@ -7,6 +7,7 @@ import { wrap } from "$features/vault/vault.svelte";
 import type { ThemeSpec } from "$lib/design/themes";
 import { commands, inTauri, type Profile } from "$lib/ipc";
 import { SWITCHED_KEY, safeSessionStorage, setStorageScope, writeText } from "$lib/storage";
+import { isMainWindow } from "$lib/window";
 
 class ProfilesStore {
   list = $state<Profile[]>([]);
@@ -28,7 +29,7 @@ class ProfilesStore {
     this.list = v.profiles;
     this.current = v.current;
     this.askAtStart = v.askAtStart;
-    this.picking = v.askNow;
+    this.picking = isMainWindow && v.askNow;
     setStorageScope(v.current);
   }
 

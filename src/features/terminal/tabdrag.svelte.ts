@@ -3,6 +3,7 @@
  * beside that pane as a split; out of the window it moves to the Hopr window whose tab bar
  * is under the pointer, or to a new window there.
  */
+import { flushSync } from "svelte";
 import { type Side, sideAt } from "$features/workspace/layout";
 import { sessions, type Tab } from "./session.svelte";
 import type { TerminalSession } from "./terminal-session.svelte";
@@ -10,9 +11,8 @@ import type { TerminalSession } from "./terminal-session.svelte";
 /** Pointer travel before a press becomes a drag (a click stays a click). */
 export const START_PX = 6;
 /** How far above or below the strip the pointer can stray while still reordering. */
-const STRIP_SLACK = 28;
-/** A drop this close to a pane's edge (as a fraction of it) splits; nearer the middle it
- *  moves the tab to a new window, so that works in a maximized window too. */
+const STRIP_SLACK = 8;
+/** The outer quarter of a visible terminal pane forms its split targets. */
 const EDGE = 0.25;
 
 /** Where a drop lands, as screen geometry for the drop preview. */
@@ -20,6 +20,7 @@ export type DropTarget =
   | { kind: "strip" }
   | { kind: "pane"; session: TerminalSession; side: Side; zone: Box }
   | { kind: "outside" }
+  | { kind: "new-window" }
   | { kind: "none" };
 
 export interface Box {
@@ -27,6 +28,22 @@ export interface Box {
   top: number;
   width: number;
   height: number;
+}
+
+export function newWindowZone(width: number, height: number): Box {
+  const zoneWidth = Math.min(200, width - 24);
+  return { left: (width - zoneWidth) / 2, top: height - 58, width: zoneWidth, height: 44 };
+}
+
+export function contains(box: Box, x: number, y: number): boolean {
+  return x >= box.left && y >= box.top && x < box.left + box.width && y < box.top + box.height;
+}
+
+export function splitSide(box: Box, x: number, y: number): Side | null {
+  if (!contains(box, x, y)) return null;
+  const fx = (x - box.left) / box.width;
+  const fy = (y - box.top) / box.height;
+  return Math.min(fx, 1 - fx, fy, 1 - fy) <= EDGE ? sideAt(fx, fy) : null;
 }
 
 /** The half of a pane a drop on `side` takes. */
@@ -57,89 +74,90 @@ class TabDrag {
   x = $state(0);
   y = $state(0);
   target = $state<DropTarget>({ kind: "strip" });
-  /** Whether a drop can move the tab out to another window. */
-  #canLeave = false;
-  /** The dragged tab was showing: off the strip, a neighbour shows so there is a pane to
-   *  split beside; back on the strip (or on a drop that does not split) it shows again. */
-  #wasActive = false;
+  showDetachZone = $state(false);
+  #initialKey: string | null = null;
 
   begin(tab: Tab, label: string) {
     this.tab = tab;
     this.label = label;
     this.target = { kind: "strip" };
-    this.#wasActive = sessions.activeKey === tab.key;
+    this.#initialKey = sessions.activeKey;
   }
 
-  /** Show the dragged tab (on) or the tab beside it (off), when it was the one showing. */
-  #show(dragged: boolean) {
+  #restoreSelection() {
+    if (this.#initialKey && sessions.tabs.some((tab) => tab.key === this.#initialKey)) {
+      sessions.activate(this.#initialKey);
+    }
+  }
+
+  #terminalDestination(dragged: Tab): Tab | undefined {
+    const initial = sessions.sessionTabs.find(
+      (tab) => tab.key === this.#initialKey && tab !== dragged && !tab.moving,
+    );
+    if (initial) return initial;
+    const index = sessions.tabs.indexOf(dragged);
+    const eligible = (tab: Tab) => !tab.isHome && !tab.moving;
+    return (
+      sessions.tabs.slice(0, index).reverse().find(eligible) ??
+      sessions.tabs.slice(index + 1).find(eligible)
+    );
+  }
+
+  update(e: PointerEvent, strip: DOMRect, canLeave: boolean) {
+    const { clientX: x, clientY: y } = e;
+    this.x = x;
+    this.y = y;
+    this.showDetachZone = false;
     const tab = this.tab;
-    if (!tab || !this.#wasActive) return;
-    if (dragged) {
-      sessions.activate(tab.key);
+    if (!tab) return;
+    if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) {
+      this.target = canLeave ? { kind: "outside" } : { kind: "none" };
       return;
     }
-    if (sessions.activeKey !== tab.key) return;
-    const i = sessions.tabs.indexOf(tab);
-    const next = sessions.tabs[i - 1] ?? sessions.tabs[i + 1];
-    if (next) sessions.activate(next.key);
-  }
-
-  /** Follow the pointer. `strip` is the tab strip's box; `canLeave` allows dropping outside. */
-  update(e: PointerEvent, strip: DOMRect, canLeave: boolean) {
-    this.x = e.clientX;
-    this.y = e.clientY;
-    this.#canLeave = canLeave;
-    const outside =
-      e.clientX < 0 || e.clientY < 0 || e.clientX > innerWidth || e.clientY > innerHeight;
-    if (outside) {
-      this.target = canLeave ? { kind: "outside" } : { kind: "none" };
-    } else if (e.clientY >= strip.top - STRIP_SLACK && e.clientY <= strip.bottom + STRIP_SLACK) {
-      this.#show(true);
+    if (y >= strip.top - STRIP_SLACK && y <= strip.bottom + STRIP_SLACK) {
+      this.#restoreSelection();
       this.target = { kind: "strip" };
-    } else {
-      this.#show(false);
-      this.target = this.#paneAt(e.clientX, e.clientY);
+      return;
     }
+    this.showDetachZone = canLeave;
+    if (canLeave && contains(newWindowZone(innerWidth, innerHeight), x, y)) {
+      this.target = { kind: "new-window" };
+      return;
+    }
+    const destination = tab.isHome ? undefined : this.#terminalDestination(tab);
+    if (destination && sessions.activeKey !== destination.key) {
+      flushSync(() => sessions.activate(destination.key));
+    }
+    this.target = destination ? this.#paneAt(destination, x, y) : { kind: "none" };
   }
 
-  /** The pane of another tab nearest the pointer (the one under it, or the closest when
-   *  the pointer is over the rail, status bar or a gap), and the side the drop would take. */
-  #paneAt(x: number, y: number): DropTarget {
-    const elsewhere: DropTarget = this.#canLeave ? { kind: "outside" } : { kind: "none" };
-    let best: { session: TerminalSession; r: DOMRect; d: number } | null = null;
-    for (const el of document.querySelectorAll<HTMLElement>("[data-pane-key]")) {
+  #paneAt(tab: Tab, x: number, y: number): DropTarget {
+    const workspace = document.querySelector(`[data-tab-workspace="${tab.key}"]`);
+    for (const el of workspace?.querySelectorAll<HTMLElement>("[data-pane-key]:not(.invisible)") ??
+      []) {
       const session = sessions.session(el.dataset.paneKey ?? "");
-      const r = el.getBoundingClientRect();
-      if (!session || !this.tab || sessions.tabOf(session) === this.tab) continue;
-      if (r.width === 0 || r.height === 0) continue;
-      const dx = Math.max(r.left - x, 0, x - r.right);
-      const dy = Math.max(r.top - y, 0, y - r.bottom);
-      const d = Math.hypot(dx, dy);
-      if (!best || d < best.d) best = { session, r, d };
+      const rect = el.getBoundingClientRect();
+      const side = splitSide(rect, x, y);
+      if (session && side) return { kind: "pane", session, side, zone: zoneOf(rect, side) };
     }
-    if (!best) return elsewhere;
-    const { session, r } = best;
-    const fx = Math.min(1, Math.max(0, (x - r.left) / r.width));
-    const fy = Math.min(1, Math.max(0, (y - r.top) / r.height));
-    if (Math.min(fx, 1 - fx, fy, 1 - fy) > EDGE) return elsewhere;
-    const side = sideAt(fx, fy);
-    return { kind: "pane", session, side, zone: zoneOf(r, side) };
+    return { kind: "none" };
   }
 
-  /** Let go: do what the target says. `screen` is the pointer in screen coordinates. */
-  async drop(screen: { x: number; y: number }) {
-    const tab = this.tab;
-    const target = this.target;
-    if (target.kind !== "pane") this.#show(true);
+  async drop(client: { x: number; y: number }) {
+    const { tab, target } = this;
+    if (target.kind !== "pane") this.#restoreSelection();
     this.tab = null;
+    this.showDetachZone = false;
     if (!tab) return;
     if (target.kind === "pane") sessions.mergeInto(tab, target.session, target.side);
-    else if (target.kind === "outside") await sessions.dropOutside(tab, screen.x, screen.y);
+    else if (target.kind === "new-window") await sessions.tearOff(tab);
+    else if (target.kind === "outside") await sessions.dropOutside(tab, client.x, client.y);
   }
 
   cancel() {
-    this.#show(true);
+    this.#restoreSelection();
     this.tab = null;
+    this.showDetachZone = false;
   }
 }
 

@@ -128,7 +128,7 @@ export function installDebugHooks() {
         sessions.active?.write(new TextEncoder().encode(text));
       },
       count: () => sessions.list.length,
-      tabs: () => sessions.tabs.length,
+      tabs: () => sessions.sessionTabs.length,
       panes: () => (sessions.activeTab ? sessions.panesOf(sessions.activeTab).length : 0),
       focused: () => sessions.active?.key ?? null,
       zoomed: () => sessions.activeTab?.zoomed ?? null,
@@ -149,7 +149,7 @@ export function installDebugHooks() {
       setPrefs: (patch: Partial<typeof prefs.current>) => prefs.update(patch),
       /** Open the search bar on the active terminal (the selection or last search prefills it). */
       find: () => sessions.active?.find(),
-      /** Drop the active tab outside this window at a screen point (as a drag would). */
+      /** Drop the active tab outside this window at a point relative to its webview. */
       dropTab: (x: number, y: number) => {
         const tab = sessions.activeTab;
         return tab ? sessions.dropOutside(tab, x, y) : false;

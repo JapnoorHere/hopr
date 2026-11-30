@@ -9,4 +9,5 @@ export const isMainWindow = windowLabel === "main";
 /** A quick terminal (one per virtual desktop: `quick`, then `quick-*`). */
 export const isQuickWindow = windowLabel === "quick" || windowLabel.startsWith("quick-");
 /** A window holding tabs torn off another window: it closes with its last tab. */
-export const isTornOffWindow = windowLabel.startsWith("tab-");
+export const isTornOffWindow =
+  windowLabel.startsWith("tab-") || windowLabel.startsWith("quick-tab-");

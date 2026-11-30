@@ -14,6 +14,7 @@ import {
 } from "$features/workspace/layout";
 import { loadTab, type SavedTab, type SavedWorkspace, saveTab } from "$features/workspace/snapshot";
 import { commands } from "$lib/ipc";
+import { toast } from "$lib/ui/toast.svelte";
 import {
   type Adopted,
   forgetSession,
@@ -31,7 +32,15 @@ export class Tab {
   /** Pane shown full-size, if any. */
   zoomed = $state<string | null>(null);
 
-  constructor(first: string) {
+  moving = $state(false);
+  query = $state("");
+  quickConnect = $state("");
+
+  get isHome(): boolean {
+    return this.focused === "";
+  }
+
+  constructor(first = "") {
     this.layout = pane(first);
     this.focused = first;
   }
@@ -43,14 +52,21 @@ class SessionsStore {
   tabs = $state<Tab[]>([]);
   /** Active tab key; null shows the hosts screen. */
   activeKey = $state<string | null>(null);
-  /** Prefill for the quick-connect form (e.g. "Edit connection" after a failure). */
-  draft = $state<QuickDraft | null>(null);
   #sessions = new SvelteMap<string, TerminalSession>();
   /** Recently closed tabs' targets, newest last (Reopen closed tab). */
   #closed: TabTarget[] = [];
 
-  get activeTab(): Tab | null {
+  get selectedTab(): Tab | null {
     return this.tabs.find((t) => t.key === this.activeKey) ?? null;
+  }
+
+  get activeTab(): Tab | null {
+    const tab = this.selectedTab;
+    return tab && !tab.isHome ? tab : null;
+  }
+
+  get sessionTabs(): Tab[] {
+    return this.tabs.filter((tab) => !tab.isHome);
   }
 
   /** The focused pane's session in the active tab. */
@@ -76,13 +92,20 @@ class SessionsStore {
     return this.tabs.find((t) => panes(t.layout).includes(session.key));
   }
 
-  open(target: TabTarget, password: string | null = null): TerminalSession {
+  open(target: TabTarget, password: string | null = null, replaceHome = true): TerminalSession {
     const session = new TerminalSession(target, password);
     this.#sessions.set(session.key, session);
-    const tab = new Tab(session.key);
-    this.tabs.push(tab);
-    this.activeKey = tab.key;
-    this.draft = null;
+    const selected = this.selectedTab;
+    if (replaceHome && selected?.isHome) {
+      selected.layout = pane(session.key);
+      selected.focused = session.key;
+      selected.query = "";
+      selected.quickConnect = "";
+    } else {
+      const tab = new Tab(session.key);
+      this.tabs.push(tab);
+      this.activeKey = tab.key;
+    }
     return session;
   }
 
@@ -90,17 +113,30 @@ class SessionsStore {
     this.activeKey = key;
   }
 
-  /** Show the hosts screen, optionally with the quick-connect form prefilled. */
+  newTab() {
+    const tab = new Tab();
+    this.tabs.push(tab);
+    this.activeKey = tab.key;
+    return tab;
+  }
+
+  /** Show an existing Hosts tab, or open one. Editing a failed connection gets its own tab. */
   showHome(prefill: QuickDraft | null = null) {
-    this.draft = prefill;
-    this.activeKey = null;
+    const existing = prefill ? undefined : this.tabs.find((tab) => tab.isHome);
+    const tab = existing ?? this.newTab();
+    this.activeKey = tab.key;
+    if (prefill?.host) {
+      const user = prefill.username ? `${prefill.username}@` : "";
+      const port = prefill.port && prefill.port !== 22 ? `:${prefill.port}` : "";
+      tab.quickConnect = user + prefill.host + port;
+    }
   }
 
   /** Split the focused pane, opening the same target beside (`row`) or below (`column`) it. */
   split(dir: "row" | "column") {
     const tab = this.activeTab;
     const from = this.active;
-    if (!tab || !from) return;
+    if (!tab || !from || tab.moving) return;
     const session = new TerminalSession(from.target);
     this.#sessions.set(session.key, session);
     tab.layout = split(tab.layout, from.key, dir, session.key);
@@ -177,6 +213,7 @@ class SessionsStore {
   /** Close one pane; the tab goes when its last pane does. */
   async close(session: TerminalSession) {
     const tab = this.tabOf(session);
+    if (tab?.moving) return;
     this.#sessions.delete(session.key);
     if (tab) {
       const layout = remove(tab.layout, session.key);
@@ -193,6 +230,7 @@ class SessionsStore {
 
   /** Close a whole tab and every pane in it. */
   async closeTab(tab: Tab) {
+    if (tab.moving) return;
     const members = this.panesOf(tab);
     for (const s of members) this.#sessions.delete(s.key);
     this.#forget(tab, members.find((s) => s.key === tab.focused)?.target ?? members[0]?.target);
@@ -203,7 +241,7 @@ class SessionsStore {
   snapshot(): SavedWorkspace {
     const tabs: SavedTab[] = [];
     let active = 0;
-    for (const tab of this.tabs) {
+    for (const tab of this.sessionTabs) {
       const saved = saveTab(
         tab.layout,
         tab.focused,
@@ -239,7 +277,13 @@ class SessionsStore {
       opened++;
       if (i === ws.active || activate === null) activate = tab.key;
     });
-    if (activate) this.activeKey = activate;
+    if (activate) {
+      const first = this.tabs[0];
+      if (first?.isHome && !first.query && !first.quickConnect && this.tabs.length === opened + 1) {
+        this.tabs.shift();
+      }
+      this.activeKey = activate;
+    }
     return opened;
   }
 
@@ -249,7 +293,7 @@ class SessionsStore {
     return this.#handOff(tab, (h) => commands.windowTearOff(h));
   }
 
-  /** A tab dragged out of this window and dropped at a screen point (CSS pixels): it joins
+  /** A tab dropped outside this window at a point relative to its content: it joins
    *  the Hopr window whose tab bar is there, or opens in a new window at that spot. */
   dropOutside(tab: Tab, x: number, y: number): Promise<boolean> {
     return this.#handOff(tab, (h) => commands.windowTabDrop(h, x, y));
@@ -270,7 +314,7 @@ class SessionsStore {
   duplicate(tab: Tab) {
     const from = this.session(tab.focused);
     if (!from) return;
-    this.open(from.target);
+    this.open(from.target, null, false);
     const made = this.tabs.at(-1);
     if (made) this.moveTab(made, this.tabs.indexOf(tab) + 1);
   }
@@ -278,7 +322,7 @@ class SessionsStore {
   /** Take one pane out of its split into a tab of its own, right after the tab it was in. */
   paneToTab(session: TerminalSession) {
     const from = this.tabOf(session);
-    if (!from) return;
+    if (!from || from.moving) return;
     const layout = remove(from.layout, session.key);
     if (!layout) return; // already alone
     from.layout = layout;
@@ -327,7 +371,15 @@ class SessionsStore {
   /** Drop a whole tab beside a pane of another tab: its panes join that tab as a split. */
   mergeInto(tab: Tab, target: TerminalSession, side: Side) {
     const into = this.tabOf(target);
-    if (!into || into === tab) return;
+    if (
+      !into ||
+      into === tab ||
+      into.moving ||
+      tab.moving ||
+      tab.isHome ||
+      !this.tabs.includes(tab)
+    )
+      return;
     // Its panes are drawn by the other tab's terminals from now on.
     for (const s of this.panesOf(tab)) s.carryScreen();
     into.layout = insert(into.layout, target.key, side, tab.layout);
@@ -341,44 +393,103 @@ class SessionsStore {
    *  once another window has it, it leaves this one. */
   async #handOff(
     tab: Tab,
-    send: (handoff: string) => Promise<{ status: "ok" } | { status: "error" }>,
+    send: (
+      handoff: string,
+    ) => Promise<{ status: "ok" } | { status: "error"; error: { message: string } }>,
   ): Promise<boolean> {
+    if (tab.moving || !this.tabs.includes(tab)) return false;
     const members = this.panesOf(tab);
-    const live = members.filter((s) => s.id);
-    for (const s of live) s.flushAcks();
-    const held = await commands.sessionDetach(live.map((s) => s.id as string));
-    if (held.status === "error") return false;
-    // Let output already in flight to this window land before taking the snapshot.
-    await new Promise((r) => setTimeout(r, 60));
-    const byKey = new Map(members.map((s) => [s.key, s]));
-    const saved = saveTab(tab.layout, tab.focused, tab.zoomed, (k) => byKey.get(k)?.target);
-    if (!saved) return false;
-    const keys = panes(tab.layout).filter((k) => byKey.has(k));
-    const adopted = keys.map((k) => {
-      const s = byKey.get(k);
-      return s?.id ? { id: s.id, state: s.state, scrollback: s.serialize() } : null;
-    });
-    const res = await send(JSON.stringify({ tab: saved, adopted }));
-    if (res.status === "error") {
-      // Nothing moved: send the output back here.
-      for (const s of live) void s.reattach();
+    if (members.some((s) => !s.id && s.state.kind !== "failed" && s.state.kind !== "closed")) {
+      toast.info("Wait for the connection to open before moving this tab");
       return false;
     }
-    for (const s of members) {
-      this.#sessions.delete(s.key);
-      if (s.id) forgetSession(s.id);
+    tab.moving = true;
+    const live = members.filter(
+      (s) => s.id && s.state.kind !== "closed" && s.state.kind !== "failed",
+    );
+    let transferred = false;
+    try {
+      if (tab.isHome) {
+        const res = await send(
+          JSON.stringify({
+            home: { query: tab.query, quickConnect: tab.quickConnect },
+            adopted: [],
+          }),
+        );
+        if (res.status === "error") {
+          toast.error(res.error.message);
+          return false;
+        }
+        transferred = true;
+        this.#forget(tab, undefined);
+        return true;
+      }
+      for (const s of live) s.flushAcks();
+      const held = await commands.sessionDetach(live.map((s) => s.id as string));
+      if (held.status === "error") {
+        toast.error(held.error.message);
+        return false;
+      }
+      // Let output already in flight to this window land before taking the snapshot.
+      await new Promise((r) => setTimeout(r, 60));
+      const byKey = new Map(members.map((s) => [s.key, s]));
+      const saved = saveTab(tab.layout, tab.focused, tab.zoomed, (k) => byKey.get(k)?.target);
+      if (!saved) return false;
+      const keys = panes(tab.layout).filter((k) => byKey.has(k));
+      const adopted = keys.map((k) => {
+        const s = byKey.get(k);
+        return s?.id ? { id: s.id, state: s.state, scrollback: s.serialize() } : null;
+      });
+      const res = await send(JSON.stringify({ tab: saved, adopted }));
+      if (res.status === "error") {
+        toast.error(res.error.message);
+        return false;
+      }
+      transferred = true;
+      for (const s of members) {
+        this.#sessions.delete(s.key);
+        if (s.id) forgetSession(s.id);
+      }
+      this.#forget(tab, undefined);
+      return true;
+    } catch {
+      toast.error("Could not move the tab to the destination window");
+      return false;
+    } finally {
+      if (!transferred) await Promise.allSettled(live.map((s) => s.reattach()));
+      tab.moving = false;
     }
-    this.#forget(tab, undefined);
-    return true;
+  }
+
+  async takeHandoffs() {
+    for (
+      let data = await commands.windowHandoffTake();
+      data;
+      data = await commands.windowHandoffTake()
+    ) {
+      this.adopt(data);
+    }
   }
 
   /** In a torn-off window: take over the tab handed to it. */
   adopt(handoff: string): boolean {
-    let data: { tab: SavedTab; adopted: (Adopted | null)[] };
+    let data:
+      | { home: { query: string; quickConnect: string }; adopted: [] }
+      | { tab: SavedTab; adopted: (Adopted | null)[] };
     try {
       data = JSON.parse(handoff);
     } catch {
       return false;
+    }
+    if (!data || typeof data !== "object") return false;
+    if ("home" in data) {
+      if (!data.home) return false;
+      const { query, quickConnect } = data.home;
+      if (typeof query !== "string" || typeof quickConnect !== "string") return false;
+      const tab = this.newTab();
+      tab.query = query;
+      tab.quickConnect = quickConnect;
+      return true;
     }
     const loaded = loadTab(data.tab, (target, i) => {
       const s = new TerminalSession(target, null, data.adopted[i] ?? null);

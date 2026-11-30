@@ -1,21 +1,13 @@
 <script lang="ts">
 /** Connect to a host that isn't saved: user@host:port, checked as you submit. */
 import { ArrowRight } from "phosphor-svelte";
-import { sessions } from "$features/terminal/session.svelte";
+import { sessions, type Tab } from "$features/terminal/session.svelte";
 import { parseTarget } from "$features/terminal/target";
 import FieldError from "$lib/ui/FieldError.svelte";
 
-let quick = $state(fromDraft());
+let { tab }: { tab: Tab } = $props();
+let quick = $derived(tab.quickConnect);
 let error = $state<string | null>(null);
-
-/** A connection started elsewhere (the palette) and not finished is offered again here. */
-function fromDraft(): string {
-  const d = sessions.draft;
-  if (!d?.host) return "";
-  const user = d.username ? `${d.username}@` : "";
-  const port = d.port && d.port !== 22 ? `:${d.port}` : "";
-  return `${user}${d.host}${port}`;
-}
 
 function problem(text: string): string | null {
   if (!text.trim()) return "Type a host to connect to, like deploy@10.0.3.4";
@@ -31,14 +23,13 @@ function onsubmit(e: SubmitEvent) {
   const t = parseTarget(quick);
   if (error || !t?.username) return;
   sessions.open({ kind: "quick", host: t.host, port: t.port ?? 22, username: t.username });
-  quick = "";
 }
 </script>
 
 <form class="flex items-center gap-2 px-6 pt-4" {onsubmit} novalidate>
   <input
     class="input font-mono"
-    bind:value={quick}
+    bind:value={tab.quickConnect}
     placeholder="Quick connect: user@host:port"
     spellcheck="false"
     aria-label="Quick connect"

@@ -54,7 +54,7 @@ function reset(id: string) {
         {#if conflicts.has(c.id)}<span class="text-xs text-danger" title="Another command uses the same keys">conflict</span>{/if}
         {#if recording === c.id}
           <!-- svelte-ignore a11y_autofocus -->
-          <button type="button" class="rec" autofocus onkeydown={(e) => record(e, c.id)} onblur={() => (recording = null)}>
+          <button type="button" class="rec" data-shortcut-recorder autofocus onkeydown={(e) => record(e, c.id)} onblur={() => (recording = null)}>
             Press keys…
           </button>
         {:else}

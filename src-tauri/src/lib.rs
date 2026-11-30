@@ -112,10 +112,17 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             platform::quick_toggle,
             platform::main_show,
             platform::window_visible,
+            platform::window_present,
+            platform::window_close,
+            platform::tray_hosts_take,
             platform::app_restart,
             platform::window_tear_off,
             platform::window_handoff_take,
             winmgr::window_tab_drop,
+            winmgr::window_drag_bar,
+            winmgr::window_drag_track,
+            winmgr::window_drag_end,
+            winmgr::window_new,
             winmgr::window_list,
             winmgr::window_tab_send,
             updates::update_check,
@@ -186,7 +193,10 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
         .events(collect_events![
             sessions::SessionStateEvent,
             winmgr::TabsArrivedEvent,
+            winmgr::TabAttachPreviewEvent,
             state::VaultLockedEvent,
+            platform::MainTabsClosedEvent,
+            vault::VaultUnlockedEvent,
             platform::TrayConnectEvent,
             sftp::Transfer,
             sftp::edit::EditEvent,
@@ -258,6 +268,7 @@ pub fn run() {
     }
     let result = app_builder
         .manage(sessions::SessionManager::default())
+        .manage(winmgr::TabDrags::default())
         .manage(updates::Pending::default())
         .manage(sftp::Files::default())
         .manage(history::HistoryState::default())

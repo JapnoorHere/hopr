@@ -392,6 +392,7 @@ pub fn profile_delete(state: S<'_>, id: String) -> Result<(), AppError> {
 #[specta::specta]
 pub async fn profile_switch(
     app: tauri::AppHandle,
+    window: tauri::WebviewWindow,
     state: S<'_>,
     id: String,
 ) -> Result<(), AppError> {
@@ -416,6 +417,10 @@ pub async fn profile_switch(
         .inner()
         .clone();
     app_state.lock();
+    app_state.workspace_windows.lock().await.clear();
+    if let Ok(mut handoffs) = app_state.handoffs.lock() {
+        handoffs.clear();
+    }
     crate::state::keychain::set_profile(&id);
     if let Ok(mut c) = state.current.lock() {
         id.clone_into(&mut c);
@@ -449,9 +454,14 @@ pub async fn profile_switch(
             .flatten()
             .unwrap_or_default(),
     );
-    // Torn-off tabs and the quick terminal belonged to the old profile.
+    // Keep the caller alive for the reply. All other windows belonged to the old profile.
     for (label, w) in app.webview_windows() {
-        if label != "main" {
+        if label == window.label() {
+            continue;
+        }
+        if label == "main" {
+            let _ = w.eval("location.reload()");
+        } else {
             let _ = w.close();
         }
     }

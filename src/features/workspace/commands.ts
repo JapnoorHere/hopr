@@ -21,6 +21,7 @@ import { fullscreen } from "$lib/fullscreen.svelte";
 import { inTauri, commands as ipc, type ShellProfile } from "$lib/ipc";
 import { type Command, shortcuts } from "$lib/shortcuts";
 import { readText, writeText } from "$lib/storage";
+import { toast } from "$lib/ui/toast.svelte";
 import { isMainWindow, isQuickWindow } from "$lib/window";
 import { workspaces } from "./workspaces.svelte";
 
@@ -47,7 +48,7 @@ export async function openLocalShell(id?: string): Promise<boolean> {
 /** The quick terminal keeps Settings and its tabs, panes and terminal keys (no hosts, other
  * drawers or palette). */
 const QUICK_COMMANDS =
-  /^(settings|local|tab\.(new|duplicate|close|reopen|next|prev|goto\.\d)|pane\.|term\.|font\.)/;
+  /^(settings|local|view\.fullscreen$|tab\.(new|tearoff|duplicate|close|reopen|next|prev|goto\.\d)|pane\.|term\.|font\.)/;
 
 const hasTab = () => sessions.activeTab !== null;
 const hasSplit = () =>
@@ -180,9 +181,9 @@ export function registerAppCommands(): () => void {
       title: "Move tab to new window",
       group: "Tabs",
       keys: ["Ctrl+Shift+M"],
-      when: () => inTauri && !!sessions.activeTab,
+      when: () => inTauri && !!sessions.selectedTab,
       run: () => {
-        const tab = sessions.activeTab;
+        const tab = sessions.selectedTab;
         if (tab) void sessions.tearOff(tab);
       },
     },
@@ -200,7 +201,7 @@ export function registerAppCommands(): () => void {
       id: "workspace.save",
       title: "Save workspace…",
       group: "Workspaces",
-      when: () => isMainWindow && sessions.tabs.length > 0,
+      when: () => sessions.sessionTabs.length > 0,
       run: () => {
         shell.drawer = "settings";
         queueMicrotask(() =>
@@ -244,13 +245,23 @@ export function registerAppCommands(): () => void {
       when: () => !!sessions.active,
       run: () => sessions.active?.clearBuffer(),
     },
+    {
+      id: "window.new",
+      title: "New Hopr window",
+      group: "Window",
+      when: () => inTauri,
+      run: () =>
+        void ipc.windowNew().then((result) => {
+          if (result.status === "error") toast.error(result.error.message);
+        }),
+    },
     // Tabs
     {
       id: "tab.new",
       title: "New tab",
       group: "Tabs",
       keys: ["Ctrl+Shift+T"],
-      run: () => sessions.showHome(),
+      run: () => sessions.newTab(),
     },
     {
       id: "tab.duplicate",

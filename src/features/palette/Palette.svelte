@@ -69,11 +69,10 @@ function allItems(): Item[] {
     }
     sessions.tabs.forEach((t, i) => {
       const s = sessions.session(t.focused);
-      if (!s) return;
       items.push({
         id: `tab:${t.key}`,
         kind: "tab",
-        title: s.label,
+        title: s?.label ?? "New Tab",
         detail: `Open tab ${i + 1}`,
         run: () => sessions.activate(t.key),
       });

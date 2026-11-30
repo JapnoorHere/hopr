@@ -206,6 +206,10 @@ export class TerminalSession {
     if (adopted) {
       // Already connected: route its output here, then match this window's size.
       byId.set(adopted.id, this);
+      const latest = earlyStates.get(adopted.id);
+      earlyStates.delete(adopted.id);
+      if (latest) this.setState(latest);
+      if (this.state.kind === "closed" || this.state.kind === "failed") return;
       const res = await commands.sessionAttach(adopted.id, channel as unknown as Channel<RawBytes>);
       if (res.status === "error") {
         this.setState({ kind: "failed", error: res.error });

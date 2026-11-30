@@ -1,6 +1,6 @@
 /**
  * Workspaces (R6): save and reopen layouts, autosave the last session, and an optional
- * startup workspace. Only the main window saves; torn-off windows are transient.
+ * startup workspace. The backend combines the layouts from all full Hopr windows.
  */
 import { jumpTrail } from "$features/hosts/chain";
 import { library } from "$features/hosts/library.svelte";
@@ -10,7 +10,7 @@ import { wrap } from "$features/vault/vault.svelte";
 import { commands, inTauri, type Workspace } from "$lib/ipc";
 import { parseWorkspace, type SavedWorkspace } from "./snapshot";
 
-const AUTOSAVE_MS = 1500;
+const AUTOSAVE_MS = 250;
 
 /** Refresh a saved target against the library; a deleted host drops its pane. */
 export function resolveTarget(t: TabTarget): TabTarget | null {
@@ -34,7 +34,9 @@ class WorkspacesStore {
   ready = $state(false);
 
   #timer: ReturnType<typeof setTimeout> | undefined;
-  #last = "";
+  #last = JSON.stringify({ version: 1, tabs: [], active: 0 });
+  #starting = false;
+  #saving = Promise.resolve();
 
   async refresh() {
     if (!inTauri) return;
@@ -45,18 +47,19 @@ class WorkspacesStore {
   /** After the first unlock in the main window: open the startup workspace, or offer the
    *  last session. */
   async startup() {
-    if (this.ready) return;
+    if (this.ready || this.#starting) return;
+    this.#starting = true;
     await Promise.all([this.refresh(), library.refresh()]);
     const start = this.list.find((w) => w.startup);
     const last = this.list.find((w) => w.autosave);
-    if (start && sessions.tabs.length === 0) {
+    if (start && sessions.sessionTabs.length === 0) {
       this.open(start);
-    } else if (last && sessions.tabs.length === 0) {
+    } else if (last && sessions.sessionTabs.length === 0) {
       const ws = parseWorkspace(last.layoutJson);
       if (ws && ws.tabs.length > 0) this.offer = ws;
     }
-    this.#last = JSON.stringify(sessions.snapshot());
     this.ready = true;
+    this.#starting = false;
   }
 
   open(w: Workspace): number {
@@ -96,18 +99,29 @@ class WorkspacesStore {
   /** The layout changed: autosave it shortly (only real changes are written). While the
    *  last session is still on offer, nothing is written, so it can't be overwritten by
    *  an empty layout. Opening a tab yourself withdraws the offer. */
-  changed(json: string) {
-    if (!this.ready || !inTauri) return;
+  changed(json: string, primary: boolean) {
+    if ((primary && !this.ready) || !inTauri) return;
     if (this.offer) {
-      if (sessions.tabs.length === 0) return;
+      if (sessions.sessionTabs.length === 0) return;
       this.offer = null;
     }
     clearTimeout(this.#timer);
-    this.#timer = setTimeout(() => {
-      if (json === this.#last) return;
-      this.#last = json;
-      void commands.workspaceAutosave(json);
-    }, AUTOSAVE_MS);
+    this.#timer = setTimeout(() => void this.flush(json), AUTOSAVE_MS);
+  }
+
+  flush(json: string) {
+    clearTimeout(this.#timer);
+    if (this.offer) return this.#saving;
+    this.#saving = this.#saving
+      .then(async () => {
+        if (json === this.#last) return;
+        const result = await commands.workspaceAutosave(json);
+        if (result.status === "ok") this.#last = json;
+      })
+      .catch(() => {
+        // Keep the last confirmed snapshot so a later save can retry.
+      });
+    return this.#saving;
   }
 }
 

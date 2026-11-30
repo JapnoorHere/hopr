@@ -32,7 +32,7 @@ let confirming = $state<Profile | null>(null);
 let grid = $state<HTMLDivElement>();
 
 async function pick(p: Profile) {
-  if (p.id !== profiles.current && sessions.tabs.length > 0 && confirming?.id !== p.id) {
+  if (p.id !== profiles.current && sessions.sessionTabs.length > 0 && confirming?.id !== p.id) {
     confirming = p;
     return;
   }
@@ -143,8 +143,8 @@ $effect(() => {
     {#if confirming}
       <div class="mt-6 w-full max-w-[520px] text-left">
         <ConfirmBar confirmLabel="Switch" onconfirm={() => confirming && pick(confirming)} oncancel={() => (confirming = null)}>
-          Switching to <b>{profileName(confirming)}</b> closes {sessions.tabs.length} open
-          tab{sessions.tabs.length === 1 ? "" : "s"}.
+          Switching to <b>{profileName(confirming)}</b> closes {sessions.sessionTabs.length} open
+          tab{sessions.sessionTabs.length === 1 ? "" : "s"}.
         </ConfirmBar>
       </div>
     {/if}

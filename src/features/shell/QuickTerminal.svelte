@@ -12,12 +12,16 @@ import {
   setQuickShell,
 } from "$features/workspace/commands";
 import Workspace from "$features/workspace/Workspace.svelte";
+import { fullscreen } from "$lib/fullscreen.svelte";
 import HoprMark from "$lib/icons/HoprMark.svelte";
-import { commands, inTauri, type ShellProfile } from "$lib/ipc";
+import { commands, events, inTauri, type ShellProfile } from "$lib/ipc";
 import { shortcuts } from "$lib/shortcuts";
 import IconButton from "$lib/ui/IconButton.svelte";
 import Kbd from "$lib/ui/Kbd.svelte";
 import Menu from "$lib/ui/Menu.svelte";
+import Toaster from "$lib/ui/Toaster.svelte";
+import { isTornOffWindow } from "$lib/window";
+import FullscreenHeader from "./FullscreenHeader.svelte";
 import SettingsDrawer from "./SettingsDrawer.svelte";
 import { shell } from "./shell.state.svelte";
 import WindowControls from "./WindowControls.svelte";
@@ -30,6 +34,7 @@ let picking = $state(false);
 let chosen = $state(quickShell());
 /** A tab has been open: closing the last one then closes the window. */
 let started = $state(false);
+let handoffReady = $state(!isTornOffWindow);
 
 // Tabs, panes and terminal keys, as in the main window (with the user's own bindings).
 $effect(() => registerAppCommands());
@@ -50,13 +55,23 @@ $effect(() => {
       if (focused) void vault.refresh();
     })
     .then((u) => unlisten.push(u));
-  // Closing the window ends its shells (hiding with the hotkey keeps them).
   void win
-    .onCloseRequested(async () => {
-      await Promise.all(sessions.tabs.map((t) => sessions.closeTab(t)));
+    .onCloseRequested((event) => {
+      if (sessions.tabs.some((tab) => tab.moving)) event.preventDefault();
     })
     .then((u) => unlisten.push(u));
+  let disposed = false;
+  void events.tabsArrivedEvent
+    .listen(() => void sessions.takeHandoffs())
+    .then((stop) => {
+      if (disposed) stop();
+      else {
+        unlisten.push(stop);
+        if (isTornOffWindow) void sessions.takeHandoffs().finally(() => (handoffReady = true));
+      }
+    });
   return () => {
+    disposed = true;
     for (const u of unlisten) u();
   };
 });
@@ -69,11 +84,12 @@ $effect(() => {
 // The first tab opens straight away (local shells don't need Hopr unlocked); closing the last
 // one closes the window.
 $effect(() => {
+  if (!handoffReady) return;
   if (sessions.tabs.length > 0) {
     started = true;
     return;
   }
-  if (started) {
+  if (started || isTornOffWindow) {
     if (inTauri) void getCurrentWindow().close();
     return;
   }
@@ -107,12 +123,16 @@ function onkeydown(e: KeyboardEvent) {
 }
 
 const preferred = $derived(shells.find((s) => s.id === chosen) ?? shells[0]);
+const terminalFullscreen = $derived(
+  fullscreen.on && !!sessions.activeTab && !shell.drawer && !error,
+);
 </script>
 
 <svelte:window {onkeydown} />
+<Toaster />
 
 {#snippet newTab()}
-  <div class="mb-1 ml-1 flex items-center">
+  <div class="mb-1 ml-1 flex shrink-0 items-center">
     <IconButton
       label={preferred ? `New ${preferred.name} tab` : "New tab"}
       shortcut="Ctrl+Shift+T"
@@ -141,43 +161,45 @@ const preferred = $derived(shells.find((s) => s.id === chosen) ?? shells[0]);
 {/snippet}
 
 <div class="flex h-full flex-col bg-bg text-fg">
-  <header
-    class="flex h-10 shrink-0 items-stretch border-b border-border bg-surface-1 text-xs text-faint"
-    data-tauri-drag-region
-  >
-    <div class="grid w-12 shrink-0 place-items-center text-accent" data-tauri-drag-region title="Hopr quick terminal">
-      <HoprMark size={20} />
-    </div>
-    <TabStrip tearOff={false} {newTab} />
-    <div class="min-w-0 flex-1" data-tauri-drag-region></div>
-    <span class="flex shrink-0 items-center gap-1 px-3" data-tauri-drag-region>
-      <Kbd keys={hotkey} /> to hide
-    </span>
-    <button
-      type="button"
-      class="link flex shrink-0 items-center gap-1.5 px-3"
-      title={vault.unlocked ? undefined : "Hopr is locked; these shells keep running"}
-      onclick={() => commands.mainShow()}
+  <FullscreenHeader tucked={terminalFullscreen}>
+    <header
+      class="flex h-10 shrink-0 items-stretch border-b border-border bg-surface-1 text-xs text-faint"
+      data-tauri-drag-region={fullscreen.on ? undefined : ""}
     >
-      {#if vault.unlocked}Open Hopr{:else}<LockSimple size={13} /> Unlock Hopr{/if}
-    </button>
-    <!-- Some settings need the vault: Settings is there while Hopr is unlocked. -->
-    {#if vault.unlocked}
-      <div class="flex shrink-0 items-center pr-1">
-        <IconButton label="Settings" shortcut="Ctrl+," size={28} tip="bottom-end" onclick={() => shell.toggle("settings")}>
-          <GearSix size={15} />
-        </IconButton>
+      <div class="grid w-12 shrink-0 place-items-center text-accent" data-tauri-drag-region={fullscreen.on ? undefined : ""} title="Hopr quick terminal">
+        <HoprMark size={20} />
       </div>
-    {/if}
-    <WindowControls />
-  </header>
+      <TabStrip {newTab} />
+      <div class="min-w-0 flex-1" data-tauri-drag-region={fullscreen.on ? undefined : ""}></div>
+      {#if !fullscreen.on}<span class="flex shrink-0 items-center gap-1 px-3" data-tauri-drag-region>
+        <Kbd keys={hotkey} /> to hide
+      </span>{/if}
+      <button
+        type="button"
+        class="link flex shrink-0 items-center gap-1.5 px-3"
+        title={vault.unlocked ? undefined : "Hopr is locked; these shells keep running"}
+        onclick={() => commands.mainShow()}
+      >
+        {#if vault.unlocked}Open Hopr{:else}<LockSimple size={13} /> Unlock Hopr{/if}
+      </button>
+      <!-- Some settings need the vault: Settings is there while Hopr is unlocked. -->
+      {#if vault.unlocked}
+        <div class="flex shrink-0 items-center pr-1">
+          <IconButton label="Settings" shortcut="Ctrl+," size={28} tip="bottom-end" onclick={() => shell.toggle("settings")}>
+            <GearSix size={15} />
+          </IconButton>
+        </div>
+      {/if}
+      <WindowControls />
+    </header>
+  </FullscreenHeader>
   <!-- Locking Hopr never touches the shells here: they stay mounted and keep running. -->
   <main class="relative flex min-h-0 flex-1">
     {#if error}
       <p class="m-auto text-sm text-danger">{error}</p>
     {:else}
       {#each sessions.tabs as tab (tab.key)}
-        <Workspace {tab} visible={tab.key === sessions.activeKey} />
+        <Workspace {tab} visible={tab.key === sessions.activeKey} immersive={terminalFullscreen} />
       {/each}
     {/if}
   </main>

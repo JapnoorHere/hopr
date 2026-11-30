@@ -1,6 +1,7 @@
 //! Desktop integration (U5, T18): tray menu, close-to-tray, the global quick-terminal
 //! hotkey and its window, and torn-off tab windows.
 
+use std::collections::HashMap;
 use std::str::FromStr;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
@@ -46,6 +47,10 @@ const TRAY_ID: &str = "hopr";
 pub struct Platform {
     close_to_tray: AtomicBool,
     hotkey: Mutex<String>,
+    opening_main: Mutex<Option<String>>,
+    pending_tray: Mutex<HashMap<String, Vec<String>>>,
+    opening_quick: AtomicBool,
+    main_closed: AtomicBool,
 }
 
 impl Platform {
@@ -53,14 +58,16 @@ impl Platform {
         Self {
             close_to_tray: AtomicBool::new(close_to_tray),
             hotkey: Mutex::new(hotkey),
+            opening_main: Mutex::new(None),
+            pending_tray: Mutex::new(HashMap::new()),
+            opening_quick: AtomicBool::new(false),
+            main_closed: AtomicBool::new(false),
         }
     }
 }
 
 fn show_quick(w: &WebviewWindow) {
-    let _ = w.unminimize();
-    let _ = w.show();
-    let _ = w.set_focus();
+    winmgr::bring_up(w);
 }
 
 /// A host listed under "Recent hosts" in the tray.
@@ -134,7 +141,9 @@ pub fn on_shortcut(app: &AppHandle, state: ShortcutState) {
 /// Bring the quick terminal to the front (opening it on first use), or hide it when it is
 /// already in front. It is an ordinary window: it stays open when another window is clicked.
 pub fn toggle_quick(app: &AppHandle) {
-    if let Some(w) = winmgr::window_here(app, winmgr::is_quick) {
+    if let Some(w) = winmgr::window_here(app, |label| {
+        winmgr::is_quick(label) && !label.starts_with("quick-tab-")
+    }) {
         let in_front = w.is_visible().unwrap_or(false)
             && !w.is_minimized().unwrap_or(false)
             && w.is_focused().unwrap_or(false);
@@ -149,8 +158,17 @@ pub fn toggle_quick(app: &AppHandle) {
 /// Bring the quick terminal to the front, opening it if it isn't open. With quick
 /// terminals open only on other virtual desktops, a new one opens on this desktop.
 pub fn open_quick(app: &AppHandle) {
-    if let Some(w) = winmgr::window_here(app, winmgr::is_quick) {
+    if let Some(w) = winmgr::window_here(app, |label| {
+        winmgr::is_quick(label) && !label.starts_with("quick-tab-")
+    }) {
         show_quick(&w);
+        return;
+    }
+    if app
+        .state::<Platform>()
+        .opening_quick
+        .swap(true, Ordering::AcqRel)
+    {
         return;
     }
     let label = if app.get_webview_window(QUICK).is_some() {
@@ -174,6 +192,9 @@ pub fn open_quick(app: &AppHandle) {
             .decorations(false)
             .visible(false)
             .build();
+        app.state::<Platform>()
+            .opening_quick
+            .store(false, Ordering::Release);
         match built {
             Ok(w) => {
                 #[cfg(windows)]
@@ -192,7 +213,7 @@ pub fn open_quick(app: &AppHandle) {
 /// which opens only the terminal. Runs on the main thread (the property store needs COM).
 #[cfg(windows)]
 #[allow(unsafe_code)] // Win32 property store: the one place Hopr needs unsafe (CODING-STANDARDS).
-fn set_quick_taskbar_identity(w: &WebviewWindow) {
+pub(crate) fn set_quick_taskbar_identity(w: &WebviewWindow) {
     use windows::Win32::Foundation::{HWND, PROPERTYKEY};
     use windows::Win32::Storage::EnhancedStorage::{
         PKEY_AppUserModel_ID, PKEY_AppUserModel_RelaunchCommand,
@@ -248,36 +269,95 @@ fn set_quick_taskbar_identity(w: &WebviewWindow) {
 /// Bring the main window back (from the tray or the quick terminal), opening it if this run
 /// started as the quick terminal alone.
 pub fn show_main(app: &AppHandle) {
-    // A Hopr window on the desktop in front; with Hopr open only on other desktops, a new
-    // window here instead of switching desktops.
-    if let Some(w) = winmgr::window_here(app, winmgr::is_app) {
+    show_main_with_host(app, None);
+}
+
+fn show_main_with_host(app: &AppHandle, host: Option<&str>) {
+    let platform = app.state::<Platform>();
+    if let Some(w) = winmgr::window_here(app, |label| {
+        winmgr::is_app(label) && !label.starts_with("tab-")
+    }) {
+        if w.label() == "main" {
+            platform.main_closed.store(false, Ordering::Relaxed);
+        }
+        queue_tray_host(&platform, w.label(), host);
         winmgr::bring_up(&w);
+        if let Some(host_id) = host {
+            let _ = TrayConnectEvent {
+                host_id: host_id.to_owned(),
+            }
+            .emit_to(app, w.label());
+        }
         return;
     }
-    if app.get_webview_window("main").is_some() {
-        winmgr::open_app_window(app);
-        return;
-    }
-    let Some(config) = app
-        .config()
-        .app
-        .windows
-        .iter()
-        .find(|w| w.label == "main")
-        .cloned()
-    else {
+    let Ok(mut opening) = platform.opening_main.lock() else {
         return;
     };
-    // Built off the event-loop thread, like the quick terminal.
+    if let Some(label) = opening.as_deref() {
+        queue_tray_host(&platform, label, host);
+        return;
+    }
+    let config = if app.get_webview_window("main").is_none() {
+        app.config()
+            .app
+            .windows
+            .iter()
+            .find(|w| w.label == "main")
+            .cloned()
+    } else {
+        None
+    };
+    let label = config
+        .as_ref()
+        .map(|w| w.label.clone())
+        .unwrap_or_else(|| winmgr::new_label("win"));
+    queue_tray_host(&platform, &label, host);
+    *opening = Some(label.clone());
+    drop(opening);
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
-        let built = WebviewWindowBuilder::from_config(&app, &config)
-            .and_then(|b| crate::webview::apply(b, &app).build());
-        match built {
-            Ok(w) => winmgr::show_when_painted(w),
-            Err(e) => eprintln!("hopr: main window failed: {e}"),
+        let built = if let Some(config) = config {
+            WebviewWindowBuilder::from_config(&app, &config)
+                .and_then(|b| crate::webview::apply(b, &app).build())
+                .inspect(|w| winmgr::show_when_painted(w.clone()))
+                .map_err(internal)
+        } else {
+            winmgr::build_window(&app, &label, None).await
+        };
+        let platform = app.state::<Platform>();
+        if let Ok(mut opening) = platform.opening_main.lock() {
+            *opening = None;
+        }
+        if let Err(e) = built {
+            if let Ok(mut pending) = platform.pending_tray.lock() {
+                pending.remove(&label);
+            }
+            eprintln!("hopr: window failed: {e}");
         }
     });
+}
+
+fn queue_tray_host(platform: &Platform, label: &str, host: Option<&str>) {
+    if let Some(host) = host
+        && let Ok(mut pending) = platform.pending_tray.lock()
+    {
+        pending
+            .entry(label.to_owned())
+            .or_default()
+            .push(host.to_owned());
+    }
+}
+
+/// Host connections requested from the tray for this window.
+#[tauri::command]
+#[specta::specta]
+pub fn tray_hosts_take(window: WebviewWindow, platform: State<'_, Platform>) -> Vec<String> {
+    platform
+        .pending_tray
+        .lock()
+        .ok()
+        .and_then(|mut pending| pending.remove(window.label()))
+        .unwrap_or_default()
 }
 
 /// Hopr was launched again while running: bring up what that launch asked for, here.
@@ -291,6 +371,7 @@ pub fn on_second_instance(app: &AppHandle, args: &[String]) {
 
 fn build_menu(app: &AppHandle, recent: &[TrayHost]) -> tauri::Result<Menu<Wry>> {
     let show = MenuItem::with_id(app, "show", "Show Hopr", true, None::<&str>)?;
+    let new = MenuItem::with_id(app, "new", "New Hopr window", true, None::<&str>)?;
     let quick = MenuItem::with_id(app, "quick", "Quick terminal", true, None::<&str>)?;
     let sep1 = PredefinedMenuItem::separator(app)?;
     let recent_menu = Submenu::with_id(app, "recent", "Recent hosts", !recent.is_empty())?;
@@ -308,13 +389,23 @@ fn build_menu(app: &AppHandle, recent: &[TrayHost]) -> tauri::Result<Menu<Wry>> 
     let quit = MenuItem::with_id(app, "quit", "Quit Hopr", true, None::<&str>)?;
     Menu::with_items(
         app,
-        &[&show, &quick, &sep1, &recent_menu, &sep2, &lock, &quit],
+        &[
+            &show,
+            &new,
+            &quick,
+            &sep1,
+            &recent_menu,
+            &sep2,
+            &lock,
+            &quit,
+        ],
     )
 }
 
 fn on_menu(app: &AppHandle, id: &str) {
     match id {
         "show" => show_main(app),
+        "new" => winmgr::open_app_window(app),
         "quick" => toggle_quick(app),
         "lock" => {
             let state = app.state::<Arc<AppState>>();
@@ -330,11 +421,7 @@ fn on_menu(app: &AppHandle, id: &str) {
         "quit" => app.exit(0),
         other => {
             if let Some(host_id) = other.strip_prefix("host:") {
-                show_main(app);
-                let _ = TrayConnectEvent {
-                    host_id: host_id.to_owned(),
-                }
-                .emit(app);
+                show_main_with_host(app, Some(host_id));
             }
         }
     }
@@ -365,18 +452,56 @@ pub fn init_tray(app: &AppHandle) -> tauri::Result<()> {
     Ok(())
 }
 
-/// Window events: main closes to the tray.
-pub fn on_window_event(window: &Window, event: &WindowEvent) {
-    if let ("main", WindowEvent::CloseRequested { api, .. }) = (window.label(), event) {
-        let platform = window.state::<Platform>();
+/// The primary window owns app-level tasks. Keep its webview alive while other windows use them.
+#[derive(Serialize, Deserialize, Clone, Type, Event)]
+pub struct MainTabsClosedEvent;
+
+/// Close the requested window after its latest layout was saved.
+#[tauri::command]
+#[specta::specta]
+pub async fn window_close(window: WebviewWindow) -> Result<(), AppError> {
+    let app = window.app_handle();
+    let platform = app.state::<Platform>();
+    if window.label() == "main" {
         if platform.close_to_tray.load(Ordering::Relaxed) {
-            api.prevent_close();
-            let _ = window.hide();
-        } else {
-            // Main closing means quitting: take the other windows with it.
-            window.app_handle().exit(0);
+            return window.hide().map_err(internal);
+        }
+        if app.webview_windows().keys().any(|label| label != "main") {
+            platform.main_closed.store(true, Ordering::Relaxed);
+            window.hide().map_err(internal)?;
+            let _ = MainTabsClosedEvent.emit_to(app, "main");
+            app.state::<crate::sessions::SessionManager>()
+                .close_window("main")
+                .await;
+            return Ok(());
         }
     }
+    window.destroy().map_err(internal)
+}
+
+pub fn on_window_event(window: &Window, event: &WindowEvent) {
+    if !matches!(event, WindowEvent::Destroyed) {
+        return;
+    }
+    let app = window.app_handle().clone();
+    let label = window.label().to_owned();
+    winmgr::remove_tab_drag_window(&app, &label);
+    tauri::async_runtime::spawn(async move {
+        app.state::<crate::sessions::SessionManager>()
+            .close_window(&label)
+            .await;
+        crate::workspaces::forget_window(&app.state::<Arc<AppState>>(), &label).await;
+        let platform = app.state::<Platform>();
+        if let Ok(mut pending) = platform.pending_tray.lock() {
+            pending.remove(&label);
+        }
+        if platform.main_closed.load(Ordering::Relaxed)
+            && !platform.close_to_tray.load(Ordering::Relaxed)
+            && app.webview_windows().keys().all(|name| name == "main")
+        {
+            app.exit(0);
+        }
+    });
 }
 
 /// Desktop preferences.
@@ -503,39 +628,36 @@ pub fn main_show(app: AppHandle) {
     show_main(&app);
 }
 
+/// Show a newly painted window without switching Windows virtual desktops.
+#[tauri::command]
+#[specta::specta]
+pub fn window_present(window: WebviewWindow) {
+    winmgr::bring_up(&window);
+}
+
 /// Open a new window for tabs torn off another one. `handoff` (the tabs, their live
 /// session ids and scrollback, as JSON) waits until the new window takes it.
 #[tauri::command]
 #[specta::specta]
 pub async fn window_tear_off(
     app: AppHandle,
+    window: WebviewWindow,
     state: State<'_, Arc<AppState>>,
     handoff: String,
 ) -> Result<String, AppError> {
-    if handoff.len() > 64 * 1024 * 1024 {
-        return Err(AppError::invalid("Too much to move to a new window"));
-    }
-    let id = uuid::Uuid::new_v4().simple().to_string();
-    let label = format!("tab-{}", &id[..12]);
-    if let Ok(mut h) = state.handoffs.lock() {
-        h.entry(label.clone()).or_default().push(handoff);
-    }
-    winmgr::build_window(&app, &label, None);
-    Ok(label)
+    winmgr::tear_off(&app, &state, window.label(), handoff, None).await
 }
 
 /// The next tabs handed to this window (a tear-off, or tabs dropped on it), once each.
 #[tauri::command]
 #[specta::specta]
 pub fn window_handoff_take(
+    manager: State<'_, crate::sessions::SessionManager>,
     window: WebviewWindow,
     state: State<'_, Arc<AppState>>,
 ) -> Option<String> {
-    let mut all = state.handoffs.lock().ok()?;
-    let queue = all.get_mut(window.label())?;
-    let next = (!queue.is_empty()).then(|| queue.remove(0));
-    if queue.is_empty() {
-        all.remove(window.label());
+    if !winmgr::is_quick(window.label()) && !state.is_unlocked() {
+        return None;
     }
-    next
+    winmgr::take_handoff(&manager, &state, window.label())
 }

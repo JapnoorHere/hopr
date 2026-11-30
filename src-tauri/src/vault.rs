@@ -16,6 +16,9 @@ use crate::{backups, clipboard};
 
 type S<'a> = State<'a, Arc<AppState>>;
 
+#[derive(Serialize, Deserialize, Clone, Type, Event)]
+pub struct VaultUnlockedEvent;
+
 /// What the UI needs to decide between onboarding, unlock and the app.
 #[derive(Serialize, Deserialize, Clone, Type)]
 #[serde(rename_all = "camelCase")]
@@ -97,10 +100,12 @@ fn unlocked(state: &S<'_>, vault: hopr_vault::UnlockedVault, how: &str) {
 #[tauri::command]
 #[specta::specta]
 pub async fn vault_create(
+    app: AppHandle,
     state: S<'_>,
     password: String,
     remember: bool,
 ) -> Result<String, AppError> {
+    let _creation = state.vault_creation.lock().await;
     if state.store.vault_header().await?.is_some() {
         return Err(AppError::invalid("A vault already exists"));
     }
@@ -115,13 +120,19 @@ pub async fn vault_create(
         eprintln!("hopr: could not store the vault key in the OS keychain");
     }
     state.set_vault(nv.vault);
+    let _ = VaultUnlockedEvent.emit(&app);
     Ok(recovery)
 }
 
 /// Unlock with the master password, optionally remembering this device.
 #[tauri::command]
 #[specta::specta]
-pub async fn vault_unlock(state: S<'_>, password: String, remember: bool) -> Result<(), AppError> {
+pub async fn vault_unlock(
+    app: AppHandle,
+    state: S<'_>,
+    password: String,
+    remember: bool,
+) -> Result<(), AppError> {
     let header = header(&state).await?;
     let password = SecretString::from(password);
     let vault = blocking(move || hopr_vault::unlock(&header, &password))
@@ -148,19 +159,21 @@ pub async fn vault_unlock(state: S<'_>, password: String, remember: bool) -> Res
             "Master password"
         },
     );
+    let _ = VaultUnlockedEvent.emit(&app);
     Ok(())
 }
 
 /// Unlock with the key remembered in the OS keychain.
 #[tauri::command]
 #[specta::specta]
-pub async fn vault_unlock_remembered(state: S<'_>) -> Result<(), AppError> {
+pub async fn vault_unlock_remembered(app: AppHandle, state: S<'_>) -> Result<(), AppError> {
     let header = header(&state).await?;
     let dek = keychain::load()
         .ok_or_else(|| AppError::invalid("This device doesn't remember the vault key"))?;
     match hopr_vault::unlock_with_dek(&header, &dek) {
         Ok(v) => {
             unlocked(&state, v, "Remembered device key");
+            let _ = VaultUnlockedEvent.emit(&app);
             Ok(())
         }
         Err(_) => {
@@ -176,6 +189,7 @@ pub async fn vault_unlock_remembered(state: S<'_>) -> Result<(), AppError> {
 #[tauri::command]
 #[specta::specta]
 pub async fn vault_recover(
+    app: AppHandle,
     state: S<'_>,
     recovery_key: String,
     new_password: String,
@@ -199,6 +213,7 @@ pub async fn vault_recover(
         None,
         "Master password reset with the recovery key",
     );
+    let _ = VaultUnlockedEvent.emit(&app);
     Ok(())
 }
 
