@@ -51,7 +51,7 @@ export interface TerminalSink {
   /** Paste the clipboard (through the multi-line guard). */
   paste(): void;
   selectAll(): void;
-  cursor(): { col: number; cols: number };
+  cursor(): { col: number; cols: number; row: number; rows: number };
   /** Select with the keyboard. */
   mark(): void;
   /** Screen and scrollback as escape sequences, to replay in another window. */
@@ -433,8 +433,14 @@ export class TerminalSession {
   }
 
   /** Where the cursor is on its line, and how wide lines are. */
-  get cursor(): { col: number; cols: number } | null {
+  get cursor(): ReturnType<TerminalSink["cursor"]> | null {
     return this.#sink?.cursor() ?? null;
+  }
+
+  /** The prompt is where a bar at the bottom of the terminal would cover it. */
+  get promptIsLow(): boolean {
+    const c = this.cursor;
+    return !!c && c.row > c.rows - 6;
   }
 
   setState(state: SessionState) {

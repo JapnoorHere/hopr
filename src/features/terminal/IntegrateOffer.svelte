@@ -18,6 +18,10 @@ const hostId = $derived(
 );
 const enabled = $derived(prefs.current.shellIntegration);
 let offering = $state(false);
+/** At the top, because the prompt is at the bottom. */
+let above = $state(false);
+/** This much new output means people are working: the offer waits for the next connection. */
+const BUSY_BYTES = 2000;
 let kind: PromptKind = "unix";
 
 function turnOn() {
@@ -63,17 +67,29 @@ $effect(() => {
     clearInterval(timer);
     session.integrationTried = true;
     if (answered) turnOn();
-    else offering = true;
+    else {
+      above = session.promptIsLow;
+      offering = true;
+    }
   }, 250);
   return () => {
     clearInterval(timer);
     offering = false;
   };
 });
+
+$effect(() => {
+  if (!offering) return;
+  const from = session.bytesIn;
+  const timer = setInterval(() => {
+    if (session.bytesIn - from > BUSY_BYTES || session.fullScreen) offering = false;
+  }, 100);
+  return () => clearInterval(timer);
+});
 </script>
 
 {#if offering}
-  <div class="offer" role="status" in:rise={{ y: 8 }} out:sink={{ y: 8, duration: 120 }}>
+  <div class="offer" class:above role="status" in:rise={{ y: 8 }} out:sink={{ y: 8, duration: 120 }}>
     <Sparkle size={16} class="shrink-0 text-accent" />
     <span class="min-w-0 flex-1 text-sm text-fg">
       See results, times and folders for each command on {session.label}?
@@ -99,6 +115,10 @@ $effect(() => {
     border: 1px solid var(--border-strong);
     border-radius: var(--radius);
     box-shadow: var(--shadow-pop);
+  }
+  .offer.above {
+    top: 12px;
+    bottom: auto;
   }
   /* A question about a command comes first. */
   :global(div:has(.ask)) > .offer {

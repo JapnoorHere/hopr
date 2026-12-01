@@ -22,6 +22,7 @@ import { commands, inTauri, type WindowEntry } from "$lib/ipc";
 import { appear, sink } from "$lib/motion";
 import { formatShortcut } from "$lib/platform";
 import { shortcuts } from "$lib/shortcuts";
+import { isQuickWindow } from "$lib/window";
 import { closing } from "./closing.svelte";
 import { sessions, type Tab } from "./session.svelte";
 
@@ -63,6 +64,8 @@ $effect(() => {
 
 $effect(() => {
   if (!canMove || !inTauri) return;
+  // "Move to new window" is one click away: have the window ready.
+  if (!isQuickWindow) void commands.windowPrepare().catch(() => undefined);
   void commands.windowList().then((w) => {
     windows = w;
   });

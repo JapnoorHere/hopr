@@ -267,7 +267,12 @@ $effect(() => {
       },
       paste: () => void pasting.fromClipboard(),
       selectAll: () => t.selectAll(),
-      cursor: () => ({ col: t.buffer.active.cursorX, cols: t.cols }),
+      cursor: () => ({
+        col: t.buffer.active.cursorX,
+        cols: t.cols,
+        row: t.buffer.active.cursorY,
+        rows: t.rows,
+      }),
       mark: () => marking.start(),
       // Capped so a huge scrollback can't stall the move to a new window.
       clearBuffer: () => {

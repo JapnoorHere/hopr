@@ -9,6 +9,8 @@ import type { TerminalSession } from "./terminal-session.svelte";
 let { session, ondone }: { session: TerminalSession; ondone: () => void } = $props();
 
 const fix = $derived(session.fix);
+// Never over the line you type on.
+const above = $derived(fix !== null && session.promptIsLow);
 
 function use() {
   session.useFix();
@@ -21,7 +23,7 @@ function dismiss() {
 </script>
 
 {#if fix}
-  <div class="fix" role="status" in:rise={{ y: 8 }} out:sink={{ y: 6, duration: 120 }}>
+  <div class="fix" class:above role="status" in:rise={{ y: 8 }} out:sink={{ y: 6, duration: 120 }}>
     <span class="icon"><Lightbulb size={16} weight="fill" /></span>
     <span class="why">{fix.why}</span>
     <button type="button" class="use" title="Put it on the line" onclick={use}>
@@ -48,6 +50,10 @@ function dismiss() {
     border: 1px solid var(--border-strong);
     border-radius: var(--radius);
     box-shadow: var(--shadow-pop);
+  }
+  .fix.above {
+    top: 12px;
+    bottom: auto;
   }
   .icon {
     flex: none;

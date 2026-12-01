@@ -124,9 +124,9 @@ The engine is good (springs, three levels, exits shorter than entrances). Tighte
 | JavaScript at start | ≤ 200 KB gzip, rest on demand | Under 200 KB, checked in CI (was 343 KB in one file) |
 | CSS | ≤ 25 KB gzip | 27 KB; CI stops at 30 |
 | Interface fonts at start | 2 files | Subsets load on demand; fine |
-| Feedback after a click | ≤ 100 ms | To measure on a release build |
-| New window usable | ≤ 300 ms | To measure on a release build |
-| Animation | 60 fps with a log streaming | To measure |
+| Feedback after a click | ≤ 100 ms | Palette 13 ms, pages 9–33 ms (release build, 24 December 2026) |
+| New window usable | ≤ 300 ms | 256–300 ms when dragged out; about 490 ms from the keyboard, which has no warning |
+| Animation | 60 fps with a log streaming | 144 fps, no frame over 8 ms, on a 144 Hz screen |
 
 How: load Settings, Files, Replay, Run on hosts, Onboarding and Import with `import()`; no new UI library; icons stay per-file imports. Add the first two budgets to CI so they can't slip.
 

@@ -14,6 +14,7 @@ What is built from [REVAMP-PLAN.md](REVAMP-PLAN.md) and [RELEASE-ISSUES.md](RELE
 - [x] Sidebar, pages, status bar, tab strip, tab menu, pane headers, swap and move
 - [x] Detach: a real window follows the pointer; attach shows a gap; Undo; one-tab windows join by title bar
 - [x] Snap layouts on Maximize
+- [x] A card on each tab with its title, folder and time connected; address and text encoding in the status bar
 - [x] Panel overlays the terminal under 900 px (#23)
 
 ## Phase 3: terminal
@@ -39,6 +40,7 @@ What is built from [REVAMP-PLAN.md](REVAMP-PLAN.md) and [RELEASE-ISSUES.md](RELE
 - [x] Transfers continue only from their own bytes, and a cancelled upload leaves nothing behind
 - [x] A dead SFTP session reopens; one slow server no longer holds up the others
 - [x] Compare the two folders of the Transfer view and copy what is new or newer; copies keep the time of their original
+- [x] Columns that can be dragged wider or narrower
 - [x] Drag files and folders from a server straight into Explorer (tried with a real mouse)
 
 ## Phase 6: everything else
@@ -69,5 +71,6 @@ What is built from [REVAMP-PLAN.md](REVAMP-PLAN.md) and [RELEASE-ISSUES.md](RELE
 - [x] Hosts of `~/.ssh/config` read live, with jump hosts and key passphrases
 - [x] Security keys (`id_ed25519_sk`) through Windows' own window (the touch itself needs a person with a key)
 - [x] Port knocking, wake-on-LAN, and work that survives a drop with `tmux` or `screen`
-- [x] Start with 30% less JavaScript: pages load when first opened (#41)
+- [x] Start with under half the JavaScript it had: pages, icons and the terminal load when needed (#41)
+- [x] Release build checked: security rules, pictures, every page, and the speed targets of §3.5
 - Sharing a session needs a server; left for later, as planned
