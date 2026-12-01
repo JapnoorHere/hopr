@@ -196,7 +196,8 @@ $effect(() => {
   if (!inTauri || !isMainWindow) return;
   let disposed = false;
   let unlisten: (() => void) | undefined;
-  void events.mainTabsClosedEvent
+  void events
+    .mainTabsClosedEvent(getCurrentWindow())
     .listen(() => {
       for (const tab of sessions.tabs) void sessions.closeTab(tab);
     })
@@ -232,7 +233,8 @@ $effect(() => {
       if (host && vault.unlocked) library.connect(host);
     }
   };
-  void events.trayConnectEvent
+  void events
+    .trayConnectEvent(getCurrentWindow())
     .listen(() => void connect())
     .then((u) => {
       if (disposed) u();
@@ -264,7 +266,8 @@ $effect(() => {
     await sessions.takeHandoffs();
     if (!disposed) adopted = true;
   };
-  void events.tabsArrivedEvent
+  void events
+    .tabsArrivedEvent(getCurrentWindow())
     .listen(() => void take())
     .then((u) => {
       if (disposed) u();

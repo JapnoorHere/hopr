@@ -1,4 +1,5 @@
 <script lang="ts">
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import { ArrowsIn } from "phosphor-svelte";
 import type { Snippet } from "svelte";
 import { sessions } from "$features/terminal/session.svelte";
@@ -23,7 +24,8 @@ $effect(() => {
   if (!inTauri) return;
   let stopped = false;
   let unlisten: (() => void) | undefined;
-  void events.tabAttachPreviewEvent
+  void events
+    .tabAttachPreviewEvent(getCurrentWindow())
     .listen(({ payload }) => {
       if (payload.title !== null) incoming = { source: payload.source, title: payload.title };
       else if (incoming?.source === payload.source) incoming = null;
@@ -136,15 +138,20 @@ const recording = $derived(focusMode && sessions.list.some((session) => session.
     inset: 0;
     display: flex;
     align-items: center;
-    justify-content: flex-end;
+    justify-content: center;
     padding-inline: 12px;
     pointer-events: none;
     border: 2px solid var(--accent);
     border-radius: var(--radius);
     background: color-mix(in oklab, var(--accent) 12%, transparent);
   }
+  /* The pill sits over the bar: fade what is under it rather than cut words in half. */
+  .receiving .header-content > :global(:not(.attach-preview)) {
+    opacity: 0.35;
+  }
   .attach-label {
-    max-width: 75%;
+    max-width: min(75%, 360px);
+    box-shadow: var(--shadow-pop);
     overflow: hidden;
     padding: 3px 8px;
     border-radius: var(--radius);

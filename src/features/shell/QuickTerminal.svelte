@@ -61,7 +61,8 @@ $effect(() => {
     })
     .then((u) => unlisten.push(u));
   let disposed = false;
-  void events.tabsArrivedEvent
+  void events
+    .tabsArrivedEvent(getCurrentWindow())
     .listen(() => void sessions.takeHandoffs())
     .then((stop) => {
       if (disposed) stop();
@@ -171,7 +172,7 @@ const terminalFullscreen = $derived(
       </div>
       <TabStrip {newTab} />
       <div class="min-w-0 flex-1" data-tauri-drag-region={fullscreen.on ? undefined : ""}></div>
-      {#if !fullscreen.on}<span class="flex shrink-0 items-center gap-1 px-3" data-tauri-drag-region>
+      {#if !fullscreen.on}<span class="hide-hint flex shrink-0 items-center gap-1 px-3" data-tauri-drag-region>
         <Kbd keys={hotkey} /> to hide
       </span>{/if}
       <button
@@ -208,6 +209,12 @@ const terminalFullscreen = $derived(
 {#if shell.drawer === "settings"}<SettingsDrawer />{/if}
 
 <style>
+  /* A narrow window keeps its room for tabs; the hotkey hint is the first thing to go. */
+  @media (max-width: 720px) {
+    .hide-hint {
+      display: none;
+    }
+  }
   .link {
     color: var(--text-muted);
   }
