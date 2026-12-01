@@ -82,7 +82,8 @@ $effect(() => {
   if (!offering) return;
   const from = session.bytesIn;
   const timer = setInterval(() => {
-    if (session.bytesIn - from > BUSY_BYTES || session.fullScreen) offering = false;
+    const covered = !above && session.promptIsLow;
+    if (covered || session.bytesIn - from > BUSY_BYTES || session.fullScreen) offering = false;
   }, 100);
   return () => clearInterval(timer);
 });
