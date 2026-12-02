@@ -164,6 +164,9 @@ fn pty_size(cols: u32, rows: u32) -> PtySize {
     }
 }
 
+/// Most typed or pasted input held while the shell isn't reading it.
+const PENDING_INPUT_CAP: usize = 4 * 1024 * 1024;
+
 fn pty_error(e: impl std::fmt::Display) -> AppError {
     AppError::internal("Couldn't start the local shell", e)
 }
@@ -208,11 +211,12 @@ pub fn spawn_local(
         let _ = child.wait();
         let _ = exit_tx.blocking_send(());
     });
-    // Writes can block on a full PTY; keep them off the async runtime.
-    let (write_tx, write_rx) = std::sync::mpsc::sync_channel::<Vec<u8>>(COMMAND_CAPACITY);
+    // Writes can block on a full PTY (a big paste while the program isn't reading); keep
+    // them off the async runtime.
+    let (write_tx, mut write_rx) = mpsc::channel::<Vec<u8>>(COMMAND_CAPACITY);
     std::thread::spawn(move || {
         let mut writer = writer;
-        while let Ok(data) = write_rx.recv() {
+        while let Some(data) = write_rx.blocking_recv() {
             if writer
                 .write_all(&data)
                 .and_then(|()| writer.flush())
@@ -228,14 +232,30 @@ pub fn spawn_local(
     let span = tracing::info_span!("local", session_id = %id, shell = %shell.id);
     tokio::spawn(
         async move {
+            // Input the writer had no room for yet. The loop never waits on the writer, so
+            // a resize or Close behind a stuck paste still goes through at once (a resize
+            // that waited would be refused when the command queue filled, leaving the
+            // program drawing for the wrong screen size). Bounded: past the cap, commands
+            // wait in their own queue.
+            let mut pending: Vec<u8> = Vec::new();
             let end = loop {
                 tokio::select! {
-                    cmd = cmd_rx.recv() => match cmd {
-                        Some(SessionCommand::Write(data)) => {
-                            if write_tx.send(data).is_err() {
+                    biased;
+                    permit = write_tx.reserve(), if !pending.is_empty() => match permit {
+                        Ok(permit) => permit.send(std::mem::take(&mut pending)),
+                        Err(_) => break CloseReason::RemoteExited,
+                    },
+                    cmd = cmd_rx.recv(), if pending.len() < PENDING_INPUT_CAP => match cmd {
+                        Some(SessionCommand::Write(data)) if !pending.is_empty() => {
+                            pending.extend_from_slice(&data);
+                        }
+                        Some(SessionCommand::Write(data)) => match write_tx.try_send(data) {
+                            Ok(()) => {}
+                            Err(mpsc::error::TrySendError::Full(data)) => pending = data,
+                            Err(mpsc::error::TrySendError::Closed(_)) => {
                                 break CloseReason::RemoteExited;
                             }
-                        }
+                        },
                         Some(SessionCommand::Resize { cols, rows }) => {
                             let _ = master.resize(pty_size(cols, rows));
                         }

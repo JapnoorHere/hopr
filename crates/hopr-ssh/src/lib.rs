@@ -242,7 +242,7 @@ async fn run(
                     max_attempts: MAX_RECONNECT_ATTEMPTS,
                     retry_in_secs: u32::try_from(delay.as_secs()).unwrap_or(30),
                 });
-                if !wait_or_close(delay, &mut commands).await {
+                if !wait_or_close(delay, &mut commands, &mut size).await {
                     return closed(CloseReason::UserClosed);
                 }
                 match factory().await {
@@ -276,7 +276,12 @@ async fn run(
 }
 
 /// Sleep for `delay` while still honoring Close. Returns `false` if the user closed.
-async fn wait_or_close(delay: Duration, commands: &mut mpsc::Receiver<SessionCommand>) -> bool {
+/// A resize meanwhile is kept, so the next shell opens at the size on screen.
+async fn wait_or_close(
+    delay: Duration,
+    commands: &mut mpsc::Receiver<SessionCommand>,
+    size: &mut (u32, u32),
+) -> bool {
     let sleep = tokio::time::sleep(delay);
     tokio::pin!(sleep);
     loop {
@@ -284,6 +289,7 @@ async fn wait_or_close(delay: Duration, commands: &mut mpsc::Receiver<SessionCom
             () = &mut sleep => return true,
             cmd = commands.recv() => match cmd {
                 Some(SessionCommand::Close) | None => return false,
+                Some(SessionCommand::Resize { cols, rows }) => *size = (cols, rows),
                 Some(_) => {} // no shell to type into while reconnecting
             },
         }
