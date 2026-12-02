@@ -162,7 +162,7 @@ export function sectionHosts(
     })),
     {
       id: "ungrouped",
-      title: groups.length ? "Other hosts" : "All hosts",
+      title: groups.length ? "Other servers" : "All servers",
       hosts: visible.filter((h) => !h.groupId || !groups.some((g) => g.id === h.groupId)),
     },
   ];

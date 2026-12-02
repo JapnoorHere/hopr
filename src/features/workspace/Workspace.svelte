@@ -181,8 +181,8 @@ function drag(e: PointerEvent, d: Divider) {
     z-index: 60;
     display: grid;
     place-items: center;
-    font-size: 13px;
-    font-weight: 600;
+    font-size: 14px;
+    font-weight: 500;
     color: var(--text);
     pointer-events: none;
     background: color-mix(in oklab, var(--accent) 20%, transparent);

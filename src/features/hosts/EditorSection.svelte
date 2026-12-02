@@ -19,7 +19,7 @@ let { title, says, open, onopenchange, children }: Props = $props();
 
 <section>
   <button type="button" class="head" aria-expanded={open} onclick={() => onopenchange(!open)}>
-    <span class="caret" class:open><CaretRight size={12} weight="bold" /></span>
+    <span class="caret" class:open><CaretRight size={16} /></span>
     <span class="title">{title}</span>
     {#if !open}<span class="says" class:set={!!says}>{says || "Nothing set"}</span>{/if}
   </button>
@@ -33,33 +33,31 @@ let { title, says, open, onopenchange, children }: Props = $props();
   .head {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 10px;
     width: 100%;
-    min-height: 44px;
+    min-height: 54px;
     text-align: left;
     border-radius: var(--radius-sm);
     outline-offset: -2px;
-  }
-  .head:hover .title {
-    color: var(--accent);
   }
   .caret {
     color: var(--text-muted);
     transition: rotate var(--dur) var(--ease-out);
   }
+  .head:hover .caret {
+    color: var(--text);
+  }
   .caret.open {
     rotate: 90deg;
   }
   .title {
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--text);
+    font-weight: 500;
   }
   .says {
     flex: 1;
     min-width: 0;
     overflow: hidden;
-    font-size: 12px;
+    font-size: 14px;
     color: var(--text-faint);
     text-align: right;
     text-overflow: ellipsis;
@@ -71,7 +69,7 @@ let { title, says, open, onopenchange, children }: Props = $props();
   .body {
     display: flex;
     flex-direction: column;
-    gap: 14px;
-    padding: 4px 0 16px;
+    gap: 18px;
+    padding: 4px 0 22px;
   }
 </style>

@@ -187,7 +187,7 @@ function onkeydown(e: KeyboardEvent) {
 }
 </script>
 
-<Drawer title={existing ? `Edit ${existing.label}` : "New host"} widthKey="host" onclose={() => (library.editing = null)}>
+<Drawer title={existing ? `Edit ${existing.label}` : "New server"} widthKey="host" onclose={() => (library.editing = null)}>
   <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
   <form
     id="host-form"
@@ -201,7 +201,7 @@ function onkeydown(e: KeyboardEvent) {
     novalidate
     bind:this={form}
   >
-    <div class="flex flex-col gap-3.5 pb-4"><BasicFields form={f} {existing} bind:notes /></div>
+    <div class="flex flex-col gap-[18px] pb-5"><BasicFields form={f} {existing} bind:notes /></div>
     {#if f.protocol === "ssh"}
       <EditorSection title="Route" says={says.route} open={isOpen("route")} onopenchange={(o) => setOpen("route", o)}>
         <RouteFields form={f} {existing} />
@@ -229,18 +229,18 @@ function onkeydown(e: KeyboardEvent) {
           {#if test.state === "running"}
             <span class="spin"></span>Connecting…
           {:else if test.state === "failed"}
-            <WarningCircle size={15} weight="fill" />{test.why}
+            <WarningCircle size={18} weight="fill" />{test.why}
           {:else if test.result.signedIn}
-            <CheckCircle size={15} weight="fill" />{f.protocol === "ssh" ? "Signed in" : f.protocol === "telnet" ? "It answers" : "The port is there"} · {latency(test.result.ms)}
+            <CheckCircle size={18} weight="fill" />{f.protocol === "ssh" ? "Signed in" : f.protocol === "telnet" ? "It answers" : "The port is there"} · {latency(test.result.ms)}
           {:else}
-            <Info size={15} weight="fill" />It answers. {test.result.note}
+            <Info size={18} weight="fill" />It answers. {test.result.note}
           {/if}
         </p>
       {/if}
-      {#if error}<p class="test" data-state="failed" role="alert"><WarningCircle size={15} weight="fill" />{error}</p>{/if}
+      {#if error}<p class="test" data-state="failed" role="alert"><WarningCircle size={18} weight="fill" />{error}</p>{/if}
       <div class="flex items-center gap-2">
         <button type="button" class="btn-ghost" disabled={busy || test?.state === "running"} onclick={runTest}>
-          <PlugsConnected size={14} />Test
+          <PlugsConnected size={18} />Test
         </button>
         <span class="flex-1"></span>
         <button type="submit" form="host-form" class="btn-secondary" disabled={busy}>Save</button>
@@ -255,7 +255,7 @@ function onkeydown(e: KeyboardEvent) {
     display: flex;
     gap: 6px;
     margin-bottom: 10px;
-    font-size: 13px;
+    font-size: 14px;
     line-height: 1.4;
     color: var(--text-muted);
     overflow-wrap: anywhere;

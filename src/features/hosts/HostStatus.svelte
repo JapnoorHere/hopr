@@ -50,6 +50,7 @@ const title = $derived(state === "checking" ? "Checking…" : reachTitle(host, p
     width: 8px;
     height: 2px;
     background: var(--text-faint);
+    border-radius: 2px;
   }
   @keyframes status-spin {
     to {

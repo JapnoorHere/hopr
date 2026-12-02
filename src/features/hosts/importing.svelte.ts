@@ -30,7 +30,7 @@ export const SOURCES: SourceInfo[] = [
   { id: "putty", name: "PuTTY and KiTTY", file: "a .reg export" },
   { id: "mobaxterm", name: "MobaXterm", file: "a .mxtsessions export or MobaXterm.ini" },
   { id: "securecrt", name: "SecureCRT", file: "its Sessions folder", folder: true },
-  { id: "csv", name: "Termius or any CSV", file: "a file with a host or address column" },
+  { id: "csv", name: "Termius or any CSV", file: "a file with a server or address column" },
 ];
 
 export const sourceName = (id: ForeignSource) =>

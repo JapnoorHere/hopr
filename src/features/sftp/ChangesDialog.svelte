@@ -44,8 +44,7 @@ const SIGN = { mine: "+", theirs: "−", same: " ", gap: "" };
     width: min(820px, calc(100vw - 48px));
     max-height: min(640px, calc(100vh - 64px));
     overflow: hidden;
-    background: var(--surface-1);
-    border: 1px solid var(--border-strong);
+    background: var(--surface-3);
     border-radius: var(--radius-lg);
     box-shadow: var(--shadow-pop);
   }
@@ -59,11 +58,11 @@ const SIGN = { mine: "+", theirs: "−", same: " ", gap: "" };
   h2 {
     flex: 1;
     font-size: 14px;
-    font-weight: 600;
+    font-weight: 500;
     color: var(--text);
   }
   p {
-    font-size: 12px;
+    font-size: 14px;
     color: var(--text-muted);
   }
   .key {
@@ -79,7 +78,7 @@ const SIGN = { mine: "+", theirs: "−", same: " ", gap: "" };
     min-height: 0;
     overflow: auto;
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: 14px;
     line-height: 1.6;
     color: var(--text);
     user-select: text;

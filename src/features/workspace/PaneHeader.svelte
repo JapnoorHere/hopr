@@ -44,18 +44,18 @@ const zoomed = $derived(tab.zoomed === session.key);
   {#if zoomed}<span class="tabular shrink-0 text-faint">{all.indexOf(session) + 1} of {all.length}</span>{/if}
   {#if broadcast.offers(session.key)}
     <button type="button" class="gets" class:on={broadcast.includes(session.key)} role="switch" aria-checked={broadcast.includes(session.key)} aria-label="Gets what you type: {session.label}" onpointerdown={(e) => e.stopPropagation()} onclick={() => broadcast.toggle(session.key)}>
-      <Broadcast size={12} weight={broadcast.includes(session.key) ? "fill" : "regular"} />{broadcast.includes(session.key) ? "Gets typing" : "Left out"}
+      <Broadcast size={16} weight={broadcast.includes(session.key) ? "fill" : "regular"} />{broadcast.includes(session.key) ? "Gets typing" : "Left out"}
     </button>
   {/if}
   <div class="actions">
-    <IconButton label="Move to its own tab" size={24} tip="bottom-end" onclick={() => sessions.paneToTab(session)}>
-      <ArrowLineUpRight size={13} />
+    <IconButton label="Move to its own tab" size={32} tip="bottom-end" onclick={() => sessions.paneToTab(session)}>
+      <ArrowLineUpRight size={16} />
     </IconButton>
-    <IconButton label={zoomed ? "Show all panes" : "Zoom this pane"} shortcut="Ctrl+Shift+Enter" size={24} tip="bottom-end" onclick={() => sessions.zoom(session)}>
-      {#if zoomed}<ArrowsIn size={13} />{:else}<ArrowsOut size={13} />{/if}
+    <IconButton label={zoomed ? "Show all panes" : "Zoom this pane"} shortcut="Ctrl+Shift+Enter" size={32} tip="bottom-end" onclick={() => sessions.zoom(session)}>
+      {#if zoomed}<ArrowsIn size={16} />{:else}<ArrowsOut size={16} />{/if}
     </IconButton>
-    <IconButton label="Close pane" shortcut="Ctrl+Shift+W" size={24} tip="bottom-end" onclick={() => void closing.pane(session)}>
-      <X size={13} />
+    <IconButton label="Close pane" shortcut="Ctrl+Shift+W" size={32} tip="bottom-end" onclick={() => void closing.pane(session)}>
+      <X size={16} />
     </IconButton>
   </div>
 </div>
@@ -68,9 +68,9 @@ const zoomed = $derived(tab.zoomed === session.key);
     flex-shrink: 0;
     align-items: center;
     gap: 6px;
-    height: 28px;
+    height: 36px;
     padding: 0 4px 0 10px;
-    font-size: 12px;
+    font-size: 14px;
     color: var(--text-muted);
     background: var(--surface-1);
     border-bottom: 1px solid var(--border);
@@ -89,7 +89,7 @@ const zoomed = $derived(tab.zoomed === session.key);
     line-height: 18px;
     color: var(--danger);
     background: color-mix(in oklab, var(--danger) 14%, transparent);
-    border-radius: 4px;
+    border-radius: 8px;
   }
   .gets {
     display: flex;

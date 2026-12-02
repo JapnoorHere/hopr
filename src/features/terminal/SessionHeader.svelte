@@ -67,11 +67,11 @@ async function record() {
   {:else if where && where !== name}
     <button type="button" class="where" title="Copy the address" onclick={copy}>{where}</button>
   {/if}
-  {#if s.recording}<button type="button" class="tag prod" title="Stop recording" onclick={record}><Record size={15} />Recording</button>{/if}
+  {#if s.recording}<button type="button" class="tag prod" title="Stop recording" onclick={record}><Record size={18} />Recording</button>{/if}
   <span class="flex-1 self-stretch" data-tauri-drag-region></span>
   <div class="tools">
     {#if host?.protocol === "ssh"}
-      <button type="button" class="btn-secondary files" aria-pressed={shell.drawer === "files"} title="Files on this server (Ctrl+Shift+O)" onclick={browse}><FolderSimple size={18} /><span>Files</span></button>
+      <button type="button" class="btn-secondary files" aria-pressed={shell.drawer === "files"} title="Files on this server (Ctrl+Shift+O)" onclick={browse}><FolderSimple size={20} /><span>Files</span></button>
     {/if}
     <SplitMenu />
     <IconButton label="About this connection" tip="bottom" pressed={shell.details && !shell.drawer} onclick={() => (shell.drawer ? ((shell.drawer = null), (shell.details = true)) : (shell.details = !shell.details))}><Info size={19} /></IconButton>

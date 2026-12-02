@@ -34,12 +34,12 @@ function close() {
   }
   h2 {
     font-size: 16px;
-    font-weight: 600;
+    font-weight: 500;
     color: var(--text);
   }
   h2 + p {
     margin: 4px 0 18px;
-    font-size: 13px;
+    font-size: 14px;
     line-height: 1.5;
     color: var(--text-muted);
   }

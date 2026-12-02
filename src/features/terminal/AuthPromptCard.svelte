@@ -40,13 +40,13 @@ function submit(e: SubmitEvent) {
     <div class="min-w-0 flex-1">
       <p class="text-sm font-medium text-fg">{prompt.title}</p>
       {#if prompt.instructions}
-        <p class="mt-1 text-xs whitespace-pre-line text-muted">{prompt.instructions}</p>
+        <p class="mt-1 text-sm whitespace-pre-line text-muted">{prompt.instructions}</p>
       {/if}
     </div>
   </div>
   {#each prompt.fields as field, i (i)}
     <label class="field">
-      <span class="text-xs text-muted">{field.label.replace(/:\s*$/, "")}</span>
+      <span class="text-sm text-muted">{field.label.replace(/:\s*$/, "")}</span>
       {#if field.echo}
         <input class="input" type="text" bind:value={values[i]} autocomplete="off" spellcheck="false" {@attach front && i === 0 && offerFocus} />
       {:else}

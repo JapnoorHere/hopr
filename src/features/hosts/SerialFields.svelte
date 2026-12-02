@@ -52,7 +52,7 @@ const BAUDS = [1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200, 230400, 4608
   <datalist id="hopr-serial-ports">
     {#each ports as sp (sp)}<option value={sp}></option>{/each}
   </datalist>
-  <span class="text-xs text-muted">
+  <span class="text-sm text-muted">
     {ports.length ? `Found: ${ports.join(", ")}` : "No serial ports found right now."}
   </span>
 </label>

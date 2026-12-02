@@ -37,9 +37,11 @@ export async function openLocalShell(id?: string): Promise<boolean> {
   return !!s;
 }
 
-/** A new tab: the Hosts page, or a shell while there is no vault to have hosts in. */
+/** A new tab: Home, or a shell while there is no vault to have servers in. */
 export function openTab() {
   if (vault.guest) void openLocalShell();
+  // Open terminals are a list in the side menu, where an empty tab would only be in the way.
+  else if (!layout.current.tabsOnTop) sessions.showHome();
   else sessions.newTab();
 }
 
@@ -57,19 +59,19 @@ export function registerAppCommands(): () => void {
     // General
     {
       id: "palette",
-      title: "Command palette",
+      title: "Search",
       group: "General",
       keys: ["Ctrl+Shift+P"],
       run: () => palette.show(),
     },
     {
       id: "hosts",
-      title: "Hosts",
+      title: "Home",
       group: "General",
       keys: ["Ctrl+Shift+N", "Ctrl+Shift+H"],
       run: () => sessions.showHome(),
     },
-    { id: "host.new", title: "New host", group: "General", run: () => (library.editing = "new") },
+    { id: "host.new", title: "New server", group: "General", run: () => (library.editing = "new") },
     // Window
     {
       id: "view.fullscreen",
@@ -81,13 +83,26 @@ export function registerAppCommands(): () => void {
     },
     {
       id: "view.rail.autohide",
-      title: "Toggle sidebar auto-hide",
+      title: "Hide or show the side menu by itself",
       group: "Window",
       run: () => layout.update({ railAutoHide: !layout.current.railAutoHide }),
     },
     {
+      id: "view.tabs",
+      title: "Open terminals as tabs along the top, or in the side menu",
+      group: "Window",
+      run: () => layout.update({ tabsOnTop: !layout.current.tabsOnTop }),
+    },
+    {
+      id: "view.details",
+      title: "Details of this terminal",
+      group: "Window",
+      when: () => !!sessions.active,
+      run: () => (shell.details = !shell.details),
+    },
+    {
       id: "view.rail.side",
-      title: "Move sidebar to the other side",
+      title: "Move the side menu to the other side",
       group: "Window",
       run: () => layout.update({ railSide: layout.current.railSide === "left" ? "right" : "left" }),
     },
@@ -99,13 +114,13 @@ export function registerAppCommands(): () => void {
     },
     {
       id: "import",
-      title: "Import hosts",
+      title: "Import servers",
       group: "General",
       run: () => shell.toggle("import"),
     },
     {
       id: "hosts.export",
-      title: "Export hosts as SSH config",
+      title: "Export servers as SSH config",
       group: "General",
       run: async () => {
         const r = await library.exportHosts("ssh_config", []);
@@ -114,7 +129,7 @@ export function registerAppCommands(): () => void {
     },
     {
       id: "key.deploy",
-      title: "Deploy key to a host…",
+      title: "Install a key on a server…",
       group: "General",
       run: () => {
         const t = sessions.active?.target;
@@ -123,7 +138,7 @@ export function registerAppCommands(): () => void {
     },
     {
       id: "files",
-      title: "Browse files (SFTP)",
+      title: "Files",
       group: "General",
       keys: ["Ctrl+Shift+O"],
       when: () => inTauri,
@@ -136,7 +151,7 @@ export function registerAppCommands(): () => void {
     },
     {
       id: "snippets",
-      title: "Snippets",
+      title: "Saved commands",
       group: "General",
       keys: ["Ctrl+Shift+S"],
       when: () => inTauri,
@@ -176,7 +191,7 @@ export function registerAppCommands(): () => void {
     },
     {
       id: "tab.tearoff",
-      title: "Move tab to new window",
+      title: "Move terminal to a new window",
       group: "Tabs",
       keys: ["Ctrl+Shift+M"],
       when: () => inTauri && !!sessions.selectedTab,
@@ -187,7 +202,7 @@ export function registerAppCommands(): () => void {
     },
     {
       id: "workspace.restore",
-      title: "Restore last session",
+      title: "Open last time’s terminals again",
       group: "Workspaces",
       keys: ["Ctrl+Shift+R"],
       when: () => isMainWindow,
@@ -230,7 +245,7 @@ export function registerAppCommands(): () => void {
     },
     {
       id: "local",
-      title: "New local terminal",
+      title: "New terminal on this computer",
       group: "General",
       keys: ["Ctrl+Shift+`"],
       run: () => void openLocalShell(),
@@ -256,14 +271,14 @@ export function registerAppCommands(): () => void {
     // Tabs
     {
       id: "tab.new",
-      title: "New tab",
+      title: "New connection",
       group: "Tabs",
       keys: ["Ctrl+Shift+T"],
       run: openTab,
     },
     {
       id: "tab.duplicate",
-      title: "Duplicate tab",
+      title: "Open the same terminal again",
       group: "Tabs",
       when: hasTab,
       run: () => {
@@ -273,7 +288,7 @@ export function registerAppCommands(): () => void {
     },
     {
       id: "pane.totab",
-      title: "Move pane to new tab",
+      title: "Move pane to its own terminal",
       group: "Panes",
       when: hasSplit,
       run: () => {
@@ -283,7 +298,7 @@ export function registerAppCommands(): () => void {
     },
     {
       id: "tab.separate",
-      title: "Separate panes into tabs",
+      title: "Give every pane its own terminal",
       group: "Panes",
       when: hasSplit,
       run: () => {
@@ -304,7 +319,7 @@ export function registerAppCommands(): () => void {
     },
     {
       id: "tab.rename",
-      title: "Rename tab",
+      title: "Rename terminal",
       group: "Tabs",
       when: hasTab,
       run: () => {
@@ -313,7 +328,7 @@ export function registerAppCommands(): () => void {
     },
     {
       id: "tab.close",
-      title: "Close tab",
+      title: "Close terminal",
       group: "Tabs",
       when: hasTab,
       run: () => {
@@ -323,7 +338,7 @@ export function registerAppCommands(): () => void {
     },
     {
       id: "tab.reopen",
-      title: "Reopen closed tab",
+      title: "Reopen the last closed terminal",
       group: "Tabs",
       keys: ["Ctrl+Shift+Alt+T"],
       when: () => sessions.canReopen,
@@ -331,14 +346,14 @@ export function registerAppCommands(): () => void {
     },
     {
       id: "tab.next",
-      title: "Next tab",
+      title: "Next terminal",
       group: "Tabs",
       keys: ["Ctrl+Tab"],
       run: () => sessions.cycle(1),
     },
     {
       id: "tab.prev",
-      title: "Previous tab",
+      title: "Previous terminal",
       group: "Tabs",
       keys: ["Ctrl+Shift+Tab"],
       run: () => sessions.cycle(-1),
@@ -538,7 +553,7 @@ export function registerAppCommands(): () => void {
     },
     {
       id: "grouprun",
-      title: "Run a command on hosts…",
+      title: "Run a command on servers…",
       group: "Broadcast",
       when: () => inTauri,
       run: () => grouprun.show(),

@@ -39,7 +39,7 @@ const took = (ms: number) => (ms < 10_000 ? `${(ms / 1000).toFixed(1)} s` : span
       <p>No command matches.</p>
       <button type="button" class="btn-ghost" onclick={() => history.filter({ query: "", host: null, failed: false, folder: null })}>Show all commands</button>
     {:else}
-      <p>Commands you run show up here, on every host.</p>
+      <p>Commands you run show up here, on every server.</p>
     {/if}
   </div>
 {/if}
@@ -47,7 +47,7 @@ const took = (ms: number) => (ms < 10_000 ? `${(ms / 1000).toFixed(1)} s` : span
 <DayList label="Commands" items={history.commands} at={(c) => c.startedAt} key={(c) => c.id}>
   {#snippet row(c)}
     <span class="mark" class:bad={!!c.exitCode} class:ok={c.exitCode === 0} title={c.exitCode === null ? "How it ended isn't known" : c.exitCode === 0 ? "Worked" : `Exit code ${c.exitCode}`}>
-      {#if c.exitCode === 0}<Check size={13} weight="bold" />{:else if c.exitCode}<X size={13} weight="bold" />{:else}·{/if}
+      {#if c.exitCode === 0}<Check size={16} />{:else if c.exitCode}<X size={16} />{:else}·{/if}
     </span>
     <div class="text" data-command={c.command}>
       <code title={c.command}>{c.command}</code>
@@ -57,13 +57,13 @@ const took = (ms: number) => (ms < 10_000 ? `${(ms / 1000).toFixed(1)} s` : span
     </div>
     <time title={fullTime(c.startedAt)} class="tabular">{clockTime(c.startedAt)}</time>
     <div class="acts">
-      <IconButton label="Run again" size={28} onclick={() => history.runAgain(c)}><Play size={14} /></IconButton>
-      <IconButton label="Copy command" size={28} onclick={() => history.copy(c)}><Copy size={14} /></IconButton>
+      <IconButton label="Run again" size={36} onclick={() => history.runAgain(c)}><Play size={18} /></IconButton>
+      <IconButton label="Copy command" size={36} onclick={() => history.copy(c)}><Copy size={18} /></IconButton>
       <Menu label="More for this command" open={menu === c.id} onopenchange={(o) => (menu = o ? c.id : null)} width="230px" floating>
         {#snippet trigger(props)}
-          <button type="button" class="more" aria-label="More for this command" {...props}><DotsThree size={17} weight="bold" /></button>
+          <button type="button" class="more" aria-label="More for this command" {...props}><DotsThree size={20} /></button>
         {/snippet}
-        <ContextItem label="Save as snippet" icon={BookmarkSimple} onselect={() => keep(c)} />
+        <ContextItem label="Save as command" icon={BookmarkSimple} onselect={() => keep(c)} />
         <hr class="menu-sep" />
         <ContextItem label="Only {c.hostLabel}" icon={HardDrives} onselect={() => history.filter({ host: c.hostId ?? "" })} />
         {#if c.cwd}<ContextItem label="Only this folder" icon={FolderSimple} onselect={() => history.filter({ folder: c.cwd })} />{/if}
@@ -107,12 +107,12 @@ const took = (ms: number) => (ms < 10_000 ? `${(ms / 1000).toFixed(1)} s` : span
     white-space: nowrap;
   }
   code {
-    font-size: 13px;
+    font-size: 14px;
     color: var(--text);
   }
   .meta,
   time {
-    font-size: 12px;
+    font-size: 14px;
   }
   .acts {
     display: flex;
@@ -121,8 +121,8 @@ const took = (ms: number) => (ms < 10_000 ? `${(ms / 1000).toFixed(1)} s` : span
   }
   .more {
     display: grid;
-    width: 28px;
-    height: 28px;
+    width: 36px;
+    height: 36px;
     color: var(--text-muted);
     border-radius: var(--radius-sm);
     place-items: center;

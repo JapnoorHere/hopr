@@ -154,7 +154,7 @@ onDestroy(() => {
   <nav aria-label="Settings sections">
     <h1>{t("settings.title")}</h1>
     <label class="search">
-      <MagnifyingGlass size={14} />
+      <MagnifyingGlass size={18} />
       <input class="input" type="search" {@attach takeFocus} bind:this={box} bind:value={query} placeholder="Search settings" aria-label="Search settings" spellcheck="false" onkeydown={onSearchKey} />
     </label>
     <select class="input small" value={current} aria-label="Section" onchange={(e) => isSection(e.currentTarget.value) && go(e.currentTarget.value)}>
@@ -166,7 +166,7 @@ onDestroy(() => {
         {@const Icon = s.icon}
         {@const on = !q && current === s.id}
         <button type="button" data-id={s.id} class:on class:dim={q && !matching.includes(s.id)} aria-current={on ? "page" : undefined} onclick={() => go(s.id)}>
-          <Icon size={16} weight={on ? "fill" : "regular"} />
+          <Icon size={18} weight={on ? "fill" : "regular"} />
           <span class="truncate">{s.label}</span>
           {#if s.id === "about" && updates.available}<i title="An update is ready"></i>{/if}
         </button>
@@ -176,7 +176,7 @@ onDestroy(() => {
 
   <div class="main">
     <div class="close">
-      <IconButton label="Close settings" shortcut="Esc" tip="bottom-end" onclick={() => shell.close()}><X size={16} /></IconButton>
+      <IconButton label="Close settings" shortcut="Esc" tip="bottom-end" onclick={() => shell.close()}><X size={18} /></IconButton>
     </div>
     <div class="content" bind:this={content}>
       <div class="measure">
@@ -219,7 +219,7 @@ onDestroy(() => {
   h1 {
     padding: 0 8px;
     font-size: 18px;
-    font-weight: 600;
+    font-weight: 500;
     color: var(--text);
   }
   .search {
@@ -251,7 +251,7 @@ onDestroy(() => {
     align-items: center;
     height: 32px;
     padding: 0 10px;
-    font-size: 13px;
+    font-size: 14px;
     color: var(--text-muted);
     text-align: left;
     border-radius: var(--radius-sm);
@@ -305,7 +305,7 @@ onDestroy(() => {
   }
   h2 {
     font-size: 18px;
-    font-weight: 600;
+    font-weight: 500;
     color: var(--text);
   }
   .many h2 {
@@ -314,12 +314,12 @@ onDestroy(() => {
   }
   .about {
     margin: 2px 40px 20px 0;
-    font-size: 13px;
+    font-size: 14px;
     color: var(--text-muted);
   }
   .count {
     margin-bottom: 16px;
-    font-size: 12.5px;
+    font-size: 14px;
     color: var(--text-muted);
   }
   .none {

@@ -36,12 +36,12 @@ function pick(id: string) {
 </script>
 
 <LinePicker
-  label="Pick a snippet"
-  placeholder="Find a snippet"
+  label="Pick a saved command"
+  placeholder="Find a saved command"
   {place}
   {lines}
   {query}
-  empty={snippets.list.length ? "No snippet matches" : "No snippets saved yet"}
+  empty={snippets.list.length ? "No command matches" : "No commands saved yet"}
   onquery={(q) => (query = q)}
   onpick={pick}
   {oncancel}

@@ -7,11 +7,13 @@
 import { broadcast } from "$features/broadcast/broadcast.svelte";
 import { grouprun } from "$features/grouprun/grouprun.svelte";
 import { type HistoryTab, history } from "$features/history/history.svelte";
+import { hostlist } from "$features/hosts/hostlist.svelte";
 import { library } from "$features/hosts/library.svelte";
 import { palette } from "$features/palette/palette-state.svelte";
 import { profiles } from "$features/profiles/profiles.svelte";
 import { files } from "$features/sftp/files.svelte";
 import { transfers } from "$features/sftp/transfers.svelte";
+import { layout } from "$features/shell/layout.svelte";
 import { type DrawerId, shell } from "$features/shell/shell.state.svelte";
 import { snippets } from "$features/snippets/snippets.svelte";
 import { syncStore } from "$features/sync/sync.svelte";
@@ -33,6 +35,9 @@ export function installDebugHooks() {
       stores: {
         sessions,
         library,
+        hostlist,
+        layout,
+        vault,
         shell,
         files,
         transfers,

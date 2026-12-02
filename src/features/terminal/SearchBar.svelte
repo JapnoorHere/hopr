@@ -183,20 +183,20 @@ function onkeydown(e: KeyboardEvent) {
       aria-label="Find in terminal output"
       aria-invalid={missing}
     />
-    <span class="count tabular shrink-0 text-xs" aria-live="polite">{label}</span>
-    <IconButton size={24} label="Match case" active={caseSensitive} pressed={caseSensitive} onclick={() => (caseSensitive = !caseSensitive)}><span class="glyph">Aa</span></IconButton>
-    <IconButton size={24} label="Whole word" active={wholeWord} pressed={wholeWord} onclick={() => (wholeWord = !wholeWord)}><span class="glyph underline underline-offset-2">ab</span></IconButton>
-    <IconButton size={24} label="Regular expression" active={regex} pressed={regex} onclick={() => (regex = !regex)}><span class="glyph">.*</span></IconButton>
+    <span class="count tabular shrink-0 text-sm" aria-live="polite">{label}</span>
+    <IconButton size={32} label="Match case" active={caseSensitive} pressed={caseSensitive} onclick={() => (caseSensitive = !caseSensitive)}><span class="glyph">Aa</span></IconButton>
+    <IconButton size={32} label="Whole word" active={wholeWord} pressed={wholeWord} onclick={() => (wholeWord = !wholeWord)}><span class="glyph underline underline-offset-2">ab</span></IconButton>
+    <IconButton size={32} label="Regular expression" active={regex} pressed={regex} onclick={() => (regex = !regex)}><span class="glyph">.*</span></IconButton>
     {#if session.hasPrompts}
-      <IconButton size={24} label="Only in this command's output" active={!!within} pressed={!!within} onclick={() => (within = within ? null : commandRows())}><SquareHalfBottom size={14} /></IconButton>
+      <IconButton size={32} label="Only in this command's output" active={!!within} pressed={!!within} onclick={() => (within = within ? null : commandRows())}><SquareHalfBottom size={18} /></IconButton>
     {/if}
     {#if others.length}
-      <IconButton size={24} label="Also look in other terminals" active={everywhere} pressed={everywhere} onclick={() => (everywhere = !everywhere)}><Stack size={14} /></IconButton>
+      <IconButton size={32} label="Also look in other terminals" active={everywhere} pressed={everywhere} onclick={() => (everywhere = !everywhere)}><Stack size={18} /></IconButton>
     {/if}
     <span class="sep" aria-hidden="true"></span>
-    <IconButton size={24} label="Previous match" shortcut="Shift+Enter" disabled={!count?.total} onclick={() => step(true)}><ArrowUp size={14} /></IconButton>
-    <IconButton size={24} label="Next match" shortcut="Enter" disabled={!count?.total} onclick={() => step(false)}><ArrowDown size={14} /></IconButton>
-    <IconButton size={24} label="Close" shortcut="Esc" tip="bottom-end" onclick={onclose}><X size={14} /></IconButton>
+    <IconButton size={32} label="Previous match" shortcut="Shift+Enter" disabled={!count?.total} onclick={() => step(true)}><ArrowUp size={18} /></IconButton>
+    <IconButton size={32} label="Next match" shortcut="Enter" disabled={!count?.total} onclick={() => step(false)}><ArrowDown size={18} /></IconButton>
+    <IconButton size={32} label="Close" shortcut="Esc" tip="bottom-end" onclick={onclose}><X size={18} /></IconButton>
   </div>
   {#if everywhere && query}
     <ul class="elsewhere" aria-label="Matches in other terminals">
@@ -208,7 +208,7 @@ function onkeydown(e: KeyboardEvent) {
           </button>
         </li>
       {:else}
-        <li class="px-2.5 py-1.5 text-xs text-muted">Nothing in your other terminals.</li>
+        <li class="px-2.5 py-1.5 text-sm text-muted">Nothing in your other terminals.</li>
       {/each}
     </ul>
   {/if}
@@ -223,7 +223,6 @@ function onkeydown(e: KeyboardEvent) {
     z-index: 9;
     width: min(480px, calc(100% - 36px));
     background: var(--surface-3);
-    border: 1px solid var(--border-strong);
     border-radius: var(--radius);
     box-shadow: var(--shadow-pop);
     transition: border-color var(--dur-fast) var(--ease-out);
@@ -269,9 +268,9 @@ function onkeydown(e: KeyboardEvent) {
     width: 100%;
     align-items: center;
     gap: 12px;
-    height: 28px;
+    height: 36px;
     padding: 0 8px;
-    font-size: 13px;
+    font-size: 14px;
     text-align: left;
     color: var(--text);
     border-radius: var(--radius-sm);

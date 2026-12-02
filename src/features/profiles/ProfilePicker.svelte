@@ -82,7 +82,7 @@ $effect(() => {
     <span class="text-accent" in:appear={{ y: 6 }}><HoprMark size={34} animated /></span>
     <h1 class="mt-4 text-2xl font-semibold text-fg" in:appear={{ y: 8, delay: 40 }}>Choose a profile</h1>
     <p class="mt-1 text-sm text-muted" in:appear={{ y: 8, delay: 80 }}>
-      Each profile keeps its own hosts, keys, history and password.
+      Each profile keeps its own servers, keys, history and password.
     </p>
 
     <div class="tiles" bind:this={grid} role="listbox" aria-label="Profiles">

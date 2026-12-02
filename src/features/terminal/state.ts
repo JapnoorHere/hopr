@@ -52,7 +52,7 @@ export function nextStep(code: ErrorCode): string {
     case "timeout":
       return "The server didn't answer. It may be off, or a firewall or VPN is in the way.";
     case "auth_failed":
-      return "Check the user name, and the password or key this host uses.";
+      return "Check the user name, and the password or key this server uses.";
     case "passphrase_required":
       return "The key is protected. Save its passphrase in Keys, or type it when asked.";
     case "disconnected":

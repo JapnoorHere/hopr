@@ -1,8 +1,8 @@
 <script lang="ts">
-/** The Hosts page's one box: it filters the list, and connects to an address typed in it. */
+/** Home's one box: it filters the list, and connects to an address typed in it. */
 
 import { sessions, type Tab } from "$features/terminal/session.svelte";
-import { ArrowElbowDownLeft, ArrowRight, MagnifyingGlass, Plus, X } from "$lib/icons";
+import { ArrowRight, MagnifyingGlass, Plus, X } from "$lib/icons";
 import { expand } from "$lib/motion";
 import { library } from "./library.svelte";
 import { offerFor } from "./offer";
@@ -44,20 +44,24 @@ function onkeydown(e: KeyboardEvent) {
     ondown();
   } else if (e.key === "Enter" && tab.query.trim()) {
     e.preventDefault();
-    if (offer && offer.kind !== "user") take();
-    else onfirst();
+    enter();
   }
+}
+
+function enter() {
+  if (!tab.query.trim()) return input?.focus();
+  if (offer && offer.kind !== "user") take();
+  else onfirst();
 }
 </script>
 
 <div class="search">
-  <MagnifyingGlass size={16} class="glass" />
+  <MagnifyingGlass size={20} class="glass" />
   <!-- svelte-ignore a11y_autofocus -->
   <input
     bind:this={input}
     bind:value={tab.query}
-    class="input box"
-    placeholder="Search or connect: name, tag, or user@host"
+    placeholder="Search servers or type an address"
     spellcheck="false"
     autocomplete="off"
     aria-label="Search or connect"
@@ -66,84 +70,107 @@ function onkeydown(e: KeyboardEvent) {
     {onkeydown}
   />
   {#if tab.query}
-    <button type="button" class="clear" aria-label="Clear search" onclick={() => ((tab.query = ""), input?.focus())}>
-      <X size={14} />
-    </button>
+    <button type="button" class="round" aria-label="Clear search" onclick={() => ((tab.query = ""), input?.focus())}><X size={18} /></button>
   {/if}
+  <button type="button" class="go" aria-label="Connect" title="Connect (Enter)" disabled={!tab.query.trim()} onclick={enter}><ArrowRight size={20} /></button>
 </div>
 {#if offer}
   <button type="button" id="host-offer" class="offer" class:quiet={offer.kind === "user"} onclick={take} transition:expand={{ duration: 140 }}>
     {#if offer.kind === "connect"}
-      <ArrowRight size={16} /><span class="grow">Connect to <strong>{offer.text}</strong></span>
-      <span class="key">Enter <ArrowElbowDownLeft size={13} /></span>
+      <ArrowRight size={18} /><span class="grow">Connect to <strong>{offer.text}</strong></span>
+      <span class="key">Enter</span>
     {:else if offer.kind === "save"}
-      <Plus size={16} /><span class="grow">Save <strong>{offer.text}</strong> as a host, with its options</span>
-      <span class="key">Enter <ArrowElbowDownLeft size={13} /></span>
+      <Plus size={18} /><span class="grow">Save <strong>{offer.text}</strong> as a server, with its options</span>
+      <span class="key">Enter</span>
     {:else}
-      <ArrowRight size={16} /><span class="grow">Connect to <strong>{offer.host}</strong>: add a user, like deploy@{offer.host}</span>
+      <ArrowRight size={18} /><span class="grow">Connect to <strong>{offer.host}</strong>: add a user, like deploy@{offer.host}</span>
     {/if}
   </button>
 {/if}
 
 <style>
   .search {
-    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    height: 64px;
+    padding: 0 11px 0 22px;
+    background: var(--surface-3);
+    border-radius: 32px;
+    box-shadow: var(--shadow-pop);
+    transition: box-shadow var(--dur) var(--ease-out);
+  }
+  .search:focus-within {
+    box-shadow:
+      0 0 0 2px var(--accent),
+      0 0 0 6px color-mix(in oklab, var(--accent) 16%, transparent);
   }
   .search :global(.glass) {
-    position: absolute;
-    top: 50%;
-    left: 12px;
+    flex-shrink: 0;
     color: var(--text-muted);
-    pointer-events: none;
-    transform: translateY(-50%);
   }
-  .box {
-    height: 40px;
-    padding: 0 40px 0 38px;
-    font-size: 14px;
-    border-radius: var(--radius);
-  }
-  .clear {
-    position: absolute;
-    top: 6px;
-    right: 6px;
-    display: grid;
-    place-items: center;
-    width: 28px;
-    height: 28px;
-    color: var(--text-muted);
-    border-radius: var(--radius-sm);
-  }
-  .clear:hover {
+  input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    padding: 0 10px;
+    font-size: 17px;
     color: var(--text);
-    background: var(--surface-3);
+    background: none;
+    outline: none;
+    user-select: text;
+  }
+  input::placeholder {
+    color: var(--text-muted);
+  }
+  .go {
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    color: var(--primary-fg);
+    background: var(--primary);
+    border-radius: 50%;
+    box-shadow: var(--shadow-btn);
+    transition:
+      opacity var(--dur) var(--ease-out),
+      transform var(--dur-instant) var(--ease-out);
+  }
+  .go:hover {
+    opacity: 0.88;
+  }
+  .go:active {
+    transform: scale(0.93);
+  }
+  .go:disabled {
+    color: var(--text-muted);
+    background: var(--surface-4);
+    box-shadow: none;
   }
   .offer {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 14px;
     width: 100%;
-    min-height: 44px;
-    margin-top: 8px;
-    padding: 0 14px 0 12px;
-    font-size: 14px;
-    color: var(--text);
+    min-height: 52px;
+    padding: 0 20px 0 22px;
+    margin-top: 12px;
+    color: var(--tonal-fg);
     text-align: left;
-    background: color-mix(in oklab, var(--accent) 12%, var(--surface-1));
-    border: 1px solid color-mix(in oklab, var(--accent) 45%, transparent);
-    border-radius: var(--radius);
+    background: var(--tonal);
+    border-radius: 26px;
   }
   .offer:hover {
-    background: color-mix(in oklab, var(--accent) 20%, var(--surface-1));
+    background: color-mix(in oklab, var(--accent) 12%, var(--tonal));
   }
   .offer :global(svg) {
     flex-shrink: 0;
-    color: var(--accent);
   }
-  .quiet {
+  .quiet,
+  .quiet:hover {
     color: var(--text-muted);
-    background: var(--surface-1);
-    border-color: var(--border);
+    background: var(--surface-2);
   }
   .grow {
     flex: 1;
@@ -154,13 +181,15 @@ function onkeydown(e: KeyboardEvent) {
   }
   strong {
     font-weight: 600;
-    color: var(--text);
   }
   .key {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    font-size: 12px;
-    color: var(--text-muted);
+    font-size: 14px;
+    opacity: 0.8;
+  }
+  @container hosts (max-width: 560px) {
+    .search {
+      height: 54px;
+      padding: 0 6px 0 16px;
+    }
   }
 </style>

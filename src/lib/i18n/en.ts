@@ -31,9 +31,9 @@ export const en = {
   "density.comfortable": "Comfortable",
   "density.spacious": "Spacious",
   "settings.motion": "Motion",
-  "settings.hostList": "Host list",
-  "settings.showRecentHosts": "Show Recent hosts",
-  "settings.connectOnClick": "One click on a host connects (otherwise it shows its details)",
+  "settings.hostList": "Server list",
+  "settings.showRecentHosts": "Show recent servers",
+  "settings.connectOnClick": "One click on a server connects (otherwise it shows its details)",
   "settings.motionHint":
     "System follows Windows' animation setting. Reduced keeps short fades and stops movement.",
   "motion.system": "System",
@@ -46,7 +46,7 @@ export const en = {
   "history.connections": "Connections",
   "history.recordings": "Recordings",
   "history.search": "Search commands",
-  "history.allHosts": "All hosts",
+  "history.allHosts": "All servers",
   "history.clear": "Clear history…",
 } as const;
 

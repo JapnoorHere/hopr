@@ -126,9 +126,8 @@ function onkeydown(e: KeyboardEvent) {
     flex-direction: column;
     max-height: 300px;
     overflow: hidden;
-    font-size: 13px;
-    background: var(--surface-2);
-    border: 1px solid var(--border-strong);
+    font-size: 14px;
+    background: var(--surface-3);
     border-radius: var(--radius);
     box-shadow: var(--shadow-pop);
   }
@@ -168,7 +167,7 @@ function onkeydown(e: KeyboardEvent) {
     color: var(--text);
   }
   li small {
-    font-size: 11.5px;
+    font-size: 14px;
     color: var(--text-muted);
   }
   .code {
@@ -182,7 +181,7 @@ function onkeydown(e: KeyboardEvent) {
     display: flex;
     gap: 14px;
     padding: 6px 12px;
-    font-size: 11.5px;
+    font-size: 14px;
     color: var(--text-muted);
     border-top: 1px solid var(--border);
   }

@@ -44,7 +44,7 @@ const answer = (p: ConflictPolicy) => onanswer(Object.fromEntries(clashes.map((c
 {#snippet side(s: ClashSide, title: string, note: string)}
   <span class="side">
     <span class="what">{title}{#if note}<span class="note">{note}</span>{/if}</span>
-    <span>{#if s.dir}<Folder size={13} weight="fill" /> Folder{:else}{formatSize(s.size)}{/if}</span>
+    <span>{#if s.dir}<Folder size={16} weight="fill" /> Folder{:else}{formatSize(s.size)}{/if}</span>
     <span>{fileTime(s.modified)}</span>
   </span>
 {/snippet}
@@ -101,19 +101,18 @@ const answer = (p: ConflictPolicy) => onanswer(Object.fromEntries(clashes.map((c
     width: min(600px, calc(100vw - 32px));
     max-height: min(560px, calc(100vh - 48px));
     padding: 20px;
-    background: var(--surface-1);
-    border: 1px solid var(--border-strong);
+    background: var(--surface-3);
     border-radius: var(--radius-lg);
     box-shadow: var(--shadow-pop);
   }
   h2 {
     font-size: 15px;
-    font-weight: 600;
+    font-weight: 500;
     color: var(--text);
     overflow-wrap: anywhere;
   }
   .where {
-    font-size: 12px;
+    font-size: 14px;
     color: var(--text-muted);
     overflow-wrap: anywhere;
   }
@@ -130,7 +129,7 @@ const answer = (p: ConflictPolicy) => onanswer(Object.fromEntries(clashes.map((c
     flex-direction: column;
     gap: 3px;
     padding: 10px 12px;
-    font-size: 13px;
+    font-size: 14px;
     color: var(--text-muted);
     border: 1px solid var(--border);
     border-radius: var(--radius);
@@ -141,7 +140,7 @@ const answer = (p: ConflictPolicy) => onanswer(Object.fromEntries(clashes.map((c
     align-items: center;
   }
   .what {
-    font-weight: 600;
+    font-weight: 500;
     color: var(--text);
   }
   .note {
@@ -153,7 +152,7 @@ const answer = (p: ConflictPolicy) => onanswer(Object.fromEntries(clashes.map((c
     flex-wrap: wrap;
     gap: 10px;
     align-items: center;
-    font-size: 13px;
+    font-size: 14px;
     color: var(--text);
   }
   ul {
@@ -179,11 +178,11 @@ const answer = (p: ConflictPolicy) => onanswer(Object.fromEntries(clashes.map((c
     white-space: nowrap;
   }
   .name {
-    font-size: 13px;
+    font-size: 14px;
     color: var(--text);
   }
   .facts {
-    font-size: 12px;
+    font-size: 14px;
     color: var(--text-muted);
   }
   footer {

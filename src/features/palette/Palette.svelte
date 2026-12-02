@@ -139,9 +139,9 @@ const hostText = $derived(acting ? "" : text);
   <div class="box" in:appear={{ y: -8, scale: 0.985, duration: 160 }} out:sink={{ y: -6, scale: 0.985, duration: 110 }}>
     <div class="ask">
       {#if acting}
-        <button type="button" class="chip" onclick={back} aria-label="Back to all results">{acting.host.label}<X size={11} /></button>
+        <button type="button" class="chip" onclick={back} aria-label="Back to all results">{acting.host.label}<X size={16} /></button>
       {:else}
-        <MagnifyingGlass size={17} class="shrink-0 text-muted" />
+        <MagnifyingGlass size={20} class="shrink-0 text-muted" />
       {/if}
       <input
         bind:this={input}
@@ -185,7 +185,7 @@ const hostText = $derived(acting ? "" : text);
               onmousedown={(e) => e.preventDefault()}
               onclick={() => choose(item)}
             >
-              <item.icon size={16} class="shrink-0 text-muted" />
+              <item.icon size={18} class="shrink-0 text-muted" />
               <span class="title">{#if item.id === "history" || item.id === "offer"}{item.title}{:else}{@render marked(item.title)}{/if}</span>
               {#if item.detail}<span class="detail">{item.detail}</span>{/if}
               <span class="end">
@@ -201,7 +201,7 @@ const hostText = $derived(acting ? "" : text);
                     onclick={(e) => {
                       e.stopPropagation();
                       if (item.host) act(item.host);
-                    }}><CaretRight size={13} /></button>
+                    }}><CaretRight size={16} /></button>
                 {/if}
               </span>
             </div>
@@ -216,7 +216,7 @@ const hostText = $derived(acting ? "" : text);
       <span><kbd>Enter</kbd> {current?.host ? "Connect" : "Open"}</span>
       {#if current?.host}<span><kbd>→</kbd> More</span>{/if}
       {#if acting}<span><kbd>Esc</kbd> Back</span>{:else}
-        <span class="push"><kbd>&gt;</kbd> Commands</span><span><kbd>@</kbd> Hosts</span>
+        <span class="push"><kbd>&gt;</kbd> Commands</span><span><kbd>@</kbd> Servers</span>
       {/if}
     </footer>
   </div>
@@ -229,8 +229,7 @@ const hostText = $derived(acting ? "" : text);
     width: min(640px, calc(100vw - 32px));
     height: fit-content;
     overflow: hidden;
-    background: var(--surface-1);
-    border: 1px solid var(--border-strong);
+    background: var(--surface-3);
     border-radius: var(--radius-lg);
     box-shadow: var(--shadow-pop);
   }
@@ -261,7 +260,7 @@ const hostText = $derived(acting ? "" : text);
     height: 26px;
     padding: 0 8px;
     overflow: hidden;
-    font-size: 13px;
+    font-size: 14px;
     color: var(--text);
     white-space: nowrap;
     background: var(--surface-3);
@@ -276,7 +275,7 @@ const hostText = $derived(acting ? "" : text);
   }
   .head {
     padding: 10px 10px 4px;
-    font-size: 12px;
+    font-size: 14px;
     font-weight: 500;
     color: var(--text-muted);
   }
@@ -288,7 +287,7 @@ const hostText = $derived(acting ? "" : text);
     align-items: center;
     height: 36px;
     padding: 0 6px 0 10px;
-    font-size: 13px;
+    font-size: 14px;
     cursor: default;
     border-radius: var(--radius-sm);
   }
@@ -308,7 +307,7 @@ const hostText = $derived(acting ? "" : text);
   .detail {
     min-width: 0;
     overflow: hidden;
-    font-size: 12px;
+    font-size: 14px;
     color: var(--text-muted);
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -323,8 +322,8 @@ const hostText = $derived(acting ? "" : text);
   }
   .more {
     display: grid;
-    width: 24px;
-    height: 24px;
+    width: 32px;
+    height: 32px;
     place-items: center;
     color: var(--text-muted);
     border-radius: var(--radius-sm);
@@ -339,7 +338,7 @@ const hostText = $derived(acting ? "" : text);
   }
   .none {
     padding: 18px 10px 10px;
-    font-size: 13px;
+    font-size: 14px;
     color: var(--text-muted);
   }
   .hi {
@@ -357,14 +356,14 @@ const hostText = $derived(acting ? "" : text);
     display: flex;
     gap: 16px;
     padding: 8px 16px;
-    font-size: 12px;
+    font-size: 14px;
     color: var(--text-muted);
     border-top: 1px solid var(--border);
   }
   footer kbd {
     margin-right: 3px;
     font-family: inherit;
-    font-weight: 600;
+    font-weight: 500;
     color: var(--text);
   }
   .push {

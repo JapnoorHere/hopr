@@ -33,7 +33,7 @@ const toggle = (id: typeof menu) => (open: boolean) => (menu = open ? id : null)
 async function bulk(edit: Partial<BulkEdit>, done: string) {
   const res = await library.bulkEdit({ ...NO_CHANGE, ids: [...selected], ...edit });
   if (!res.ok) toast.error(res.error.message);
-  else toast.success(`${done} on ${res.data} host${res.data === 1 ? "" : "s"}`);
+  else toast.success(`${done} on ${res.data} server${res.data === 1 ? "" : "s"}`);
 }
 
 function connectAll() {
@@ -67,17 +67,17 @@ async function remove() {
 }
 </script>
 
-<div class="bulk" role="toolbar" aria-label="Selected hosts" in:rise={{ y: 12 }} out:sink={{ y: 12 }}>
+<div class="bulk" role="toolbar" aria-label="Selected servers" in:rise={{ y: 12 }} out:sink={{ y: 12 }}>
   <span class="n">{selected.size} selected</span>
   <button type="button" class="btn-primary" onclick={connectAll}>
-    <TerminalWindow size={14} />{sure ? `Open ${hosts.length} tabs?` : "Connect all"}
+    <TerminalWindow size={18} />{sure ? `Open ${hosts.length} terminals?` : "Connect all"}
   </button>
   <button type="button" class="btn-ghost wide" onclick={() => grouprun.show(hosts.filter((h) => h.protocol === "ssh").map((h) => h.id))}>
     Run a command
   </button>
   <Menu label="Move to group" floating align="start" open={menu === "move"} onopenchange={toggle("move")}>
     {#snippet trigger(props)}
-      <button type="button" class="btn-ghost" {...props}><FolderSimple size={14} />Move</button>
+      <button type="button" class="btn-ghost" {...props}><FolderSimple size={18} />Move</button>
     {/snippet}
     {#each library.groups as g (g.id)}
       <button type="button" role="menuitem" class="menu-item" onclick={() => library.moveTo([...selected], g.id)}>{g.name}</button>
@@ -87,7 +87,7 @@ async function remove() {
   </Menu>
   <Menu label="Tags" floating align="start" width="220px" open={menu === "tag"} onopenchange={toggle("tag")}>
     {#snippet trigger(props)}
-      <button type="button" class="btn-ghost" {...props}><Tag size={14} />Tag</button>
+      <button type="button" class="btn-ghost" {...props}><Tag size={18} />Tag</button>
     {/snippet}
     <form class="p-1" onsubmit={addTag}>
       <input
@@ -111,18 +111,18 @@ async function remove() {
           class="menu-item w-full"
           onclick={() => bulk(on ? { removeTags: [t] } : { addTags: [t] }, on ? `Removed ${t}` : `Added ${t}`)}
         >
-          <span class="tick">{#if on}<Check size={13} weight="bold" />{/if}</span>{t}
+          <span class="tick">{#if on}<Check size={17} />{/if}</span>{t}
         </button>
       {/each}
     </div>
   </Menu>
   <Menu label="More" floating open={menu === "more"} onopenchange={toggle("more")}>
     {#snippet trigger(props)}
-      <button type="button" class="btn-ghost dots" aria-label="More for the selected hosts" {...props}>
-        <DotsThree size={17} weight="bold" />
+      <button type="button" class="round" aria-label="More for the selected servers" {...props}>
+        <DotsThree size={20} weight="bold" />
       </button>
     {/snippet}
-    <p class="menu-head">Environment</p>
+    <p class="menu-head">Stage</p>
     {#each Object.entries(ENVIRONMENTS) as [id, label] (id)}
       <button type="button" role="menuitem" class="menu-item" onclick={() => bulk({ environment: id as Environment }, `Set ${label}`)}>{label}</button>
     {/each}
@@ -131,49 +131,47 @@ async function remove() {
     <button type="button" role="menuitem" class="menu-item" onclick={() => bulk({ favorite: false }, "Removed from Favourites")}>Remove from Favourites</button>
     <button type="button" role="menuitem" class="menu-item" onclick={() => onexport([...selected])}>Export as SSH config</button>
   </Menu>
-  <button type="button" class="btn-danger" onclick={remove}><Trash size={14} />Delete</button>
-  <IconButton label="Clear selection" shortcut="Esc" tip="top" onclick={() => selected.clear()}><X size={15} /></IconButton>
+  <button type="button" class="btn-danger" onclick={remove}><Trash size={18} />Delete</button>
+  <IconButton label="Clear selection" shortcut="Esc" tip="top" onclick={() => selected.clear()}><X size={18} /></IconButton>
 </div>
 
 <style>
   .bulk {
     position: absolute;
-    bottom: 16px;
+    bottom: 20px;
     left: 50%;
     z-index: 20;
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 4px;
     max-width: calc(100% - 24px);
     padding: 8px;
     background: var(--surface-3);
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius-lg);
+    border-radius: 28px;
     box-shadow: var(--shadow-pop);
     translate: -50% 0;
   }
   .n {
-    padding: 0 8px;
-    font-size: 13px;
+    padding: 0 12px;
     font-weight: 500;
-    color: var(--text);
     white-space: nowrap;
   }
-  .dots {
-    width: 32px;
-    padding: 0;
-  }
   .tag-list {
-    max-height: 220px;
+    max-height: 260px;
     overflow-y: auto;
   }
   .tick {
     display: grid;
-    width: 14px;
+    width: 18px;
   }
-  @container hosts (max-width: 680px) {
+  @container hosts (max-width: 780px) {
     .wide {
       display: none;
+    }
+  }
+  @container hosts (max-width: 640px) {
+    .bulk > :global(:is(.btn-ghost, .btn-danger, .relative .btn-ghost)) {
+      padding-inline: 10px;
     }
   }
 </style>

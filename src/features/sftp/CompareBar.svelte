@@ -36,17 +36,17 @@ const unclear = $derived([...result.local.values()].filter((m) => m === "differs
 {:else}
 <div class="compare" role="region" aria-label="Comparison" in:expand={{ duration: 180 }}>
   {#if same}
-    <Check size={15} weight="bold" class="shrink-0 text-success" />
+    <Check size={18} class="shrink-0 text-success" />
     <span class="says" role="status">Both folders have the same files.</span>
   {:else}
     {#if result.upload.length}
       <button type="button" class="btn-secondary" onclick={() => copy("up")}>
-        <span class="what">Upload {countOf(result.upload)}</span> <ArrowRight size={13} />
+        <span class="what">Upload {countOf(result.upload)}</span> <ArrowRight size={16} />
       </button>
     {/if}
     {#if result.download.length}
       <button type="button" class="btn-secondary" onclick={() => copy("down")}>
-        <ArrowLeft size={13} /> <span class="what">Download {countOf(result.download)}</span>
+        <ArrowLeft size={16} /> <span class="what">Download {countOf(result.download)}</span>
       </button>
     {/if}
     <span class="says" role="status">
@@ -54,7 +54,7 @@ const unclear = $derived([...result.local.values()].filter((m) => m === "differs
     </span>
     <label class="check"><input type="checkbox" bind:checked={comparing.onlyDifferent} /> Only differences</label>
   {/if}
-  <IconButton label="Stop comparing" size={28} tip="left" onclick={() => (comparing.on = false)}><X size={14} /></IconButton>
+  <IconButton label="Stop comparing" size={36} tip="left" onclick={() => (comparing.on = false)}><X size={18} /></IconButton>
 </div>
 {/if}
 
@@ -66,9 +66,8 @@ const unclear = $derived([...result.local.values()].filter((m) => m === "differs
     gap: 8px;
     align-items: center;
     padding: 6px 6px 6px 8px;
-    font-size: 13px;
-    background: var(--surface-1);
-    border: 1px solid var(--border);
+    font-size: 14px;
+    background: var(--surface-2);
     border-radius: var(--radius);
   }
   .what {

@@ -21,7 +21,7 @@ export const SECTIONS = [
     about: "How Hopr starts, where the sidebar is, and opening it from elsewhere.",
     icon: SlidersHorizontal,
     keywords:
-      "language sidebar tray startup close quick terminal hotkey explorer right click command line hopr ssh host list recent",
+      "language sidebar tray startup close quick terminal hotkey explorer right click command line hopr ssh server list recent",
   },
   {
     id: "appearance",
@@ -77,7 +77,7 @@ export const SECTIONS = [
   {
     id: "sync",
     label: "Sync",
-    about: "The same hosts, keys and snippets on every computer.",
+    about: "The same servers, keys and saved commands on every computer.",
     icon: ArrowsClockwise,
     keywords: "devices folder onedrive dropbox passphrase",
   },

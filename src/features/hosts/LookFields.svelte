@@ -94,24 +94,24 @@ const more = $derived.by(() => {
 
 <style>
   .label {
-    font-size: 13px;
+    font-size: 14px;
     color: var(--text-muted);
   }
   .hint {
-    font-size: 12px;
+    font-size: 14px;
     color: var(--text-muted);
   }
   .prose {
     font-family: inherit;
-    font-size: 13px;
+    font-size: 14px;
   }
   .tag {
     height: 22px;
     padding: 0 8px;
-    font-size: 12px;
+    font-size: 14px;
     color: var(--text-muted);
     border: 1px dashed var(--border-control);
-    border-radius: 5px;
+    border-radius: 8px;
   }
   .tag:hover {
     color: var(--text);

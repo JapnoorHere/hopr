@@ -127,7 +127,7 @@ class RemoteFiles extends Pane {
   }
 
   protected async read(path: string): Promise<Read> {
-    if (!this.hostId) return { ok: false, message: "Choose a host first" };
+    if (!this.hostId) return { ok: false, message: "Choose a server first" };
     const res = wrap(await commands.sftpList(this.hostId, path));
     return res.ok
       ? { ok: true, rows: res.data.map(fromRemote) }

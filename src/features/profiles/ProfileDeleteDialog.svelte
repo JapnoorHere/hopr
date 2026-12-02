@@ -60,9 +60,9 @@ async function remove() {
       <ProfileAvatar {profile} size={44} />
       <div class="min-w-0 flex-1">
         <h2 class="text-base font-semibold text-fg">Delete “{name}”?</h2>
-        <p class="text-xs text-muted">This can't be undone.</p>
+        <p class="text-sm text-muted">This can't be undone.</p>
       </div>
-      <button type="button" class="close" aria-label="Close" onclick={onclose}><X size={15} /></button>
+      <button type="button" class="close" aria-label="Close" onclick={onclose}><X size={18} /></button>
     </header>
 
     {#if isOpen}
@@ -74,7 +74,7 @@ async function remove() {
       </footer>
     {:else}
       <p class="mt-5 text-sm text-muted">
-        Its hosts, keys, snippets, history and backups on this computer are deleted. Type
+        Its servers, keys, saved commands, history and backups on this computer are deleted. Type
         <b class="text-fg">{name}</b> to confirm.
       </p>
       <input
@@ -92,7 +92,7 @@ async function remove() {
       <footer class="mt-6 flex justify-end gap-2">
         <button type="button" class="btn-ghost" onclick={onclose}>Cancel</button>
         <button type="submit" class="btn-danger" disabled={!armed || busy}>
-          <Trash size={14} />
+          <Trash size={18} />
           {busy ? "Deleting…" : "Delete profile"}
         </button>
       </footer>
@@ -112,8 +112,8 @@ async function remove() {
   .close {
     display: grid;
     place-items: center;
-    width: 28px;
-    height: 28px;
+    width: 36px;
+    height: 36px;
     color: var(--text-muted);
     border-radius: var(--radius-sm);
   }

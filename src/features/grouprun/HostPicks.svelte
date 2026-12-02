@@ -24,7 +24,7 @@ const sections = $derived(
     })),
     {
       id: "",
-      name: library.groups.length ? "No group" : "All hosts",
+      name: library.groups.length ? "No group" : "All servers",
       hosts: shown.filter((h) => !library.groups.some((g) => g.id === h.groupId)),
     },
   ].filter((s) => s.hosts.length),
@@ -51,10 +51,10 @@ function click(e: MouseEvent & { currentTarget: HTMLInputElement }, id: string) 
 const count = (hosts: Host[]) => hosts.filter((h) => picked.has(h.id)).length;
 </script>
 
-<aside aria-label="Choose hosts" class:invalid>
+<aside aria-label="Choose servers" class:invalid>
   <label class="find">
-    <MagnifyingGlass size={14} />
-    <input type="search" class="input" bind:value={query} placeholder="Search {all.length} hosts" aria-label="Filter hosts" />
+    <MagnifyingGlass size={18} />
+    <input type="search" class="input" bind:value={query} placeholder="Search {all.length} servers" aria-label="Filter servers" />
   </label>
   <div class="list">
     {#each sections as s (s.id)}
@@ -74,7 +74,7 @@ const count = (hosts: Host[]) => hosts.filter((h) => picked.has(h.id)).length;
         {/each}
       </section>
     {:else}
-      <p>{all.length ? "No host matches." : "Save an SSH host first."}</p>
+      <p>{all.length ? "No server matches." : "Save an SSH server first."}</p>
     {/each}
   </div>
   <footer>
@@ -89,7 +89,7 @@ const count = (hosts: Host[]) => hosts.filter((h) => picked.has(h.id)).length;
     flex-direction: column;
     min-height: 0;
     overflow: hidden;
-    font-size: 13px;
+    font-size: 14px;
     border: 1px solid var(--border);
     border-radius: var(--radius);
   }
@@ -123,7 +123,7 @@ const count = (hosts: Host[]) => hosts.filter((h) => picked.has(h.id)).length;
     display: flex;
     gap: 10px;
     align-items: center;
-    height: 30px;
+    height: 36px;
     padding: 0 12px;
     cursor: pointer;
   }
@@ -131,7 +131,7 @@ const count = (hosts: Host[]) => hosts.filter((h) => picked.has(h.id)).length;
     position: sticky;
     top: 0;
     z-index: 1;
-    font-size: 12px;
+    font-size: 14px;
     font-weight: 500;
     color: var(--text-muted);
     background: var(--bg);
@@ -167,7 +167,7 @@ const count = (hosts: Host[]) => hosts.filter((h) => picked.has(h.id)).length;
     justify-content: space-between;
     height: 34px;
     padding: 0 12px;
-    font-size: 12px;
+    font-size: 14px;
     color: var(--text-muted);
     border-top: 1px solid var(--border);
   }

@@ -14,7 +14,7 @@ let open = $state(false);
 <Menu {open} onopenchange={(o) => (open = o)} label="All tabs" align="start" width="280px" floating>
   {#snippet trigger(props)}
     <button type="button" class="all" aria-label="All tabs ({sessions.tabs.length})" title="All tabs" {...props}>
-      <span class="tabular">{sessions.tabs.length}</span><CaretDown size={15} />
+      <span class="tabular">{sessions.tabs.length}</span><CaretDown size={18} />
     </button>
   {/snippet}
   {#each sessions.tabs as tab (tab.key)}
@@ -27,7 +27,7 @@ let open = $state(false);
       aria-current={tab.key === sessions.activeKey ? "true" : undefined}
       onclick={() => (shell.leavePage(), sessions.activate(tab.key))}
     >
-      {#if info}<StateDot tone={info.tone} label={info.label} />{:else}<ListBullets size={14} class="text-muted" />{/if}
+      {#if info}<StateDot tone={info.tone} label={info.label} />{:else}<ListBullets size={18} class="text-muted" />{/if}
       <span class="min-w-0 flex-1 truncate" class:font-semibold={tab.key === sessions.activeKey}>{sessions.nameOf(tab)}</span>
     </button>
   {/each}

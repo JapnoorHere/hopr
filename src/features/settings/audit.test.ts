@@ -15,7 +15,7 @@ describe("audit presentation", () => {
   it("says what happened, and falls back to the raw kind", () => {
     const copied = { ...ev("host.copy_password"), hostLabel: "db-primary" };
     expect(sentence(copied)).toBe("Copied the password of db-primary");
-    expect(sentence(ev("session.connect"))).toBe("Connected to a host");
+    expect(sentence(ev("session.connect"))).toBe("Connected to a server");
     expect(sentence(ev("something.new"))).toBe("something.new");
   });
 

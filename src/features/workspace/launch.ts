@@ -43,7 +43,7 @@ async function connect(target: string) {
     });
     return;
   }
-  toast.error(`No host named “${target}”. Use its name in Hopr, or user@address.`);
+  toast.error(`No server named “${target}”. Use its name in Hopr, or user@address.`);
 }
 
 export async function openLaunches() {

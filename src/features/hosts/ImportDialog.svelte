@@ -1,5 +1,5 @@
 <script lang="ts">
-/** Bring hosts from another app, in three steps: choose, review, done. */
+/** Bring servers from another app, in three steps: choose, review, done. */
 import { open as pickFile } from "@tauri-apps/plugin-dialog";
 import { shell } from "$features/shell/shell.state.svelte";
 import { CaretRight, CheckCircle, FileArrowUp, WarningCircle, X } from "$lib/icons";
@@ -64,17 +64,17 @@ function indeterminate(node: HTMLInputElement, on: boolean) {
 }
 </script>
 
-<Modal label="Import hosts" onclose={() => shell.close()} layer={45}>
+<Modal label="Bring your servers" onclose={() => shell.close()} layer={45}>
   <div class="dialog" in:springIn={{ y: 14, scale: 0.97 }} out:sink={{ y: 8, scale: 0.98, duration: 140 }}>
     <header>
-      <h2>Import hosts</h2>
+      <h2>Bring your servers</h2>
       <ol aria-label="Steps">
         {#each STEPS as s, i (s.id)}
           <li class:on={i === at} class:past={i < at} aria-current={i === at ? "step" : undefined}>{s.label}</li>
-          {#if i < 2}<li class="sep" aria-hidden="true"><CaretRight size={10} /></li>{/if}
+          {#if i < 2}<li class="sep" aria-hidden="true"><CaretRight size={16} /></li>{/if}
         {/each}
       </ol>
-      <IconButton label="Close" shortcut="Esc" size={28} tip="bottom-end" onclick={() => shell.close()}><X size={15} /></IconButton>
+      <IconButton label="Close" shortcut="Esc" size={36} tip="bottom-end" onclick={() => shell.close()}><X size={18} /></IconButton>
     </header>
 
     <div class="body">
@@ -83,6 +83,7 @@ function indeterminate(node: HTMLInputElement, on: boolean) {
         <div class="sources">
           {#each sources as s (s.id)}
             {@const n = countOf(s)}
+            <div>
             <button type="button" class="source" class:here={n > 0} disabled={im.busy || (s.id === "openssh" && im.found !== null && !n)} onclick={() => choose(s)}>
               <span class="min-w-0 flex-1">
                 <span class="name">{s.name}</span>
@@ -93,13 +94,14 @@ function indeterminate(node: HTMLInputElement, on: boolean) {
                   {:else}Choose {s.file}{/if}
                 </span>
               </span>
-              {#if n || s.id === "openssh"}<CaretRight size={14} />{:else}<FileArrowUp size={16} />{/if}
+              {#if n || s.id === "openssh"}<CaretRight size={18} />{:else}<FileArrowUp size={18} />{/if}
             </button>
             {#if n && s.id !== "openssh"}
               <button type="button" class="other" onclick={() => pickFile({ directory: !!s.folder, title: `Choose ${s.file}` }).then((p) => (typeof p === "string" ? im.open(s.id, p) : undefined))}>
                 or choose {s.file}
               </button>
             {/if}
+            </div>
           {/each}
         </div>
       {:else if im.step === "review"}
@@ -110,7 +112,7 @@ function indeterminate(node: HTMLInputElement, on: boolean) {
         {#if im.twins}
           <div class="twins" transition:expand>
             <span>Already saved</span>
-            <Segmented label="Already saved hosts" compact options={TWINS} value={im.twin} onchange={(v) => (im.twin = v)} />
+            <Segmented label="Already saved servers" compact options={TWINS} value={im.twin} onchange={(v) => (im.twin = v)} />
           </div>
         {/if}
         <div class="table">
@@ -159,7 +161,7 @@ function indeterminate(node: HTMLInputElement, on: boolean) {
         {/if}
       {:else if im.summary}
         <div class="done" role="status">
-          <CheckCircle size={36} weight="fill" class="text-success" />
+          <CheckCircle size={48} weight="fill" class="text-success" />
           <h3>{outcome(im.summary)}</h3>
           {#if im.summary.warnings.length}
             <ul>{#each im.summary.warnings as w, i (i)}<li>{w}</li>{/each}</ul>
@@ -167,7 +169,7 @@ function indeterminate(node: HTMLInputElement, on: boolean) {
         </div>
       {/if}
       {#if im.error}
-        <p class="error" role="alert" transition:expand={{ duration: 160 }}><WarningCircle size={15} weight="fill" />{im.error}</p>
+        <p class="error" role="alert" transition:expand={{ duration: 160 }}><WarningCircle size={18} weight="fill" />{im.error}</p>
       {/if}
     </div>
 
@@ -180,7 +182,7 @@ function indeterminate(node: HTMLInputElement, on: boolean) {
         <button type="button" class="btn-ghost" onclick={() => ((im.step = "choose"), (im.error = null))}>Back</button>
         <span class="flex-1"></span>
         <button type="button" class="btn-primary" disabled={im.busy || !picks} onclick={() => im.apply()}>
-          {im.busy ? "Importing…" : `Import ${picks} host${picks === 1 ? "" : "s"}`}
+          {im.busy ? "Importing…" : `Import ${picks} server${picks === 1 ? "" : "s"}`}
         </button>
       {:else}
         {#if im.summary && (im.summary.created.length || im.summary.replaced)}
@@ -188,7 +190,7 @@ function indeterminate(node: HTMLInputElement, on: boolean) {
         {/if}
         <button type="button" class="btn-ghost" onclick={() => (im.step = "choose")}>Import more</button>
         <span class="flex-1"></span>
-        <button type="button" class="btn-primary" onclick={show}>Show hosts</button>
+        <button type="button" class="btn-primary" onclick={show}>Show servers</button>
       {/if}
     </footer>
   </div>
@@ -198,11 +200,11 @@ function indeterminate(node: HTMLInputElement, on: boolean) {
   .dialog {
     display: flex;
     flex-direction: column;
-    width: min(720px, calc(100vw - 32px));
-    max-height: min(640px, calc(100vh - 48px));
-    background: var(--surface-1);
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius-lg);
+    width: min(760px, calc(100vw - 32px));
+    max-height: min(700px, calc(100vh - 32px));
+    overflow: hidden;
+    background: var(--surface-3);
+    border-radius: var(--radius-xl);
     box-shadow: var(--shadow-pop);
   }
   header,
@@ -211,27 +213,28 @@ function indeterminate(node: HTMLInputElement, on: boolean) {
     flex-shrink: 0;
     align-items: center;
     gap: 8px;
-    padding: 12px 16px;
+  }
+  header {
+    padding: 22px 20px 12px 28px;
   }
   footer {
-    border-top: 1px solid var(--border);
+    padding: 14px 24px 20px;
   }
   h2 {
     flex: 1;
-    font-size: 16px;
-    font-weight: 600;
-    color: var(--text);
+    font-size: 24px;
+    font-weight: 400;
   }
   ol {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
     margin-right: 8px;
-    font-size: 12px;
+    font-size: 14px;
     color: var(--text-faint);
   }
   ol .on {
-    font-weight: 600;
+    font-weight: 500;
     color: var(--text);
   }
   ol .past {
@@ -241,40 +244,44 @@ function indeterminate(node: HTMLInputElement, on: boolean) {
     display: flex;
     flex: 1;
     flex-direction: column;
-    gap: 12px;
+    gap: 16px;
     min-height: 0;
-    padding: 0 16px 16px;
+    padding: 0 28px 16px;
     overflow-y: auto;
   }
   .lead {
-    font-size: 13px;
     color: var(--text-muted);
   }
   .sources {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 10px;
   }
   .source {
     display: flex;
     align-items: center;
     gap: 12px;
-    min-height: 52px;
-    padding: 8px 14px;
+    width: 100%;
+    min-height: 72px;
+    padding: 12px 18px;
     color: var(--text-muted);
     text-align: left;
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
+    border-radius: 16px;
+    box-shadow: inset 0 0 0 1px var(--border-strong);
     transition:
       background var(--dur-fast) var(--ease-out),
-      border-color var(--dur-fast) var(--ease-out);
+      box-shadow var(--dur-fast) var(--ease-out);
   }
   .source:hover:not(:disabled) {
-    background: var(--surface-2);
-    border-color: var(--border-control);
+    background: var(--surface-4);
   }
   .source.here {
-    border-color: color-mix(in oklab, var(--accent) 55%, transparent);
+    color: var(--tonal-fg);
+    background: var(--tonal);
+    box-shadow: none;
+  }
+  .source.here:hover {
+    background: color-mix(in oklab, var(--accent) 12%, var(--tonal));
   }
   .source:disabled {
     opacity: 0.55;
@@ -285,17 +292,18 @@ function indeterminate(node: HTMLInputElement, on: boolean) {
   }
   .name,
   .strong {
-    font-size: 13px;
     font-weight: 500;
     color: var(--text);
   }
+  .here .name {
+    color: inherit;
+  }
   .hint {
-    font-size: 12px;
+    font-size: 14px;
   }
   .other {
-    align-self: flex-start;
-    margin: -2px 0 4px 14px;
-    font-size: 12px;
+    margin: 6px 0 0 18px;
+    font-size: 14px;
     color: var(--accent);
   }
   .other:hover {
@@ -304,35 +312,30 @@ function indeterminate(node: HTMLInputElement, on: boolean) {
   .twins {
     display: flex;
     align-items: center;
-    gap: 12px;
-    font-size: 13px;
-    color: var(--text);
+    gap: 14px;
   }
   .table {
-    min-height: 120px;
+    min-height: 160px;
     overflow: auto;
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
   }
   table {
     width: 100%;
-    font-size: 13px;
     border-collapse: collapse;
   }
   th {
     position: sticky;
     top: 0;
     z-index: 1;
-    padding: 6px 10px;
-    font-size: 12px;
+    padding: 8px 12px;
+    font-size: 14px;
     font-weight: 500;
     color: var(--text-muted);
     text-align: left;
-    background: var(--surface-2);
+    background: var(--surface-3);
   }
   td {
-    max-width: 220px;
-    padding: 7px 10px;
+    max-width: 230px;
+    padding: 11px 12px;
     overflow: hidden;
     color: var(--text-muted);
     text-overflow: ellipsis;
@@ -344,7 +347,7 @@ function indeterminate(node: HTMLInputElement, on: boolean) {
     padding-right: 0;
   }
   .mark {
-    font-size: 12px;
+    font-size: 14px;
     text-align: right;
   }
   tbody tr:hover {
@@ -355,7 +358,7 @@ function indeterminate(node: HTMLInputElement, on: boolean) {
   }
   details,
   ul {
-    font-size: 12px;
+    font-size: 14px;
     color: var(--text-muted);
   }
   ul {
@@ -365,19 +368,17 @@ function indeterminate(node: HTMLInputElement, on: boolean) {
   .done {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 14px;
     align-items: center;
-    padding: 32px 0 16px;
+    padding: 40px 0 24px;
   }
   h3 {
-    font-size: 15px;
-    font-weight: 600;
-    color: var(--text);
+    font-size: 20px;
+    font-weight: 400;
   }
   .error {
     display: flex;
-    gap: 6px;
-    font-size: 13px;
+    gap: 8px;
     color: var(--danger);
   }
   .error :global(svg) {

@@ -82,7 +82,7 @@ async function turnOff() {
           <p>{s.lastError ? "Sync needs a look" : "In sync"}</p>
           <span title={s.lastSync ? fullTime(s.lastSync) : undefined}>{s.lastSync ? `Last synced ${ago(s.lastSync).toLowerCase()}` : "Not synced yet"}</span>
         </div>
-        <button type="button" class="btn-secondary" disabled={syncStore.busy} onclick={syncNow}><ArrowsClockwise size={14} class={syncStore.busy ? "spin" : ""} /> {syncStore.busy ? "Syncing…" : "Sync now"}</button>
+        <button type="button" class="btn-secondary" disabled={syncStore.busy} onclick={syncNow}><ArrowsClockwise size={18} class={syncStore.busy ? "spin" : ""} /> {syncStore.busy ? "Syncing…" : "Sync now"}</button>
       </div>
       {#if s.lastError}<p class="note bad" role="alert">{s.lastError}</p>{/if}
       {#each syncStore.last?.warnings ?? [] as w, i (i)}<p class="note warn">{w}</p>{/each}
@@ -90,13 +90,13 @@ async function turnOff() {
         <button type="button" class="btn-ghost" onclick={() => (leaving = true)}>Turn off</button>
       </Row>
       {#if leaving}
-        <div class="note"><ConfirmBar label="Turn off sync" confirmLabel="Turn off" onconfirm={turnOff} oncancel={() => (leaving = false)}>This computer stops syncing. Its hosts and keys stay, and so does the folder.</ConfirmBar></div>
+        <div class="note"><ConfirmBar label="Turn off sync" confirmLabel="Turn off" onconfirm={turnOff} oncancel={() => (leaving = false)}>This computer stops syncing. Its servers and keys stay, and so does the folder.</ConfirmBar></div>
       {/if}
     </Group>
     <Group title="Your computers">
-      <Row label={s.deviceName ?? "This computer"}><span class="when"><Laptop size={15} /> This one</span></Row>
+      <Row label={s.deviceName ?? "This computer"}><span class="when"><Laptop size={18} /> This one</span></Row>
       {#each s.devices as d (d.name)}
-        <Row label={d.name}><span class="when" title={fullTime(d.writtenAt)}><Desktop size={15} /> {ago(d.writtenAt)}</span></Row>
+        <Row label={d.name}><span class="when" title={fullTime(d.writtenAt)}><Desktop size={18} /> {ago(d.writtenAt)}</span></Row>
       {/each}
       {#if !s.devices.length}<p class="note">Turn sync on with the same folder and passphrase on another computer, and it shows up here.</p>{/if}
     </Group>
@@ -141,7 +141,7 @@ async function turnOff() {
     gap: 12px;
     align-items: center;
     padding: 14px 16px;
-    font-size: 12.5px;
+    font-size: 14px;
     color: var(--text-muted);
   }
   .state div {
@@ -163,7 +163,7 @@ async function turnOff() {
   }
   .note {
     padding: 10px 16px;
-    font-size: 12.5px;
+    font-size: 14px;
     border-top: 1px solid var(--border);
   }
   .note:not(.bad, .warn) {
@@ -173,13 +173,13 @@ async function turnOff() {
     display: flex;
     gap: 7px;
     align-items: center;
-    font-size: 12.5px;
+    font-size: 14px;
     color: var(--text-muted);
   }
   .intro,
   li p {
     max-width: 62ch;
-    font-size: 13px;
+    font-size: 14px;
     line-height: 1.5;
     color: var(--text-muted);
   }
@@ -201,10 +201,10 @@ async function turnOff() {
     top: -2px;
     left: 0;
     display: grid;
-    width: 26px;
-    height: 26px;
-    font-size: 13px;
-    font-weight: 600;
+    width: 32px;
+    height: 32px;
+    font-size: 14px;
+    font-weight: 500;
     color: var(--accent);
     content: counter(step);
     background: color-mix(in oklab, var(--accent) 14%, transparent);
@@ -221,7 +221,7 @@ async function turnOff() {
     background: var(--border);
   }
   h3 {
-    font-size: 13.5px;
+    font-size: 14px;
     font-weight: 500;
     color: var(--text);
   }
@@ -230,7 +230,7 @@ async function turnOff() {
     gap: 8px;
   }
   .line input {
-    font-size: 12px;
+    font-size: 14px;
   }
   form > button {
     margin-left: 44px;

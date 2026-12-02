@@ -31,7 +31,7 @@ const share = (t: number) => (duration > 0 ? (t / duration) * 100 : 0);
     position: relative;
     flex: 1;
     min-width: 160px;
-    height: 24px;
+    height: 32px;
     margin-inline: 6px;
   }
   .line::before {
@@ -91,13 +91,12 @@ const share = (t: number) => (duration > 0 ? (t / duration) * 100 : 0);
     padding: 5px 9px;
     overflow: hidden;
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: 14px;
     color: var(--text);
     text-overflow: ellipsis;
     white-space: nowrap;
     pointer-events: none;
     background: var(--surface-3);
-    border: 1px solid var(--border-strong);
     border-radius: var(--radius-sm);
     box-shadow: var(--shadow-pop);
   }

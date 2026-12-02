@@ -84,10 +84,10 @@ function restoreText(on: boolean) {
 </Group>
 
 <Group title="While you type">
-  <Switch label="Suggest the rest of a command" help="From your history, your snippets and folders you worked in. → takes it, Ctrl+→ takes one word. Needs a shell that reports its prompt." checked={p.suggest} onchange={(suggest) => set({ suggest })} />
+  <Switch label="Suggest the rest of a command" help="From your history, your saved commands and folders you worked in. → takes it, Ctrl+→ takes one word. Needs a shell that reports its prompt." checked={p.suggest} onchange={(suggest) => set({ suggest })} />
   <Switch label="Offer a fix after an error" help="A busy port, a branch the server doesn't know, a missing right. It is typed for you, never run." checked={p.quickFixes} onchange={(quickFixes) => set({ quickFixes })} />
   <Switch label="Ask before dangerous commands on production" help="Such as rm -r, DROP TABLE or reboot. It catches slips; a script can still do anything." checked={p.guardProduction} onchange={(guardProduction) => set({ guardProduction })} />
-  <Switch label=";; opens the snippets" help="Typed on an empty line." checked={p.snippetKeys} onchange={(snippetKeys) => set({ snippetKeys })} />
+  <Switch label=";; opens the saved commands" help="Typed on an empty line." checked={p.snippetKeys} onchange={(snippetKeys) => set({ snippetKeys })} />
 </Group>
 
 <Group title="Copy and paste">
@@ -96,7 +96,7 @@ function restoreText(on: boolean) {
   <Choice label="Right-click" value={p.rightClick} options={[{ value: "menu", label: "Opens a menu" }, { value: "paste", label: "Copies, or pastes" }]} onchange={(rightClick) => set({ rightClick })} />
   <Switch label="Ask before pasting several lines" help="A pasted line break runs the command. Programs that can tell pasted text apart (vim, Claude Code) aren't asked about." checked={p.confirmPaste} onchange={(confirmPaste) => set({ confirmPaste })} />
   <Choice label="Servers writing to my clipboard" value={p.osc52} options={[{ value: "ask", label: "Ask" }, { value: "allow", label: "Allow" }, { value: "deny", label: "Block" }]} onchange={(osc52) => set({ osc52 })} />
-  <Switch label="Buttons beside selected text" help="Copy, Find and Save as snippet." checked={p.selectionBar} onchange={(selectionBar) => set({ selectionBar })} />
+  <Switch label="Buttons beside selected text" help="Copy, Find and Save as command." checked={p.selectionBar} onchange={(selectionBar) => set({ selectionBar })} />
 </Group>
 
 <Group title="More">

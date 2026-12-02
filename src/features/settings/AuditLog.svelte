@@ -81,13 +81,13 @@ function save() {
   table {
     width: 100%;
     margin-bottom: 8px;
-    font-size: 13px;
+    font-size: 14px;
     table-layout: fixed;
     border-collapse: collapse;
   }
   th {
     padding: 4px 8px;
-    font-size: 12px;
+    font-size: 14px;
     font-weight: 500;
     color: var(--text-muted);
     text-align: left;
@@ -109,7 +109,7 @@ function save() {
   td span {
     display: block;
     overflow: hidden;
-    font-size: 12px;
+    font-size: 14px;
     color: var(--text-muted);
     text-overflow: ellipsis;
     white-space: nowrap;

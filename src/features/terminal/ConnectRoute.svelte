@@ -45,19 +45,19 @@ const nodes = $derived(names.map((name, i) => ({ name, i: i + 1 })));
       <span class="dot" class:ring-once={node === "done"}>
         <HardDrives size={compact ? 13 : 15} />
         {#if node === "broken"}
-          <span class="badge bad" in:pop><X size={9} weight="bold" /></span>
+          <span class="badge bad" in:pop><X size={16} /></span>
         {:else if node === "done"}
-          <span class="badge ok" in:pop><Check size={9} weight="bold" /></span>
+          <span class="badge ok" in:pop><Check size={16} /></span>
         {:else if node === "active" && n.i === progress.hop}
           {#key progress.stage + (progress.method ?? "")}
             <span class="badge live" in:pop>
-              {#if progress.stage === "secure"}<LockSimple size={9} weight="bold" />
-              {:else if progress.stage === "verify"}<ShieldCheck size={9} weight="bold" />
+              {#if progress.stage === "secure"}<LockSimple size={16} />
+              {:else if progress.stage === "verify"}<ShieldCheck size={16} />
               {:else if progress.stage === "login"}
-                {#if progress.method === "password"}<Password size={9} weight="bold" />
-                {:else if progress.method === "keyboard-interactive"}<DeviceMobile size={9} weight="bold" />
-                {:else}<Key size={9} weight="bold" />{/if}
-              {:else if progress.stage === "shell"}<TerminalWindow size={9} weight="bold" />{/if}
+                {#if progress.method === "password"}<Password size={16} />
+                {:else if progress.method === "keyboard-interactive"}<DeviceMobile size={16} />
+                {:else}<Key size={16} />{/if}
+              {:else if progress.stage === "shell"}<TerminalWindow size={16} />{/if}
             </span>
           {/key}
         {/if}
@@ -86,7 +86,7 @@ const nodes = $derived(names.map((name, i) => ({ name, i: i + 1 })));
   .name {
     max-width: 96px;
     overflow: hidden;
-    font-size: 12px;
+    font-size: 14px;
     color: var(--text-faint);
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -99,8 +99,7 @@ const nodes = $derived(names.map((name, i) => ({ name, i: i + 1 })));
     width: 34px;
     height: 34px;
     color: var(--text-faint);
-    background: var(--surface-1);
-    border: 1px solid var(--border);
+    background: var(--surface-2);
     border-radius: 999px;
     transition:
       color var(--dur) var(--ease-out),
@@ -109,8 +108,8 @@ const nodes = $derived(names.map((name, i) => ({ name, i: i + 1 })));
       box-shadow var(--dur-slow) var(--ease-out);
   }
   .compact .dot {
-    width: 26px;
-    height: 26px;
+    width: 32px;
+    height: 32px;
   }
   .node.origin .dot,
   .node[data-part="done"] .dot {
@@ -203,7 +202,7 @@ const nodes = $derived(names.map((name, i) => ({ name, i: i + 1 })));
     left: 50%;
     bottom: 8px;
     transform: translateX(-50%);
-    font-size: 12px;
+    font-size: 14px;
     color: var(--text-faint);
     white-space: nowrap;
   }

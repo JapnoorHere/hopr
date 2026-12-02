@@ -24,7 +24,7 @@ let { colors, value, onchange, label = "Colour" }: Props = $props();
       style:background={c}
       onclick={() => onchange(c)}
     >
-      {#if value === c}<Check size={15} weight="bold" />{/if}
+      {#if value === c}<Check size={18} />{/if}
     </button>
   {/each}
 </div>

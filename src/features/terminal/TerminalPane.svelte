@@ -191,7 +191,7 @@ $effect(() => {
       out:sink={{ y: -8, duration: 120 }}
     >
       <span class="text-faint">❯</span>
-      <span class="min-w-0 flex-1 truncate font-mono text-xs text-fg">{st.command}</span>
+      <span class="min-w-0 flex-1 truncate font-mono text-sm text-fg">{st.command}</span>
       {#if st.exit !== null}
         <span class="exit" class:bad={st.exit !== 0}>{st.exit === 0 ? "✓" : `✗ ${st.exit}`}</span>
       {/if}
@@ -208,13 +208,13 @@ $effect(() => {
       style:top="{Math.min(bm.y + 6, window.innerHeight - 180)}px"
       in:appear={{ y: -4, scale: 0.97, duration: 150 }}
     >
-      <p class="truncate px-2 pt-1 pb-1.5 font-mono text-xs text-faint">{bm.command}</p>
+      <p class="truncate px-2 pt-1 pb-1.5 font-mono text-sm text-faint">{bm.command}</p>
       <button type="button" role="menuitem" onclick={() => copyText(bm.command, "Command")}>Copy command</button>
       <button type="button" role="menuitem" disabled={!bm.output} onclick={() => copyText(bm.output, "Output")}>
         Copy output
       </button>
       <button type="button" role="menuitem" onclick={() => rerun(bm.command)}>Run again</button>
-      <button type="button" role="menuitem" onclick={() => saveSnippet(bm.command)}>Save as snippet</button>
+      <button type="button" role="menuitem" onclick={() => saveSnippet(bm.command)}>Save as command</button>
     </div>
   {/if}
   {#if sizeBadge !== null}
@@ -271,12 +271,12 @@ $effect(() => {
           <span class="mt-0.5 text-danger"><WarningCircle size={20} /></span>
           <div class="min-w-0 flex-1">
             <p class="text-sm font-medium text-fg">{failed.message}</p>
-            <p class="tabular mt-0.5 text-xs text-muted">{session.address ?? session.label}</p>
+            <p class="tabular mt-0.5 text-sm text-muted">{session.address ?? session.label}</p>
             {#if nextStep(failed.code)}<p class="mt-2 text-sm text-muted">{nextStep(failed.code)}</p>{/if}
           </div>
         </div>
         {#if failed.detail}
-          <details class="text-xs text-muted">
+          <details class="text-sm text-muted">
             <summary class="cursor-default select-none">Technical details</summary>
             <pre class="mt-2 font-mono break-all whitespace-pre-wrap select-text text-muted">{failed.detail}</pre>
             <button type="button" class="mt-1.5 text-accent hover:underline" onclick={() => copyText(`${failed.message}\n${failed.detail}`, "Details")}>Copy details</button>
@@ -334,7 +334,7 @@ $effect(() => {
     box-shadow: var(--shadow-pop);
   }
   .sticky .exit {
-    font-size: 12px;
+    font-size: 14px;
     color: var(--success);
   }
   .sticky .exit.bad {
@@ -360,7 +360,7 @@ $effect(() => {
   }
   .block-menu button {
     padding: 6px 8px;
-    font-size: 13px;
+    font-size: 14px;
     text-align: left;
     color: var(--text);
     border-radius: var(--radius-sm);
@@ -378,7 +378,7 @@ $effect(() => {
     z-index: 6;
     padding: 6px 14px;
     font-size: 15px;
-    font-weight: 600;
+    font-weight: 500;
     color: var(--text);
     background: var(--surface-3);
     border: 1px solid var(--border);

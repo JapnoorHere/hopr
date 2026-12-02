@@ -83,15 +83,15 @@ async function submit(open: boolean) {
       <ProfileAvatar profile={preview} size={44} />
       <div class="min-w-0 flex-1">
         <h2 class="text-base font-semibold text-fg">{profile ? "Edit profile" : "New profile"}</h2>
-        <p class="text-xs text-muted">
-          {profile ? "Change its name or colour." : "Its own hosts, keys, history and password."}
+        <p class="text-sm text-muted">
+          {profile ? "Change its name or colour." : "Its own servers, keys, history and password."}
         </p>
       </div>
-      <button type="button" class="close" aria-label="Close" onclick={onclose}><X size={15} /></button>
+      <button type="button" class="close" aria-label="Close" onclick={onclose}><X size={18} /></button>
     </header>
 
     <label class="field mt-5">
-      <span class="text-xs text-muted">Name</span>
+      <span class="text-sm text-muted">Name</span>
       <input
         class="input"
         bind:value={name}
@@ -106,7 +106,7 @@ async function submit(open: boolean) {
     {#if error}<div class="mt-1.5"><FieldError message={error} /></div>{/if}
 
     <div class="mt-4">
-      <span class="text-xs text-muted">Colour</span>
+      <span class="text-sm text-muted">Colour</span>
       <div class="mt-1.5">
         <ColorSwatches colors={PROFILE_COLORS} value={color} onchange={(c) => (color = c)} />
       </div>
@@ -137,8 +137,8 @@ async function submit(open: boolean) {
   .close {
     display: grid;
     place-items: center;
-    width: 28px;
-    height: 28px;
+    width: 36px;
+    height: 36px;
     color: var(--text-muted);
     border-radius: var(--radius-sm);
   }

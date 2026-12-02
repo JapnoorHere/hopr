@@ -95,15 +95,15 @@ function resetAll() {
 
 <div class="find">
   <label>
-    <MagnifyingGlass size={14} />
+    <MagnifyingGlass size={18} />
     <input class="input" type="search" bind:value={query} disabled={!!pressed} placeholder="Search commands" aria-label="Filter commands" />
   </label>
   {#if listening}
     <button type="button" class="btn-secondary" {@attach takeFocus} data-shortcut-recorder onkeydown={listen} onblur={() => (listening = false)}>Press the keys…</button>
   {:else if pressed}
-    <button type="button" class="btn-secondary" aria-label="Clear the keys" onclick={() => (pressed = null)}><Kbd keys={pressed.text} /> <X size={12} /></button>
+    <button type="button" class="btn-secondary" aria-label="Clear the keys" onclick={() => (pressed = null)}><Kbd keys={pressed.text} /> <X size={16} /></button>
   {:else}
-    <button type="button" class="btn-secondary" onclick={() => ((listening = true), (query = ""))}><Keyboard size={15} /> Find by keys</button>
+    <button type="button" class="btn-secondary" onclick={() => ((listening = true), (query = ""))}><Keyboard size={18} /> Find by keys</button>
   {/if}
   {#if changed}<button type="button" class="btn-ghost" onclick={resetAll}>Reset all</button>{/if}
 </div>
@@ -161,9 +161,9 @@ function resetAll() {
   }
   .keys {
     min-width: 72px;
-    min-height: 28px;
+    min-height: 36px;
     padding: 2px 6px;
-    font-size: 12.5px;
+    font-size: 14px;
     color: var(--text-muted);
     text-align: right;
     border: 1px solid transparent;
@@ -180,12 +180,12 @@ function resetAll() {
     border-color: var(--accent);
   }
   .clash {
-    font-size: 12.5px;
+    font-size: 14px;
     color: var(--danger);
   }
   .none {
     padding: 40px 0;
-    font-size: 13px;
+    font-size: 14px;
     color: var(--text-muted);
     text-align: center;
   }

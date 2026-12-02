@@ -56,7 +56,7 @@ $effect(() => {
     in:appear={{ y: 6, duration: 140 }}
     out:sink={{ y: 6, duration: 100 }}
   >
-    <ArrowDown size={13} />
+    <ArrowDown size={16} />
     {#if fresh > 0}<span class="tabular">{fresh.toLocaleString()} new line{fresh === 1 ? "" : "s"}</span>{:else}Latest{/if}
   </button>
 {/if}
@@ -70,13 +70,12 @@ $effect(() => {
     display: flex;
     align-items: center;
     gap: 6px;
-    height: 28px;
+    height: 36px;
     padding: 0 10px;
-    font-size: 12px;
+    font-size: 14px;
     font-weight: 500;
     color: var(--text);
     background: var(--surface-3);
-    border: 1px solid var(--border-strong);
     border-radius: var(--radius);
     box-shadow: var(--shadow-pop);
   }

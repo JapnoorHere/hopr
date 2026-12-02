@@ -130,7 +130,7 @@ function size(bytes: number): string {
   {#if restoring}
     <form class="ask" onsubmit={restore} novalidate>
       <p>
-        <b>Go back to {restoring.label}?</b> Hosts, keys, snippets, tunnels, history and this profile's settings are
+        <b>Go back to {restoring.label}?</b> Servers, keys, saved commands, tunnels, history and this profile's settings are
         replaced when Hopr restarts. What you have now is kept as a copy beside them.
       </p>
       <PasswordInput bind:value={password} placeholder="Master password it was made with" aria-label="Backup master password" autofocus aria-invalid={!!error} oninput={() => (error = null)} />
@@ -176,7 +176,7 @@ function size(bytes: number): string {
   </Group>
 {/if}
 
-<Group title="Settings as a file" help="Appearance, terminal settings and shortcuts. No hosts, no passwords.">
+<Group title="Settings as a file" help="Appearance, terminal settings and shortcuts. No servers, no passwords.">
   <Row label="Take them to another computer">
     <label class="btn-ghost">Load…<input type="file" accept="application/json,.json" class="sr-only" onchange={importSettings} aria-label="Load a settings file" /></label>
     <button type="button" class="btn-secondary" onclick={exportSettings}>Save to a file</button>
@@ -192,7 +192,7 @@ function size(bytes: number): string {
     flex-direction: column;
     gap: 10px;
     padding: 4px 16px 14px;
-    font-size: 13px;
+    font-size: 14px;
     line-height: 1.5;
     color: var(--text-muted);
   }
@@ -211,7 +211,7 @@ function size(bytes: number): string {
     align-items: center;
     padding: 10px 10px 10px 16px;
     margin-bottom: 20px;
-    font-size: 13px;
+    font-size: 14px;
     color: var(--text);
     background: color-mix(in oklab, var(--accent) 12%, transparent);
     border-radius: var(--radius);
@@ -221,7 +221,7 @@ function size(bytes: number): string {
   }
   .none {
     padding: 16px;
-    font-size: 13px;
+    font-size: 14px;
     color: var(--text-muted);
   }
   label:focus-within {

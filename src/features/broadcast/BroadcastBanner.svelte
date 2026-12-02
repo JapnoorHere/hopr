@@ -27,21 +27,21 @@ $effect(() => {
   <div class="wrap" transition:expand={{ duration: 160 }}>
     {#if asked}
       <div class="banner warn" role="alertdialog" aria-label="Confirm broadcast">
-        <Broadcast size={16} weight="fill" />
+        <Broadcast size={18} weight="fill" />
         <span class="text">Add {asked.label}? It is production, and gets everything you type.</span>
         <button type="button" class="btn-ghost" onclick={() => broadcast.confirm(false)}>Leave it out</button>
         <button type="button" class="btn-danger" onclick={() => broadcast.confirm(true)}>Add it</button>
       </div>
     {:else}
       <div class="banner" role="status" aria-label="Broadcasting">
-        <Broadcast size={16} weight="fill" />
+        <Broadcast size={18} weight="fill" />
         <span class="text">
           {#if count > 1}Typing goes to <b class="tabular">{count} terminals</b>
           {:else}No other terminal gets what you type yet{/if}{#if left}<em>, {left} on production left out</em>{/if}
         </span>
         <Menu label="Terminals that get what you type" {open} onopenchange={(o) => (open = o)} floating width="260px" closeOnSelect={false}>
           {#snippet trigger(props)}
-            <button type="button" class="btn-ghost" {...props}>Choose <CaretDown size={12} /></button>
+            <button type="button" class="btn-ghost" {...props}>Choose <CaretDown size={16} /></button>
           {/snippet}
           {#each members as s (s.key)}
             <button type="button" role="menuitem" class="menu-item" aria-label="{broadcast.includes(s.key) ? 'Leave out' : 'Add'} {s.label}" onclick={() => broadcast.toggle(s.key)}>
@@ -70,7 +70,7 @@ $effect(() => {
     align-items: center;
     height: 40px;
     padding: 0 8px 0 14px;
-    font-size: 13px;
+    font-size: 14px;
     color: var(--text);
     background: color-mix(in oklab, var(--tone) 14%, var(--surface-1));
     border-bottom: 1px solid color-mix(in oklab, var(--tone) 45%, transparent);
@@ -90,7 +90,7 @@ $effect(() => {
     white-space: nowrap;
   }
   b {
-    font-weight: 600;
+    font-weight: 500;
   }
   em {
     font-style: normal;

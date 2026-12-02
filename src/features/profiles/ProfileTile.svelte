@@ -38,7 +38,7 @@ const open = $derived(p.id === profiles.current);
 const always = $derived(profiles.always === p.id);
 const facts = $derived(
   [
-    p.hosts == null ? "" : p.hosts === 1 ? "1 host" : `${p.hosts} hosts`,
+    p.hosts == null ? "" : p.hosts === 1 ? "1 server" : `${p.hosts} servers`,
     open && !option ? "Open now" : p.lastUsed ? ago(new Date(p.lastUsed * 1000).toISOString()) : "",
   ].filter(Boolean),
 );
@@ -60,12 +60,12 @@ const facts = $derived(
     <ProfileAvatar profile={p} size={56} />
     <span class="name">{profileName(p)}</span>
     <span class="meta">{profiles.switching === p.id ? "Opening…" : facts.join(" · ") || "New"}</span>
-    {#if always}<span class="always"><PushPin size={11} weight="fill" /> Always opens</span>{/if}
+    {#if always}<span class="always"><PushPin size={16} weight="fill" /> Always opens</span>{/if}
   </button>
   <div class="more" class:shown={menuOpen}>
     <Menu label="{profileName(p)} options" floating width="210px" open={menuOpen} onopenchange={onmenu}>
       {#snippet trigger(props)}
-        <button type="button" aria-label="Options for {profileName(p)}" {...props}><DotsThree size={16} weight="bold" /></button>
+        <button type="button" aria-label="Options for {profileName(p)}" {...props}><DotsThree size={18} /></button>
       {/snippet}
       {#if !open}<ContextItem label="Open in a new window" icon={AppWindow} onselect={() => void profiles.openWindow(p.id)} />{/if}
       <ContextItem label="Edit…" icon={PencilSimple} onselect={onedit} />
@@ -130,7 +130,7 @@ const facts = $derived(
     font-weight: 500;
   }
   .meta {
-    font-size: 12.5px;
+    font-size: 14px;
     color: var(--text-muted);
   }
   .always {
@@ -138,7 +138,7 @@ const facts = $derived(
     gap: 5px;
     align-items: center;
     margin-top: 2px;
-    font-size: 12px;
+    font-size: 14px;
     color: var(--accent);
   }
   .more {
@@ -155,8 +155,8 @@ const facts = $derived(
   }
   .more button {
     display: grid;
-    width: 26px;
-    height: 26px;
+    width: 32px;
+    height: 32px;
     color: var(--text-muted);
     background: var(--surface-2);
     border-radius: var(--radius-sm);

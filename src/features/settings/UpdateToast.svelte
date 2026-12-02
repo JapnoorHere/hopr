@@ -26,7 +26,7 @@ function news() {
   {#if !busy}
     <button type="button" class="btn-ghost" onclick={news}>What’s new</button>
     <button type="button" class="btn-secondary" onclick={() => updates.install()}>{updates.message ? "Try again" : "Update and restart"}</button>
-    <IconButton label="Later" size={26} onclick={() => (updates.dismissed = true)}><X size={13} /></IconButton>
+    <IconButton label="Later" size={32} onclick={() => (updates.dismissed = true)}><X size={16} /></IconButton>
   {/if}
 </div>
 
@@ -42,7 +42,7 @@ function news() {
     max-width: min(540px, calc(100vw - 88px));
     min-height: 40px;
     padding: 5px 6px 5px 14px;
-    font-size: 13px;
+    font-size: 14px;
     background: var(--surface-3);
     border: 1px solid var(--border);
     border-radius: var(--radius);
@@ -58,7 +58,7 @@ function news() {
   }
   .wrong {
     display: block;
-    font-size: 12px;
+    font-size: 14px;
     color: var(--danger);
   }
 </style>

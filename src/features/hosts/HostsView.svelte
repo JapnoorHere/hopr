@@ -1,5 +1,5 @@
 <script lang="ts">
-/** The Hosts page: search or connect, filters, and the saved hosts by group. */
+/** Home: search or connect, then the saved servers by group. */
 
 import { tick } from "svelte";
 import { flip } from "svelte/animate";
@@ -9,18 +9,19 @@ import { shell } from "$features/shell/shell.state.svelte";
 import type { Tab } from "$features/terminal/session.svelte";
 import { workspaces } from "$features/workspace/workspaces.svelte";
 import { saveText } from "$lib/download";
-import { CaretDown, CaretRight, DownloadSimple, Export, FolderPlus, Plus, Trash } from "$lib/icons";
+import { CaretRight, DotsThree, DownloadSimple, Export, FolderPlus, Plus, Trash } from "$lib/icons";
 import type { ExportFormat, Host } from "$lib/ipc";
 import { expand, sink } from "$lib/motion";
 import { motion } from "$lib/platform";
 import ContextMenu from "$lib/ui/ContextMenu.svelte";
 import InlineRename from "$lib/ui/InlineRename.svelte";
-import Kbd from "$lib/ui/Kbd.svelte";
 import Menu from "$lib/ui/Menu.svelte";
 import BulkBar from "./BulkBar.svelte";
 import ConfigHosts from "./ConfigHosts.svelte";
 import { configMatches, configs } from "./configs.svelte";
 import { matchesQuery, passes, sectionHosts, sortHosts } from "./filter";
+import { greeting } from "./greeting";
+import HomeActions from "./HomeActions.svelte";
 import HostActions from "./HostActions.svelte";
 import HostFilters from "./HostFilters.svelte";
 import HostRow from "./HostRow.svelte";
@@ -40,6 +41,7 @@ const selected = new SvelteSet<string>();
 /** Where a Shift+click range starts. */
 let anchor: string | null = null;
 
+const hello = greeting(new Date().getHours());
 const narrowed = $derived(!!tab.query.trim() || hostlist.filters.size > 0);
 const visible = $derived(
   sortHosts(
@@ -214,7 +216,7 @@ async function exportHosts(format: ExportFormat, ids: string[]) {
   if (format === "ssh_config") saveText("hopr_ssh_config", res.data);
   else saveText("hopr-hosts.csv", res.data, "text/csv");
   const n = ids.length || library.hosts.length;
-  library.flash(`Exported ${n} host${n === 1 ? "" : "s"}`);
+  library.flash(`Exported ${n} server${n === 1 ? "" : "s"}`);
 }
 </script>
 
@@ -222,29 +224,11 @@ async function exportHosts(format: ExportFormat, ids: string[]) {
 <svelte:window onfocus={() => void configs.refresh()} />
 
 <div class="page">
+  <div class="grab" data-tauri-drag-region></div>
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div class="scroll" bind:this={list} {onkeydown} oncontextmenu={openContext}>
     <div class="frame">
-      <header>
-        <h1>Hosts</h1>
-        {#if library.hosts.length}<span class="total">{library.hosts.length}</span>{/if}
-        <div class="split">
-          <button type="button" class="btn-primary" onclick={() => library.newHost()}><Plus size={14} />New host</button>
-          <Menu label="More ways to add hosts" width="230px" open={addMenu} onopenchange={(o) => (addMenu = o)}>
-            {#snippet trigger(props)}
-              <button type="button" class="btn-primary more" aria-label="Import, export and groups" {...props}>
-                <CaretDown size={12} weight="bold" />
-              </button>
-            {/snippet}
-            <button type="button" role="menuitem" class="menu-item" onclick={() => shell.toggle("import")}><DownloadSimple size={14} />Import…</button>
-            <button type="button" role="menuitem" class="menu-item" onclick={newGroup}><FolderPlus size={14} />New group</button>
-            <hr class="menu-sep" />
-            <button type="button" role="menuitem" class="menu-item" disabled={!library.hosts.length} onclick={() => exportHosts("ssh_config", [])}><Export size={14} />Export as SSH config</button>
-            <button type="button" role="menuitem" class="menu-item" disabled={!library.hosts.length} onclick={() => exportHosts("csv", [])}><Export size={14} />Export as CSV</button>
-            <p class="menu-note">Passwords and keys are never exported.</p>
-          </Menu>
-        </div>
-      </header>
+      <h1>{hello}</h1>
 
       <HostSearch
         {tab}
@@ -253,19 +237,38 @@ async function exportHosts(format: ExportFormat, ids: string[]) {
         ondown={() => rows()[0]?.focus()}
       />
 
+      {#if !tab.query}<HomeActions />{/if}
+
       {#if workspaces.offer && !tab.query}
         <div class="restore" role="status" aria-label="Restore last session" out:expand={{ duration: 160 }}>
           <span class="flex-1">
-            Your last session had {workspaces.offer.tabs.length} tab{workspaces.offer.tabs.length === 1 ? "" : "s"} open.
+            You had {workspaces.offer.tabs.length} terminal{workspaces.offer.tabs.length === 1 ? "" : "s"} open last time.
           </span>
-          <button type="button" class="btn-ghost" onclick={() => workspaces.dismissOffer()}>Dismiss</button>
-          <button type="button" class="btn-secondary" onclick={() => workspaces.restoreLast()}>
-            Restore <Kbd keys="Ctrl+Shift+R" />
-          </button>
+          <button type="button" class="btn-ghost btn-sm" onclick={() => workspaces.dismissOffer()}>Not now</button>
+          <button type="button" class="btn-secondary btn-sm" title="Ctrl+Shift+R" onclick={() => workspaces.restoreLast()}>Open them again</button>
         </div>
       {/if}
 
-      {#if library.hosts.length}<div class="mt-3"><HostFilters /></div>{/if}
+      {#if library.hosts.length || library.groups.length}
+        <header>
+          <h2>Servers</h2>
+          <span class="count">{library.hosts.length}</span>
+          <span class="flex-1"></span>
+          <button type="button" class="btn-secondary" onclick={() => library.newHost()}><Plus size={18} />New server</button>
+          <Menu label="Import, export and groups" width="280px" open={addMenu} onopenchange={(o) => (addMenu = o)} floating>
+            {#snippet trigger(props)}
+              <button type="button" class="round" aria-label="Import, export and groups" title="Import, export and groups" {...props}><DotsThree size={20} /></button>
+            {/snippet}
+            <button type="button" role="menuitem" class="menu-item" onclick={() => shell.toggle("import")}><DownloadSimple size={18} />Import…</button>
+            <button type="button" role="menuitem" class="menu-item" onclick={newGroup}><FolderPlus size={18} />New group</button>
+            <hr class="menu-sep" />
+            <button type="button" role="menuitem" class="menu-item" disabled={!library.hosts.length} onclick={() => exportHosts("ssh_config", [])}><Export size={18} />Export as SSH config</button>
+            <button type="button" role="menuitem" class="menu-item" disabled={!library.hosts.length} onclick={() => exportHosts("csv", [])}><Export size={18} />Export as CSV</button>
+            <p class="menu-note">Passwords and keys are never exported.</p>
+          </Menu>
+        </header>
+        <HostFilters />
+      {/if}
 
       {#if !library.loaded && library.failed}
         <HostsEmpty {tab} kind="failed" />
@@ -295,7 +298,7 @@ async function exportHosts(format: ExportFormat, ids: string[]) {
               class:target={hostdrag.active && hostdrag.over !== null && hostdrag.over === dropZone(section.id)}
               aria-label={section.title}
             >
-              <div class="head">
+              <div class="head" class:lone={sections.length === 1 && section.id === "ungrouped"}>
                 <button
                   type="button"
                   class="fold"
@@ -303,9 +306,9 @@ async function exportHosts(format: ExportFormat, ids: string[]) {
                   aria-label="{folded ? 'Show' : 'Hide'} {section.title}"
                   onclick={() => hostlist.fold(section.id)}
                 >
-                  <span class="caret" class:down={!folded}><CaretRight size={11} weight="bold" /></span>
+                  <span class="caret" class:down={!folded}><CaretRight size={16} /></span>
                 </button>
-                <h2>
+                <h3>
                   {#if isGroup(section.id)}
                     <InlineRename
                       value={section.title}
@@ -315,11 +318,11 @@ async function exportHosts(format: ExportFormat, ids: string[]) {
                       onsave={(name) => library.renameGroup(section.id, name)}
                     />
                   {:else}{section.title}{/if}
-                </h2>
+                </h3>
                 <span class="count">{section.hosts.length}</span>
                 {#if isGroup(section.id)}
-                  <button type="button" class="del" aria-label="Delete the group {section.title}" title="Delete the group (its hosts are kept)" onclick={() => library.deleteGroup(section.id)}>
-                    <Trash size={13} />
+                  <button type="button" class="del" aria-label="Delete the group {section.title}" title="Delete the group (its servers are kept)" onclick={() => library.deleteGroup(section.id)}>
+                    <Trash size={17} />
                   </button>
                 {/if}
               </div>
@@ -342,7 +345,7 @@ async function exportHosts(format: ExportFormat, ids: string[]) {
                       />
                     </div>
                   {:else}
-                    <p class="hint">Drag hosts here, or pick this group when you edit one.</p>
+                    <p class="hint">Drag servers here, or pick this group when you edit one.</p>
                   {/each}
                 </div>
               {/if}
@@ -361,13 +364,13 @@ async function exportHosts(format: ExportFormat, ids: string[]) {
 
 {#if context}
   {@const { host, x, y } = context}
-  <ContextMenu {x} {y} width={230} label="Actions for {host.label}" onclose={() => (context = null)}>
+  <ContextMenu {x} {y} width={270} label="Actions for {host.label}" onclose={() => (context = null)}>
     <HostActions {host} />
   </ContextMenu>
 {/if}
 {#if hostdrag.active}
   <div class="drag" style:left="{hostdrag.x + 12}px" style:top="{hostdrag.y + 10}px" out:sink={{ duration: 100 }}>
-    {hostdrag.ids.length === 1 ? library.host(hostdrag.ids[0] ?? "")?.label : `${hostdrag.ids.length} hosts`}
+    {hostdrag.ids.length === 1 ? library.host(hostdrag.ids[0] ?? "")?.label : `${hostdrag.ids.length} servers`}
   </div>
 {/if}
 
@@ -381,70 +384,67 @@ async function exportHosts(format: ExportFormat, ids: string[]) {
     min-height: 0;
     container: hosts / inline-size;
   }
+  /* The window moves by the empty top of the page. */
+  .grab {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 2;
+    height: 44px;
+  }
   .scroll {
     flex: 1;
     min-height: 0;
+    /* Rows never slide under the window's buttons. */
+    margin-top: 48px;
     overflow-y: auto;
     scrollbar-gutter: stable;
   }
   .frame {
-    max-width: 1180px;
+    width: min(924px, calc(100% - 68px));
     margin-inline: auto;
-    padding: 20px 24px 88px;
+    padding: clamp(8px, calc(13vh - 48px), 80px) 2px 96px;
+  }
+  h1 {
+    margin-bottom: 26px;
+    font-size: 42px;
+    font-weight: 400;
+    line-height: 1.15;
+    letter-spacing: -0.035em;
   }
   header {
     display: flex;
     align-items: center;
     gap: 8px;
-    margin-bottom: 16px;
+    margin: 40px 0 10px;
   }
-  h1 {
+  h2 {
     font-size: 20px;
-    font-weight: 600;
-    color: var(--text);
   }
-  .total,
+  h3 {
+    min-width: 0;
+    font-size: 15px;
+  }
   .count {
-    font-size: 12px;
     font-variant-numeric: tabular-nums;
     color: var(--text-muted);
-  }
-  .total {
-    font-size: 14px;
-  }
-  .split {
-    display: flex;
-    gap: 1px;
-    margin-left: auto;
-  }
-  .split > .btn-primary {
-    border-top-right-radius: 0;
-    border-bottom-right-radius: 0;
-  }
-  .more {
-    width: 28px;
-    padding: 0;
-    border-top-left-radius: 0;
-    border-bottom-left-radius: 0;
   }
   .restore {
     display: flex;
     align-items: center;
     gap: 8px;
-    margin-top: 12px;
-    padding: 6px 6px 6px 14px;
-    font-size: 13px;
-    color: var(--text);
-    background: var(--surface-1);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
+    padding: 9px 10px 9px 20px;
+    margin-top: 16px;
+    background: var(--surface-2);
+    border-radius: 26px;
   }
   .glide {
     position: absolute;
     top: 0;
-    right: 1px;
-    left: 1px;
-    background: color-mix(in oklab, var(--accent) 18%, transparent);
+    right: -14px;
+    left: -14px;
+    background: var(--tonal);
+    border-radius: var(--radius);
+    opacity: 0.6;
     transition:
       translate var(--dur) var(--ease-out),
       height var(--dur-fast) var(--ease-out);
@@ -454,29 +454,34 @@ async function exportHosts(format: ExportFormat, ids: string[]) {
     position: relative;
     display: flex;
     flex-direction: column;
-    gap: 20px;
-    margin-top: 16px;
+    gap: 18px;
+    margin-top: 14px;
   }
   .hosts.grid-view .items {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-    gap: 10px;
+    grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+    gap: 12px;
   }
   .hosts:not(.grid-view) .items {
-    overflow: hidden;
-    background: var(--surface-1);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
+    margin-inline: -14px;
   }
-  .hosts:not(.grid-view) .items > :global(* + *) {
-    border-top: 1px solid var(--border);
+  /* The line between two rows belongs to the lower one; each row sits in a box of its own here. */
+  .hosts:not(.grid-view) .items > :global(:first-child .line::before),
+  .hosts:not(.grid-view) .items > :global(:hover + * .line::before) {
+    opacity: 0;
+  }
+  .hosts:not(.grid-view) .items > :global(:not(:first-child):not(:hover) .line::before) {
+    opacity: 1;
+  }
+  .hosts:not(.grid-view) .items > :global(:hover + * .line::before) {
+    opacity: 0;
   }
   section {
     border-radius: var(--radius);
   }
   .target {
     outline: 2px solid var(--accent);
-    outline-offset: 4px;
+    outline-offset: 6px;
   }
   .lifted {
     opacity: 0.45;
@@ -484,29 +489,28 @@ async function exportHosts(format: ExportFormat, ids: string[]) {
   .head {
     display: flex;
     align-items: center;
-    gap: 6px;
-    height: 28px;
-    margin-bottom: 4px;
+    gap: 8px;
+    height: 40px;
   }
-  h2 {
-    min-width: 0;
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--text);
+  .head.lone {
+    display: none;
   }
   .fold,
   .del {
     display: grid;
     place-items: center;
-    width: 24px;
-    height: 24px;
+    width: 28px;
+    height: 28px;
     color: var(--text-muted);
-    border-radius: var(--radius-sm);
+    border-radius: 50%;
+  }
+  .fold {
+    margin-left: -6px;
   }
   .fold:hover,
   .del:hover {
     color: var(--text);
-    background: var(--surface-2);
+    background: var(--surface-4);
   }
   .caret {
     transition: rotate var(--dur) var(--ease-out);
@@ -523,27 +527,47 @@ async function exportHosts(format: ExportFormat, ids: string[]) {
   }
   .hint {
     grid-column: 1 / -1;
-    padding: 14px 16px;
-    font-size: 13px;
+    padding: 12px 14px 16px;
     color: var(--text-muted);
   }
   .ghost {
     display: flex;
     gap: 12%;
     align-items: center;
-    height: 44px;
-    padding: 0 16px;
+    height: 58px;
   }
   .drag {
     position: fixed;
     z-index: 90;
-    padding: 6px 12px;
-    font-size: 13px;
+    padding: 8px 18px;
     font-weight: 500;
-    color: var(--accent-fg);
+    color: var(--primary-fg);
     pointer-events: none;
-    background: var(--accent);
+    background: var(--primary);
     border-radius: 999px;
     box-shadow: var(--shadow-pop);
+  }
+  @container hosts (max-width: 640px) {
+    h1 {
+      margin-bottom: 18px;
+      font-size: 32px;
+    }
+  }
+  @media (max-width: 760px) {
+    .frame {
+      width: calc(100% - 44px);
+    }
+  }
+  @media (max-height: 600px) {
+    .frame {
+      padding-top: 8px;
+    }
+    h1 {
+      margin-bottom: 16px;
+      font-size: 28px;
+    }
+    header {
+      margin-top: 24px;
+    }
   }
 </style>

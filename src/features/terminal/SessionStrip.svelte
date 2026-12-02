@@ -62,7 +62,7 @@ function onkeydown(e: KeyboardEvent) {
 
 <div class="session-strip" data-tone={waiting ? "warn" : info.tone} role="status" in:rise out:sink={{ y: 8 }}>
   {#if waiting}
-    <ArrowClockwise size={15} class={left === 0 ? "animate-spin shrink-0" : "shrink-0"} />
+    <ArrowClockwise size={18} class={left === 0 ? "animate-spin shrink-0" : "shrink-0"} />
     <span class="min-w-0 flex-1 text-sm text-fg">
       Connection lost. {left > 0 ? `Trying again in ${left} s` : "Trying again now"}
       <span class="tabular text-muted">({waiting.attempt} of {waiting.maxAttempts})</span>
@@ -92,7 +92,6 @@ function onkeydown(e: KeyboardEvent) {
     gap: 8px;
     padding: 8px 8px 8px 14px;
     background: var(--surface-3);
-    border: 1px solid var(--border-strong);
     border-left: 2px solid var(--text-faint);
     border-radius: var(--radius);
     box-shadow: var(--shadow-pop);

@@ -111,16 +111,16 @@ async function copy() {
   }
   .top p {
     font-size: 16px;
-    font-weight: 600;
+    font-weight: 500;
     color: var(--text);
   }
   .top span {
-    font-size: 13px;
+    font-size: 14px;
     color: var(--text-muted);
   }
   .notes {
     padding: 14px 16px;
-    font-size: 13px;
+    font-size: 14px;
     line-height: 1.55;
     color: var(--text);
     white-space: pre-wrap;
@@ -128,11 +128,11 @@ async function copy() {
   }
   .report {
     padding: 0 16px 14px;
-    font-size: 12.5px;
+    font-size: 14px;
     color: var(--text-muted);
   }
   .report textarea {
-    font-size: 12px;
+    font-size: 14px;
   }
   .report p {
     margin: 8px 0;

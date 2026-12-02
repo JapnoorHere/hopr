@@ -37,8 +37,8 @@ let { items, at, key, label, row }: Props = $props();
     top: 0;
     z-index: 1;
     padding: 4px 0 6px;
-    font-size: 12px;
-    font-weight: 600;
+    font-size: 14px;
+    font-weight: 500;
     color: var(--text-muted);
     background: var(--page-bg, var(--bg));
   }

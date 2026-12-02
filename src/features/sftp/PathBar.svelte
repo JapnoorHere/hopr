@@ -46,9 +46,9 @@ const lit = $derived(filedrag.over ?? (fileDrop.over ? dropAt(fileDrop.x, fileDr
 </script>
 
 <div class="bar">
-  <IconButton label="Back" shortcut="Alt+ArrowLeft" size={28} tip="bottom-start" disabled={!pane.canBack} onclick={() => pane.back()}><CaretLeft size={15} /></IconButton>
-  <IconButton label="Forward" shortcut="Alt+ArrowRight" size={28} disabled={!pane.canForward} onclick={() => pane.forward()}><CaretRight size={15} /></IconButton>
-  <IconButton label="Up one folder" shortcut="Alt+ArrowUp" size={28} disabled={!pane.parent(pane.cwd)} onclick={() => pane.up()}><ArrowUp size={15} /></IconButton>
+  <IconButton label="Back" shortcut="Alt+ArrowLeft" size={36} tip="bottom-start" disabled={!pane.canBack} onclick={() => pane.back()}><CaretLeft size={18} /></IconButton>
+  <IconButton label="Forward" shortcut="Alt+ArrowRight" size={36} disabled={!pane.canForward} onclick={() => pane.forward()}><CaretRight size={18} /></IconButton>
+  <IconButton label="Up one folder" shortcut="Alt+ArrowUp" size={36} disabled={!pane.parent(pane.cwd)} onclick={() => pane.up()}><ArrowUp size={18} /></IconButton>
   {#if typing}
     <form
       class="flex min-w-0 flex-1"
@@ -76,7 +76,7 @@ const lit = $derived(filedrag.over ?? (fileDrop.over ? dropAt(fileDrop.x, fileDr
   {:else}
     <nav class="trail" aria-label={label} bind:this={trail}>
       {#each crumbs as c, i (c.path)}
-        {#if i > 0 && !(i === 1 && crumbs[0]?.name === "/")}<CaretRight size={10} class="shrink-0 text-faint" />{/if}
+        {#if i > 0 && !(i === 1 && crumbs[0]?.name === "/")}<CaretRight size={16} class="shrink-0 text-faint" />{/if}
         <button
           type="button"
           class="crumb"
@@ -121,7 +121,7 @@ const lit = $derived(filedrag.over ?? (fileDrop.over ? dropAt(fileDrop.x, fileDr
     height: 32px;
     margin-left: 4px;
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: 14px;
   }
   .crumb {
     flex-shrink: 0;
@@ -129,7 +129,7 @@ const lit = $derived(filedrag.over ?? (fileDrop.over ? dropAt(fileDrop.x, fileDr
     height: 22px;
     padding: 0 6px;
     overflow: hidden;
-    font-size: 13px;
+    font-size: 14px;
     color: var(--text-muted);
     text-overflow: ellipsis;
     white-space: nowrap;

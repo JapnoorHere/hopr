@@ -66,7 +66,7 @@ async function clear() {
 </script>
 
 <Group title="What Hopr remembers">
-  <Switch label="Commands you run" help="With the host, folder and result, so you can find them again. Kept in your vault's database on this computer." checked={h.enabled} onchange={(enabled) => save({ enabled })} />
+  <Switch label="Commands you run" help="With the server, folder and result, so you can find them again. Kept in your vault's database on this computer." checked={h.enabled} onchange={(enabled) => save({ enabled })} />
   <Switch label="Record every session" help="Each one can be played back. A recording stops at 63 MB; past 1 GB in all, the oldest go." checked={h.recordAll} onchange={(recordAll) => save({ recordAll })} />
   <Switch label="Skip commands that start with a space" checked={h.ignoreSpace} onchange={(ignoreSpace) => save({ ignoreSpace })} />
   <Row label="Never remember" help="One pattern per line, * stands for anything. Commands with passwords, tokens or keys in them are never kept, whatever is here." stacked>
@@ -83,7 +83,7 @@ async function clear() {
 </Group>
 
 <Group title="Using it">
-  <Switch label="Ctrl+R searches every host" help="Instead of the shell's own search. Press Ctrl+R again for the shell's." checked={prefs.current.historySearch} onchange={(historySearch) => prefs.update({ historySearch })} />
+  <Switch label="Ctrl+R searches every server" help="Instead of the shell's own search. Press Ctrl+R again for the shell's." checked={prefs.current.historySearch} onchange={(historySearch) => prefs.update({ historySearch })} />
   <Choice label="Tell me when a long command is done" help="If you are looking at something else by then." name="Notify after" value={h.notifyAfterSecs} options={NOTIFY} onchange={(notifyAfterSecs) => save({ notifyAfterSecs })} />
 </Group>
 
@@ -104,7 +104,7 @@ async function clear() {
 
 <style>
   textarea {
-    font-size: 12px;
+    font-size: 14px;
   }
   .ask {
     padding: 10px 16px;

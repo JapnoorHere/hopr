@@ -95,10 +95,10 @@ function record(e: KeyboardEvent) {
   <Switch label="Hide the sidebar" help="It slides in when the pointer reaches the edge." checked={layout.current.railAutoHide} onchange={(on) => layout.update({ railAutoHide: on })} />
 </Group>
 
-<Group title="Hosts">
-  <Switch label="One click connects" help="Otherwise one click shows a host's details and two connect." checked={layout.current.connectOnClick} onchange={(on) => layout.update({ connectOnClick: on })} />
+<Group title="Servers">
+  <Switch label="One click connects" help="Otherwise one click shows a server's details and two connect." checked={layout.current.connectOnClick} onchange={(on) => layout.update({ connectOnClick: on })} />
   <Switch label={t("settings.showRecentHosts")} checked={layout.current.showRecentHosts} onchange={(on) => layout.update({ showRecentHosts: on })} />
-  <Switch label="Show the hosts of my SSH config" help="Those in ~/.ssh/config that you haven't saved here." checked={layout.current.showConfigHosts} onchange={(on) => layout.update({ showConfigHosts: on })} />
+  <Switch label="Show the servers of my SSH config" help="Those in ~/.ssh/config that you haven't saved here." checked={layout.current.showConfigHosts} onchange={(on) => layout.update({ showConfigHosts: on })} />
 </Group>
 
 {#if inTauri}
@@ -117,14 +117,14 @@ function record(e: KeyboardEvent) {
     <Switch sub label="Hides when you click another app" checked={quickAutoHide} onchange={(on) => setQuick(quickDrop, on)} />
     {#if outside?.supported}
       <Switch label="“Open in Hopr” in Explorer" help="Right-click a folder. On Windows 11 it is under “Show more options”." checked={outside.explorer} onchange={(on) => setOutside("explorer", on)} />
-      <Switch label="The hopr command" help="In any terminal: “hopr .” opens this folder, “hopr ssh web-01” connects to a saved host." checked={outside.command} onchange={(on) => setOutside("command", on)} />
+      <Switch label="The hopr command" help="In any terminal: “hopr .” opens this folder, “hopr ssh web-01” connects to a saved server." checked={outside.command} onchange={(on) => setOutside("command", on)} />
     {/if}
   </Group>
 {/if}
 
 <style>
   .off {
-    font-size: 13px;
+    font-size: 14px;
     color: var(--text-muted);
   }
 </style>

@@ -81,9 +81,9 @@ function focus(node: HTMLInputElement) {
   }
   .input {
     width: min(100%, 360px);
-    height: 24px;
+    height: 32px;
     padding: 0 6px;
-    font-size: 13px;
+    font-size: 14px;
   }
   .error {
     position: absolute;
@@ -91,7 +91,7 @@ function focus(node: HTMLInputElement) {
     left: 0;
     z-index: 5;
     padding: 3px 8px;
-    font-size: 12px;
+    font-size: 14px;
     color: var(--danger);
     white-space: nowrap;
     background: var(--surface-3);

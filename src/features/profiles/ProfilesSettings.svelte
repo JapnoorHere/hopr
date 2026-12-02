@@ -45,9 +45,9 @@ function setStart(v: string) {
 }
 </script>
 
-<Group title="Your profiles" help="Each has its own hosts, keys, history and master password." plain>
+<Group title="Your profiles" help="Each has its own servers, keys, history and master password." plain>
   {#snippet tools()}
-    <button type="button" class="btn-secondary" onclick={() => (editing = "new")}><Plus size={14} /> New profile</button>
+    <button type="button" class="btn-secondary" onclick={() => (editing = "new")}><Plus size={18} /> New profile</button>
   {/snippet}
   {#if asking}
     <div class="ask">

@@ -64,15 +64,15 @@ async function copy() {
     </div>
     <div class="fp">
       <div class="flex items-center justify-between">
-        <span class="text-xs text-muted">{prompt.keyType}</span>
+        <span class="text-sm text-muted">{prompt.keyType}</span>
         <button type="button" class="copy" onclick={copy}>
-          {#if copied}<Check size={13} /> Copied{:else}<CopySimple size={13} /> Copy{/if}
+          {#if copied}<Check size={16} /> Copied{:else}<CopySimple size={16} /> Copy{/if}
         </button>
       </div>
       <span class="sr-only" data-testid="host-fingerprint">{prompt.fingerprint}</span>
       {@render fingerprint(prompt.fingerprint)}
     </div>
-    <details class="text-xs text-muted">
+    <details class="text-sm text-muted">
       <summary class="w-fit cursor-pointer select-none hover:text-fg">How do I check?</summary>
       <p class="mt-2 leading-relaxed">
         On the server (or your host's web console), run this and compare. A cloud provider usually shows the
@@ -100,17 +100,17 @@ async function copy() {
     </div>
     <div class="grid grid-cols-2 gap-2">
       <div class="fp">
-        <span class="text-xs text-muted">You trusted</span>
+        <span class="text-sm text-muted">You trusted</span>
         {#each prompt.previous as fp (fp)}{@render fingerprint(fp, true)}{/each}
       </div>
       <div class="fp now">
-        <span class="text-xs text-danger">It shows now ({prompt.keyType})</span>
+        <span class="text-sm text-danger">It shows now ({prompt.keyType})</span>
         {@render fingerprint(prompt.fingerprint)}
       </div>
     </div>
     {#if production}
       <label class="field">
-        <span class="text-xs text-muted">This is a production host. To replace the key, type <b class="font-mono text-fg select-text">{prompt.host}</b></span>
+        <span class="text-sm text-muted">This is a production server. To replace the key, type <b class="font-mono text-fg select-text">{prompt.host}</b></span>
         <input class="input font-mono" bind:value={typed} autocomplete="off" spellcheck="false" />
       </label>
     {:else}
@@ -154,9 +154,9 @@ async function copy() {
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    height: 24px;
+    height: 32px;
     padding: 0 6px;
-    font-size: 12px;
+    font-size: 14px;
     color: var(--text-muted);
     border-radius: var(--radius-sm);
   }

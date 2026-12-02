@@ -60,15 +60,15 @@ const summary = $derived(transfers.summary);
       <button type="button" class="btn-ghost" onclick={() => transfers.cancelAll()}>Cancel all</button>
     {/if}
     {#if finished || summary.failed}<button type="button" class="btn-ghost" onclick={() => transfers.clear()}>Clear finished</button>{/if}
-    <IconButton label="Close" size={26} tip="bottom-end" onclick={() => (transfers.open = false)}><X size={14} /></IconButton>
+    <IconButton label="Close" size={32} tip="bottom-end" onclick={() => (transfers.open = false)}><X size={18} /></IconButton>
   </header>
   <ul>
     {#each [...transfers.list].reverse() as t (t.id)}
       <li data-status={t.status} data-transfer={t.name}>
         <span class="icon">
-          {#if t.status === "done"}<span class="grid text-success" in:pop><Check size={14} weight="bold" /></span>
-          {:else if t.status === "failed"}<WarningCircle size={15} weight="fill" class="text-danger" />
-          {:else if t.direction === "upload"}<ArrowUp size={14} />{:else}<ArrowDown size={14} />{/if}
+          {#if t.status === "done"}<span class="grid text-success" in:pop><Check size={18} /></span>
+          {:else if t.status === "failed"}<WarningCircle size={18} weight="fill" class="text-danger" />
+          {:else if t.direction === "upload"}<ArrowUp size={18} />{:else}<ArrowDown size={18} />{/if}
         </span>
         <span class="min-w-0 flex-1">
           <span class="name" title={t.direction === "upload" ? t.remote : t.local}>{t.name}</span>
@@ -78,16 +78,16 @@ const summary = $derived(transfers.summary);
           {/if}
         </span>
         {#if t.status === "running" || t.status === "queued"}
-          <IconButton label="Pause" size={28} tip="left" onclick={() => transfers.pause(t)}><Pause size={14} /></IconButton>
+          <IconButton label="Pause" size={36} tip="left" onclick={() => transfers.pause(t)}><Pause size={18} /></IconButton>
         {:else if t.status === "paused"}
-          <IconButton label="Resume" size={28} tip="left" onclick={() => transfers.resume(t)}><Play size={14} /></IconButton>
+          <IconButton label="Resume" size={36} tip="left" onclick={() => transfers.resume(t)}><Play size={18} /></IconButton>
         {:else if t.status === "failed" || t.status === "cancelled"}
-          <IconButton label="Try again" size={28} tip="left" onclick={() => transfers.resume(t)}><ArrowClockwise size={14} /></IconButton>
+          <IconButton label="Try again" size={36} tip="left" onclick={() => transfers.resume(t)}><ArrowClockwise size={18} /></IconButton>
         {:else if t.direction === "download"}
-          <IconButton label="Show in folder" size={28} tip="left" onclick={() => void revealItemInDir(t.local)}><FolderOpen size={14} /></IconButton>
+          <IconButton label="Show in folder" size={36} tip="left" onclick={() => void revealItemInDir(t.local)}><FolderOpen size={18} /></IconButton>
         {/if}
         {#if t.status === "running" || t.status === "queued" || t.status === "paused"}
-          <IconButton label="Cancel" size={28} tip="left" onclick={() => transfers.cancel(t)}><X size={14} /></IconButton>
+          <IconButton label="Cancel" size={36} tip="left" onclick={() => transfers.cancel(t)}><X size={18} /></IconButton>
         {/if}
       </li>
     {:else}
@@ -112,8 +112,8 @@ const summary = $derived(transfers.summary);
   }
   h3 {
     flex: 1;
-    font-size: 13px;
-    font-weight: 600;
+    font-size: 14px;
+    font-weight: 500;
     color: var(--text);
   }
   ul {
@@ -143,11 +143,11 @@ const summary = $derived(transfers.summary);
     white-space: nowrap;
   }
   .name {
-    font-size: 13px;
+    font-size: 14px;
     color: var(--text);
   }
   .says {
-    font-size: 12px;
+    font-size: 14px;
     color: var(--text-muted);
   }
   .bad {
@@ -172,7 +172,7 @@ const summary = $derived(transfers.summary);
     background: var(--text-faint);
   }
   .none {
-    font-size: 13px;
+    font-size: 14px;
     color: var(--text-muted);
   }
 </style>

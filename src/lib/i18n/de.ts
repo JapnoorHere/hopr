@@ -32,8 +32,8 @@ export const de: Messages = {
   "density.spacious": "Großzügig",
   "settings.motion": "Bewegung",
   "settings.hostList": "Hostliste",
-  "settings.showRecentHosts": "Zuletzt verwendete Hosts anzeigen",
-  "settings.connectOnClick": "Ein Klick auf einen Host verbindet (sonst zeigt er die Details)",
+  "settings.showRecentHosts": "Zuletzt verwendete Server anzeigen",
+  "settings.connectOnClick": "Ein Klick auf einen Server verbindet (sonst zeigt er die Details)",
   "settings.motionHint":
     "System folgt der Windows-Einstellung für Animationen. Reduziert behält kurze Überblendungen und stoppt Bewegung.",
   "motion.system": "System",
@@ -46,6 +46,6 @@ export const de: Messages = {
   "history.connections": "Verbindungen",
   "history.recordings": "Aufnahmen",
   "history.search": "Befehle suchen",
-  "history.allHosts": "Alle Hosts",
+  "history.allHosts": "Alle Server",
   "history.clear": "Verlauf löschen…",
 };

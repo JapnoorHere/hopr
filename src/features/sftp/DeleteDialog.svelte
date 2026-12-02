@@ -59,16 +59,15 @@ const focus = (node: HTMLElement) => node.focus();
     gap: 12px;
     width: min(440px, calc(100vw - 32px));
     padding: 20px;
-    font-size: 13px;
+    font-size: 14px;
     color: var(--text-muted);
-    background: var(--surface-1);
-    border: 1px solid var(--border-strong);
+    background: var(--surface-3);
     border-radius: var(--radius-lg);
     box-shadow: var(--shadow-pop);
   }
   h2 {
     font-size: 15px;
-    font-weight: 600;
+    font-weight: 500;
     color: var(--text);
     overflow-wrap: anywhere;
   }

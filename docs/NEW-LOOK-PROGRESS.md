@@ -2,7 +2,7 @@
 
 What is built from [NEW-LOOK-PLAN.md](NEW-LOOK-PLAN.md). `[x]` done and checked, `[~]` partly, `[ ]` not started.
 
-- [~] 0 Baseline
+- [x] 0 Baseline
 - [ ] 1 Foundation: themes, fonts, icons, spacing, motion
 - [ ] 2 Parts
 - [ ] 3 Frame: side menu, open terminals, search

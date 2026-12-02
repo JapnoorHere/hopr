@@ -64,7 +64,7 @@ describe("reachTitle", () => {
     expect(reachTitle(h, { id: "h", ms: 12, status: "reachable" })).toBe("Online · 12 ms");
     expect(reachTitle(h, { id: "h", ms: null, status: "unreachable" })).toBe("Not reachable");
     expect(reachTitle(host({ jumpHostId: "b" }), { id: "h", ms: null, status: "skipped" })).toBe(
-      "Reached through a jump host",
+      "Reached through a jump server",
     );
   });
 });

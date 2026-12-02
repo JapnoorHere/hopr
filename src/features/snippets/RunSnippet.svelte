@@ -23,7 +23,7 @@ const places = $derived(
   [
     run.session && { id: "pane" as Place, label: run.session.label },
     others > 1 && { id: "tab" as Place, label: `All ${others} panes` },
-    { id: "hosts" as Place, label: "Choose hosts…" },
+    { id: "hosts" as Place, label: "Choose servers…" },
   ].filter((x) => !!x),
 );
 const targets = $derived(snippets.panes(run));
@@ -54,7 +54,7 @@ function submit(e: SubmitEvent) {
 
 const verb = $derived(
   run.place === "hosts"
-    ? "Choose hosts"
+    ? "Choose servers"
     : prod && !confirming
       ? "Run on production"
       : run.snippet.runMode === "paste"
@@ -65,7 +65,7 @@ const verb = $derived(
 );
 </script>
 
-<Modal label="Run snippet" onclose={close} layer={60}>
+<Modal label="Run command" onclose={close} layer={60}>
   <form class="dialog" onsubmit={submit} autocomplete="off" bind:this={form} in:springIn={{ y: 10, scale: 0.97 }} out:sink={{ y: 6, scale: 0.98, duration: 120 }}>
     <header>
       <h2>{run.snippet.name}</h2>
@@ -95,13 +95,13 @@ const verb = $derived(
         <Segmented label="Run in" options={places} value={run.place} onchange={(p) => ((run.place = p), (sure = false))} />
       </div>
     {:else}
-      <p>No terminal is open. Choose the hosts to run it on next.</p>
+      <p>No terminal is open. Choose the servers to run it on next.</p>
     {/if}
 
     <pre aria-label="Command to run"><CommandText body={snippets.textFor(run, targets[0] ?? null)} /></pre>
 
     {#if missing.length}
-      <p class="warn" role="alert">Add the secret {missing.join(", ")} under Snippets, Secrets first.</p>
+      <p class="warn" role="alert">Add the secret {missing.join(", ")} under Saved commands, Secrets first.</p>
     {:else if reason && !confirming}
       <p class={prod ? "bad" : ""} role={prod ? "alert" : undefined}>{reason}</p>
     {/if}
@@ -122,16 +122,15 @@ const verb = $derived(
     max-height: calc(100vh - 48px);
     padding: 20px;
     overflow-y: auto;
-    font-size: 13px;
+    font-size: 14px;
     color: var(--text-muted);
-    background: var(--surface-1);
-    border: 1px solid var(--border-strong);
+    background: var(--surface-3);
     border-radius: var(--radius-lg);
     box-shadow: var(--shadow-pop);
   }
   h2 {
     font-size: 15px;
-    font-weight: 600;
+    font-weight: 500;
     color: var(--text);
   }
   .blanks {
@@ -154,7 +153,7 @@ const verb = $derived(
     padding: 10px 12px;
     overflow: auto;
     font-family: var(--font-mono);
-    font-size: 12.5px;
+    font-size: 14px;
     line-height: 1.55;
     color: var(--text);
     overflow-wrap: anywhere;

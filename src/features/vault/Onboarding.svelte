@@ -72,23 +72,23 @@ function addOne() {
           <footer><button type="button" class="btn-primary" onclick={() => (at = 2)}>Continue</button></footer>
         {:else}
           <h1>Bring your servers</h1>
-          <p>{im.found === null ? "Looking on this computer…" : found.length ? "Hopr found these on this computer. Passwords stay where they are; Hopr asks when you first connect." : "Add the first one now, or later from the Hosts page."}</p>
+          <p>{im.found === null ? "Looking on this computer…" : found.length ? "Hopr found these on this computer. Passwords stay where they are; Hopr asks when you first connect." : "Add the first one now, or later from the Servers page."}</p>
           <ul>
             {#each found as f, i (f.source)}
               <li in:appear={{ y: 6, delay: stagger(i) }}>
-                <HardDrives size={18} />
+                <HardDrives size={20} />
                 <span>
                   <b>{sourceName(f.source)}</b>
                   {brought[f.source] ?? `${f.count} server${f.count === 1 ? "" : "s"}`}
                 </span>
                 {#if brought[f.source]}<span class="ok"><CheckCircle size={20} weight="fill" /></span>
-                {:else}<button type="button" class="btn-secondary" disabled={im.busy} aria-label="Import from {sourceName(f.source)}" onclick={() => bring(f.source)}><DownloadSimple size={14} /> Import</button>{/if}
+                {:else}<button type="button" class="btn-secondary" disabled={im.busy} aria-label="Import from {sourceName(f.source)}" onclick={() => bring(f.source)}><DownloadSimple size={18} /> Import</button>{/if}
               </li>
             {/each}
           </ul>
           <FieldError message={im.error} />
           <footer>
-            <button type="button" class="btn-secondary" onclick={addOne}><Plus size={14} /> Add a server</button>
+            <button type="button" class="btn-secondary" onclick={addOne}><Plus size={18} /> Add a server</button>
             <button type="button" class="btn-primary" onclick={finish}>Open Hopr</button>
           </footer>
         {/if}
@@ -124,7 +124,7 @@ function addOne() {
   }
   h1 {
     font-size: 24px;
-    font-weight: 600;
+    font-weight: 500;
     color: var(--text);
     letter-spacing: -0.01em;
   }
@@ -157,17 +157,16 @@ function addOne() {
     min-height: 56px;
     padding: 8px 10px 8px 14px;
     color: var(--text-muted);
-    background: var(--surface-1);
-    border: 1px solid var(--border);
+    background: var(--surface-2);
     border-radius: var(--radius);
   }
   ul li > span:not(.ok) {
     flex: 1;
-    font-size: 12.5px;
+    font-size: 14px;
   }
   b {
     display: block;
-    font-size: 13.5px;
+    font-size: 14px;
     font-weight: 500;
     color: var(--text);
   }

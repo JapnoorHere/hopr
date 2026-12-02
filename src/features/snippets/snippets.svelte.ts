@@ -166,7 +166,7 @@ class SnippetsStore {
       const names = [...new Set(prod.map((s) => s.label))].join(", ");
       return `${names} ${prod.length === 1 ? "is a production host" : "are production hosts"}.`;
     }
-    return p.snippet.runMode === "confirm" ? "This snippet asks before it runs." : null;
+    return p.snippet.runMode === "confirm" ? "This command asks before it runs." : null;
   }
 
   /** The terminals a run types into (none when it runs on hosts). */

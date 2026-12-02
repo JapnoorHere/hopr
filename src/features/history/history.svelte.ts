@@ -159,7 +159,7 @@ class HistoryStore {
     }
     const host = rec.hostId ? library.host(rec.hostId) : undefined;
     if (!host) {
-      this.#fail("Open a session to that host first, then run it again");
+      this.#fail("Open a session to that server first, then run it again");
       return;
     }
     const s = sessions.open({
@@ -182,7 +182,7 @@ class HistoryStore {
   /** Open a terminal on the host of a past connection. */
   connect(rec: ConnectionRecord) {
     const host = rec.hostId ? library.host(rec.hostId) : undefined;
-    if (!host) return this.#fail("That host isn't saved any more");
+    if (!host) return this.#fail("That server isn't saved any more");
     sessions.open({
       kind: "host",
       hostId: host.id,

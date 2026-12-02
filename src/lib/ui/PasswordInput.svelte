@@ -46,7 +46,7 @@ function readCaps(e: KeyboardEvent) {
   <div class="box" class:shown>
     {#if icon !== "none"}
       <span class="lead" aria-hidden="true">
-        {#if icon === "key"}<Key size={18} />{:else}<LockSimple size={18} />{/if}
+        {#if icon === "key"}<Key size={20} />{:else}<LockSimple size={20} />{/if}
       </span>
     {/if}
     <input
@@ -73,7 +73,7 @@ function readCaps(e: KeyboardEvent) {
     />
     {#if matches !== null && value}
       <span class="match" class:ok={matches} title={matches ? "Matches" : "Doesn't match yet"} aria-hidden="true">
-        {#if matches}<Check size={13} weight="bold" />{:else}<span class="dot"></span>{/if}
+        {#if matches}<Check size={16} />{:else}<span class="dot"></span>{/if}
       </span>
     {/if}
     <button
@@ -85,11 +85,11 @@ function readCaps(e: KeyboardEvent) {
       onmousedown={(e) => e.preventDefault()}
       onclick={() => (shown = !shown)}
     >
-      {#if shown}<EyeSlash size={18} />{:else}<Eye size={18} />{/if}
+      {#if shown}<EyeSlash size={20} />{:else}<Eye size={20} />{/if}
     </button>
   </div>
   {#if caps}
-    <p class="caps" role="status"><Warning size={16} /> Caps Lock is on</p>
+    <p class="caps" role="status"><Warning size={18} /> Caps Lock is on</p>
   {/if}
   {#if meter && value}
     <div class="meter" aria-live="polite">

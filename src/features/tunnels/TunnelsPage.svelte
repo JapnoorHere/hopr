@@ -43,7 +43,7 @@ $effect(() => {
 
 <PagePanel title="Tunnels" {about}>
   {#snippet actions()}
-    <button type="button" class="btn-primary" disabled={!ssh} onclick={() => tunnels.edit(null)}><Plus size={15} /> New tunnel</button>
+    <button type="button" class="btn-primary" disabled={!ssh} onclick={() => tunnels.edit(null)}><Plus size={18} /> New tunnel</button>
   {/snippet}
 
   <div class="tunnels">
@@ -52,7 +52,7 @@ $effect(() => {
         {#each tunnels.list as t (t.id)}<TunnelCard tunnel={t} />{/each}
       </ul>
     {:else if !ssh}
-      <p>A tunnel goes through a saved SSH server. Add one in Hosts first.</p>
+      <p>A tunnel goes through a saved SSH server. Add one in Servers first.</p>
     {:else}
       <div class="starts">
         {#each STARTS as s (s.kind)}
@@ -69,7 +69,7 @@ $effect(() => {
 
 <style>
   .tunnels {
-    font-size: 13px;
+    font-size: 14px;
     color: var(--text-muted);
     container: tunnels / inline-size;
   }
@@ -90,8 +90,7 @@ $effect(() => {
     padding: 16px;
     line-height: 1.45;
     text-align: left;
-    background: var(--surface-1);
-    border: 1px solid var(--border);
+    background: var(--surface-2);
     border-radius: var(--radius);
     transition: border-color var(--dur-fast) var(--ease-out);
   }

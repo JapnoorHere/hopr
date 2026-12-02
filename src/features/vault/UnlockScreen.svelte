@@ -151,13 +151,13 @@ function switchMode(m: typeof mode) {
         </button>
         {#if hello}
           <button type="button" class="btn-secondary" disabled={vault.asking} onclick={askHello}>
-            <ScanSmiley size={16} /> {vault.asking ? "Waiting for Windows Hello…" : "Use Windows Hello"}
+            <ScanSmiley size={18} /> {vault.asking ? "Waiting for Windows Hello…" : "Use Windows Hello"}
           </button>
         {/if}
         <div class="flex flex-wrap justify-between gap-2">
           <button type="button" class="btn-ghost" onclick={() => switchMode("recover")}>Forgot your password?</button>
           <button type="button" class="btn-ghost" title="Opens the quick terminal. Your servers stay locked." onclick={() => void commands.quickToggle()}>
-            <TerminalWindow size={15} /> Local terminal
+            <TerminalWindow size={18} /> Local terminal
           </button>
         </div>
       </form>

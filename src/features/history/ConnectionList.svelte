@@ -87,6 +87,6 @@ const lost = $derived(list.filter((c) => c.endReason === "connection_lost").leng
   }
   .meta,
   time {
-    font-size: 12px;
+    font-size: 14px;
   }
 </style>

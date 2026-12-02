@@ -28,7 +28,7 @@ export function reachTitle(h: Host, ping: PingResult | undefined): string {
   if (!ping) return "Not checked yet";
   if (ping.status === "reachable") return `Online · ${latency(ping.ms)}`;
   if (ping.status === "unreachable") return "Not reachable";
-  return h.jumpHostId ? "Reached through a jump host" : "Reached through a proxy";
+  return h.jumpHostId ? "Reached through a jump server" : "Reached through a proxy";
 }
 
 /** Where a host is, without the user: "10.0.3.4:2222", "COM3 · 9600 baud". */

@@ -49,7 +49,7 @@ async function apart() {
     gap: 10px;
     align-items: center;
     padding: 10px 10px 10px 14px;
-    font-size: 13px;
+    font-size: 14px;
     color: var(--text-muted);
     background: color-mix(in oklab, var(--warning) 10%, transparent);
     border-radius: var(--radius);

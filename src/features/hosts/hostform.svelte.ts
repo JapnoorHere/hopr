@@ -200,7 +200,7 @@ export class HostForm {
       if (jump) this.jumpHostId = jump.id;
       else
         missing.push(
-          `Jump host ${line.jump} isn't saved yet. Add it as a host, then choose it under Route.`,
+          `Jump server ${line.jump} isn't saved yet. Add it as a server, then choose it under Route.`,
         );
     }
     if (line.identity) {
@@ -235,7 +235,7 @@ export class HostForm {
         : "Add a key first: make a new one, or import the one you use now";
     const command = this.proxyCommand.trim();
     if (command && (this.proxyProtocol || this.jumpHostId))
-      e.proxyCommand = "Use either a ProxyCommand or a jump host and proxy, not both";
+      e.proxyCommand = "Use either a ProxyCommand or a jump server and proxy, not both";
     else if (command.length > 1000) e.proxyCommand = "Keep it under 1000 characters";
     if (this.direct) {
       const knocks = this.knock.split(/[\s,;]+/).filter(Boolean);

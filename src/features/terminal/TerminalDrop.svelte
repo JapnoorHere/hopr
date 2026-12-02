@@ -86,7 +86,7 @@ function drop(paths: string[]) {
     gap: 6px;
     min-width: 0;
     padding: 16px;
-    font-size: 13px;
+    font-size: 14px;
     color: var(--text-muted);
     background: color-mix(in oklab, var(--surface-2) 94%, transparent);
     border: 2px dashed var(--border-strong);
@@ -97,7 +97,7 @@ function drop(paths: string[]) {
   }
   .choice b {
     font-size: 14px;
-    font-weight: 600;
+    font-weight: 500;
     color: var(--text);
   }
   .choice.wide {

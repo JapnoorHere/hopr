@@ -30,25 +30,25 @@ const shown = $derived(
   {#if hosts.length}
     <p>Choose a server to open its files.</p>
     {#if hosts.length > 8}
-      <input class="input" bind:value={query} placeholder="Search hosts" aria-label="Search hosts" spellcheck="false" />
+      <input class="input" bind:value={query} placeholder="Search servers" aria-label="Search servers" spellcheck="false" />
     {/if}
     <ul>
       {#each shown.slice(0, 40) as h (h.id)}
         <li>
           <button type="button" onclick={() => files.open(h.id)}>
-            <HardDrives size={17} class="shrink-0 text-muted" />
+            <HardDrives size={20} class="shrink-0 text-muted" />
             <span class="min-w-0 flex-1"><span class="name">{h.label}</span><span class="sub">{hostAddress(h)}</span></span>
             <EnvTag env={h.environment} />
             <span class="when">{ago(h.lastConnectedAt)}</span>
           </button>
         </li>
       {:else}
-        <li class="none">No host matches “{query}”.</li>
+        <li class="none">No server matches “{query}”.</li>
       {/each}
     </ul>
   {:else}
     <p>Save a server first, then its files open here.</p>
-    <button type="button" class="btn-primary" onclick={() => library.newHost()}>New host</button>
+    <button type="button" class="btn-primary" onclick={() => library.newHost()}>New server</button>
   {/if}
 </div>
 
@@ -62,12 +62,12 @@ const shown = $derived(
     min-height: 0;
     padding: 24px 0;
     margin: 0 auto;
-    font-size: 13px;
+    font-size: 14px;
     color: var(--text-muted);
   }
   h2 {
     font-size: 16px;
-    font-weight: 600;
+    font-weight: 500;
     color: var(--text);
   }
   .btn-primary {
@@ -107,7 +107,7 @@ const shown = $derived(
   }
   .sub,
   .when {
-    font-size: 12px;
+    font-size: 14px;
   }
   .none {
     padding: 14px;

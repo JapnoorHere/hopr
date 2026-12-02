@@ -9,7 +9,7 @@ import type { Held } from "./assist.svelte";
 let { held, onanswer }: { held: Held; onanswer: (run: boolean) => void } = $props();
 
 const where = $derived(
-  held.hosts.length === 1 ? held.hosts[0] : `${held.hosts.length} production hosts`,
+  held.hosts.length === 1 ? held.hosts[0] : `${held.hosts.length} production servers`,
 );
 
 function onkeydown(e: KeyboardEvent) {
@@ -59,11 +59,11 @@ function onkeydown(e: KeyboardEvent) {
   }
   .title {
     font-size: 14px;
-    font-weight: 600;
+    font-weight: 500;
   }
   .sub {
     margin-top: 2px;
-    font-size: 13px;
+    font-size: 14px;
     color: var(--text-muted);
   }
   .sub b {

@@ -19,26 +19,26 @@ const shown = $derived(!!now || sum.failed > 0 || transfers.fresh > 0 || transfe
     {:else}
       <div class="now">
         {#if now}
-          {#if now.direction === "upload"}<ArrowUp size={14} class="shrink-0 text-accent" />{:else}<ArrowDown size={14} class="shrink-0 text-accent" />{/if}
+          {#if now.direction === "upload"}<ArrowUp size={18} class="shrink-0 text-accent" />{:else}<ArrowDown size={18} class="shrink-0 text-accent" />{/if}
           <span class="name">{now.name}{#if sum.count > 1}<span class="text-muted"> and {sum.count - 1} more</span>{/if}</span>
           <span class="track" role="progressbar" aria-label="Transfers" aria-valuenow={sum.percent} aria-valuemin="0" aria-valuemax="100">
             <span class="fill" class:paused={sum.paused} style:transform="scaleX({sum.percent / 100})"></span>
           </span>
           <span class="facts tabular">{sum.percent}%</span>
           <span class="facts more tabular">{sum.paused ? "Paused" : [sum.speed ? formatSpeed(sum.speed) : "", timeLeft(sum.left, sum.speed)].filter(Boolean).join(" · ")}</span>
-          <IconButton label={sum.paused ? "Resume" : "Pause"} size={26} tip="left" onclick={() => (sum.paused ? transfers.resumeAll() : transfers.pauseAll())}>
-            {#if sum.paused}<Play size={13} />{:else}<Pause size={13} />{/if}
+          <IconButton label={sum.paused ? "Resume" : "Pause"} size={32} tip="left" onclick={() => (sum.paused ? transfers.resumeAll() : transfers.pauseAll())}>
+            {#if sum.paused}<Play size={16} />{:else}<Pause size={16} />{/if}
           </IconButton>
-          <IconButton label="Cancel" size={26} tip="left" onclick={() => transfers.cancelAll()}><X size={13} /></IconButton>
+          <IconButton label="Cancel" size={32} tip="left" onclick={() => transfers.cancelAll()}><X size={16} /></IconButton>
         {:else if sum.failed}
-          <WarningCircle size={15} weight="fill" class="shrink-0 text-danger" />
+          <WarningCircle size={18} weight="fill" class="shrink-0 text-danger" />
           <span class="name flex-1">{sum.failed === 1 ? `${transfers.failed[0]?.name} didn't make it` : `${sum.failed} files didn't make it`}</span>
           <button type="button" class="btn-ghost" onclick={() => transfers.retryFailed()}>Try again</button>
         {:else}
-          <Check size={14} weight="bold" class="shrink-0 text-success" />
+          <Check size={18} class="shrink-0 text-success" />
           <span class="name flex-1" role="status">{transfers.fresh === 1 ? "1 file" : `${transfers.fresh} files`} transferred</span>
         {/if}
-        <IconButton label="Show all transfers" size={26} tip="left" onclick={() => (transfers.open = true)}><CaretUp size={13} /></IconButton>
+        <IconButton label="Show all transfers" size={32} tip="left" onclick={() => (transfers.open = true)}><CaretUp size={16} /></IconButton>
       </div>
     {/if}
   </div>
@@ -47,8 +47,7 @@ const shown = $derived(!!now || sum.failed > 0 || transfers.fresh > 0 || transfe
 <style>
   .strip {
     flex-shrink: 0;
-    background: var(--surface-1);
-    border: 1px solid var(--border);
+    background: var(--surface-2);
     border-radius: var(--radius);
   }
   .list {
@@ -62,7 +61,7 @@ const shown = $derived(!!now || sum.failed > 0 || transfers.fresh > 0 || transfe
     align-items: center;
     height: 38px;
     padding: 0 6px 0 12px;
-    font-size: 13px;
+    font-size: 14px;
   }
   .name {
     min-width: 0;
@@ -91,7 +90,7 @@ const shown = $derived(!!now || sum.failed > 0 || transfers.fresh > 0 || transfe
   }
   .facts {
     flex-shrink: 0;
-    font-size: 12px;
+    font-size: 14px;
     color: var(--text-muted);
   }
   @container page (max-width: 520px) {

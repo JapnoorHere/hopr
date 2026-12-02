@@ -18,9 +18,9 @@ let { label, icon: Icon, keys = "", danger = false, disabled = false, onselect }
 </script>
 
 <button type="button" role="menuitem" class="menu-item" class:danger {disabled} onclick={() => void onselect()}>
-  <span class="icon">{#if Icon}<Icon size={18} />{/if}</span>
+  <span class="icon">{#if Icon}<Icon size={20} />{/if}</span>
   <span class="min-w-0 flex-1 truncate">{label}</span>
-  {#if keys}<span class="shrink-0 text-xs text-muted">{formatShortcut(keys)}</span>{/if}
+  {#if keys}<span class="shrink-0 text-sm text-muted">{formatShortcut(keys)}</span>{/if}
 </button>
 
 <style>

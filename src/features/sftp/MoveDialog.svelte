@@ -28,7 +28,7 @@ function move() {
     <PathBar pane={pick} crumbs={crumbs(pick.cwd)} label="Folder" ontyped={(t) => pick.goTyped(t)} />
     <div class="folders" aria-busy={pick.loading}>
       {#each pick.shown as f (f.path)}
-        <button type="button" class="folder" onclick={() => pick.go(f.path)}><FolderSimple size={16} weight="fill" class="shrink-0 text-accent" /><span class="truncate">{f.name}</span></button>
+        <button type="button" class="folder" onclick={() => pick.go(f.path)}><FolderSimple size={18} weight="fill" class="shrink-0 text-accent" /><span class="truncate">{f.name}</span></button>
       {:else}
         {#if !pick.loading}<p>No folders in here.</p>{/if}
       {/each}
@@ -48,16 +48,15 @@ function move() {
     gap: 12px;
     width: min(480px, calc(100vw - 32px));
     padding: 20px;
-    font-size: 13px;
+    font-size: 14px;
     color: var(--text-muted);
-    background: var(--surface-1);
-    border: 1px solid var(--border-strong);
+    background: var(--surface-3);
     border-radius: var(--radius-lg);
     box-shadow: var(--shadow-pop);
   }
   h2 {
     font-size: 15px;
-    font-weight: 600;
+    font-weight: 500;
     color: var(--text);
     overflow-wrap: anywhere;
   }

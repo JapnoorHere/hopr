@@ -48,7 +48,7 @@ function nudge(e: KeyboardEvent, column: Column) {
 
 {#snippet heading(key: SortKey, text: string)}
   <button type="button" class="col" aria-label="Sort by {text}{sorted(key) === 'none' ? '' : `, ${sorted(key)}`}" onclick={() => pane.sortBy(key)}>
-    {text}{#if pane.sortKey === key}{#if pane.sortAsc}<CaretUp size={10} weight="bold" />{:else}<CaretDown size={10} weight="bold" />{/if}{/if}
+    {text}{#if pane.sortKey === key}{#if pane.sortAsc}<CaretUp size={16} />{:else}<CaretDown size={16} />{/if}{/if}
   </button>
 {/snippet}
 
@@ -83,7 +83,7 @@ function nudge(e: KeyboardEvent, column: Column) {
 <style>
   .head {
     flex-shrink: 0;
-    height: 30px;
+    height: 36px;
     border-bottom: 1px solid var(--border);
   }
   .cell {
@@ -98,7 +98,7 @@ function nudge(e: KeyboardEvent, column: Column) {
     height: 22px;
     min-width: 0;
     overflow: hidden;
-    font-size: 12px;
+    font-size: 14px;
     color: var(--text-muted);
     border-radius: var(--radius-sm);
   }

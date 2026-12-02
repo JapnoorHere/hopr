@@ -106,7 +106,7 @@ class SessionsStore {
   /** What a tab is called: your name for it, the program's title, or the place it is on. */
   nameOf(tab: Tab): string {
     const s = this.session(tab.focused);
-    return tab.name ?? s?.title ?? s?.label ?? "Hosts";
+    return tab.name ?? s?.title ?? s?.label ?? "Servers";
   }
 
   tabOf(session: TerminalSession): Tab | undefined {

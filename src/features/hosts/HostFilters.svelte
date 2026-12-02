@@ -1,15 +1,21 @@
 <script lang="ts">
-/** Filter chips and how the list is laid out, in one row under the search box. */
-import { ArrowsDownUp, Check, ListBullets, SquaresFour, Star, WarningOctagon } from "$lib/icons";
+/** Filter chips, and one menu for the order and the layout, in one row over the list. */
+import {
+  Check,
+  ListBullets,
+  SlidersHorizontal,
+  SquaresFour,
+  Star,
+  WarningOctagon,
+} from "$lib/icons";
 import Menu from "$lib/ui/Menu.svelte";
-import Segmented from "$lib/ui/Segmented.svelte";
 import { filterChips, type HostSort } from "./filter";
 import { hostlist } from "./hostlist.svelte";
 import { library } from "./library.svelte";
 
 /** About how wide the fixed chips and the buttons on the right are, and one tag. */
-const FIXED = 520;
-const PER_TAG = 82;
+const FIXED = 480;
+const PER_TAG = 96;
 const VIEWS = [
   { id: "list", label: "List", icon: ListBullets },
   { id: "grid", label: "Grid", icon: SquaresFour },
@@ -17,7 +23,7 @@ const VIEWS = [
 const SORTS: Record<HostSort, string> = {
   name: "Name",
   recent: "Last used",
-  latency: "Latency",
+  latency: "Fastest to answer",
 };
 
 let sortMenu = $state(false);
@@ -42,7 +48,7 @@ const hidden = $derived(fixed.length + tags.length + lost.length - shown.length)
 </script>
 
 <div class="bar" bind:clientWidth={width}>
-  <div class="chips" role="group" aria-label="Filter hosts">
+  <div class="chips" role="group" aria-label="Filter servers">
     {#each shown as c (c.id)}
       <button
         type="button"
@@ -50,9 +56,9 @@ const hidden = $derived(fixed.length + tags.length + lost.length - shown.length)
         aria-pressed={hostlist.filters.has(c.id)}
         onclick={() => hostlist.toggleFilter(c.id)}
       >
-        {#if hostlist.filters.has(c.id)}<Check size={12} weight="bold" />
-        {:else if c.id === "fav"}<Star size={12} />
-        {:else if c.id === "prod"}<WarningOctagon size={12} />
+        {#if hostlist.filters.has(c.id)}<Check size={16} weight="bold" />
+        {:else if c.id === "fav"}<Star size={16} />
+        {:else if c.id === "prod"}<WarningOctagon size={16} />
         {:else if c.id === "online"}<span class="on" aria-hidden="true"></span>{/if}
         {c.label}
         <span class="n">{c.count}</span>
@@ -67,19 +73,23 @@ const hidden = $derived(fixed.length + tags.length + lost.length - shown.length)
       <button type="button" class="chip clear" onclick={() => hostlist.filters.clear()}>Clear</button>
     {/if}
   </div>
-  <Menu label="Sort by" width="170px" open={sortMenu} onopenchange={(o) => (sortMenu = o)}>
+  <Menu label="How the list looks" width="230px" open={sortMenu} onopenchange={(o) => (sortMenu = o)} floating>
     {#snippet trigger(props)}
-      <button type="button" class="chip plain" title="Sort by" {...props}>
-        <ArrowsDownUp size={13} />{SORTS[hostlist.sort]}
-      </button>
+      <button type="button" class="round" aria-label="Order and layout" title="Order and layout" {...props}><SlidersHorizontal size={19} /></button>
     {/snippet}
+    <p class="menu-head">Order</p>
     {#each Object.entries(SORTS) as [id, label] (id)}
       <button type="button" role="menuitem" class="menu-item" onclick={() => hostlist.setSort(id as HostSort)}>
-        <span class="tick">{#if hostlist.sort === id}<Check size={13} weight="bold" />{/if}</span>{label}
+        <span class="tick">{#if hostlist.sort === id}<Check size={17} aria-label="In use" />{/if}</span>{label}
+      </button>
+    {/each}
+    <p class="menu-head">Layout</p>
+    {#each VIEWS as v (v.id)}
+      <button type="button" role="menuitem" class="menu-item" onclick={() => hostlist.setView(v.id)}>
+        <span class="tick">{#if hostlist.view === v.id}<Check size={17} aria-label="In use" />{:else}<v.icon size={17} />{/if}</span>{v.label}
       </button>
     {/each}
   </Menu>
-  <Segmented label="Layout" compact options={VIEWS} value={hostlist.view} onchange={(v) => hostlist.setView(v)} />
 </div>
 
 <style>
@@ -92,53 +102,52 @@ const hidden = $derived(fixed.length + tags.length + lost.length - shown.length)
     display: flex;
     flex: 1;
     flex-wrap: wrap;
-    gap: 6px;
+    gap: 8px;
     min-width: 0;
+    padding-top: 2px;
   }
   .chip {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
-    height: 28px;
-    padding: 0 10px;
-    font-size: 12px;
+    gap: 7px;
+    height: 34px;
+    padding: 0 13px;
+    font-size: 14px;
+    font-weight: 500;
     color: var(--text-muted);
     white-space: nowrap;
-    border: 1px solid var(--border);
-    border-radius: 999px;
+    border-radius: var(--round);
+    box-shadow: inset 0 0 0 1px var(--border-strong);
     transition:
       background var(--dur-fast) var(--ease-out),
       color var(--dur-fast) var(--ease-out),
-      border-color var(--dur-fast) var(--ease-out);
+      box-shadow var(--dur-fast) var(--ease-out);
   }
   .chip:hover {
     color: var(--text);
-    border-color: var(--border-control);
+    background: var(--surface-2);
   }
   .chip[aria-pressed="true"] {
-    color: var(--text);
-    background: color-mix(in oklab, var(--accent) 20%, transparent);
-    border-color: var(--accent);
+    color: var(--tonal-fg);
+    background: var(--tonal);
+    box-shadow: none;
   }
   .n {
-    color: var(--text-faint);
+    font-weight: 400;
     font-variant-numeric: tabular-nums;
   }
-  .chip[aria-pressed="true"] .n {
-    color: inherit;
-  }
   .on {
-    width: 7px;
-    height: 7px;
+    width: 8px;
+    height: 8px;
     background: var(--success);
     border-radius: 999px;
   }
-  .clear,
-  .plain {
-    border-color: transparent;
+  .clear {
+    box-shadow: none;
   }
   .tick {
     display: grid;
-    width: 14px;
+    width: 18px;
+    color: var(--text-muted);
   }
 </style>

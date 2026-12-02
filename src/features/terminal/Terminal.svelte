@@ -516,7 +516,7 @@ function closeSearch() {
     align-items: center;
     gap: 6px;
     padding: 5px 10px;
-    font-size: 12px;
+    font-size: 14px;
     color: var(--text-muted);
     background: var(--surface-3);
     border: 1px solid var(--accent);
@@ -524,7 +524,7 @@ function closeSearch() {
     box-shadow: var(--shadow-pop);
   }
   .mark b {
-    font-weight: 600;
+    font-weight: 500;
     color: var(--text);
   }
   .flash {

@@ -1,8 +1,9 @@
 <script lang="ts">
-/** The hosts of ~/.ssh/config that aren't saved in Hopr, below the ones that are. */
-import { CaretRight, FileText, Plus, TerminalWindow } from "$lib/icons";
+/** The servers of ~/.ssh/config that aren't saved in Hopr, below the ones that are. */
+import { CaretRight, Plus, TerminalWindow } from "$lib/icons";
 import type { ConfigHost } from "$lib/ipc";
 import { expand } from "$lib/motion";
+import Avatar from "$lib/ui/Avatar.svelte";
 import IconButton from "$lib/ui/IconButton.svelte";
 import { configAddress, configs } from "./configs.svelte";
 import { highlight } from "./filter";
@@ -17,8 +18,8 @@ const folded = $derived(hostlist.folded.has(ID) && !query.trim());
 
 <section aria-label="From your SSH config">
   <div class="head">
-    <button type="button" class="fold" aria-expanded={!folded} aria-label="{folded ? 'Show' : 'Hide'} the hosts of your SSH config" onclick={() => hostlist.fold(ID)}>
-      <span class="caret" class:down={!folded}><CaretRight size={11} weight="bold" /></span>
+    <button type="button" class="fold" aria-expanded={!folded} aria-label="{folded ? 'Show' : 'Hide'} the servers of your SSH config" onclick={() => hostlist.fold(ID)}>
+      <span class="caret" class:down={!folded}><CaretRight size={16} /></span>
     </button>
     <h2>From your SSH config</h2>
     <span class="count">{hosts.length}</span>
@@ -27,15 +28,15 @@ const folded = $derived(hostlist.folded.has(ID) && !query.trim());
   {#if !folded}
     <div class="items" transition:expand={{ duration: 160 }}>
       {#each hosts as c (c.alias)}
-        <div class="row" data-config-host={c.alias}>
+        <div class="line row" data-config-host={c.alias}>
           <button type="button" class="main" data-host-row title="Connect to {c.alias}" onclick={() => configs.connect(c)}>
-            <FileText size={15} class="shrink-0 text-faint" />
+            <Avatar name={c.alias} size={34} />
             <span class="name">{@render marked(c.alias)}</span>
             <span class="address">{@render marked(configAddress(c))}</span>
           </button>
           <div class="actions">
-            <IconButton label="Save in Hopr" size={28} tip="top" onclick={() => configs.save(c)}><Plus size={15} /></IconButton>
-            <IconButton label="Connect" size={28} tip="top" onclick={() => configs.connect(c)}><TerminalWindow size={15} /></IconButton>
+            <IconButton label="Save in Hopr" size={36} tip="top" onclick={() => configs.save(c)}><Plus size={18} /></IconButton>
+            <IconButton label="Connect" size={36} tip="top" onclick={() => configs.connect(c)}><TerminalWindow size={18} /></IconButton>
           </div>
         </div>
       {/each}
@@ -45,26 +46,26 @@ const folded = $derived(hostlist.folded.has(ID) && !query.trim());
 
 <style>
   section {
-    margin-top: 20px;
+    margin-top: 24px;
   }
   .head {
     display: flex;
-    gap: 6px;
+    gap: 8px;
     align-items: center;
-    min-height: 28px;
-    margin-bottom: 6px;
+    min-height: 40px;
   }
   .fold {
     display: grid;
     place-items: center;
-    width: 24px;
-    height: 24px;
+    width: 28px;
+    height: 28px;
     margin-left: -6px;
     color: var(--text-muted);
-    border-radius: var(--radius-sm);
+    border-radius: 50%;
   }
   .fold:hover {
     color: var(--text);
+    background: var(--surface-4);
   }
   .caret {
     display: grid;
@@ -74,58 +75,41 @@ const folded = $derived(hostlist.folded.has(ID) && !query.trim());
     rotate: 90deg;
   }
   h2 {
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--text);
+    font-size: 15px;
   }
   .count,
   .note {
-    font-size: 12px;
     color: var(--text-muted);
   }
   .note {
     margin-left: auto;
+    font-size: 14px;
   }
   .items {
-    overflow: hidden;
-    background: var(--surface-1);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
+    margin-inline: -14px;
   }
   .row {
-    position: relative;
-    display: flex;
-    align-items: center;
-    height: 44px;
-    padding: 0 8px;
-    transition: background var(--dur-fast) var(--ease-out);
-  }
-  .row + .row {
-    border-top: 1px solid var(--border);
-  }
-  .row:hover,
-  .row:focus-within {
-    background: color-mix(in oklab, var(--text) 4%, transparent);
+    padding: 0 8px 0 0;
   }
   .main {
     display: flex;
     flex: 1;
-    gap: 10px;
+    gap: 14px;
     align-items: center;
+    align-self: stretch;
     min-width: 0;
-    height: 100%;
-    padding-left: 8px;
-    font-size: 13px;
+    padding-left: 14px;
     text-align: left;
-    border-radius: var(--radius-sm);
+    border-radius: inherit;
+  }
+  .main:focus-visible {
+    outline-offset: -2px;
   }
   .name {
     flex: 0 1 34%;
     min-width: 0;
     overflow: hidden;
-    font-size: 14px;
     font-weight: 500;
-    color: var(--text);
     text-overflow: ellipsis;
     white-space: nowrap;
   }
@@ -139,7 +123,6 @@ const folded = $derived(hostlist.folded.has(ID) && !query.trim());
   }
   .actions {
     display: flex;
-    gap: 2px;
     opacity: 0;
     transition: opacity var(--dur-fast) var(--ease-out);
   }
@@ -147,7 +130,7 @@ const folded = $derived(hostlist.folded.has(ID) && !query.trim());
   .row:focus-within .actions {
     opacity: 1;
   }
-  @container hosts (max-width: 560px) {
+  @container hosts (max-width: 640px) {
     .note {
       display: none;
     }

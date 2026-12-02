@@ -64,13 +64,13 @@ function show(id: string) {
 
 <li data-key-id={k.id} bind:this={row}>
   <div class="row">
-    <span class="mark"><Key size={17} /></span>
+    <span class="mark"><Key size={20} /></span>
     <div class="text">
       <p class="label"><InlineRename value={k.label} label="key {k.label}" onsave={(l) => library.renameKey(k.id, l)} /></p>
       <p class="meta">
         {keyType(k.algorithm)} ·
         {#if users.length}
-          <button type="button" class="link" aria-expanded={open === "hosts"} onclick={() => (open = open === "hosts" ? null : "hosts")}>Used by {users.length} host{users.length === 1 ? "" : "s"}</button>
+          <button type="button" class="link" aria-expanded={open === "hosts"} onclick={() => (open = open === "hosts" ? null : "hosts")}>Used by {users.length} server{users.length === 1 ? "" : "s"}</button>
         {:else}Not used yet{/if}
         · <span title={fullTime(k.createdAt)}>added {ago(k.createdAt).toLowerCase()}</span>
       </p>
@@ -84,11 +84,11 @@ function show(id: string) {
       {/if}
     </div>
     <div class="acts">
-      <button type="button" class="btn-ghost" aria-label="Copy public key of {k.label}" onclick={copy}><CopySimple size={14} /> <span class="word">Copy public key</span></button>
-      <button type="button" class="btn-secondary" aria-label="Install {k.label} on a host" disabled={!library.hosts.length} onclick={() => (library.deploying = { hostId: null, keyId: k.id })}>Install…</button>
+      <button type="button" class="btn-ghost" aria-label="Copy public key of {k.label}" onclick={copy}><CopySimple size={18} /> <span class="word">Copy public key</span></button>
+      <button type="button" class="btn-secondary" aria-label="Install {k.label} on a server" disabled={!library.hosts.length} onclick={() => (library.deploying = { hostId: null, keyId: k.id })}>Install…</button>
       <Menu label="More for this key" open={menu} onopenchange={(o) => (menu = o)} floating>
         {#snippet trigger(props)}
-          <button type="button" class="more" aria-label="More for {k.label}" {...props}><DotsThree size={18} weight="bold" /></button>
+          <button type="button" class="more" aria-label="More for {k.label}" {...props}><DotsThree size={20} /></button>
         {/snippet}
         <ContextItem label="Rename" icon={PencilSimple} onselect={() => row?.querySelector<HTMLElement>(".label button")?.click()} />
         {#if k.certificateInfo}
@@ -121,7 +121,7 @@ function show(id: string) {
     <div class="extra" transition:expand={{ duration: 160 }} onintroend={(e) => e.currentTarget.scrollIntoView({ block: "nearest" })}>
       {#if users.length}
         <div class="foot">
-          <p>{users.length === 1 ? `${users[0]?.label} logs` : `${users.length} hosts log`} in with this key. Choose another way for {users.length === 1 ? "it" : "them"} first.</p>
+          <p>{users.length === 1 ? `${users[0]?.label} logs` : `${users.length} servers log`} in with this key. Choose another way for {users.length === 1 ? "it" : "them"} first.</p>
           <button type="button" class="btn-ghost" onclick={() => (open = "hosts")}>Show {users.length === 1 ? "it" : "them"}</button>
         </div>
       {:else}
@@ -163,7 +163,7 @@ function show(id: string) {
   }
   .meta,
   code {
-    font-size: 12px;
+    font-size: 14px;
   }
   code {
     display: block;
@@ -190,7 +190,7 @@ function show(id: string) {
   .more {
     display: grid;
     width: 30px;
-    height: 30px;
+    height: 36px;
     color: var(--text-muted);
     border-radius: var(--radius-sm);
     place-items: center;
@@ -212,7 +212,7 @@ function show(id: string) {
   .hosts button {
     height: 26px;
     padding: 0 10px;
-    font-size: 12px;
+    font-size: 14px;
     color: var(--text);
     border: 1px solid var(--border);
     border-radius: 999px;
@@ -222,7 +222,7 @@ function show(id: string) {
   }
   textarea {
     width: 100%;
-    font-size: 12px;
+    font-size: 14px;
   }
   .foot {
     display: flex;

@@ -54,7 +54,7 @@ let {
           bind:value={host}
           placeholder="proxy.corp"
           spellcheck="false"
-          aria-label="Proxy host"
+          aria-label="Proxy server"
           aria-invalid={!!errors.proxyHost}
           oninput={fix("proxyHost")}
         />
@@ -87,11 +87,11 @@ let {
       </div>
       <FieldError message={errors.proxyUser} />
       {#if savedPassword}
-        <label class="check text-xs"><input type="checkbox" bind:checked={forgetPassword} /> Forget proxy password</label>
+        <label class="check text-sm"><input type="checkbox" bind:checked={forgetPassword} /> Forget proxy password</label>
       {/if}
-      <span class="text-xs text-muted">
+      <span class="text-sm text-muted">
         {viaJump
-          ? "With a jump host, the proxy of the first host in the chain is used."
+          ? "With a jump server, the proxy of the first server in the chain is used."
           : "The proxy resolves the hostname, so names only it can see work."}
       </span>
     </div>

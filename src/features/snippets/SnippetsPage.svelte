@@ -33,10 +33,10 @@ $effect(() => {
 });
 </script>
 
-<PagePanel title="Snippets" about="Commands you use often, with blanks to fill in." wide>
+<PagePanel title="Saved commands" about="Commands you use often, with blanks to fill in." wide>
   {#snippet actions()}
-    <Segmented label="Show" compact options={[{ id: "snippets", label: "Snippets" }, { id: "secrets", label: "Secrets" }]} value={view} onchange={(v) => (view = v)} />
-    <button type="button" class="btn-primary" onclick={() => snippets.newFrom("")}><Plus size={15} /> New snippet</button>
+    <Segmented label="Show" compact options={[{ id: "snippets", label: "Saved commands" }, { id: "secrets", label: "Secrets" }]} value={view} onchange={(v) => (view = v)} />
+    <button type="button" class="btn-primary" onclick={() => snippets.newFrom("")}><Plus size={18} /> New command</button>
   {/snippet}
 
   <div class="snippets" bind:clientWidth={width}>
@@ -66,7 +66,7 @@ $effect(() => {
         {#if current}
           <div class="scrolls right">
             {#if !roomy}
-              <button type="button" class="back" onclick={() => (snippets.editing = null)}><ArrowLeft size={14} /> All snippets</button>
+              <button type="button" class="back" onclick={() => (snippets.editing = null)}><ArrowLeft size={18} /> All saved commands</button>
             {/if}
             {#key current}<SnippetEditor id={current} onsecrets={() => (view = "secrets")} />{/key}
           </div>
@@ -80,7 +80,7 @@ $effect(() => {
   .snippets {
     height: 100%;
     min-height: 0;
-    font-size: 13px;
+    font-size: 14px;
     color: var(--text-muted);
   }
   .split {
@@ -107,7 +107,7 @@ $effect(() => {
   }
   .tip {
     padding-top: 10px;
-    font-size: 12px;
+    font-size: 14px;
   }
   .scrolls {
     height: 100%;
@@ -122,7 +122,7 @@ $effect(() => {
     display: inline-flex;
     gap: 6px;
     align-items: center;
-    height: 28px;
+    height: 36px;
     margin-bottom: 8px;
     color: var(--text-muted);
   }
@@ -156,7 +156,7 @@ $effect(() => {
   .examples code {
     display: block;
     overflow: hidden;
-    font-size: 12px;
+    font-size: 14px;
     text-overflow: ellipsis;
     white-space: nowrap;
   }

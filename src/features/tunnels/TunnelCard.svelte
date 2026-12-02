@@ -48,7 +48,7 @@ function duplicate() {
 
 <li class="card" class:on={s.state === "running"} data-tunnel={t.label || at} data-state={s.state}>
   <span class="mark" title={t.kind === "local" ? "Reaches something" : t.kind === "remote" ? "Shares something" : "Browses through"}>
-    {#if t.kind === "local"}<Desktop size={17} />{:else if t.kind === "remote"}<ShareNetwork size={17} />{:else}<Globe size={17} />{/if}
+    {#if t.kind === "local"}<Desktop size={20} />{:else if t.kind === "remote"}<ShareNetwork size={20} />{:else}<Globe size={20} />{/if}
   </span>
   <div class="text">
     {#if t.label}<p class="label">{t.label}</p>{/if}
@@ -74,15 +74,15 @@ function duplicate() {
   {/if}
   <div class="acts">
     {#if web}
-      <button type="button" class="btn-ghost" onclick={() => void openUrl(webUrl(at, t.destPort))}><ArrowSquareOut size={14} /> <span class="word">Open</span></button>
+      <button type="button" class="btn-ghost" onclick={() => void openUrl(webUrl(at, t.destPort))}><ArrowSquareOut size={18} /> <span class="word">Open</span></button>
     {/if}
     {#if s.state === "failed"}
       <button type="button" class="btn-ghost" onclick={() => tunnels.edit(t.id)}>Edit</button>
     {/if}
-    <IconButton label={t.kind === "dynamic" ? "Copy proxy address" : "Copy address"} size={30} disabled={!known} onclick={copy}><Copy size={15} /></IconButton>
+    <IconButton label={t.kind === "dynamic" ? "Copy proxy address" : "Copy address"} size={36} disabled={!known} onclick={copy}><Copy size={18} /></IconButton>
     <Menu label="More for this tunnel" open={menu} onopenchange={(o) => (menu = o)} floating>
       {#snippet trigger(props)}
-        <button type="button" class="more" aria-label="More for {t.label || at}" {...props}><DotsThree size={18} weight="bold" /></button>
+        <button type="button" class="more" aria-label="More for {t.label || at}" {...props}><DotsThree size={20} /></button>
       {/snippet}
       {#if t.kind === "local" && s.state === "running" && !web}
         <ContextItem label="Open in browser" icon={ArrowSquareOut} onselect={() => openUrl(webUrl(at, t.destPort))} />
@@ -103,8 +103,7 @@ function duplicate() {
     align-items: center;
     min-height: 68px;
     padding: 12px 14px;
-    background: var(--surface-1);
-    border: 1px solid var(--border);
+    background: var(--surface-2);
     border-radius: var(--radius);
     transition: border-color var(--dur) var(--ease-out);
   }
@@ -129,7 +128,7 @@ function duplicate() {
   .text {
     flex: 1;
     min-width: 0;
-    font-size: 13px;
+    font-size: 14px;
     color: var(--text-muted);
   }
   .label {
@@ -158,7 +157,7 @@ function duplicate() {
   }
   .state {
     margin-top: 2px;
-    font-size: 12px;
+    font-size: 14px;
   }
   .ok {
     color: var(--success);
@@ -192,7 +191,7 @@ function duplicate() {
   .more {
     display: grid;
     width: 30px;
-    height: 30px;
+    height: 36px;
     color: var(--text-muted);
     border-radius: var(--radius-sm);
     place-items: center;

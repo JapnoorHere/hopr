@@ -69,9 +69,9 @@ function act(run: () => void) {
     style:top="{at.y}px"
     in:rise={{ y: at.below ? -4 : 4, duration: 100 }}
   >
-    <button type="button" onclick={() => act(oncopy)}><CopySimple size={14} /> Copy</button>
-    <button type="button" onclick={() => act(onfind)}><MagnifyingGlass size={14} /> Find</button>
-    <button type="button" onclick={() => act(() => onsave(term.getSelection().trim()))}><CodeSimple size={14} /> Save as snippet</button>
+    <button type="button" onclick={() => act(oncopy)}><CopySimple size={18} /> Copy</button>
+    <button type="button" onclick={() => act(onfind)}><MagnifyingGlass size={18} /> Find</button>
+    <button type="button" onclick={() => act(() => onsave(term.getSelection().trim()))}><CodeSimple size={18} /> Save as command</button>
   </div>
 {/if}
 
@@ -83,7 +83,6 @@ function act(run: () => void) {
     gap: 2px;
     padding: 3px;
     background: var(--surface-3);
-    border: 1px solid var(--border-strong);
     border-radius: var(--radius);
     box-shadow: var(--shadow-pop);
   }
@@ -93,7 +92,7 @@ function act(run: () => void) {
     gap: 6px;
     height: 26px;
     padding: 0 8px;
-    font-size: 12px;
+    font-size: 14px;
     white-space: nowrap;
     color: var(--text);
     border-radius: var(--radius-sm);

@@ -136,7 +136,7 @@ class LibraryStore {
     const first = ids[0] ? this.host(ids[0]) : undefined;
     const res = wrap(await commands.hostsDelete(ids));
     if (res.ok) {
-      const label = ids.length === 1 ? (first?.label ?? "host") : `${ids.length} hosts`;
+      const label = ids.length === 1 ? (first?.label ?? "host") : `${ids.length} servers`;
       this.undo = { ids, label };
       clearTimeout(this.#undoTimer);
       this.#undoTimer = setTimeout(() => (this.undo = null), 8000);
@@ -183,7 +183,9 @@ class LibraryStore {
       return;
     }
     const what =
-      moved.length === 1 ? (this.host(moved[0] ?? "")?.label ?? "Host") : `${moved.length} hosts`;
+      moved.length === 1
+        ? (this.host(moved[0] ?? "")?.label ?? "Server")
+        : `${moved.length} servers`;
     const where = this.groups.find((g) => g.id === groupId)?.name;
     toast.success(where ? `Moved ${what} to ${where}` : `Took ${what} out of its group`, {
       label: "Undo",
@@ -271,7 +273,7 @@ class LibraryStore {
     }
     await this.refresh();
     toast.info(
-      ids.length ? `Deleted the group “${name}”. Its hosts are kept.` : `Deleted “${name}”`,
+      ids.length ? `Deleted the group “${name}”. Its servers are kept.` : `Deleted “${name}”`,
       {
         label: "Undo",
         run: async () => {

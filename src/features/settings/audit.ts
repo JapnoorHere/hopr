@@ -19,14 +19,14 @@ const SENTENCES: Record<string, Say> = {
   "host_key.forget": () => "Forgot a trusted server",
   "host.copy_password": (h) => `Copied the password of ${h}`,
   "host.delete": (h) => `Deleted ${h}`,
-  "hosts.export": () => "Exported hosts to a file",
+  "hosts.export": () => "Exported servers to a file",
   "key.deploy": (h) => `Installed a key on ${h}`,
   "key.deploy_failed": (h) => `Couldn't install a key on ${h}`,
   "key.delete": () => "Deleted a key",
   "key.certificate": () => "Changed a key's certificate",
-  "secret.set": () => "Saved a snippet secret",
-  "secret.delete": () => "Deleted a snippet secret",
-  "group.run": () => "Ran a command on several hosts",
+  "secret.set": () => "Saved a secret for commands",
+  "secret.delete": () => "Deleted a secret for commands",
+  "group.run": () => "Ran a command on several servers",
   "tunnel.start": (h) => `Opened a tunnel through ${h}`,
   "history.clear": () => "Cleared the history",
   "backup.create": () => "Made a backup",
@@ -37,11 +37,11 @@ const SENTENCES: Record<string, Say> = {
   "settings.hello": (_, e) =>
     /off$/.test(e.detail) ? "Turned Windows Hello off" : "Turned Windows Hello on",
   "settings.clipboard_clear": () => "Changed when copied passwords are cleared",
-  import: () => "Imported hosts",
+  import: () => "Imported servers",
 };
 
 export function sentence(e: AuditEvent): string {
-  return SENTENCES[e.kind]?.(e.hostLabel || "a host", e) ?? e.kind;
+  return SENTENCES[e.kind]?.(e.hostLabel || "a server", e) ?? e.kind;
 }
 
 /** Details that only repeat the sentence are left out. */

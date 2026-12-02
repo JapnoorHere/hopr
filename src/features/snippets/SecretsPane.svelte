@@ -34,7 +34,7 @@ async function add(e: SubmitEvent) {
 </script>
 
 <div class="secrets">
-  <p>A secret is typed straight into the terminal, so its value never shows here again and is never written in a snippet.</p>
+  <p>A secret is typed straight into the terminal, so its value never shows here again and is never written in a saved command.</p>
   <form onsubmit={add} novalidate autocomplete="off" bind:this={form}>
     <div class="cell">
       <input class="input font-mono" bind:value={name} placeholder="db_password" aria-label="Secret name" spellcheck="false" aria-invalid={!!errors.name} oninput={() => (errors.name = undefined)} />
@@ -53,13 +53,13 @@ async function add(e: SubmitEvent) {
         <li>
           {#if removing === n}
             <ConfirmBar tone="danger" label="Delete secret {n}" confirmLabel="Delete" onconfirm={() => ((removing = null), snippets.removeSecret(n))} oncancel={() => (removing = null)}>
-              Delete {n}? {used ? `${used} snippet${used === 1 ? " uses" : "s use"} it.` : "Its value can't be brought back."}
+              Delete {n}? {used ? `${used} command${used === 1 ? " uses" : "s use"} it.` : "Its value can't be brought back."}
             </ConfirmBar>
           {:else}
-            <Key size={15} />
+            <Key size={18} />
             <code>{n}</code>
-            <span class="used">{used ? `Used by ${used} snippet${used === 1 ? "" : "s"}` : "Not used yet"}</span>
-            <button type="button" class="drop" aria-label="Delete secret {n}" onclick={() => (removing = n)}><Trash size={15} /></button>
+            <span class="used">{used ? `Used by ${used} command${used === 1 ? "" : "s"}` : "Not used yet"}</span>
+            <button type="button" class="drop" aria-label="Delete secret {n}" onclick={() => (removing = n)}><Trash size={18} /></button>
           {/if}
         </li>
       {/each}
@@ -92,7 +92,7 @@ async function add(e: SubmitEvent) {
     display: flex;
     gap: 10px;
     align-items: center;
-    min-height: 44px;
+    min-height: 52px;
     padding: 0 8px 0 14px;
   }
   li:has(:global([role="alertdialog"])) {
@@ -112,12 +112,12 @@ async function add(e: SubmitEvent) {
     text-overflow: ellipsis;
   }
   .used {
-    font-size: 12px;
+    font-size: 14px;
   }
   .drop {
     display: grid;
     width: 30px;
-    height: 30px;
+    height: 36px;
     color: var(--text-muted);
     border-radius: var(--radius-sm);
     place-items: center;

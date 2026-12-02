@@ -61,18 +61,18 @@ const names = (list: GroupRunEvent[]) => list.map((r) => r.label).join(", ");
 </script>
 
 {#snippet icon(state: HostRunState)}
-  {#if state === "ok"}<CheckCircle size={16} weight="fill" />
-  {:else if state === "failed"}<XCircle size={16} weight="fill" />
-  {:else if state === "running"}<span class="spin"><CircleNotch size={16} /></span>
-  {:else if state === "skipped"}<MinusCircle size={16} />
-  {:else}<Circle size={16} />{/if}
+  {#if state === "ok"}<CheckCircle size={18} weight="fill" />
+  {:else if state === "failed"}<XCircle size={18} weight="fill" />
+  {:else if state === "running"}<span class="spin"><CircleNotch size={18} /></span>
+  {:else if state === "skipped"}<MinusCircle size={18} />
+  {:else}<Circle size={18} />{/if}
 {/snippet}
 
 {#snippet output(text: string, common = text)}
   <div class="output" transition:expand={{ duration: 160 }}>
     {#if text}
       <pre>{#each compared(text, common) as l, i (i)}<span class:differs={l.differs}>{l.line}{"\n"}</span>{/each}</pre>
-      <button type="button" class="btn-ghost" onclick={() => copy(text)}><CopySimple size={13} /> Copy</button>
+      <button type="button" class="btn-ghost" onclick={() => copy(text)}><CopySimple size={16} /> Copy</button>
     {:else}<p>It printed nothing.</p>{/if}
   </div>
 {/snippet}
@@ -81,7 +81,7 @@ const names = (list: GroupRunEvent[]) => list.map((r) => r.label).join(", ");
   <header>
     <div class="sum" role="status">
       {#if grouprun.running}{grouprun.done} of {grouprun.ranOn.length} done
-      {:else}{failed.length ? `${failed.length} of ${rows.length} failed` : `Done on ${rows.length} host${rows.length === 1 ? "" : "s"}`}{/if}
+      {:else}{failed.length ? `${failed.length} of ${rows.length} failed` : `Done on ${rows.length} server${rows.length === 1 ? "" : "s"}`}{/if}
       {#if said}<button type="button" onclick={() => (view = "answers")}>{said}</button>{/if}
     </div>
     {#if !grouprun.running}
@@ -90,25 +90,25 @@ const names = (list: GroupRunEvent[]) => list.map((r) => r.label).join(", ");
       {/if}
       <Menu label="Save the results" open={saving} onopenchange={(o) => (saving = o)} floating>
         {#snippet trigger(props)}
-          <button type="button" class="btn-ghost" {...props}>Save <CaretDown size={12} /></button>
+          <button type="button" class="btn-ghost" {...props}>Save <CaretDown size={16} /></button>
         {/snippet}
         <ContextItem label="As a table (CSV)" icon={Table} onselect={csv} />
         <ContextItem label="As JSON" icon={BracketsCurly} onselect={json} />
       </Menu>
     {/if}
-    <div class="views"><Segmented label="Show" options={[{ id: "hosts", label: "By host" }, { id: "answers", label: "By answer" }]} value={view} onchange={(v) => (view = v)} /></div>
+    <div class="views"><Segmented label="Show" options={[{ id: "hosts", label: "By server" }, { id: "answers", label: "By answer" }]} value={view} onchange={(v) => (view = v)} /></div>
   </header>
   <div class="track" class:hidden={!grouprun.running} aria-hidden="true"><i style:transform="scaleX({grouprun.done / Math.max(1, grouprun.ranOn.length)})"></i></div>
 
   {#if view === "hosts"}
     <table aria-label="Results">
-      <thead><tr><th>Host</th><th>State</th><th class="time">Time</th><th>Last line</th></tr></thead>
+      <thead><tr><th>Server</th><th>State</th><th class="time">Time</th><th>Last line</th></tr></thead>
       <tbody>
         {#each rows as r (r.hostId)}
           {@const ready = r.state === "ok" || r.state === "failed"}
           <tr data-result={r.label} data-state={r.state} class:open={open[r.hostId]} class:ready onclick={() => ready && (open[r.hostId] = !open[r.hostId])}>
             <td>
-              <button type="button" disabled={!ready} aria-expanded={!!open[r.hostId]} aria-label="Output of {r.label}" onclick={(e) => (e.stopPropagation(), (open[r.hostId] = !open[r.hostId]))}><CaretRight size={12} /></button>
+              <button type="button" disabled={!ready} aria-expanded={!!open[r.hostId]} aria-label="Output of {r.label}" onclick={(e) => (e.stopPropagation(), (open[r.hostId] = !open[r.hostId]))}><CaretRight size={16} /></button>
               <span class="truncate">{r.label}</span>
             </td>
             <td><span class="state {r.state}">{@render icon(r.state)}{STATES[r.state]}{r.exitStatus ? `, exit ${r.exitStatus}` : ""}</span></td>
@@ -125,7 +125,7 @@ const names = (list: GroupRunEvent[]) => list.map((r) => r.label).join(", ");
         <li>
           <p class="who">
             <span class="state {a.state}">{@render icon(a.state)}</span>
-            <b>{a.rows.length} host{a.rows.length === 1 ? "" : "s"}</b>
+            <b>{a.rows.length} server{a.rows.length === 1 ? "" : "s"}</b>
             <span class="truncate" title={names(a.rows)}>{names(a.rows)}</span>
             {#if a.exit}<span>exit {a.exit}</span>{/if}
           </p>
@@ -140,7 +140,7 @@ const names = (list: GroupRunEvent[]) => list.map((r) => r.label).join(", ");
   .results {
     display: flex;
     flex-direction: column;
-    font-size: 13px;
+    font-size: 14px;
     color: var(--text-muted);
   }
   header {
@@ -148,7 +148,7 @@ const names = (list: GroupRunEvent[]) => list.map((r) => r.label).join(", ");
     flex-wrap: wrap;
     gap: 6px;
     align-items: center;
-    min-height: 32px;
+    min-height: 40px;
   }
   .sum {
     display: flex;
@@ -193,7 +193,7 @@ const names = (list: GroupRunEvent[]) => list.map((r) => r.label).join(", ");
   }
   th {
     padding: 0 8px 6px;
-    font-size: 12px;
+    font-size: 14px;
     font-weight: 500;
     text-align: left;
   }
@@ -234,7 +234,7 @@ const names = (list: GroupRunEvent[]) => list.map((r) => r.label).join(", ");
     margin-right: 4px;
     vertical-align: middle;
     color: var(--text-muted);
-    border-radius: 4px;
+    border-radius: 8px;
     transition: transform var(--dur-fast) var(--ease-out);
     place-items: center;
   }
@@ -247,13 +247,13 @@ const names = (list: GroupRunEvent[]) => list.map((r) => r.label).join(", ");
   .line {
     overflow: hidden;
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: 14px;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
   .line.why {
     font-family: inherit;
-    font-size: 13px;
+    font-size: 14px;
     color: var(--danger);
   }
   .state {
@@ -295,13 +295,12 @@ const names = (list: GroupRunEvent[]) => list.map((r) => r.label).join(", ");
     padding: 10px 12px;
     overflow: auto;
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: 14px;
     line-height: 1.5;
     color: var(--text);
     white-space: pre-wrap;
     user-select: text;
-    background: var(--surface-1);
-    border: 1px solid var(--border);
+    background: var(--surface-2);
     border-radius: var(--radius-sm);
     overflow-wrap: anywhere;
   }
@@ -312,8 +311,8 @@ const names = (list: GroupRunEvent[]) => list.map((r) => r.label).join(", ");
     position: absolute;
     top: 6px;
     right: 6px;
-    height: 24px;
-    font-size: 12px;
+    height: 32px;
+    font-size: 14px;
     opacity: 0;
   }
   .output:hover button,

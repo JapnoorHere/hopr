@@ -78,7 +78,7 @@ function focus(node: HTMLInputElement) {
   <span class="name" role="presentation" ondblclick={start}>
     <span class="truncate">{value}</span>
     <button type="button" class="pen" aria-label="Rename {label}" title="Rename" onclick={start}>
-      <PencilSimple size={15} />
+      <PencilSimple size={18} />
     </button>
   </span>
 {/if}
@@ -95,7 +95,7 @@ function focus(node: HTMLInputElement) {
     place-items: center;
     width: 0;
     overflow: hidden;
-    height: 28px;
+    height: 36px;
     color: var(--text-faint);
     border-radius: 50%;
     opacity: 0;

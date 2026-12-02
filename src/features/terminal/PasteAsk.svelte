@@ -21,7 +21,7 @@ function preview(text: string): string {
 {#if pasting.text}
   {@const { text, lines } = pasting.text}
   <AskStrip label="Confirm paste" yes="Paste" no="Cancel" onanswer={pasting.answer}>
-    Paste {lines} line{lines === 1 ? "" : "s"}{prod ? " into a production host" : ""}? <span class="text-muted">Each line runs as a command.</span>
+    Paste {lines} line{lines === 1 ? "" : "s"}{prod ? " into a production server" : ""}? <span class="text-muted">Each line runs as a command.</span>
     {#if prod && danger(text)}<span class="text-danger">One of them {danger(text)}.</span>{/if}
     <pre class="lines">{preview(text)}</pre>
   </AskStrip>

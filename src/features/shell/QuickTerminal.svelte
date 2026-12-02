@@ -159,19 +159,19 @@ const terminalFullscreen = $derived(
       tip="bottom-start"
       onclick={() => void openLocalShell(chosen)}
     >
-      <Plus size={18} />
+      <Plus size={20} />
     </IconButton>
     {#if shells.length > 1}
       <Menu open={picking} onopenchange={(o) => (picking = o)} label="Open a shell" align="start" width="220px">
         {#snippet trigger(props)}
           <button type="button" class="round caret" aria-label="Choose a shell" title="Choose a shell" {...props}>
-            <CaretDown size={16} />
+            <CaretDown size={18} />
           </button>
         {/snippet}
         {#each shells as shell (shell.id)}
           <button type="button" role="menuitem" class="menu-item" onclick={() => open(shell)}>
             <span class="flex-1 truncate">{shell.name}</span>
-            {#if shell.id === preferred?.id}<span class="text-xs text-faint">default</span>{/if}
+            {#if shell.id === preferred?.id}<span class="text-sm text-faint">default</span>{/if}
           </button>
         {/each}
       </Menu>
@@ -199,13 +199,13 @@ const terminalFullscreen = $derived(
         title={vault.unlocked ? undefined : "Hopr is locked; these shells keep running"}
         onclick={() => commands.mainShow()}
       >
-        {#if vault.unlocked}Open Hopr{:else}<LockSimple size={16} /> Unlock Hopr{/if}
+        {#if vault.unlocked}Open Hopr{:else}<LockSimple size={18} /> Unlock Hopr{/if}
       </button>
       <!-- Some settings need the vault: Settings is there while Hopr is unlocked. -->
       {#if vault.unlocked}
         <div class="flex shrink-0 items-center pr-1">
           <IconButton label="Settings" shortcut="Ctrl+," size={36} tip="bottom-end" onclick={() => shell.toggle("settings")}>
-            <GearSix size={18} />
+            <GearSix size={20} />
           </IconButton>
         </div>
       {/if}

@@ -114,8 +114,8 @@ function leaveAddress() {
     <FieldError message={f.errors.port} />
     {#if notes}
       <div class="filled" role="status" transition:expand={{ duration: 160 }}>
-        <p><CheckCircle size={14} weight="fill" class="text-success" />Filled in.</p>
-        {#each notes as n (n)}<p><Info size={14} />{n}</p>{/each}
+        <p><CheckCircle size={18} weight="fill" class="text-success" />Filled in.</p>
+        {#each notes as n (n)}<p><Info size={18} />{n}</p>{/each}
       </div>
     {/if}
   </div>
@@ -173,7 +173,7 @@ function leaveAddress() {
           placeholder={existing?.hasPassword && !f.clearPassword ? "Saved. Type to change it" : "Leave empty to be asked each time"}
         />
         {#if existing?.hasPassword}
-          <label class="check text-xs"><input type="checkbox" bind:checked={f.clearPassword} /> Forget the saved password</label>
+          <label class="check text-sm"><input type="checkbox" bind:checked={f.clearPassword} /> Forget the saved password</label>
         {/if}
       </div>
     {:else if f.auth === "key"}
@@ -205,12 +205,12 @@ function leaveAddress() {
 
 <style>
   .label {
-    font-size: 13px;
+    font-size: 14px;
     color: var(--text-muted);
   }
   .hint,
   .filled {
-    font-size: 12px;
+    font-size: 14px;
     line-height: 1.45;
     color: var(--text-muted);
   }
@@ -234,7 +234,7 @@ function leaveAddress() {
   }
   .warn {
     padding: 8px 10px;
-    font-size: 12px;
+    font-size: 14px;
     color: var(--text);
     background: color-mix(in oklab, var(--warning) 14%, transparent);
     border-left: 2px solid var(--warning);

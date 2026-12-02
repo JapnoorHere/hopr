@@ -60,7 +60,7 @@ function close() {
       {#snippet trigger(props)}
         <button type="button" class="chip" class:folded aria-label="Profile: {profileName(active)}" title="Profile: {profileName(active)}" {...props}>
           <ProfileAvatar profile={active} size={28} />
-          {#if !folded}<span class="min-w-0 flex-1 truncate text-left">{profileName(active)}</span><CaretUpDown size={17} class="text-muted" />{/if}
+          {#if !folded}<span class="min-w-0 flex-1 truncate text-left">{profileName(active)}</span><CaretUpDown size={20} class="text-muted" />{/if}
         </button>
       {/snippet}
       <p class="menu-head">Profiles</p>
@@ -69,11 +69,11 @@ function close() {
           <button type="button" role="menuitem" class="menu-item min-w-0 flex-1" onclick={() => pick(p)}>
             <ProfileAvatar profile={p} size={26} />
             <span class="min-w-0 flex-1 truncate">{profileName(p)}</span>
-            {#if p.id === profiles.current}<Check size={17} weight="bold" class="text-accent" />{/if}
-            {#if profiles.switching === p.id}<span class="text-xs text-faint">Opening…</span>{/if}
+            {#if p.id === profiles.current}<Check size={20} class="text-accent" />{/if}
+            {#if profiles.switching === p.id}<span class="text-sm text-faint">Opening…</span>{/if}
           </button>
           {#if p.id !== profiles.current}
-            <button type="button" role="menuitem" class="apart" aria-label="Open {profileName(p)} in a new window" title="Open in a new window" onclick={() => apart(p)}><AppWindow size={18} /></button>
+            <button type="button" role="menuitem" class="apart" aria-label="Open {profileName(p)} in a new window" title="Open in a new window" onclick={() => apart(p)}><AppWindow size={20} /></button>
           {/if}
         </div>
       {/each}
@@ -92,7 +92,7 @@ function close() {
           creating = true;
         }}
       >
-        <span class="ico"><Plus size={18} /></span> New profile…
+        <span class="ico"><Plus size={20} /></span> New profile…
       </button>
       <button
         type="button"
@@ -104,7 +104,7 @@ function close() {
           profiles.picking = true;
         }}
       >
-        <span class="ico"><SquaresFour size={18} /></span> Show profile picker
+        <span class="ico"><SquaresFour size={20} /></span> Show profile picker
       </button>
       <button
         type="button"
@@ -115,7 +115,7 @@ function close() {
           shell.openSettings("profiles");
         }}
       >
-        <span class="ico"><GearSix size={18} /></span> Manage profiles…
+        <span class="ico"><GearSix size={20} /></span> Manage profiles…
       </button>
     </Menu>
   </div>
@@ -131,7 +131,7 @@ function close() {
     align-items: center;
     gap: 12px;
     width: 100%;
-    height: 44px;
+    height: 52px;
     padding: 0 12px 0 10px;
     border-radius: var(--round);
   }

@@ -16,10 +16,10 @@ import {
   Plus,
   Star,
   Stop,
-  TerminalWindow,
 } from "$lib/icons";
 import { type ConnectionRecord, commands, type Host, inTauri } from "$lib/ipc";
 import { ago, fullTime, span } from "$lib/time";
+import Avatar from "$lib/ui/Avatar.svelte";
 import Drawer from "$lib/ui/Drawer.svelte";
 import IconButton from "$lib/ui/IconButton.svelte";
 import Menu from "$lib/ui/Menu.svelte";
@@ -85,42 +85,40 @@ function allSessions() {
 }
 </script>
 
-<Drawer title={h.label} widthKey="host" onclose={() => (hostlist.viewing = null)}>
+<Drawer title="Details" width="372px" widthKey="host-details" onclose={() => (hostlist.viewing = null)}>
   {#snippet tools()}
-    <IconButton
-      label={h.favorite ? "Remove from Favourites" : "Add to Favourites"}
-      pressed={h.favorite}
-      size={28}
-      tip="bottom-end"
-      onclick={() => library.toggleFavorite(h)}
-    >
-      <Star size={15} weight={h.favorite ? "fill" : "regular"} />
-    </IconButton>
-    <Menu label="Actions for {h.label}" floating width="230px" open={menu} onopenchange={(o) => (menu = o)}>
+    <button type="button" class="round" aria-pressed={h.favorite} aria-label={h.favorite ? "Remove from Favourites" : "Add to Favourites"} title={h.favorite ? "Remove from Favourites" : "Add to Favourites"} onclick={() => library.toggleFavorite(h)}>
+      <Star size={20} weight={h.favorite ? "fill" : "regular"} />
+    </button>
+    <Menu label="Actions for {h.label}" floating width="270px" open={menu} onopenchange={(o) => (menu = o)}>
       {#snippet trigger(props)}
-        <button type="button" class="dots" aria-label="More actions" {...props}><DotsThree size={17} weight="bold" /></button>
+        <button type="button" class="round" aria-label="More actions" {...props}><DotsThree size={20} /></button>
       {/snippet}
       <HostActions host={h} details={false} />
     </Menu>
   {/snippet}
 
-  <div class="state">
-    <HostStatus host={h} /><span>{says}</span>
-    <EnvTag env={h.environment} />
+  <div class="who">
+    <Avatar name={h.label} seed={h.groupId ?? "ungrouped"} size={52} />
+    <div class="min-w-0">
+      <h2>{h.label}</h2>
+      <p class="state"><HostStatus host={h} />{says}</p>
+      <p class="state">{ago(h.lastConnectedAt) ? `Last used ${ago(h.lastConnectedAt).replace(/^[A-Z]/, (c) => c.toLowerCase())}` : "Never used"}{h.connectCount > 1 ? `, ${h.connectCount} times in all` : ""}</p>
+    </div>
   </div>
+  <button type="button" class="btn-primary wide" onclick={() => library.connect(h)}>Connect</button>
   <div class="buttons">
-    <button type="button" class="btn-primary grow" onclick={() => library.connect(h)}><TerminalWindow size={15} />Connect</button>
     {#if h.protocol === "ssh"}
-      <button type="button" class="btn-secondary" onclick={() => library.browse(h)}><FolderOpen size={15} />Files</button>
+      <button type="button" class="btn-secondary" onclick={() => library.browse(h)}><FolderOpen size={18} />Files</button>
     {/if}
-    <button type="button" class="btn-secondary" onclick={() => (library.editing = h.id)}><PencilSimple size={15} />Edit</button>
+    <button type="button" class="btn-secondary" onclick={() => (library.editing = h.id)}><PencilSimple size={18} />Edit</button>
   </div>
 
   <dl>
     <dt>Address</dt>
     <dd>
       <button type="button" class="copy" title="Copy the address" onclick={() => copy(h.hostname, "Address")}>
-        <span>{address(h)}</span><Copy size={12} />
+        <span>{address(h)}</span><Copy size={16} />
       </button>
     </dd>
     {#if h.username}<dt>User</dt><dd>{h.username}</dd>{/if}
@@ -130,9 +128,9 @@ function allSessions() {
       <dd class="trail">
         {#if h.proxyCommand}ProxyCommand: <code>{h.proxyCommand}</code>
         {:else}
-          {#if h.proxy}<span>{h.proxy.protocol === "http" ? "HTTP" : "SOCKS5"} proxy {h.proxy.host}:{h.proxy.port}</span><ArrowRight size={11} />{/if}
+          {#if h.proxy}<span>{h.proxy.protocol === "http" ? "HTTP" : "SOCKS5"} proxy {h.proxy.host}:{h.proxy.port}</span><ArrowRight size={16} />{/if}
           {#each trail.slice(0, -1) as j (j.id)}
-            <button type="button" class="link" onclick={() => (hostlist.viewing = j.id)}>{j.label}</button><ArrowRight size={11} />
+            <button type="button" class="link" onclick={() => (hostlist.viewing = j.id)}>{j.label}</button><ArrowRight size={16} />
           {/each}
           <span>{trail.length > 1 || h.proxy ? h.label : "Direct"}</span>
         {/if}
@@ -141,12 +139,9 @@ function allSessions() {
     {#if group}<dt>Group</dt><dd>{group}</dd>{/if}
     {#if h.tags.length}
       <dt>Tags</dt>
-      <dd class="tags">{#each h.tags as tag (tag)}<button type="button" class="tag" title="Show hosts tagged {tag}" onclick={() => hostlist.filters.add(`tag:${tag}`)}>{tag}</button>{/each}</dd>
+      <dd class="tags">{#each h.tags as tag (tag)}<button type="button" class="tag" title="Show servers tagged {tag}" onclick={() => hostlist.filters.add(`tag:${tag}`)}>{tag}</button>{/each}</dd>
     {/if}
-    <dt>Last used</dt>
-    <dd title={fullTime(h.lastConnectedAt)}>
-      {ago(h.lastConnectedAt) || "Never"}{h.connectCount ? ` · ${h.connectCount} time${h.connectCount === 1 ? "" : "s"}` : ""}
-    </dd>
+    {#if h.environment !== "none"}<dt>Stage</dt><dd><EnvTag env={h.environment} /></dd>{/if}
   </dl>
 
   {#if h.notes.trim()}
@@ -158,22 +153,22 @@ function allSessions() {
     <HostGlance host={h} />
     <div class="sub">
       <h3>Tunnels</h3>
-      <button type="button" class="link" onclick={addTunnel}><Plus size={12} />Add</button>
+      <button type="button" class="link" onclick={addTunnel}><Plus size={16} />Add</button>
     </div>
     {#each mine as t (t.id)}
       {@const on = tunnels.running(t.id)}
-      <div class="line">
+      <div class="line item">
         <span class="on" class:live={on}></span>
         <span class="min-w-0 flex-1">
-          <span class="block truncate text-fg">{t.label || describe(t, tunnels.statusOf(t.id).boundPort)}</span>
-          {#if t.label}<span class="block truncate text-xs text-muted">{describe(t, tunnels.statusOf(t.id).boundPort)}</span>{/if}
+          <span class="block truncate">{t.label || describe(t, tunnels.statusOf(t.id).boundPort)}</span>
+          {#if t.label}<span class="block truncate text-sm text-muted">{describe(t, tunnels.statusOf(t.id).boundPort)}</span>{/if}
         </span>
-        <IconButton label="{on ? 'Stop' : 'Start'} {t.label || 'this tunnel'}" size={28} tip="left" onclick={() => void tunnels.toggle(t.id)}>
-          {#if on}<Stop size={13} weight="fill" />{:else}<Play size={13} weight="fill" />{/if}
+        <IconButton label="{on ? 'Stop' : 'Start'} {t.label || 'this tunnel'}" size={36} tip="left" onclick={() => void tunnels.toggle(t.id)}>
+          {#if on}<Stop size={16} weight="fill" />{:else}<Play size={16} weight="fill" />{/if}
         </IconButton>
       </div>
     {:else}
-      <p class="none">None through this host.</p>
+      <p class="none">None through this server.</p>
     {/each}
   {/if}
 
@@ -182,9 +177,9 @@ function allSessions() {
     {#if sessions.length}<button type="button" class="link" onclick={allSessions}>Show all</button>{/if}
   </div>
   {#each sessions as c (c.id)}
-    <div class="line" title={fullTime(c.startedAt)}>
-      <span class="flex-1 text-fg">{ago(c.startedAt)}</span>
-      <span class="text-xs text-muted">{ended(c)}</span>
+    <div class="line item" title={fullTime(c.startedAt)}>
+      <span class="flex-1">{ago(c.startedAt)}</span>
+      <span class="text-sm text-muted">{ended(c)}</span>
     </div>
   {:else}
     <p class="none">You haven't connected to it yet.</p>
@@ -192,45 +187,50 @@ function allSessions() {
 </Drawer>
 
 <style>
+  .who {
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+    margin: 4px 0 20px;
+  }
+  h2 {
+    font-size: 20px;
+    overflow-wrap: anywhere;
+  }
   .state,
-  .buttons,
   .sub,
-  .line,
   .trail {
     display: flex;
     align-items: center;
     gap: 8px;
   }
   .state {
-    font-size: 13px;
     color: var(--text-muted);
   }
-  .state > span {
-    flex: 1;
-  }
-  .state > :global(*:not(:nth-child(2))) {
-    flex: none;
+  .wide {
+    width: 100%;
+    min-height: 44px;
   }
   .buttons {
-    margin: 12px 0 16px;
+    display: flex;
+    gap: 8px;
+    margin: 8px 0 24px;
   }
-  .grow {
+  .buttons > button {
     flex: 1;
   }
   dl {
     display: grid;
     grid-template-columns: 84px minmax(0, 1fr);
-    gap: 8px 12px;
+    gap: 12px 14px;
     align-items: baseline;
-    padding: 12px 0;
-    font-size: 13px;
+    padding: 20px 0;
     border-block: 1px solid var(--border);
   }
   dt {
     color: var(--text-muted);
   }
   dd {
-    color: var(--text);
     overflow-wrap: anywhere;
   }
   .trail {
@@ -239,16 +239,18 @@ function allSessions() {
   }
   .copy {
     display: inline-flex;
-    gap: 6px;
+    gap: 8px;
     align-items: center;
     max-width: 100%;
     font: inherit;
     text-align: left;
+    border-radius: 6px;
   }
   .copy :global(svg) {
     flex-shrink: 0;
     color: var(--text-muted);
     opacity: 0;
+    transition: opacity var(--dur-fast) var(--ease-out);
   }
   .copy:is(:hover, :focus-visible) :global(svg) {
     opacity: 1;
@@ -258,55 +260,48 @@ function allSessions() {
     flex-wrap: wrap;
     gap: 6px;
   }
-  .tag {
-    height: 20px;
-    padding: 0 7px;
-    font-size: 12px;
-    color: var(--text-muted);
-    background: var(--surface-3);
-    border-radius: 5px;
-  }
   .tag:hover {
     color: var(--text);
+    background: var(--surface-4);
   }
   h3 {
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--text);
+    font-size: 15px;
   }
   .notes-head {
-    margin-top: 16px;
+    margin-top: 20px;
   }
   .sub {
     justify-content: space-between;
-    margin-top: 16px;
-    min-height: 24px;
+    min-height: 36px;
+    margin-top: 18px;
   }
   .link {
     display: inline-flex;
-    gap: 4px;
+    gap: 5px;
     align-items: center;
-    font-size: 13px;
     color: var(--accent);
   }
   .link:hover {
     text-decoration: underline;
   }
   .notes {
-    margin-top: 4px;
-    font-size: 13px;
+    margin-top: 6px;
     color: var(--text-muted);
     white-space: pre-wrap;
     user-select: text;
     overflow-wrap: anywhere;
   }
-  .line {
-    min-height: 32px;
-    font-size: 13px;
+  .item {
+    min-height: 46px;
+    margin-inline: -12px;
+    padding: 4px 12px;
+  }
+  .sub + .item::before {
+    opacity: 0;
   }
   .on {
-    width: 8px;
-    height: 8px;
+    width: 9px;
+    height: 9px;
     border: 1.5px solid var(--text-faint);
     border-radius: 999px;
   }
@@ -315,19 +310,6 @@ function allSessions() {
     border-color: var(--success);
   }
   .none {
-    font-size: 13px;
     color: var(--text-muted);
-  }
-  .dots {
-    display: grid;
-    place-items: center;
-    width: 28px;
-    height: 28px;
-    color: var(--text-muted);
-    border-radius: var(--radius-sm);
-  }
-  .dots:hover {
-    color: var(--text);
-    background: var(--surface-3);
   }
 </style>

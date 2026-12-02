@@ -33,7 +33,7 @@ onDestroy(() => clearInterval(tick));
         <p class="shimmer-text text-sm font-medium" in:appear={{ y: 4, duration: 200 }}>{label}…</p>
       {/if}
     {/key}
-    {#if address}<p class="tabular text-xs text-faint">{address}</p>{/if}
+    {#if address}<p class="tabular text-sm text-faint">{address}</p>{/if}
   </div>
 
   <ol class="steps" aria-label="Steps">
@@ -46,7 +46,7 @@ onDestroy(() => clearInterval(tick));
   </ol>
 
   <div class="flex items-center gap-2">
-    <span class="flex-1 text-xs text-faint">
+    <span class="flex-1 text-sm text-faint">
       {#if progress.waking && !progress.failed}
         <span class="tabular" in:appear>It didn't answer, so Hopr woke it. Starting can take a minute or two. {elapsed} s</span>
       {:else if elapsed >= 8}
@@ -81,7 +81,7 @@ onDestroy(() => clearInterval(tick));
     flex-direction: column;
     align-items: center;
     gap: 6px;
-    font-size: 12px;
+    font-size: 14px;
     color: var(--text-faint);
     transition: color var(--dur) var(--ease-out);
   }

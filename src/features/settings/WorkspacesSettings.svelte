@@ -119,7 +119,7 @@ function summary(w: Workspace, ws: SavedWorkspace): string {
           {#if !w.autosave}
             <Menu label="More for {w.name}" floating open={menu === w.id} onopenchange={(o) => (menu = o ? w.id : null)}>
               {#snippet trigger(props)}
-                <button type="button" class="more" aria-label="More for {w.name}" {...props}><DotsThree size={18} weight="bold" /></button>
+                <button type="button" class="more" aria-label="More for {w.name}" {...props}><DotsThree size={20} /></button>
               {/snippet}
               <ContextItem label={w.startup ? "Don't open at start" : "Open when Hopr starts"} onselect={() => workspaces.setStartup(w.startup ? null : w.id)} />
               <ContextItem label="Replace with what is open now" disabled={!open} onselect={() => replace(w)} />
@@ -150,7 +150,7 @@ function summary(w: Workspace, ws: SavedWorkspace): string {
     flex-wrap: wrap;
     gap: 6px 18px;
     margin-top: 8px;
-    font-size: 13px;
+    font-size: 14px;
     color: var(--text-muted);
   }
   ul {
@@ -163,7 +163,7 @@ function summary(w: Workspace, ws: SavedWorkspace): string {
     align-items: center;
     min-height: 64px;
     padding: 10px 12px 10px 14px;
-    font-size: 13px;
+    font-size: 14px;
     color: var(--text-muted);
     background: var(--surface-1);
   }
@@ -184,11 +184,11 @@ function summary(w: Workspace, ws: SavedWorkspace): string {
     padding: 3px;
     background: var(--bg);
     border: 1px solid var(--border-strong);
-    border-radius: 5px;
+    border-radius: 8px;
   }
   .rest {
     align-self: center;
-    font-size: 12px;
+    font-size: 14px;
   }
   .text {
     flex: 1;
@@ -196,16 +196,16 @@ function summary(w: Workspace, ws: SavedWorkspace): string {
   }
   .text span {
     display: block;
-    font-size: 12.5px;
+    font-size: 14px;
   }
   .text .name {
-    font-size: 13px;
+    font-size: 14px;
     color: var(--text);
   }
   em {
     padding: 1px 7px;
     margin-left: 8px;
-    font-size: 11.5px;
+    font-size: 14px;
     font-style: normal;
     color: var(--accent);
     background: color-mix(in oklab, var(--accent) 14%, transparent);
@@ -214,7 +214,7 @@ function summary(w: Workspace, ws: SavedWorkspace): string {
   .more {
     display: grid;
     width: 30px;
-    height: 30px;
+    height: 36px;
     border-radius: var(--radius-sm);
     place-items: center;
   }

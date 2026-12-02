@@ -21,7 +21,7 @@ const PAUSES = [
 <label class="field">
   <span class="label">Start folder</span>
   <input
-    class="input font-mono text-xs"
+    class="input font-mono text-sm"
     bind:value={f.startFolder}
     placeholder="/var/www"
     spellcheck="false"
@@ -35,7 +35,7 @@ const PAUSES = [
   <label class="field">
     <span class="label">Start command</span>
     <input
-      class="input font-mono text-xs"
+      class="input font-mono text-sm"
       bind:value={f.startCommand}
       placeholder="Typed for you after login"
       spellcheck="false"
@@ -74,16 +74,16 @@ const PAUSES = [
 
 <style>
   .label {
-    font-size: 13px;
+    font-size: 14px;
     color: var(--text-muted);
   }
   .hint {
-    font-size: 12px;
+    font-size: 14px;
     color: var(--text-muted);
   }
   .link {
     align-self: flex-start;
-    font-size: 13px;
+    font-size: 14px;
     color: var(--accent);
   }
   .link:hover {

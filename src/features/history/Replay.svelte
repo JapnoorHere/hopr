@@ -343,18 +343,18 @@ $effect(() => {
   <header>
     <h1>{cast?.header.title ?? name}</h1>
     <form onsubmit={search}>
-      <MagnifyingGlass size={14} />
+      <MagnifyingGlass size={18} />
       <input class="input" bind:value={query} placeholder="Find in recording" aria-label="Search recording" oninput={() => (notice = null)} />
     </form>
     <Menu label="Save a copy" open={exportOpen} onopenchange={(o) => (exportOpen = o)} width="250px" floating>
       {#snippet trigger(props)}
-        <button type="button" class="btn-secondary" disabled={!cast || making !== null} {...props}><DownloadSimple size={14} /> Save as…</button>
+        <button type="button" class="btn-secondary" disabled={!cast || making !== null} {...props}><DownloadSimple size={18} /> Save as…</button>
       {/snippet}
       <button type="button" role="menuitem" class="menu-item" onclick={() => exportAs("gif")}>Animated picture (GIF)</button>
       <button type="button" role="menuitem" class="menu-item" onclick={() => exportAs("text")}>Text</button>
       <button type="button" role="menuitem" class="menu-item" onclick={() => exportAs("cast")}>Recording (asciicast)</button>
     </Menu>
-    <IconButton label="Close replay" shortcut="Esc" tip="bottom-end" onclick={close}><X size={16} /></IconButton>
+    <IconButton label="Close replay" shortcut="Esc" tip="bottom-end" onclick={close}><X size={18} /></IconButton>
   </header>
   {#if error}<p class="note bad" role="alert">{error}</p>{/if}
   {#if notice}<p class="note" role="status">{notice}</p>{/if}
@@ -368,7 +368,7 @@ $effect(() => {
   {/if}
   <footer>
     <IconButton label={playing ? "Pause" : "Play"} shortcut="Space" size={36} tip="top" disabled={!cast} onclick={toggle}>
-      {#if playing}<Pause size={18} weight="fill" />{:else}<Play size={18} weight="fill" />{/if}
+      {#if playing}<Pause size={20} weight="fill" />{:else}<Play size={20} weight="fill" />{/if}
     </IconButton>
     <span class="tabular time" aria-label="Time">{clock(pos)} / {clock(duration)}</span>
     <Timeline {pos} {duration} {ticks} onseek={seek} />
@@ -389,7 +389,7 @@ $effect(() => {
     z-index: 26;
     display: flex;
     flex-direction: column;
-    font-size: 13px;
+    font-size: 14px;
     color: var(--text-muted);
     background: var(--bg);
     outline: none;
@@ -415,7 +415,7 @@ $effect(() => {
     min-width: 0;
     overflow: hidden;
     font-size: 15px;
-    font-weight: 600;
+    font-weight: 500;
     color: var(--text);
     text-overflow: ellipsis;
     white-space: nowrap;

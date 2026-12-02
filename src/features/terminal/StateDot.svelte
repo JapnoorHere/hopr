@@ -7,7 +7,7 @@ let { tone, label }: { tone: Tone; label: string } = $props();
 </script>
 
 <span class="state" data-tone={tone} role="img" aria-label={label}>
-  {#if tone === "down" || tone === "warn"}<Warning size={15} />{/if}
+  {#if tone === "down" || tone === "warn"}<Warning size={18} />{/if}
 </span>
 
 <style>

@@ -47,7 +47,7 @@ const commandItem = (c: Command, section = "Commands"): Item => ({
   run: c.run,
 });
 
-const hostItem = (h: Host, section = "Hosts"): Item => ({
+const hostItem = (h: Host, section = "Servers"): Item => ({
   id: `host:${h.id}`,
   section,
   title: h.label,
@@ -66,7 +66,7 @@ function tabItems(skipCurrent: boolean): Item[] {
       {
         id: `tab:${t.key}`,
         section: "Open tabs",
-        title: s?.label ?? "Hosts",
+        title: s?.label ?? "Servers",
         detail: `Tab ${i + 1}`,
         icon: s ? TerminalWindow : HardDrives,
         keys:
@@ -108,7 +108,7 @@ export function opening(): Section<Item>[] {
   });
   return [
     { name: "Open tabs", items: tabItems(true).slice(0, 5) },
-    { name: "Recent hosts", items: recent.map((h) => hostItem(h, "Recent hosts")) },
+    { name: "Recent servers", items: recent.map((h) => hostItem(h, "Recent servers")) },
     { name: "Suggested", items: suggested },
   ].filter((s) => s.items.length);
 }
@@ -121,7 +121,7 @@ export const commandItems = () =>
 
 const configItem = (c: ConfigHost): Item => ({
   id: `config:${c.alias}`,
-  section: "Hosts",
+  section: "Servers",
   title: c.alias,
   detail: `${configAddress(c)} · SSH config`,
   icon: FileText,
@@ -151,7 +151,7 @@ export function offerItem(text: string): Item | null {
   }
   return {
     ...base,
-    title: offer.kind === "save" ? `Save ${offer.text} as a host` : `New host at ${offer.host}`,
+    title: offer.kind === "save" ? `Save ${offer.text} as a server` : `New server at ${offer.host}`,
     detail: offer.kind === "save" ? "With its options" : "Add a user to connect right away",
     icon: Plus,
     run: () => library.newHost(offer.line),

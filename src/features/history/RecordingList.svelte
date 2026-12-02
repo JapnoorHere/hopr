@@ -28,7 +28,7 @@ const live = $derived(new Set(sessions.list.flatMap((s) => s.recording ?? [])));
         </ConfirmBar>
       </div>
     {:else}
-      <FilmStrip size={16} />
+      <FilmStrip size={18} />
       <div class="text" data-recording={r.name}>
         <span class="name">{r.title}</span>
         <span class="meta">
@@ -37,7 +37,7 @@ const live = $derived(new Set(sessions.list.flatMap((s) => s.recording ?? [])));
       </div>
       <time class="tabular" title={fullTime(r.startedAt)}>{clockTime(r.startedAt)}</time>
       <button type="button" class="btn-ghost" aria-label="Replay" onclick={() => (history.replaying = r.name)}>Play</button>
-      <IconButton label="Delete recording" size={28} disabled={live.has(r.name)} onclick={() => (removing = r.name)}><Trash size={14} /></IconButton>
+      <IconButton label="Delete recording" size={36} disabled={live.has(r.name)} onclick={() => (removing = r.name)}><Trash size={18} /></IconButton>
     {/if}
   {/snippet}
 </DayList>
@@ -67,7 +67,7 @@ const live = $derived(new Set(sessions.list.flatMap((s) => s.recording ?? [])));
   }
   .meta,
   time {
-    font-size: 12px;
+    font-size: 14px;
   }
   .rec {
     color: var(--danger);

@@ -39,9 +39,9 @@ const focus = (node: HTMLElement) => node.focus();
           <h2>{p.row.name}</h2>
           <p>{formatSize(p.row.size)}{p.row.modified ? ` · ${fileTime(p.row.modified)}` : ""}</p>
         </div>
-        <button type="button" class="btn-ghost" onclick={() => (files.edit(p.row), (files.preview = null))}><PencilSimple size={14} /> Edit</button>
-        <button type="button" class="btn-ghost" onclick={() => files.download([p.row.path])}><DownloadSimple size={14} /> Download</button>
-        <IconButton label="Close" shortcut="Esc" size={28} tip="bottom-end" onclick={() => (files.preview = null)}><X size={15} /></IconButton>
+        <button type="button" class="btn-ghost" onclick={() => (files.edit(p.row), (files.preview = null))}><PencilSimple size={18} /> Edit</button>
+        <button type="button" class="btn-ghost" onclick={() => files.download([p.row.path])}><DownloadSimple size={18} /> Download</button>
+        <IconButton label="Close" shortcut="Esc" size={36} tip="bottom-end" onclick={() => (files.preview = null)}><X size={18} /></IconButton>
       </header>
       <div class="content">
         {#if !p.data}
@@ -66,8 +66,7 @@ const focus = (node: HTMLElement) => node.focus();
     width: min(860px, calc(100vw - 48px));
     height: min(680px, calc(100vh - 64px));
     overflow: hidden;
-    background: var(--surface-1);
-    border: 1px solid var(--border-strong);
+    background: var(--surface-3);
     border-radius: var(--radius-lg);
     outline: none;
     box-shadow: var(--shadow-pop);
@@ -82,14 +81,14 @@ const focus = (node: HTMLElement) => node.focus();
   h2 {
     overflow: hidden;
     font-size: 14px;
-    font-weight: 600;
+    font-weight: 500;
     color: var(--text);
     text-overflow: ellipsis;
     white-space: nowrap;
   }
   header p,
   .cut {
-    font-size: 12px;
+    font-size: 14px;
     color: var(--text-muted);
   }
   .content {
@@ -103,7 +102,7 @@ const focus = (node: HTMLElement) => node.focus();
     flex: 1;
     padding: 14px 16px;
     font-family: var(--font-mono);
-    font-size: 12.5px;
+    font-size: 14px;
     line-height: 1.55;
     color: var(--text);
     user-select: text;
@@ -116,7 +115,7 @@ const focus = (node: HTMLElement) => node.focus();
   }
   .note {
     margin: auto;
-    font-size: 13px;
+    font-size: 14px;
     color: var(--text-muted);
   }
   .cut {

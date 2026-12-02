@@ -39,7 +39,7 @@ const stops = $derived(
   {#each stops as s, i (i)}
     {#if i > 0}<li class="line" aria-hidden="true"></li>{/if}
     <li class="stop">
-      <span class="mark"><s.icon size={17} /></span>
+      <span class="mark"><s.icon size={20} /></span>
       <span class="where">{s.where}</span>
       {#if s.what}<span class="what">{s.what}</span>{/if}
     </li>
@@ -61,7 +61,7 @@ const stops = $derived(
     flex-direction: column;
     align-items: center;
     min-width: 0;
-    font-size: 12px;
+    font-size: 14px;
     text-align: center;
   }
   .mark {

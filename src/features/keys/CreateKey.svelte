@@ -94,16 +94,15 @@ async function create(e: SubmitEvent) {
     max-height: calc(100vh - 48px);
     padding: 20px;
     overflow-y: auto;
-    font-size: 13px;
+    font-size: 14px;
     color: var(--text-muted);
-    background: var(--surface-1);
-    border: 1px solid var(--border-strong);
+    background: var(--surface-3);
     border-radius: var(--radius-lg);
     box-shadow: var(--shadow-pop);
   }
   h2 {
     font-size: 15px;
-    font-weight: 600;
+    font-weight: 500;
     color: var(--text);
   }
   label {

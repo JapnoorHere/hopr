@@ -24,13 +24,13 @@ function dismiss() {
 
 {#if fix}
   <div class="fix" class:above role="status" in:rise={{ y: 8 }} out:sink={{ y: 6, duration: 120 }}>
-    <span class="icon"><Lightbulb size={16} weight="fill" /></span>
+    <span class="icon"><Lightbulb size={18} weight="fill" /></span>
     <span class="why">{fix.why}</span>
     <button type="button" class="use" title="Put it on the line" onclick={use}>
       <code>{fix.command}</code>
       <Kbd keys="Ctrl+." />
     </button>
-    <IconButton label="Close" size={24} onclick={dismiss}><X size={12} /></IconButton>
+    <IconButton label="Close" size={32} onclick={dismiss}><X size={16} /></IconButton>
   </div>
 {/if}
 
@@ -45,9 +45,8 @@ function dismiss() {
     align-items: center;
     max-width: calc(100% - 36px);
     padding: 5px 6px 5px 12px;
-    font-size: 13px;
+    font-size: 14px;
     background: var(--surface-3);
-    border: 1px solid var(--border-strong);
     border-radius: var(--radius);
     box-shadow: var(--shadow-pop);
   }
@@ -70,7 +69,7 @@ function dismiss() {
     gap: 8px;
     align-items: center;
     min-width: 0;
-    height: 28px;
+    height: 36px;
     padding: 0 6px 0 10px;
     background: var(--surface-2);
     border: 1px solid var(--border-strong);

@@ -35,7 +35,7 @@ $effect(() => {
 function start(ids: string[] = grouprun.selected) {
   errors = {};
   if (!grouprun.command.trim()) errors.command = "Type the command to run";
-  if (!ids.length) errors.hosts = "Tick at least one host on the left";
+  if (!ids.length) errors.hosts = "Tick at least one server on the left";
   if (errors.command) area?.focus();
   if (errors.command || errors.hosts || grouprun.running) return;
   if (production(ids).length) asking = [...ids];
@@ -61,13 +61,13 @@ const some = (names: string[]) =>
     : names.join(", ");
 </script>
 
-<section class="runner" aria-label="Run on hosts" in:appear={{ duration: 160 }}>
+<section class="runner" aria-label="Run on servers" in:appear={{ duration: 160 }}>
   <header>
     <div>
-      <h1 class="text-lg font-semibold text-fg">Run on hosts</h1>
+      <h1 class="text-lg font-semibold text-fg">Run on servers</h1>
       <p class="text-sm text-muted">One command on many servers, and what each of them answered.</p>
     </div>
-    <IconButton label="Close run on hosts" shortcut="Esc" tip="bottom-end" onclick={() => (grouprun.open = false)}><X size={16} /></IconButton>
+    <IconButton label="Close run on servers" shortcut="Esc" tip="bottom-end" onclick={() => (grouprun.open = false)}><X size={18} /></IconButton>
   </header>
   <div class="body">
     <HostPicks invalid={!!errors.hosts && !count} />
@@ -90,7 +90,7 @@ const some = (names: string[]) =>
         {#if grouprun.running}
           <button type="button" class="btn-secondary" disabled={grouprun.cancelling || grouprun.starting} onclick={() => grouprun.cancel()}>{grouprun.cancelling ? "Finishing the ones that run…" : "Cancel the rest"}</button>
         {:else}
-          <button type="button" class="btn-primary" onclick={() => start()}>{count ? `Run on ${count} host${count === 1 ? "" : "s"}` : "Run"} <Kbd keys="Ctrl+Enter" /></button>
+          <button type="button" class="btn-primary" onclick={() => start()}>{count ? `Run on ${count} server${count === 1 ? "" : "s"}` : "Run"} <Kbd keys="Ctrl+Enter" /></button>
         {/if}
       </div>
       {#if asking}
@@ -165,7 +165,7 @@ const some = (names: string[]) =>
     width: 100%;
     padding: 10px 12px;
     font-family: var(--font-mono);
-    font-size: 13px;
+    font-size: 14px;
     line-height: 1.55;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
@@ -197,7 +197,7 @@ const some = (names: string[]) =>
     flex-wrap: wrap;
     gap: 14px;
     align-items: center;
-    font-size: 13px;
+    font-size: 14px;
     color: var(--text-muted);
   }
   .bar label:first-child {
@@ -213,7 +213,7 @@ const some = (names: string[]) =>
   }
   .tip {
     max-width: 62ch;
-    font-size: 13px;
+    font-size: 14px;
     line-height: 1.55;
     color: var(--text-muted);
   }

@@ -131,11 +131,11 @@ function onkeydown(e: KeyboardEvent) {
         >
           {#if s}<SessionAvatar session={s} />{/if}
           <span class="name">{label}</span>
-          {#if rang}<span class="side" title="It rang its bell"><Bell size={15} aria-label="Bell" /></span>{/if}
+          {#if rang}<span class="side" title="It rang its bell"><Bell size={18} aria-label="Bell" /></span>{/if}
           {#if sessions.panesOf(tab).some((p) => p.recording)}<span class="rec" title="Recording (output only)">Rec</span>{/if}
           {#if count > 1}<span class="side tabular" title="{count} terminals side by side">{count}</span>{/if}
         </button>
-        <button type="button" class="close" aria-label="Close {label}" title="Close" disabled={tab.moving} onclick={() => closing.tab(tab)}><X size={16} /></button>
+        <button type="button" class="close" aria-label="Close {label}" title="Close" disabled={tab.moving} onclick={() => closing.tab(tab)}><X size={18} /></button>
       {/if}
     </div>
     </div>
@@ -280,7 +280,7 @@ function onkeydown(e: KeyboardEvent) {
   .ghost {
     display: flex;
     align-items: center;
-    height: 44px;
+    height: 52px;
     padding: 0 14px;
     overflow: hidden;
     color: var(--tonal-fg);

@@ -47,7 +47,7 @@ function pickHost(e: Event) {
         <input type="search" class="input find" value={history.query} oninput={search} placeholder={t("history.search")} aria-label="Search history" spellcheck="false" />
       {/if}
       {#if history.tab !== "recordings"}
-        <select class="input host" value={history.host ?? "*"} onchange={pickHost} aria-label="Host filter">
+        <select class="input host" value={history.host ?? "*"} onchange={pickHost} aria-label="Server filter">
           <option value="*">{t("history.allHosts")}</option>
           {#if history.tab === "commands"}<option value="">Quick connect &amp; local</option>{/if}
           {#each library.hosts as h (h.id)}<option value={h.id}>{h.label}</option>{/each}
@@ -83,7 +83,7 @@ function pickHost(e: Event) {
     display: flex;
     flex-direction: column;
     gap: 12px;
-    font-size: 13px;
+    font-size: 14px;
     color: var(--text-muted);
     container: history / inline-size;
   }
@@ -108,7 +108,7 @@ function pickHost(e: Event) {
     height: 32px;
     padding: 0 12px;
     overflow: hidden;
-    font-size: 12px;
+    font-size: 14px;
     text-overflow: ellipsis;
     white-space: nowrap;
     border: 1px solid var(--border-strong);

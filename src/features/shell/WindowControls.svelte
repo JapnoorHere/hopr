@@ -53,7 +53,7 @@ $effect(() => {
 {#if win && !fullscreen.on}
   <div class="controls" class:maximized>
     <button type="button" class="wc" aria-label="Minimize" onclick={() => win.minimize()}>
-      <Minus size={17} />
+      <Minus size={20} />
     </button>
     <button
       type="button"
@@ -63,10 +63,10 @@ $effect(() => {
       aria-label={maximized ? "Restore" : "Maximize"}
       onclick={() => win.toggleMaximize()}
     >
-      {#if maximized}<CopySimple size={15} />{:else}<Square size={14} />{/if}
+      {#if maximized}<CopySimple size={18} />{:else}<Square size={18} />{/if}
     </button>
     <button type="button" class="wc close" aria-label="Close" onclick={() => win.close()}>
-      <X size={18} />
+      <X size={20} />
     </button>
   </div>
 {/if}

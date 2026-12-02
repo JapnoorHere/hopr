@@ -27,7 +27,7 @@ function settle(id: string, mine: boolean) {
 
 {#each clashing as e (e.id)}
   <div class="clash" role="alertdialog" aria-label="{e.name} changed in two places" transition:expand={{ duration: 160 }}>
-    <WarningCircle size={16} weight="fill" class="shrink-0 text-warning" />
+    <WarningCircle size={18} weight="fill" class="shrink-0 text-warning" />
     <span class="min-w-0 flex-1"><b>{e.name}</b> changed on the server since you opened it.</span>
     <button type="button" class="btn-ghost" onclick={() => see(e)}>See changes</button>
     <button type="button" class="btn-ghost" onclick={() => settle(e.id, false)}>Keep server's</button>
@@ -36,13 +36,13 @@ function settle(id: string, mine: boolean) {
 {/each}
 {#if calm.length}
   <div class="edits" aria-label="Open in your editor" transition:expand={{ duration: 160 }}>
-    <PencilSimple size={13} class="shrink-0" />
+    <PencilSimple size={16} class="shrink-0" />
     <span>Uploads when you save:</span>
     {#each calm as e (e.id)}
       <span class="edit" title={e.remote}>
         <span class="truncate">{e.name}</span>
         {#if e.saved}<span class="tabular">saved {e.saved}</span>{/if}
-        <button type="button" aria-label="Stop editing {e.name}" title="Stop editing. The local copy is deleted." onclick={() => files.stopEdit(e.id)}><X size={11} /></button>
+        <button type="button" aria-label="Stop editing {e.name}" title="Stop editing. The local copy is deleted." onclick={() => files.stopEdit(e.id)}><X size={16} /></button>
       </span>
     {/each}
   </div>
@@ -59,7 +59,7 @@ function settle(id: string, mine: boolean) {
     gap: 8px;
     align-items: center;
     padding: 8px 10px 8px 12px;
-    font-size: 13px;
+    font-size: 14px;
     color: var(--text);
     background: color-mix(in oklab, var(--warning) 12%, transparent);
     border: 1px solid color-mix(in oklab, var(--warning) 45%, transparent);
@@ -70,7 +70,7 @@ function settle(id: string, mine: boolean) {
     flex-wrap: wrap;
     gap: 6px;
     align-items: center;
-    font-size: 12px;
+    font-size: 14px;
     color: var(--text-muted);
   }
   .edit {

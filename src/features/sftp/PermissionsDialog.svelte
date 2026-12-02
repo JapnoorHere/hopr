@@ -109,24 +109,23 @@ function onsubmit(e: SubmitEvent) {
     max-height: calc(100vh - 32px);
     padding: 20px;
     overflow-y: auto;
-    font-size: 13px;
+    font-size: 14px;
     color: var(--text-muted);
-    background: var(--surface-1);
-    border: 1px solid var(--border-strong);
+    background: var(--surface-3);
     border-radius: var(--radius-lg);
     box-shadow: var(--shadow-pop);
   }
   h2 {
     margin-bottom: 2px;
     font-size: 15px;
-    font-weight: 600;
+    font-weight: 500;
     color: var(--text);
     overflow-wrap: anywhere;
   }
   .mono {
     margin-left: 6px;
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: 14px;
   }
   .presets {
     display: flex;
@@ -136,7 +135,7 @@ function onsubmit(e: SubmitEvent) {
   .preset {
     height: 26px;
     padding: 0 10px;
-    font-size: 12px;
+    font-size: 14px;
     color: var(--text);
     border: 1px solid var(--border-control);
     border-radius: 999px;
@@ -154,18 +153,18 @@ function onsubmit(e: SubmitEvent) {
   }
   th {
     padding: 6px 0;
-    font-size: 12px;
+    font-size: 14px;
     font-weight: 500;
     text-align: center;
   }
   tbody th {
-    font-size: 13px;
+    font-size: 14px;
     color: var(--text);
     text-align: left;
   }
   .id {
     margin-left: 6px;
-    font-size: 12px;
+    font-size: 14px;
     font-weight: 400;
     color: var(--text-muted);
   }

@@ -85,40 +85,37 @@ const shown = $derived<Meter[]>(now ? meters(now, formatSize) : []);
   <p class="error" role="alert">{error}</p>
 {/if}
 {#if !on}
-  <button type="button" class="btn-secondary" onclick={() => ((error = null), (on = true))}>
-    {#if now || error}<ArrowClockwise size={14} />Try again{:else}<Gauge size={15} />Check processor, memory and disks{/if}
+  <button type="button" class="btn-secondary w-full" onclick={() => ((error = null), (on = true))}>
+    {#if now || error}<ArrowClockwise size={18} />Try again{:else}<Gauge size={18} />See processor, memory and disks{/if}
   </button>
 {/if}
 
 <style>
   .head {
     display: flex;
-    gap: 8px;
+    gap: 10px;
     align-items: center;
-    margin-top: 20px;
-    margin-bottom: 8px;
+    margin: 20px 0 10px;
   }
   h3 {
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--text);
+    font-size: 15px;
   }
   .live {
-    padding: 1px 7px;
-    font-size: 12px;
+    padding: 1px 10px;
+    font-size: 14px;
+    font-weight: 500;
     color: var(--success);
-    background: color-mix(in oklab, var(--success) 14%, transparent);
+    background: color-mix(in oklab, var(--success) 12%, transparent);
     border-radius: 999px;
   }
   .meters {
     display: flex;
     flex-direction: column;
-    gap: 10px;
-    padding: 12px;
-    margin-bottom: 8px;
-    background: var(--surface-1);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
+    gap: 16px;
+    padding: 18px;
+    margin-bottom: 10px;
+    background: var(--surface-2);
+    border-radius: var(--radius-lg);
   }
   .meters.old {
     opacity: 0.6;
@@ -126,12 +123,10 @@ const shown = $derived<Meter[]>(now ? meters(now, formatSize) : []);
   .meter {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
-    gap: 5px 10px;
-    font-size: 13px;
+    gap: 7px 10px;
   }
   .name {
     overflow: hidden;
-    color: var(--text);
     text-overflow: ellipsis;
     white-space: nowrap;
   }
@@ -140,15 +135,16 @@ const shown = $derived<Meter[]>(now ? meters(now, formatSize) : []);
   }
   .track {
     grid-column: 1 / -1;
-    height: 4px;
+    height: 6px;
     overflow: hidden;
     background: var(--surface-4);
-    border-radius: 2px;
+    border-radius: 3px;
   }
   .fill {
     display: block;
     height: 100%;
     background: var(--accent);
+    border-radius: 3px;
     transform-origin: left;
     transition: transform var(--dur-slow) var(--ease-out);
   }
@@ -159,16 +155,15 @@ const shown = $derived<Meter[]>(now ? meters(now, formatSize) : []);
     background: var(--danger);
   }
   [data-level="full"] .value {
-    font-weight: 600;
+    font-weight: 500;
     color: var(--danger);
   }
-  .facts {
-    font-size: 12px;
+  .facts,
+  .error {
+    font-size: 14px;
     color: var(--text-muted);
   }
   .error {
-    margin-bottom: 8px;
-    font-size: 13px;
-    color: var(--text-muted);
+    margin-bottom: 10px;
   }
 </style>

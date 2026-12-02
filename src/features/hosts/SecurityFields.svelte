@@ -23,7 +23,7 @@ const key = $derived(f.auth === "key" ? library.keys.find((k) => k.id === f.keyI
     <span class="hint">Hopr then answers "Verification code" for you. It is the long key shown next to the QR code.</span>
   </label>
   {#if existing?.hasTotp}
-    <label class="check text-xs"><input type="checkbox" bind:checked={f.clearTotp} /> Forget the setup key</label>
+    <label class="check text-sm"><input type="checkbox" bind:checked={f.clearTotp} /> Forget the setup key</label>
   {/if}
 </div>
 {#if key}
@@ -36,14 +36,14 @@ const key = $derived(f.auth === "key" ? library.keys.find((k) => k.id === f.keyI
   </div>
 {/if}
 <div class="field">
-  <label class="check"><input type="checkbox" bind:checked={f.agentForwarding} /> Let this host use my SSH agent</label>
+  <label class="check"><input type="checkbox" bind:checked={f.agentForwarding} /> Let this server use my SSH agent</label>
   <span class="hint">So you can go on from there with your own keys (agent forwarding). Only for hosts you trust: an administrator there could use your keys while you are connected.</span>
 </div>
 {#if f.auth === "agent" || f.agentForwarding}
   <label class="field">
     <span class="label">Agent</span>
     <input
-      class="input font-mono text-xs"
+      class="input font-mono text-sm"
       bind:value={f.agentPath}
       placeholder={"The system's own, or \\\\.\\pipe\\name"}
       spellcheck="false"
@@ -58,11 +58,11 @@ const key = $derived(f.auth === "key" ? library.keys.find((k) => k.id === f.keyI
 
 <style>
   .label {
-    font-size: 13px;
+    font-size: 14px;
     color: var(--text-muted);
   }
   .hint {
-    font-size: 12px;
+    font-size: 14px;
     color: var(--text-muted);
   }
   .row {

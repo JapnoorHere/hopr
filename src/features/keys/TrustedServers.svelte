@@ -57,7 +57,7 @@ async function forget(k: KnownHost) {
   <ul>
     {#each shown as { k, name, hosts } (k.id)}
       <li>
-        <span class="mark"><ShieldCheck size={16} /></span>
+        <span class="mark"><ShieldCheck size={18} /></span>
         <div class="text">
           <p class="name">{name}{#if hosts.length}<span title={hosts.join(", ")}>{hosts.slice(0, 2).join(", ")}{hosts.length > 2 ? ` and ${hosts.length - 2} more` : ""}</span>{/if}</p>
           <code title={k.fingerprint}>{keyType(k.keyType)} · {k.fingerprint}</code>
@@ -109,15 +109,15 @@ async function forget(k: KnownHost) {
   }
   .name span {
     margin-left: 8px;
-    font-size: 12px;
+    font-size: 14px;
     color: var(--text-muted);
   }
   code {
     display: block;
-    font-size: 11.5px;
+    font-size: 14px;
   }
   .when {
-    font-size: 12px;
+    font-size: 14px;
     white-space: nowrap;
   }
   .none {

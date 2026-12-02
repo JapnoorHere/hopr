@@ -54,7 +54,7 @@ function cancel() {
 <PagePanel title="Keys" about="Log in without a password, and know which servers you trust.">
   {#snippet actions()}
     <button type="button" class="btn-secondary" onclick={() => (dialog = "import")}>Import key</button>
-    <button type="button" class="btn-primary" onclick={() => (dialog = "create")}><Plus size={15} /> Create key</button>
+    <button type="button" class="btn-primary" onclick={() => (dialog = "create")}><Plus size={18} /> Create key</button>
   {/snippet}
 
   <div class="keys">
@@ -91,7 +91,7 @@ function cancel() {
     display: flex;
     flex-direction: column;
     gap: 14px;
-    font-size: 13px;
+    font-size: 14px;
     color: var(--text-muted);
     container: keys / inline-size;
   }
@@ -115,7 +115,7 @@ function cancel() {
   }
   .none h2 {
     font-size: 15px;
-    font-weight: 600;
+    font-weight: 500;
     color: var(--text);
   }
   .none button {

@@ -168,11 +168,11 @@ const summary = $derived(
 </script>
 
 {#snippet hostPicker()}
-  <select class="input host" value={files.hostId ?? ""} onchange={(e) => void files.open(e.currentTarget.value)} aria-label="Host">
-    <option value="" disabled>Choose a host</option>
+  <select class="input host" value={files.hostId ?? ""} onchange={(e) => void files.open(e.currentTarget.value)} aria-label="Server">
+    <option value="" disabled>Choose a server</option>
     {#if recent.length}
       <optgroup label="Recent">{#each recent as h (h.id)}<option value={h.id}>{h.label}</option>{/each}</optgroup>
-      <optgroup label="All hosts">{#each rest as h (h.id)}<option value={h.id}>{h.label}</option>{/each}</optgroup>
+      <optgroup label="All servers">{#each rest as h (h.id)}<option value={h.id}>{h.label}</option>{/each}</optgroup>
     {:else}
       {#each rest as h (h.id)}<option value={h.id}>{h.label}</option>{/each}
     {/if}
@@ -181,7 +181,7 @@ const summary = $derived(
 
 {#snippet filter(pane: typeof files | typeof local, label: string)}
   <label class="filter">
-    <MagnifyingGlass size={14} class="shrink-0 text-muted" />
+    <MagnifyingGlass size={18} class="shrink-0 text-muted" />
     <input
       bind:value={pane.filter}
       placeholder="Filter"
@@ -202,12 +202,12 @@ const summary = $derived(
     {@render hostPicker()}
     {#if shell.wide}
       {#if beside && files.cwd && local.cwd}
-        <button type="button" class={comparing.on ? "btn-secondary" : "btn-ghost"} aria-pressed={comparing.on} onclick={() => (comparing.on = !comparing.on)}><Scales size={15} weight={comparing.on ? "fill" : "regular"} class={comparing.on ? "text-accent" : ""} /> Compare</button>
+        <button type="button" class={comparing.on ? "btn-secondary" : "btn-ghost"} aria-pressed={comparing.on} onclick={() => (comparing.on = !comparing.on)}><Scales size={18} weight={comparing.on ? "fill" : "regular"} class={comparing.on ? "text-accent" : ""} /> Compare</button>
       {/if}
       <Segmented label="View" compact options={VIEWS} value={files.view} onchange={(v) => files.setView(v)} />
     {/if}
     {#if !beside}
-      <button type="button" class="btn-primary" disabled={!files.cwd} onclick={upload}><UploadSimple size={15} /> Upload</button>
+      <button type="button" class="btn-primary" disabled={!files.cwd} onclick={upload}><UploadSimple size={18} /> Upload</button>
     {/if}
   {/snippet}
 
@@ -228,7 +228,7 @@ const summary = $derived(
               </select>
               {@render filter(local, "Filter files on this computer")}
               <button type="button" class="btn-ghost" aria-label="Upload" title="Upload the selected files" disabled={!local.selected.length || !files.cwd} onclick={() => files.upload(local.selected)}>
-                <UploadSimple size={14} /><span class="word">Upload</span>{local.selected.length > 1 ? local.selected.length : ""}
+                <UploadSimple size={18} /><span class="word">Upload</span>{local.selected.length > 1 ? local.selected.length : ""}
               </button>
             </div>
             <div class="bar"><PathBar pane={local} crumbs={localCrumbs(local.cwd)} label="Path on this computer" ontyped={(t) => local.goTyped(t)} /></div>
@@ -247,11 +247,11 @@ const summary = $derived(
         <section class="pane" aria-label="Files on {files.host?.label ?? 'the server'}" data-drop={files.cwd ? `remote:${files.cwd}` : undefined}>
           {#if files.selected.length > 0 && !files.naming}
             <div class="bar picked" role="toolbar" aria-label="Selected files">
-              <IconButton label="Clear selection" size={28} tip="bottom-start" onclick={() => files.clearSelection()}><X size={14} /></IconButton>
+              <IconButton label="Clear selection" size={36} tip="bottom-start" onclick={() => files.clearSelection()}><X size={18} /></IconButton>
               <span class="count tabular">{files.selected.length} selected</span>
-              <button type="button" class="btn-ghost" onclick={() => files.download(files.selected, beside ? local.cwd : null)}><DownloadSimple size={14} /> Download</button>
-              <button type="button" class="btn-ghost" onclick={() => (moving = files.selected)}><FolderSimple size={14} /> Move to…</button>
-              <button type="button" class="btn-ghost" onclick={() => (files.deleting = files.selected)}><Trash size={14} /> Delete</button>
+              <button type="button" class="btn-ghost" onclick={() => files.download(files.selected, beside ? local.cwd : null)}><DownloadSimple size={18} /> Download</button>
+              <button type="button" class="btn-ghost" onclick={() => (moving = files.selected)}><FolderSimple size={18} /> Move to…</button>
+              <button type="button" class="btn-ghost" onclick={() => (files.deleting = files.selected)}><Trash size={18} /> Delete</button>
             </div>
           {:else}
             <div class="bar">
@@ -259,31 +259,31 @@ const summary = $derived(
               <Menu label="Saved folders" open={menu === "saved"} onopenchange={(o) => (menu = o ? "saved" : null)} width="260px" floating>
                 {#snippet trigger(props)}
                   <button type="button" class="btn-ghost" {...props} aria-label="Saved folders" disabled={!files.cwd}>
-                    <Star size={14} weight={files.hostBookmarks.includes(files.cwd) ? "fill" : "regular"} /><CaretDown size={10} />
+                    <Star size={18} weight={files.hostBookmarks.includes(files.cwd) ? "fill" : "regular"} /><CaretDown size={16} />
                   </button>
                 {/snippet}
                 <button type="button" role="menuitem" class="menu-item" onclick={() => files.toggleBookmark(files.cwd)}>
-                  <Star size={14} /> {files.hostBookmarks.includes(files.cwd) ? "Forget this folder" : "Save this folder"}
+                  <Star size={18} /> {files.hostBookmarks.includes(files.cwd) ? "Forget this folder" : "Save this folder"}
                 </button>
                 {#if files.hostBookmarks.length}
                   <hr class="menu-sep" />
                   {#each files.hostBookmarks as b (b)}
-                    <button type="button" role="menuitem" class="menu-item" title={b} onclick={() => files.go(b)}><FolderSimple size={14} /><span class="truncate">{b}</span></button>
+                    <button type="button" role="menuitem" class="menu-item" title={b} onclick={() => files.go(b)}><FolderSimple size={18} /><span class="truncate">{b}</span></button>
                   {/each}
                 {/if}
               </Menu>
               <Menu label="New" open={menu === "new"} onopenchange={(o) => (menu = o ? "new" : null)} floating>
                 {#snippet trigger(props)}
-                  <button type="button" class="btn-ghost" {...props} aria-label="New" disabled={!files.cwd}><Plus size={14} /> <span class="word">New</span> <CaretDown size={10} /></button>
+                  <button type="button" class="btn-ghost" {...props} aria-label="New" disabled={!files.cwd}><Plus size={18} /> <span class="word">New</span> <CaretDown size={16} /></button>
                 {/snippet}
-                <button type="button" role="menuitem" class="menu-item" onclick={() => (files.naming = { kind: "folder" })}><FolderPlus size={14} /> Folder</button>
-                <button type="button" role="menuitem" class="menu-item" onclick={() => (files.naming = { kind: "file" })}><FilePlus size={14} /> File</button>
+                <button type="button" role="menuitem" class="menu-item" onclick={() => (files.naming = { kind: "folder" })}><FolderPlus size={18} /> Folder</button>
+                <button type="button" role="menuitem" class="menu-item" onclick={() => (files.naming = { kind: "file" })}><FilePlus size={18} /> File</button>
               </Menu>
               <Menu label="View" open={menu === "view"} onopenchange={(o) => (menu = o ? "view" : null)} floating>
                 {#snippet trigger(props)}
-                  <button type="button" class="btn-ghost" {...props} aria-label="View"><SlidersHorizontal size={14} /> <span class="word">View</span> <CaretDown size={10} /></button>
+                  <button type="button" class="btn-ghost" {...props} aria-label="View"><SlidersHorizontal size={18} /> <span class="word">View</span> <CaretDown size={16} /></button>
                 {/snippet}
-                <button type="button" role="menuitem" class="menu-item" onclick={() => files.refresh()}><ArrowClockwise size={14} /> Refresh</button>
+                <button type="button" role="menuitem" class="menu-item" onclick={() => files.refresh()}><ArrowClockwise size={18} /> Refresh</button>
                 <button type="button" role="menuitem" class="menu-item" onclick={() => { files.setHidden(!files.showHidden); local.setHidden(files.showHidden); }}>
                   {files.showHidden ? "Hide hidden files" : "Show hidden files"}
                 </button>
@@ -393,7 +393,7 @@ const summary = $derived(
   .count {
     flex: 1;
     overflow: hidden;
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 500;
     color: var(--text);
     text-overflow: ellipsis;
@@ -417,7 +417,7 @@ const summary = $derived(
     flex: 1;
     width: 0;
     min-width: 0;
-    font-size: 13px;
+    font-size: 14px;
     color: var(--text);
     background: transparent;
     outline: none;
@@ -444,15 +444,15 @@ const summary = $derived(
   }
   .foot {
     flex-shrink: 0;
-    height: 28px;
+    height: 36px;
     padding: 0 12px;
-    font-size: 12px;
-    line-height: 28px;
+    font-size: 14px;
+    line-height: 36px;
     color: var(--text-muted);
     border-top: 1px solid var(--border);
   }
   .foot b {
-    font-weight: 600;
+    font-weight: 500;
     color: var(--accent);
   }
   .ghost {
@@ -461,13 +461,12 @@ const summary = $derived(
     max-width: 360px;
     padding: 5px 11px;
     overflow: hidden;
-    font-size: 12px;
+    font-size: 14px;
     color: var(--text);
     text-overflow: ellipsis;
     white-space: nowrap;
     pointer-events: none;
     background: var(--surface-3);
-    border: 1px solid var(--border-strong);
     border-radius: 999px;
     box-shadow: var(--shadow-pop);
   }

@@ -191,7 +191,7 @@ function context(e: MouseEvent, at: FileRow | null) {
       {#if making}
         <div class="file-grid row">
           <span class="name">
-            {#if making === "folder"}<FolderOpen size={17} class="shrink-0 text-accent" />{:else}<PencilSimple size={17} class="shrink-0 text-muted" />{/if}
+            {#if making === "folder"}<FolderOpen size={20} class="shrink-0 text-accent" />{:else}<PencilSimple size={20} class="shrink-0 text-muted" />{/if}
             <NameField value="" label={making === "folder" ? "Name of the new folder" : "Name of the new file"} onsave={(n) => files.saveName(n)} oncancel={() => (pane.naming = null)} />
           </span>
         </div>
@@ -229,7 +229,7 @@ function context(e: MouseEvent, at: FileRow | null) {
               oncontextmenu={(e) => context(e, r)}
             >
               <span class="name">
-                <Icon size={17} weight={r.kind === "dir" ? "fill" : "regular"} class="shrink-0 {r.kind === 'dir' ? 'text-accent' : 'text-muted'}" />
+                <Icon size={20} weight={r.kind === "dir" ? "fill" : "regular"} class="shrink-0 {r.kind === 'dir' ? 'text-accent' : 'text-muted'}" />
                 {#if renaming}
                   <NameField value={r.name} label="New name for {r.name}" onsave={(name) => files.saveName(name)} oncancel={() => (pane.naming = null)} />
                 {:else}
@@ -327,7 +327,7 @@ function context(e: MouseEvent, at: FileRow | null) {
   }
   .row {
     height: 32px;
-    font-size: 12px;
+    font-size: 14px;
     color: var(--text-muted);
     cursor: default;
     user-select: none;
@@ -344,7 +344,7 @@ function context(e: MouseEvent, at: FileRow | null) {
   }
   .text {
     overflow: hidden;
-    font-size: 13px;
+    font-size: 14px;
     color: var(--text);
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -377,7 +377,7 @@ function context(e: MouseEvent, at: FileRow | null) {
   .editing {
     flex-shrink: 0;
     padding: 1px 7px;
-    font-size: 12px;
+    font-size: 14px;
     color: var(--accent);
     background: color-mix(in oklab, var(--accent) 14%, transparent);
     border-radius: 999px;
@@ -388,7 +388,7 @@ function context(e: MouseEvent, at: FileRow | null) {
   .mark {
     flex-shrink: 0;
     padding: 0 6px;
-    font-size: 12px;
+    font-size: 14px;
     line-height: 18px;
     color: var(--text-muted);
     background: var(--surface-3);
@@ -409,7 +409,7 @@ function context(e: MouseEvent, at: FileRow | null) {
     gap: 10px;
     align-items: center;
     padding: 48px 24px;
-    font-size: 13px;
+    font-size: 14px;
     color: var(--text-muted);
     text-align: center;
     pointer-events: none;
@@ -425,7 +425,7 @@ function context(e: MouseEvent, at: FileRow | null) {
   }
   .bone span {
     height: 12px;
-    border-radius: 4px;
+    border-radius: 8px;
   }
   .box {
     position: absolute;

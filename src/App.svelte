@@ -209,8 +209,8 @@ $effect(() =>
   shortcuts.register(
     snippets.list.map((s) => ({
       id: `snippet.${s.id}`,
-      title: `Snippet: ${s.folder ? `${s.folder} / ` : ""}${s.name}`,
-      group: "Snippets",
+      title: `Command: ${s.folder ? `${s.folder} / ` : ""}${s.name}`,
+      group: "Saved commands",
       run: () => void snippets.run(s),
     })),
   ),
@@ -449,7 +449,8 @@ function onkeydown(e: KeyboardEvent) {
                 </div>
               </div>
               {#if sessions.selectedTab?.isHome && !needsVault}
-                <div class="contents" inert={!!shell.page || grouprun.open}>
+                <!-- Home covers the terminals, which keep their size behind it. -->
+                <div class="home" inert={!!shell.page || grouprun.open}>
                   {#key sessions.selectedTab.key}<HostsView tab={sessions.selectedTab} />{/key}
                 </div>
               {/if}
@@ -493,6 +494,13 @@ function onkeydown(e: KeyboardEvent) {
 </div>
 
 <style>
+  .home {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: flex;
+    background: var(--bg);
+  }
   .app-root {
     position: relative;
     display: flex;

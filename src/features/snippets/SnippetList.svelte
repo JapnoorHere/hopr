@@ -40,8 +40,8 @@ function onkeydown(e: KeyboardEvent) {
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div class="library" {onkeydown}>
   <label class="search">
-    <MagnifyingGlass size={15} />
-    <input type="search" class="input" bind:value={snippets.query} placeholder="Search snippets" aria-label="Search snippets" />
+    <MagnifyingGlass size={18} />
+    <input type="search" class="input" bind:value={snippets.query} placeholder="Search saved commands" aria-label="Search saved commands" />
   </label>
   {#if tags.length}
     <div class="tags" role="group" aria-label="Tags">
@@ -53,7 +53,7 @@ function onkeydown(e: KeyboardEvent) {
   <div class="scroll">
     {#if snippets.drafts.new}
       <button type="button" class="pick fresh" class:on={selected === "new"} onclick={() => onselect("new")}>
-        <span class="name">{snippets.drafts.new.name || "New snippet"}</span>
+        <span class="name">{snippets.drafts.new.name || "New command"}</span>
         <span class="unsaved">Not saved</span>
       </button>
     {/if}
@@ -61,7 +61,7 @@ function onkeydown(e: KeyboardEvent) {
       <section aria-label={dir || "No folder"}>
         {#if dir}
           <button type="button" class="folder" aria-expanded={!folded.includes(dir)} onclick={() => (folded = folded.includes(dir) ? folded.filter((f) => f !== dir) : [...folded, dir])}>
-            <span class="caret" class:shut={folded.includes(dir)}><CaretDown size={11} weight="bold" /></span>
+            <span class="caret" class:shut={folded.includes(dir)}><CaretDown size={16} /></span>
             {dir.replaceAll("/", " / ")} <span class="count tabular">{list.length}</span>
           </button>
         {/if}
@@ -73,7 +73,7 @@ function onkeydown(e: KeyboardEvent) {
                   <span class="name">{s.name}{#if snippets.drafts[s.id]}<span class="unsaved">Not saved</span>{/if}</span>
                   <code><CommandText body={s.body.split("\n")[0] ?? ""} /></code>
                 </button>
-                <button type="button" class="go" aria-label="Run {s.name}" title="Run in the terminal" onclick={() => snippets.run(s)}><Play size={13} weight="fill" /></button>
+                <button type="button" class="go" aria-label="Run {s.name}" title="Run in the terminal" onclick={() => snippets.run(s)}><Play size={16} weight="fill" /></button>
               </div>
             {/each}
           </div>
@@ -81,7 +81,7 @@ function onkeydown(e: KeyboardEvent) {
       </section>
     {:else}
       {#if snippets.list.length}
-        <p class="none">No snippet matches.
+        <p class="none">No command matches.
           <button type="button" class="link" onclick={() => ((snippets.query = ""), (tag = null))}>Show all</button>
         </p>
       {/if}
@@ -118,9 +118,9 @@ function onkeydown(e: KeyboardEvent) {
     gap: 5px;
   }
   .tags button {
-    height: 24px;
+    height: 32px;
     padding: 0 9px;
-    font-size: 12px;
+    font-size: 14px;
     color: var(--text-muted);
     border: 1px solid var(--border);
     border-radius: 999px;
@@ -146,10 +146,10 @@ function onkeydown(e: KeyboardEvent) {
     gap: 6px;
     align-items: center;
     width: 100%;
-    height: 30px;
+    height: 36px;
     padding: 0 6px;
     margin-top: 4px;
-    font-size: 12px;
+    font-size: 14px;
     font-weight: 500;
     color: var(--text-muted);
     border-radius: var(--radius-sm);
@@ -194,16 +194,16 @@ function onkeydown(e: KeyboardEvent) {
     white-space: nowrap;
   }
   .name {
-    font-size: 13px;
+    font-size: 14px;
     color: var(--text);
   }
   code {
-    font-size: 11.5px;
+    font-size: 14px;
     color: var(--text-muted);
   }
   .unsaved {
     margin-left: 8px;
-    font-size: 11px;
+    font-size: 14px;
     color: var(--warning);
   }
   .fresh .unsaved {
@@ -214,8 +214,8 @@ function onkeydown(e: KeyboardEvent) {
     top: 50%;
     right: 8px;
     display: grid;
-    width: 28px;
-    height: 28px;
+    width: 36px;
+    height: 36px;
     color: var(--accent);
     border-radius: 50%;
     opacity: 0;

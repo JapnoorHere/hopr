@@ -38,28 +38,28 @@ async function choose(id: string) {
     {@const o = shellOptions.of(s.id)}
     <li>
       <button type="button" class="head" aria-expanded={open === s.id} onclick={() => (open = open === s.id ? null : s.id)}>
-        <CaretRight size={12} class="shrink-0 text-muted transition-transform {open === s.id ? 'rotate-90' : ''}" />
+        <CaretRight size={16} class="shrink-0 text-muted transition-transform {open === s.id ? 'rotate-90' : ''}" />
         <span class="shrink-0 text-sm text-fg">{s.name}</span>
         {#if s.id === first}<span class="badge">Default</span>{/if}
-        <span class="min-w-0 flex-1 truncate text-right text-xs text-muted">{summary(s.id)}</span>
+        <span class="min-w-0 flex-1 truncate text-right text-sm text-muted">{summary(s.id)}</span>
       </button>
       {#if open === s.id}
         <div class="body">
           <div class="field">
-            <label class="text-xs text-muted" for="shell-dir">Start folder</label>
+            <label class="text-sm text-muted" for="shell-dir">Start folder</label>
             <div class="flex gap-2">
-              <input id="shell-dir" class="input flex-1 font-mono text-xs" value={o.cwd} placeholder="Your home folder" spellcheck="false" onchange={(e) => shellOptions.update(s.id, { cwd: e.currentTarget.value.trim() })} />
+              <input id="shell-dir" class="input flex-1 font-mono text-sm" value={o.cwd} placeholder="Your home folder" spellcheck="false" onchange={(e) => shellOptions.update(s.id, { cwd: e.currentTarget.value.trim() })} />
               {#if !s.id.startsWith("wsl:")}
                 <button type="button" class="btn-ghost" onclick={() => choose(s.id)}>Browse…</button>
               {/if}
             </div>
           </div>
           <label class="field">
-            <span class="text-xs text-muted">Run when it opens</span>
-            <input class="input font-mono text-xs" value={o.command} placeholder="Nothing, e.g. claude or npm run dev" spellcheck="false" onchange={(e) => shellOptions.update(s.id, { command: e.currentTarget.value.trim() })} />
+            <span class="text-sm text-muted">Run when it opens</span>
+            <input class="input font-mono text-sm" value={o.command} placeholder="Nothing, e.g. claude or npm run dev" spellcheck="false" onchange={(e) => shellOptions.update(s.id, { command: e.currentTarget.value.trim() })} />
           </label>
           <label class="field">
-            <span class="text-xs text-muted">Colours</span>
+            <span class="text-sm text-muted">Colours</span>
             <select class="input" value={o.theme ?? ""} onchange={(e) => shellOptions.update(s.id, { theme: e.currentTarget.value || null })}>
               <option value="">Same as Hopr</option>
               {#each TERMINAL_CHOICES as t (t.id)}<option value={t.id}>{t.name}</option>{/each}
@@ -105,11 +105,11 @@ async function choose(id: string) {
   .badge {
     flex-shrink: 0;
     padding: 1px 6px;
-    font-size: 11px;
+    font-size: 14px;
     font-weight: 500;
     color: var(--accent);
     background: color-mix(in oklab, var(--accent) 14%, transparent);
-    border-radius: 4px;
+    border-radius: 8px;
   }
   .body {
     display: flex;

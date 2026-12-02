@@ -117,7 +117,7 @@ function grow(_: HTMLElement, { out = false } = {}): TransitionConfig {
 
 <div class="flex min-w-0 items-center">
 {#if more.left}
-  <button type="button" class="nudge" aria-label="Earlier tabs" onclick={() => scrollTabs(-240)}><CaretLeft size={16} /></button>
+  <button type="button" class="nudge" aria-label="Earlier tabs" onclick={() => scrollTabs(-240)}><CaretLeft size={18} /></button>
 {/if}
 <div class="tab-scroll" role="tablist" aria-label="Tabs" bind:this={strip} onscroll={measure} {onwheel}>
   {#each sessions.tabs as tab, i (tab.key)}
@@ -181,7 +181,7 @@ function grow(_: HTMLElement, { out = false } = {}): TransitionConfig {
         {#if s}
           <SessionAvatar session={s} size={22} />
         {:else}
-          <House size={17} class="shrink-0" />
+          <House size={20} class="shrink-0" />
         {/if}
         <span class="min-w-0 flex-1 truncate text-left">
           {#each parts as part, p (p)}
@@ -196,14 +196,14 @@ function grow(_: HTMLElement, { out = false } = {}): TransitionConfig {
       </button>
       {/if}
       <button type="button" class="close" aria-label="Close {label}" disabled={tab.moving} onclick={() => closing.tab(tab)}>
-        <X size={15} />
+        <X size={18} />
       </button>
     </div>
   {/each}
   {#if sessions.arrival && sessions.arrival.at >= sessions.tabs.length}<span class="ghost" aria-hidden="true">{sessions.arrival.title}</span>{/if}
 </div>
 {#if more.right}
-  <button type="button" class="nudge" aria-label="Later tabs" onclick={() => scrollTabs(240)}><CaretRight size={16} /></button>
+  <button type="button" class="nudge" aria-label="Later tabs" onclick={() => scrollTabs(240)}><CaretRight size={18} /></button>
 {/if}
 {#if more.left || more.right}<TabList />{/if}
 <TabTools {newTab} />
@@ -341,8 +341,8 @@ function grow(_: HTMLElement, { out = false } = {}): TransitionConfig {
     display: grid;
     flex-shrink: 0;
     place-items: center;
-    width: 28px;
-    height: 28px;
+    width: 36px;
+    height: 36px;
     margin: 0 5px 0 4px;
     border-radius: 50%;
     opacity: 0;

@@ -109,7 +109,7 @@ async function deploy(e: SubmitEvent) {
     </label>
     <label>
       <span>Server</span>
-      <select class="input" bind:value={hostId} aria-label="Host to install on" onchange={() => (done = null)}>
+      <select class="input" bind:value={hostId} aria-label="Server to install on" onchange={() => (done = null)}>
         <option value="" disabled>Choose a server</option>
         {#each hosts as h (h.id)}<option value={h.id}>{h.label} ({h.username}@{h.hostname})</option>{/each}
       </select>
@@ -117,7 +117,7 @@ async function deploy(e: SubmitEvent) {
     {#if needsPassword}
       <label>
         <span>Password for {host?.username}@{host?.hostname}</span>
-        <PasswordInput bind:value={password} aria-label="Host password" aria-invalid={!!passwordError} oninput={() => (passwordError = null)} />
+        <PasswordInput bind:value={password} aria-label="Server password" aria-invalid={!!passwordError} oninput={() => (passwordError = null)} />
         <FieldError message={passwordError} />
         <small>Used to log in this once, not saved.</small>
       </label>
@@ -146,17 +146,16 @@ async function deploy(e: SubmitEvent) {
     max-height: calc(100vh - 48px);
     padding: 20px;
     overflow-y: auto;
-    font-size: 13px;
+    font-size: 14px;
     color: var(--text-muted);
-    background: var(--surface-1);
-    border: 1px solid var(--border-strong);
+    background: var(--surface-3);
     border-radius: var(--radius-lg);
     box-shadow: var(--shadow-pop);
   }
   h2 {
     margin-bottom: 4px;
     font-size: 15px;
-    font-weight: 600;
+    font-weight: 500;
     color: var(--text);
   }
   label:not(.check) {
@@ -170,7 +169,7 @@ async function deploy(e: SubmitEvent) {
   }
   small,
   .small {
-    font-size: 12px;
+    font-size: 14px;
   }
   .done {
     color: var(--success);

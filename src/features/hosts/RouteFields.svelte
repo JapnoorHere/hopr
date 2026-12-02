@@ -15,12 +15,12 @@ const jumps = $derived(
 </script>
 
 <label class="field">
-  <span class="label">Jump host</span>
+  <span class="label">Jump server</span>
   <select class="input" bind:value={f.jumpHostId}>
     <option value="">None: connect directly</option>
     {#each jumps as j (j.id)}<option value={j.id}>{j.label} ({j.username}@{j.hostname})</option>{/each}
   </select>
-  <span class="hint">Another saved host to go through first, like -J.</span>
+  <span class="hint">Another saved server to go through first, like -J.</span>
 </label>
 <ProxyFields
   bind:protocol={f.proxyProtocol}
@@ -37,7 +37,7 @@ const jumps = $derived(
 <label class="field">
   <span class="label">ProxyCommand</span>
   <input
-    class="input font-mono text-xs"
+    class="input font-mono text-sm"
     bind:value={f.proxyCommand}
     placeholder="cloudflared access ssh --hostname %h"
     spellcheck="false"
@@ -54,7 +54,7 @@ const jumps = $derived(
     <label class="field">
       <span class="label">Knock on ports first</span>
       <input
-        class="input font-mono text-xs"
+        class="input font-mono text-sm"
         bind:value={f.knock}
         placeholder="7000, 8000, 9000/udp"
         spellcheck="false"
@@ -69,7 +69,7 @@ const jumps = $derived(
     <label class="field">
       <span class="label">Wake address (MAC)</span>
       <input
-        class="input font-mono text-xs"
+        class="input font-mono text-sm"
         bind:value={f.wakeMac}
         placeholder="00:11:22:33:44:55"
         spellcheck="false"
@@ -86,11 +86,11 @@ const jumps = $derived(
 
 <style>
   .label {
-    font-size: 13px;
+    font-size: 14px;
     color: var(--text-muted);
   }
   .hint {
-    font-size: 12px;
+    font-size: 14px;
     color: var(--text-muted);
   }
 </style>

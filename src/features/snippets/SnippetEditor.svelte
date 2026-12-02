@@ -97,14 +97,14 @@ $effect(() => {
 </script>
 
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-<form onsubmit={save} {onkeydown} aria-label="Snippet editor" novalidate autocomplete="off" bind:this={form}>
+<form onsubmit={save} {onkeydown} aria-label="Command editor" novalidate autocomplete="off" bind:this={form}>
   <div class="top">
-    <input class="title" value={now.name} placeholder="Name this snippet" maxlength="120" aria-label="Snippet name" aria-invalid={!!errors.name} oninput={(e) => (edit({ name: e.currentTarget.value }), (errors.name = undefined))} />
+    <input class="title" value={now.name} placeholder="Name this command" maxlength="120" aria-label="Command name" aria-invalid={!!errors.name} oninput={(e) => (edit({ name: e.currentTarget.value }), (errors.name = undefined))} />
     {#if saved}
-      <button type="button" class="btn-secondary" onclick={() => snippets.run({ ...saved, ...$state.snapshot(now) })}><Play size={13} weight="fill" /> Run</button>
-      <Menu label="More for this snippet" open={moreOpen} onopenchange={(o) => (moreOpen = o)} floating>
+      <button type="button" class="btn-secondary" onclick={() => snippets.run({ ...saved, ...$state.snapshot(now) })}><Play size={16} weight="fill" /> Run</button>
+      <Menu label="More for this command" open={moreOpen} onopenchange={(o) => (moreOpen = o)} floating>
         {#snippet trigger(props)}
-          <button type="button" class="icon" aria-label="More for {saved.name}" {...props}><DotsThree size={18} weight="bold" /></button>
+          <button type="button" class="icon" aria-label="More for {saved.name}" {...props}><DotsThree size={20} /></button>
         {/snippet}
         <ContextItem label="Run in…" icon={Play} onselect={() => snippets.run(saved, undefined, true)} />
         <ContextItem label="Duplicate" icon={Copy} onselect={() => snippets.newFrom("", { ...$state.snapshot(now), name: `${now.name} (copy)` })} />
@@ -120,14 +120,14 @@ $effect(() => {
       <span class="name">Command</span>
       <Menu label="Add to the command" open={insertOpen} onopenchange={(o) => (insertOpen = o)} width="250px" floating>
         {#snippet trigger(props)}
-          <button type="button" class="add" {...props}><Plus size={13} /> Add a blank</button>
+          <button type="button" class="add" {...props}><Plus size={16} /> Add a blank</button>
         {/snippet}
         <button type="button" role="menuitem" class="menu-item" onclick={() => insert("{{name}}", 2, 6)}>Text to fill in</button>
         <button type="button" role="menuitem" class="menu-item" onclick={() => insert("{{name:value}}", 2, 12)}>Text with a usual value</button>
         <button type="button" role="menuitem" class="menu-item" onclick={() => insert("{{name:one|two}}", 2, 14)}>A choice from a list</button>
         <hr class="menu-sep" />
-        <button type="button" role="menuitem" class="menu-item" onclick={() => insert("{{host}}", 8, 8)}>Address of the host</button>
-        <button type="button" role="menuitem" class="menu-item" onclick={() => insert("{{user}}", 8, 8)}>User on the host</button>
+        <button type="button" role="menuitem" class="menu-item" onclick={() => insert("{{host}}", 8, 8)}>Address of the server</button>
+        <button type="button" role="menuitem" class="menu-item" onclick={() => insert("{{user}}", 8, 8)}>User on the server</button>
         <button type="button" role="menuitem" class="menu-item" onclick={() => insert("{{date}}", 8, 8)}>Today's date</button>
         <button type="button" role="menuitem" class="menu-item" onclick={() => insert("{{clipboard}}", 13, 13)}>What is on the clipboard</button>
         <hr class="menu-sep" />
@@ -140,7 +140,7 @@ $effect(() => {
     <!-- The text area is see-through: the coloured copy under it is what you read. -->
     <div class="code" class:invalid={!!errors.body}>
       <pre aria-hidden="true"><CommandText body={now.body} />{"\n"}</pre>
-      <textarea bind:this={area} value={now.body} placeholder={"systemctl restart {{service:nginx}}"} aria-label="Snippet body" aria-invalid={!!errors.body} spellcheck="false" oninput={(e) => (edit({ body: e.currentTarget.value }), (errors.body = undefined))}></textarea>
+      <textarea bind:this={area} value={now.body} placeholder={"systemctl restart {{service:nginx}}"} aria-label="Command body" aria-invalid={!!errors.body} spellcheck="false" oninput={(e) => (edit({ body: e.currentTarget.value }), (errors.body = undefined))}></textarea>
     </div>
     <FieldError message={errors.body} />
     {#if missing.length}
@@ -154,12 +154,12 @@ $effect(() => {
 
   <label class="part">
     <span class="name">What it does <em>optional</em></span>
-    <input class="input" value={now.description} aria-label="Snippet description" oninput={(e) => edit({ description: e.currentTarget.value })} />
+    <input class="input" value={now.description} aria-label="Command description" oninput={(e) => edit({ description: e.currentTarget.value })} />
   </label>
   <div class="two">
     <label class="part">
       <span class="name">Folder <em>optional</em></span>
-      <input class="input" value={now.folder} placeholder="Ops/Postgres" list="hopr-snippet-folders" aria-label="Snippet folder" oninput={(e) => edit({ folder: e.currentTarget.value })} />
+      <input class="input" value={now.folder} placeholder="Ops/Postgres" list="hopr-snippet-folders" aria-label="Command folder" oninput={(e) => edit({ folder: e.currentTarget.value })} />
       <datalist id="hopr-snippet-folders">{#each folders as f (f)}<option value={f}></option>{/each}</datalist>
     </label>
     <label class="part">
@@ -168,7 +168,7 @@ $effect(() => {
         class="input"
         value={tagText ?? now.tags.join(", ")}
         placeholder="database, daily"
-        aria-label="Snippet tags"
+        aria-label="Command tags"
         oninput={(e) => {
           tagText = e.currentTarget.value;
           edit({ tags: tagText.split(",").map((t) => t.trim()).filter(Boolean) });
@@ -211,7 +211,7 @@ $effect(() => {
     padding: 0 8px;
     margin-left: -8px;
     font-size: 16px;
-    font-weight: 600;
+    font-weight: 500;
     color: var(--text);
     background: transparent;
     border: 1px solid transparent;
@@ -261,7 +261,7 @@ $effect(() => {
     align-items: center;
     height: 26px;
     padding: 0 8px;
-    font-size: 12px;
+    font-size: 14px;
     color: var(--accent);
     border-radius: var(--radius-sm);
   }
@@ -286,7 +286,7 @@ $effect(() => {
   textarea {
     padding: 10px 12px;
     font-family: var(--font-mono);
-    font-size: 13px;
+    font-size: 14px;
     font-variant-ligatures: none;
     line-height: 1.6;
     letter-spacing: 0;

@@ -85,10 +85,10 @@ function done() {
     <code class="select-text" data-testid="recovery-key">{key}</code>
     <div class="row">
       <button type="button" class="btn-secondary" onclick={save}>
-        {#if kept === "saved"}<Check size={14} /> Saved{:else}<DownloadSimple size={14} /> Save to a file{/if}
+        {#if kept === "saved"}<Check size={18} /> Saved{:else}<DownloadSimple size={18} /> Save to a file{/if}
       </button>
       <button type="button" class="btn-secondary" onclick={copy}>
-        {#if kept === "copied"}<Check size={14} /> Copied{:else}<Copy size={14} /> Copy{/if}
+        {#if kept === "copied"}<Check size={18} /> Copied{:else}<Copy size={18} /> Copy{/if}
       </button>
     </div>
     <div class="row end">
@@ -124,24 +124,24 @@ function done() {
     gap: 14px;
   }
   .field span {
-    font-size: 13px;
+    font-size: 14px;
     color: var(--text);
   }
   h2 {
     font-size: 16px;
-    font-weight: 600;
+    font-weight: 500;
     color: var(--text);
   }
   p {
     margin-top: 4px;
-    font-size: 13px;
+    font-size: 14px;
     line-height: 1.5;
     color: var(--text-muted);
   }
   code {
     padding: 14px 10px;
     font-family: var(--font-mono);
-    font-size: 13px;
+    font-size: 14px;
     line-height: 1.6;
     color: var(--text);
     text-align: center;

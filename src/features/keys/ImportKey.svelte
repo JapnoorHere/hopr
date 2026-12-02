@@ -69,7 +69,7 @@ async function save(e: SubmitEvent) {
   <form class="dialog" onsubmit={save} novalidate autocomplete="off" bind:this={form} in:springIn={{ y: 10, scale: 0.97 }} out:sink={{ y: 6, scale: 0.98, duration: 120 }}>
     <h2>Import key</h2>
     <label class="file">
-      <FileArrowUp size={18} />
+      <FileArrowUp size={20} />
       <span>{file ?? "Choose the private key's file"}</span>
       <input type="file" onchange={read} aria-label="Private key file" />
     </label>
@@ -107,16 +107,15 @@ async function save(e: SubmitEvent) {
     max-height: calc(100vh - 48px);
     padding: 20px;
     overflow-y: auto;
-    font-size: 13px;
+    font-size: 14px;
     color: var(--text-muted);
-    background: var(--surface-1);
-    border: 1px solid var(--border-strong);
+    background: var(--surface-3);
     border-radius: var(--radius-lg);
     box-shadow: var(--shadow-pop);
   }
   h2 {
     font-size: 15px;
-    font-weight: 600;
+    font-weight: 500;
     color: var(--text);
   }
   label {
@@ -152,7 +151,7 @@ async function save(e: SubmitEvent) {
     opacity: 0;
   }
   textarea {
-    font-size: 12px;
+    font-size: 14px;
   }
   footer {
     display: flex;
