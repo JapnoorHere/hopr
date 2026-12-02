@@ -1,6 +1,6 @@
 <script lang="ts">
 /** A host's environment: icon and full word, so it never depends on colour alone. */
-import { Code, Flask, WarningOctagon } from "phosphor-svelte";
+import { Code, Flask, WarningOctagon } from "$lib/icons";
 import type { Environment } from "$lib/ipc";
 import { ENVIRONMENTS } from "./filter";
 

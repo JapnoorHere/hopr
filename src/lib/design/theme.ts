@@ -4,16 +4,20 @@ import { readJson, readText, safeStorage, scoped, writeJson, writeText } from "$
 import {
   type Contrast,
   type CustomTheme,
-  isThemeId,
+  customSpec,
+  type FamilyId,
+  family,
+  familySpec,
+  isFamilyId,
+  isTerminalSetId,
   parseCustom,
-  type ThemeId,
+  type TerminalSetId,
   type ThemeSpec,
   TOKENS,
-  themeSpec,
   themeTokens,
 } from "./themes";
 
-export { THEMES, type ThemeId } from "./themes";
+export { FAMILIES, type FamilyId } from "./themes";
 
 export const DENSITIES = { compact: 0.8, comfortable: 1, spacious: 1.25 } as const;
 export type Density = keyof typeof DENSITIES;
@@ -24,28 +28,36 @@ export type MotionPref = (typeof MOTIONS)[number];
 /** What the page actually uses: `reduced` keeps fades and colour changes, drops movement and loops. */
 export type MotionLevel = Exclude<MotionPref, "system">;
 
+/** Light, dark, or whichever Windows is in. */
+export const MODES = ["system", "light", "dark"] as const;
+export type Mode = (typeof MODES)[number];
+
 export interface Appearance {
-  /** A built-in theme id, or "custom". Not used while `match` is on. */
-  theme: ThemeId | "custom";
-  /** Follow the system's light or dark mode, with a theme for each. */
-  match: boolean;
-  light: ThemeId;
-  dark: ThemeId;
+  /** A built-in theme, or "custom". */
+  theme: FamilyId | "custom";
+  mode: Mode;
+  /** Dark is true black. */
+  black: boolean;
+  /** Blue and orange in place of green and red. */
+  safe: boolean;
   /** "high" makes any theme's text and edges stand out more. */
   contrast: Contrast;
-  /** The custom theme's colours, kept even while a built-in theme is in use. */
+  /** Someone's own theme, kept even while a built-in one is in use. */
   custom: CustomTheme | null;
+  /** Colours for terminals alone; null follows the theme. */
+  terminal: TerminalSetId | null;
   density: Density;
   motion: MotionPref;
 }
 
 export const DEFAULT_APPEARANCE: Appearance = {
-  theme: "hopr-dark",
-  match: false,
-  light: "hopr-light",
-  dark: "hopr-dark",
+  theme: "hopr",
+  mode: "system",
+  black: false,
+  safe: false,
   contrast: "normal",
   custom: null,
+  terminal: null,
   density: "comfortable",
   motion: "system",
 };
@@ -83,10 +95,35 @@ export function systemPrefersDark(): boolean {
   }
 }
 
-/** The theme an appearance shows: the chosen one, or the light or dark one of the pair. */
+/** The theme an appearance shows, in light or dark. */
 export function activeSpec(a: Appearance, systemDark: boolean): ThemeSpec {
-  const spec = themeSpec(a.match ? (systemDark ? a.dark : a.light) : a.theme, a.custom);
+  const shade = {
+    dark: a.mode === "system" ? systemDark : a.mode === "dark",
+    black: a.black,
+    safe: a.safe,
+  };
+  const spec =
+    a.theme === "custom" && a.custom
+      ? customSpec(a.custom, shade)
+      : familySpec(family(isFamilyId(a.theme) ? a.theme : "hopr"), shade);
   return a.contrast === "high" ? { ...spec, contrast: "high" } : spec;
+}
+
+/** The light themes of Hopr before it had one theme in two shades. */
+const OLD_LIGHT = /(light|latte|dawn|day)$|^paper$/;
+
+/** Looks saved by an older Hopr: its light themes become light, the others dark. */
+function fromOld(r: Record<string, unknown>): Partial<Record<keyof Appearance, unknown>> {
+  if (r.mode !== undefined || (r.theme === undefined && r.match === undefined)) return r;
+  const id = typeof r.theme === "string" ? r.theme : "";
+  return {
+    ...r,
+    theme: id === "custom" && r.match !== true ? "custom" : "hopr",
+    mode: r.match === true ? "system" : OLD_LIGHT.test(id) ? "light" : "dark",
+    black: id === "midnight" || id === "hopr-contrast-dark",
+    safe: id.includes("colorblind"),
+    contrast: id.includes("contrast") ? "high" : r.contrast,
+  };
 }
 
 export function resolveMotion(pref: MotionPref, systemReduced: boolean): MotionLevel {
@@ -97,18 +134,17 @@ export function resolveMotion(pref: MotionPref, systemReduced: boolean): MotionL
 /** Validate untrusted input (storage, imports); invalid fields fall back to defaults. */
 export function parseAppearance(raw: unknown): Appearance {
   if (typeof raw !== "object" || raw === null) return { ...DEFAULT_APPEARANCE };
-  const r = raw as Record<string, unknown>;
+  const r = fromOld(raw as Record<string, unknown>);
   const custom = parseCustom(r.custom);
+  const theme = isFamilyId(r.theme) || (r.theme === "custom" && custom) ? r.theme : null;
   return {
-    theme:
-      isThemeId(r.theme) || (r.theme === "custom" && custom)
-        ? (r.theme as ThemeId | "custom")
-        : DEFAULT_APPEARANCE.theme,
-    match: r.match === true,
-    light: isThemeId(r.light) ? r.light : DEFAULT_APPEARANCE.light,
-    dark: isThemeId(r.dark) ? r.dark : DEFAULT_APPEARANCE.dark,
+    theme: (theme as FamilyId | "custom" | null) ?? DEFAULT_APPEARANCE.theme,
+    mode: MODES.find((m) => m === r.mode) ?? DEFAULT_APPEARANCE.mode,
+    black: r.black === true,
+    safe: r.safe === true,
     contrast: r.contrast === "high" ? "high" : "normal",
     custom,
+    terminal: isTerminalSetId(r.terminal) ? r.terminal : null,
     density: isDensity(r.density) ? r.density : DEFAULT_APPEARANCE.density,
     motion: isMotion(r.motion) ? r.motion : DEFAULT_APPEARANCE.motion,
   };
@@ -118,6 +154,7 @@ export function applyAppearance(a: Appearance, root: HTMLElement = document.docu
   root.dataset.theme = a.theme;
   const tokens = themeTokens(activeSpec(a, systemPrefersDark()));
   for (const k of TOKENS) root.style.setProperty(`--${k}`, tokens[k]);
+  root.dataset.scheme = tokens.scheme;
   root.style.setProperty("--density", String(DENSITIES[a.density]));
   root.dataset.motion = resolveMotion(a.motion, systemPrefersReduced());
 }

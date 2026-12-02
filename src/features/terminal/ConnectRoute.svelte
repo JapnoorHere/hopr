@@ -10,7 +10,7 @@ import {
   ShieldCheck,
   TerminalWindow,
   X,
-} from "phosphor-svelte";
+} from "$lib/icons";
 import { pop } from "$lib/motion";
 import Count from "$lib/ui/Count.svelte";
 import { linkState, nodeState, type Progress } from "./connect";

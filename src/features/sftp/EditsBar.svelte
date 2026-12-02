@@ -1,7 +1,8 @@
 <script lang="ts">
 /** Server files open in an editor here, and the question when one changed on both sides. */
-import { PencilSimple, WarningCircle, X } from "phosphor-svelte";
+
 import { wrap } from "$features/vault/vault.svelte";
+import { PencilSimple, WarningCircle, X } from "$lib/icons";
 import { commands } from "$lib/ipc";
 import { expand } from "$lib/motion";
 import { toast } from "$lib/ui/toast.svelte";

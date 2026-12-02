@@ -282,7 +282,9 @@ export const commands = {
 	 */
 	windowTabDrop: (handoff: string, x: number | null, y: number | null) => typedError<string, AppError>(__TAURI_INVOKE("window_tab_drop", { handoff, x, y })),
 	windowDragBar: (bar: {
+	left: number | null,
 	top: number | null,
+	width: number | null,
 	height: number | null,
 	/**  The window holds one tab: dragging its title bar onto another strip moves the tab. */
 	single: boolean,
@@ -800,8 +802,14 @@ export type Disk = {
 	used: number | null,
 };
 
+/**
+ *  Where a window takes tabs from other windows: the strip along the top, or the list in the
+ *  side menu (logical pixels in the page).
+ */
 export type DragBar = {
+	left: number | null,
 	top: number | null,
+	width: number | null,
 	height: number | null,
 	/**  The window holds one tab: dragging its title bar onto another strip moves the tab. */
 	single: boolean,
@@ -1740,13 +1748,14 @@ export type SyncStatus = {
 };
 
 /**
- *  A tab from another window is over this window's tab bar (`title`, and where: `x` in the
+ *  A tab from another window is over this window's tab bar (`title`, and where: `x`, `y` in the
  *  page), or no longer is (no title). The spare window gets it too, to say what it will hold.
  */
 export type TabAttachPreviewEvent = {
 	source: string,
 	title: string | null,
 	x: number | null,
+	y: number | null,
 };
 
 /**  This window's title bar was dropped on another window's tab bar: its tab goes there. */

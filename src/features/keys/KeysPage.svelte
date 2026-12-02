@@ -1,10 +1,11 @@
 <script lang="ts">
 /** The keys you log in with, and the servers you trust. */
-import { Plus } from "phosphor-svelte";
+
 import { tick, untrack } from "svelte";
 import { library } from "$features/hosts/library.svelte";
 import PagePanel from "$features/shell/PagePanel.svelte";
 import { shell } from "$features/shell/shell.state.svelte";
+import { Plus } from "$lib/icons";
 import { flash } from "$lib/motion";
 import Segmented from "$lib/ui/Segmented.svelte";
 import { toast } from "$lib/ui/toast.svelte";

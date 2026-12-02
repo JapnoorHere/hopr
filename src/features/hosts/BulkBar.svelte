@@ -1,8 +1,9 @@
 <script lang="ts">
 /** What can be done with the ticked hosts: a bar that floats over the bottom of the list. */
-import { Check, DotsThree, FolderSimple, Tag, TerminalWindow, Trash, X } from "phosphor-svelte";
+
 import type { SvelteSet } from "svelte/reactivity";
 import { grouprun } from "$features/grouprun/grouprun.svelte";
+import { Check, DotsThree, FolderSimple, Tag, TerminalWindow, Trash, X } from "$lib/icons";
 import type { BulkEdit, Environment, Host } from "$lib/ipc";
 import { rise, sink } from "$lib/motion";
 import IconButton from "$lib/ui/IconButton.svelte";

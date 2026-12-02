@@ -1,8 +1,8 @@
 <script lang="ts">
 /** Every shortcut by task. Search by name or by pressing the keys; clashes name both sides. */
 
-import { Keyboard, MagnifyingGlass, X } from "phosphor-svelte";
 import { takeFocus } from "$lib/focus";
+import { Keyboard, MagnifyingGlass, X } from "$lib/icons";
 import { type Command, chordOf, matches, shortcuts } from "$lib/shortcuts";
 import Kbd from "$lib/ui/Kbd.svelte";
 import { toast } from "$lib/ui/toast.svelte";

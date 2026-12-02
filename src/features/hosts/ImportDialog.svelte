@@ -1,8 +1,8 @@
 <script lang="ts">
 /** Bring hosts from another app, in three steps: choose, review, done. */
 import { open as pickFile } from "@tauri-apps/plugin-dialog";
-import { CaretRight, CheckCircle, FileArrowUp, WarningCircle, X } from "phosphor-svelte";
 import { shell } from "$features/shell/shell.state.svelte";
+import { CaretRight, CheckCircle, FileArrowUp, WarningCircle, X } from "$lib/icons";
 import { expand, sink, springIn } from "$lib/motion";
 import IconButton from "$lib/ui/IconButton.svelte";
 import Modal from "$lib/ui/Modal.svelte";

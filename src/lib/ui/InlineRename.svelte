@@ -1,7 +1,8 @@
 <script lang="ts">
 /** A name you can rename in place: the pencil (or a double-click) turns it into a field. */
-import { PencilSimple } from "phosphor-svelte";
+
 import { untrack } from "svelte";
+import { PencilSimple } from "$lib/icons";
 
 interface Props {
   value: string;
@@ -77,7 +78,7 @@ function focus(node: HTMLInputElement) {
   <span class="name" role="presentation" ondblclick={start}>
     <span class="truncate">{value}</span>
     <button type="button" class="pen" aria-label="Rename {label}" title="Rename" onclick={start}>
-      <PencilSimple size={12} />
+      <PencilSimple size={15} />
     </button>
   </span>
 {/if}
@@ -94,28 +95,26 @@ function focus(node: HTMLInputElement) {
     place-items: center;
     width: 0;
     overflow: hidden;
-    height: 20px;
+    height: 28px;
     color: var(--text-faint);
-    border-radius: 4px;
+    border-radius: 50%;
     opacity: 0;
     transition: opacity var(--dur-fast) var(--ease-out);
   }
   .name:hover .pen,
   .pen:focus-visible {
-    width: 20px;
+    width: 28px;
     opacity: 1;
   }
   .pen:hover {
     color: var(--text);
-    background: var(--surface-3);
+    background: var(--surface-4);
   }
   .rename {
     width: auto;
-    min-width: 140px;
-    padding-top: 2px;
-    padding-bottom: 2px;
+    min-width: 160px;
+    min-height: 34px;
+    padding: 2px 10px;
     font-size: inherit;
-    text-transform: none;
-    letter-spacing: normal;
   }
 </style>

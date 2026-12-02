@@ -5,9 +5,9 @@
  * focus. Other attributes (aria-*, autocomplete, autofocus, oninput…) go to the input.
  */
 
-import { Check, Eye, EyeSlash, Key, LockSimple, Warning } from "phosphor-svelte";
 import type { HTMLInputAttributes } from "svelte/elements";
 import { offerFocus } from "$lib/focus";
+import { Check, Eye, EyeSlash, Key, LockSimple, Warning } from "$lib/icons";
 
 interface Props extends Omit<HTMLInputAttributes, "type" | "value" | "class"> {
   value?: string;
@@ -46,7 +46,7 @@ function readCaps(e: KeyboardEvent) {
   <div class="box" class:shown>
     {#if icon !== "none"}
       <span class="lead" aria-hidden="true">
-        {#if icon === "key"}<Key size={14} />{:else}<LockSimple size={14} />{/if}
+        {#if icon === "key"}<Key size={18} />{:else}<LockSimple size={18} />{/if}
       </span>
     {/if}
     <input
@@ -85,11 +85,11 @@ function readCaps(e: KeyboardEvent) {
       onmousedown={(e) => e.preventDefault()}
       onclick={() => (shown = !shown)}
     >
-      {#if shown}<EyeSlash size={15} />{:else}<Eye size={15} />{/if}
+      {#if shown}<EyeSlash size={18} />{:else}<Eye size={18} />{/if}
     </button>
   </div>
   {#if caps}
-    <p class="caps" role="status"><Warning size={12} weight="fill" /> Caps Lock is on</p>
+    <p class="caps" role="status"><Warning size={16} /> Caps Lock is on</p>
   {/if}
   {#if meter && value}
     <div class="meter" aria-live="polite">
@@ -114,27 +114,25 @@ function readCaps(e: KeyboardEvent) {
     display: flex;
     align-items: center;
     min-width: 0;
-    background: var(--surface-1);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
+    background: var(--bg);
+    border: 1px solid var(--border-control);
+    border-radius: 12px;
     transition:
       border-color var(--dur-fast) var(--ease-out),
-      box-shadow var(--dur-fast) var(--ease-out),
-      background var(--dur-fast) var(--ease-out);
+      box-shadow var(--dur-fast) var(--ease-out);
   }
   .box:hover {
-    border-color: var(--border-strong, var(--text-faint));
+    border-color: var(--text-muted);
   }
   .box:focus-within {
     border-color: var(--accent);
-    background: var(--bg);
-    box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent) 18%, transparent);
+    box-shadow: 0 0 0 1px var(--accent);
   }
   .box:has(input[aria-invalid="true"]) {
     border-color: var(--danger);
   }
   .box:has(input[aria-invalid="true"]):focus-within {
-    box-shadow: 0 0 0 3px color-mix(in oklab, var(--danger) 22%, transparent);
+    box-shadow: 0 0 0 1px var(--danger);
   }
   .box:has(input:disabled) {
     opacity: 0.6;
@@ -142,18 +140,16 @@ function readCaps(e: KeyboardEvent) {
   .lead {
     display: grid;
     place-items: center;
-    padding-left: 10px;
-    color: var(--text-faint);
+    padding-left: 14px;
+    color: var(--text-muted);
     transition: color var(--dur-fast) var(--ease-out);
-  }
-  .box:focus-within .lead {
-    color: var(--accent);
   }
   input {
     flex: 1;
     min-width: 0;
-    padding: 7px 10px;
-    font-size: 13px;
+    min-height: 42px;
+    padding: 7px 12px;
+    font-size: 15px;
     color: var(--text);
     background: transparent;
     border: 0;
@@ -200,10 +196,10 @@ function readCaps(e: KeyboardEvent) {
     display: grid;
     place-items: center;
     align-self: stretch;
-    width: 32px;
+    width: 44px;
     flex-shrink: 0;
-    color: var(--text-faint);
-    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+    color: var(--text-muted);
+    border-radius: 0 11px 11px 0;
     transition: color var(--dur-fast) var(--ease-out);
   }
   .eye:hover,
@@ -217,8 +213,8 @@ function readCaps(e: KeyboardEvent) {
   .caps {
     display: flex;
     align-items: center;
-    gap: 5px;
-    font-size: 12px;
+    gap: 7px;
+    font-size: 14px;
     color: var(--warning);
   }
   .meter {
@@ -235,7 +231,7 @@ function readCaps(e: KeyboardEvent) {
     height: 4px;
     flex: 1;
     border-radius: 2px;
-    background: var(--surface-3);
+    background: var(--surface-4);
     transition: background var(--dur-slow) var(--ease-out);
   }
   .bars span.on {
@@ -248,7 +244,7 @@ function readCaps(e: KeyboardEvent) {
     background: var(--success);
   }
   .label {
-    font-size: 12px;
+    font-size: 14px;
     color: var(--text-muted);
     min-width: 7ch;
     text-align: right;

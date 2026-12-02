@@ -14,7 +14,7 @@ import {
   Textbox,
   Trash,
   UploadSimple,
-} from "phosphor-svelte";
+} from "$lib/icons";
 import ContextItem from "$lib/ui/ContextItem.svelte";
 import { files } from "./files.svelte";
 import { shellQuote } from "./format";

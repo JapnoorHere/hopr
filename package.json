@@ -17,8 +17,9 @@
     "dev:app": "node scripts/dev-loop.mjs"
   },
   "dependencies": {
-    "@fontsource-variable/geist": "5.3.0",
     "@fontsource-variable/geist-mono": "5.3.0",
+    "@fontsource-variable/google-sans": "5.3.5",
+    "@fontsource-variable/google-sans-code": "5.3.3",
     "@fontsource-variable/jetbrains-mono": "5.3.0",
     "@fontsource/commit-mono": "5.3.0",
     "@tauri-apps/api": "2.12.4",
@@ -33,8 +34,7 @@
     "@xterm/addon-web-links": "^0.12.0",
     "@xterm/addon-webgl": "0.19.0",
     "@xterm/xterm": "6.0.0",
-    "gifenc": "^1.0.3",
-    "phosphor-svelte": "3.1.1"
+    "gifenc": "^1.0.3"
   },
   "devDependencies": {
     "@biomejs/biome": "2.5.15",

@@ -61,7 +61,7 @@ let {
 } = $props();
 
 /** This terminal's theme: the app's, or the one set for its shell. */
-const spec = $derived(sessionSpec(session.target, appearance.spec));
+const spec = $derived(sessionSpec(session.target));
 
 let host = $state() as HTMLDivElement;
 let term = $state.raw<Terminal | null>(null);
@@ -102,7 +102,7 @@ const onZoomWheel = wheelZoom(
 
 function options(p: TerminalPrefs): ITerminalOptions {
   return {
-    fontFamily: `"${p.fontFamily}", "Commit Mono", ui-monospace, monospace`,
+    fontFamily: `"${p.fontFamily}", "Google Sans Code Variable", ui-monospace, monospace`,
     fontSize: p.fontSize,
     lineHeight: p.lineHeight,
     cursorStyle: p.cursorStyle,

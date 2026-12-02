@@ -1,10 +1,10 @@
 <script lang="ts">
 /** Each shell on this computer: the default, where it starts, what it runs, its colours. */
 import { open as pickFolder } from "@tauri-apps/plugin-dialog";
-import { CaretRight } from "phosphor-svelte";
 import { shellOptions } from "$features/terminal/shelloptions.svelte";
 import { allShells } from "$features/workspace/shells";
-import { THEMES, type ThemeId } from "$lib/design/themes";
+import { TERMINAL_CHOICES, terminalChoice } from "$lib/design/themes";
+import { CaretRight } from "$lib/icons";
 import type { ShellProfile } from "$lib/ipc";
 
 let shells = $state<ShellProfile[]>([]);
@@ -21,7 +21,7 @@ function summary(id: string): string {
   const parts = [
     o.cwd && `Starts in ${o.cwd}`,
     o.command && `Runs ${o.command}`,
-    o.theme && THEMES.find((t) => t.id === o.theme)?.name,
+    terminalChoice(o.theme)?.name,
     o.hidden && "Hidden",
   ];
   return parts.filter(Boolean).join(" · ");
@@ -60,9 +60,9 @@ async function choose(id: string) {
           </label>
           <label class="field">
             <span class="text-xs text-muted">Colours</span>
-            <select class="input" value={o.theme ?? ""} onchange={(e) => shellOptions.update(s.id, { theme: (e.currentTarget.value || null) as ThemeId | null })}>
+            <select class="input" value={o.theme ?? ""} onchange={(e) => shellOptions.update(s.id, { theme: e.currentTarget.value || null })}>
               <option value="">Same as Hopr</option>
-              {#each THEMES as t (t.id)}<option value={t.id}>{t.name}</option>{/each}
+              {#each TERMINAL_CHOICES as t (t.id)}<option value={t.id}>{t.name}</option>{/each}
             </select>
           </label>
           <div class="flex items-center justify-between gap-2">

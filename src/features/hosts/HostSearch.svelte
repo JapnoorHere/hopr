@@ -1,7 +1,8 @@
 <script lang="ts">
 /** The Hosts page's one box: it filters the list, and connects to an address typed in it. */
-import { ArrowElbowDownLeft, ArrowRight, MagnifyingGlass, Plus, X } from "phosphor-svelte";
+
 import { sessions, type Tab } from "$features/terminal/session.svelte";
+import { ArrowElbowDownLeft, ArrowRight, MagnifyingGlass, Plus, X } from "$lib/icons";
 import { expand } from "$lib/motion";
 import { library } from "./library.svelte";
 import { offerFor } from "./offer";

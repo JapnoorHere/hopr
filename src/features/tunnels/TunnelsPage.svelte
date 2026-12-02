@@ -1,9 +1,10 @@
 <script lang="ts">
 /** Every saved tunnel, and the way to make one. */
-import { Plus } from "phosphor-svelte";
+
 import { untrack } from "svelte";
 import { library } from "$features/hosts/library.svelte";
 import PagePanel from "$features/shell/PagePanel.svelte";
+import { Plus } from "$lib/icons";
 import type { TunnelKind } from "$lib/ipc";
 import TunnelCard from "./TunnelCard.svelte";
 import TunnelEditor from "./TunnelEditor.svelte";

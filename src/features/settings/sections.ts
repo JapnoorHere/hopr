@@ -12,7 +12,7 @@ import {
   SquaresFour,
   TerminalWindow,
   UserCircle,
-} from "phosphor-svelte";
+} from "$lib/icons";
 
 export const SECTIONS = [
   {

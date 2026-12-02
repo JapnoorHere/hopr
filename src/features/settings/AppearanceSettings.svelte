@@ -35,22 +35,22 @@ let there = $state(false);
 <style>
   .sample {
     position: relative;
-    width: 180px;
-    height: 30px;
-    background: var(--surface-3);
+    width: 200px;
+    height: 36px;
+    background: var(--surface-2);
     border-radius: 999px;
   }
   .sample i {
     position: absolute;
-    top: 5px;
-    left: 5px;
-    width: 40px;
-    height: 20px;
+    top: 6px;
+    left: 6px;
+    width: 44px;
+    height: 24px;
     background: var(--accent);
     border-radius: 999px;
     transition: transform var(--dur-slow) var(--ease-spring);
   }
   .sample.there i {
-    transform: translateX(130px);
+    transform: translateX(144px);
   }
 </style>

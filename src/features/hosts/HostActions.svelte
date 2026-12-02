@@ -1,5 +1,7 @@
 <script lang="ts">
 /** Everything you can do with one saved host: the items of its ⋯ menu and right-click menu. */
+
+import { wrap } from "$features/vault/vault.svelte";
 import {
   ArrowsClockwise,
   Copy,
@@ -12,8 +14,7 @@ import {
   Star,
   TerminalWindow,
   Trash,
-} from "phosphor-svelte";
-import { wrap } from "$features/vault/vault.svelte";
+} from "$lib/icons";
 import { commands, type Host } from "$lib/ipc";
 import ContextItem from "$lib/ui/ContextItem.svelte";
 import { toast } from "$lib/ui/toast.svelte";

@@ -13,7 +13,7 @@ import {
   Folder,
   GearSix,
   LinkSimple,
-} from "phosphor-svelte";
+} from "$lib/icons";
 import type { LocalEntry, RemoteEntry } from "$lib/ipc";
 
 export interface FileRow {

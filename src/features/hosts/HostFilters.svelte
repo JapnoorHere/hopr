@@ -1,13 +1,6 @@
 <script lang="ts">
 /** Filter chips and how the list is laid out, in one row under the search box. */
-import {
-  ArrowsDownUp,
-  Check,
-  ListBullets,
-  SquaresFour,
-  Star,
-  WarningOctagon,
-} from "phosphor-svelte";
+import { ArrowsDownUp, Check, ListBullets, SquaresFour, Star, WarningOctagon } from "$lib/icons";
 import Menu from "$lib/ui/Menu.svelte";
 import Segmented from "$lib/ui/Segmented.svelte";
 import { filterChips, type HostSort } from "./filter";

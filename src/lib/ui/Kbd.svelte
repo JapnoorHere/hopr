@@ -4,7 +4,23 @@ import { formatShortcut } from "$lib/platform";
 let { keys }: { keys: string } = $props();
 </script>
 
-<kbd
-  class="rounded-sm border border-border-strong bg-surface-2 px-1.5 font-mono text-xs leading-[18px] text-muted"
-  >{formatShortcut(keys)}</kbd
->
+<kbd>{formatShortcut(keys)}</kbd>
+
+<style>
+  kbd {
+    flex-shrink: 0;
+    padding: 0 6px;
+    font-family: var(--font-ui);
+    font-size: 14px;
+    line-height: 22px;
+    white-space: nowrap;
+    color: var(--text-muted);
+    background: var(--surface-2);
+    border-radius: 7px;
+  }
+  /* In menus the words are enough. */
+  :global(.menu-item) > kbd {
+    padding: 0;
+    background: none;
+  }
+</style>

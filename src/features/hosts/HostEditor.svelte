@@ -1,10 +1,11 @@
 <script lang="ts">
 /** The details panel in edit mode: the basics, and four closed sections that say what is set. */
-import { CheckCircle, Info, PlugsConnected, WarningCircle } from "phosphor-svelte";
+
 import { untrack } from "svelte";
 import { ENCODINGS } from "$features/terminal/encoding";
 import { wrap } from "$features/vault/vault.svelte";
-import { THEMES } from "$lib/design/themes";
+import { terminalChoice } from "$lib/design/themes";
+import { CheckCircle, Info, PlugsConnected, WarningCircle } from "$lib/icons";
 import { commands, type HostTest, inTauri } from "$lib/ipc";
 import { expand } from "$lib/motion";
 import ConfirmBar from "$lib/ui/ConfirmBar.svelte";
@@ -106,7 +107,7 @@ const says = $derived<Record<SectionId, string>>({
     f.environment !== "none" && ENVIRONMENTS[f.environment],
     f.groupId === NEW_GROUP ? f.newGroup : library.groups.find((g) => g.id === f.groupId)?.name,
     f.tags.trim(),
-    THEMES.find((t) => t.id === f.theme)?.name,
+    terminalChoice(f.theme)?.name,
     f.notes.trim() && "Notes",
   ),
   advanced: list(

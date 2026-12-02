@@ -1,7 +1,12 @@
 /** Terminal preferences (HOPR_PLAN T10, T14, T16). Per device, stored in localStorage. */
 
 /** Fonts that come with Hopr; any installed one can be used too. */
-export const FONTS = ["Commit Mono", "Geist Mono Variable", "JetBrains Mono Variable"] as const;
+export const FONTS = [
+  "Google Sans Code Variable",
+  "JetBrains Mono Variable",
+  "Geist Mono Variable",
+  "Commit Mono",
+] as const;
 
 /** A font family name, safe to put between quotes in CSS. */
 const fontName = (v: unknown, d: string): string =>
@@ -60,9 +65,9 @@ export interface TerminalPrefs {
 }
 
 export const DEFAULT_PREFS: TerminalPrefs = {
-  fontFamily: "Commit Mono",
+  fontFamily: FONTS[0],
   fontSize: 14,
-  lineHeight: 1.2,
+  lineHeight: 1.35,
   cursorStyle: "bar",
   cursorBlink: true,
   cursorGlide: true,

@@ -1,6 +1,6 @@
 <script lang="ts">
 /** The library: search, tags, folders that fold, and a way to run each snippet at once. */
-import { CaretDown, MagnifyingGlass, Play } from "phosphor-svelte";
+import { CaretDown, MagnifyingGlass, Play } from "$lib/icons";
 import type { Snippet } from "$lib/ipc";
 import { expand } from "$lib/motion";
 import CommandText from "./CommandText.svelte";

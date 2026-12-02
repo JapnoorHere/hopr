@@ -1,10 +1,10 @@
 import { Terminal } from "@xterm/xterm";
 import { describe, expect, it } from "vitest";
 import { searchHighlight } from "$lib/design/highlight";
-import { builtIn, terminalColors } from "$lib/design/themes";
+import { family, familySpec, terminalColors } from "$lib/design/themes";
 import { FastSearch, type FindResults, patternFor } from "./fast-search";
 
-const THEME = builtIn("ember");
+const THEME = familySpec(family("hopr"), { dark: true });
 const HIGHLIGHT = searchHighlight(terminalColors(THEME), THEME.accent);
 
 describe("patternFor", () => {

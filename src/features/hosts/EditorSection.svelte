@@ -1,7 +1,8 @@
 <script lang="ts">
 /** A part of the host editor that starts closed and says what is set in it. */
-import { CaretRight } from "phosphor-svelte";
+
 import type { Snippet } from "svelte";
+import { CaretRight } from "$lib/icons";
 import { expand } from "$lib/motion";
 
 interface Props {

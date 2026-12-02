@@ -1,7 +1,8 @@
 <script lang="ts">
 /** A new version, said once and quietly. Settings keeps a dot after this is closed. */
-import { X } from "phosphor-svelte";
+
 import { shell } from "$features/shell/shell.state.svelte";
+import { X } from "$lib/icons";
 import { rise } from "$lib/motion";
 import IconButton from "$lib/ui/IconButton.svelte";
 import { updates } from "./updates.svelte";

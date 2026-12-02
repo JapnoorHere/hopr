@@ -110,7 +110,8 @@ class TabDrag {
     );
   }
 
-  update(e: PointerEvent, strip: DOMRect, canLeave: boolean) {
+  /** `strip` is where the tabs are: along the top, or (`vertical`) at one side. */
+  update(e: PointerEvent, strip: DOMRect, vertical: boolean, canLeave: boolean) {
     const { clientX: x, clientY: y } = e;
     this.x = x;
     this.y = y;
@@ -120,7 +121,9 @@ class TabDrag {
       this.target = canLeave ? { kind: "outside" } : { kind: "none" };
       return;
     }
-    if (y >= strip.top - STRIP_SLACK && y <= strip.bottom + STRIP_SLACK) {
+    const along = vertical ? x : y;
+    const [from, to] = vertical ? [strip.left, strip.right] : [strip.top, strip.bottom];
+    if (along >= from - STRIP_SLACK && along <= to + STRIP_SLACK) {
       this.#restoreSelection();
       this.target = { kind: "strip" };
       return;
@@ -129,11 +132,12 @@ class TabDrag {
     if (destination && sessions.activeKey !== destination.key) {
       flushSync(() => sessions.activate(destination.key));
     }
+    const right = vertical && strip.left > innerWidth / 2;
     const page = {
-      left: 0,
-      top: strip.bottom,
-      width: innerWidth,
-      height: innerHeight - strip.bottom,
+      left: vertical && !right ? strip.right : 0,
+      top: vertical ? 0 : strip.bottom,
+      width: vertical ? innerWidth - strip.width : innerWidth,
+      height: vertical ? innerHeight : innerHeight - strip.bottom,
     };
     this.target =
       (destination && this.#paneAt(destination, x, y, canLeave)) ??

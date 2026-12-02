@@ -166,12 +166,15 @@ importers:
 
   .:
     dependencies:
-      '@fontsource-variable/geist':
-        specifier: 5.3.0
-        version: 5.3.0
       '@fontsource-variable/geist-mono':
         specifier: 5.3.0
         version: 5.3.0
+      '@fontsource-variable/google-sans':
+        specifier: 5.3.5
+        version: 5.3.5
+      '@fontsource-variable/google-sans-code':
+        specifier: 5.3.3
+        version: 5.3.3
       '@fontsource-variable/jetbrains-mono':
         specifier: 5.3.0
         version: 5.3.0
@@ -217,9 +220,6 @@ importers:
       gifenc:
         specifier: ^1.0.3
         version: 1.0.3
-      phosphor-svelte:
-        specifier: 3.1.1
-        version: 3.1.1(svelte@5.57.2)(vite@8.3.4(@types/node@22.20.5)(jiti@2.7.0))
     devDependencies:
       '@biomejs/biome':
         specifier: 2.5.15
@@ -366,8 +366,11 @@ packages:
   '@fontsource-variable/geist-mono@5.3.0':
     resolution: {integrity: sha512-vBbuwDEo9AkrqADMXOrlAR3DFcJi4/JxeuU43FoiQERnNwsfXNnvxvReZG02cQKmyk4DZkZdBZX3oTDvy2zBAw==}
 
-  '@fontsource-variable/geist@5.3.0':
-    resolution: {integrity: sha512-j0m+vLQuG5XAYoHtGCVu0spvlGreR3EzpECUVzkFmI1mTVnAO38l/NEPDCFgZ177JxzYJCLSmTQibIiYPilGrA==}
+  '@fontsource-variable/google-sans-code@5.3.3':
+    resolution: {integrity: sha512-Rnik/UFEeH+T9MJKm8L7zMTJk2vzW9LMeAFi66VWLFZ77O6jiVc/+kxJ+nbQtPT7eqvQ3K4a0o4cvFQ9NAQBZw==}
+
+  '@fontsource-variable/google-sans@5.3.5':
+    resolution: {integrity: sha512-EmTDQunM1hdxW7CgFV+CDLw13e+qWyyTx0lC7jNHIZFHdMdd6r5HfufJQvw4BTukE+vb7qLb+ngQVrC4nhb6Kw==}
 
   '@fontsource-variable/jetbrains-mono@5.3.0':
     resolution: {integrity: sha512-F32xpS2NsGYoQi2ADSkKTgpJj7ozajsGgDJ8woTnqjmIB+dxDIqImjl4pXZVEExu8UFZ2ndhmX18EBS/hdz3Lw==}
@@ -1126,15 +1129,6 @@ packages:
   parse5@7.3.0:
     resolution: {integrity: sha512-IInvU7fabl34qmi9gY8XOVxhYyMyuH2xUNpb2q8/Y+7552KlejkRvqvD19nMoUW/uQGGbqNpA6Tufu5FL5BZgw==}
 
-  phosphor-svelte@3.1.1:
-    resolution: {integrity: sha512-M+CeN2s7YAFHWVxctLj41SyXsjWxoIoNi/rZ15XIYh9XEpbgJ2mE2hn54tA30l6WSagaBg2bA/OazlZJVDUkpQ==}
-    peerDependencies:
-      svelte: ^5.0.0 || ^5.0.0-next.96
-      vite: '>=5'
-    peerDependenciesMeta:
-      vite:
-        optional: true
-
   picocolors@1.1.1:
     resolution: {integrity: sha512-xceH2snhtb5M9liqDsmEw56le376mTZkEX/jEb/RxNFyegNul7eNslCXP9FDj/Lcu0X8KEyMceP2ntpaHrDEVA==}
 
@@ -1461,7 +1455,9 @@ snapshots:
 
   '@fontsource-variable/geist-mono@5.3.0': {}
 
-  '@fontsource-variable/geist@5.3.0': {}
+  '@fontsource-variable/google-sans-code@5.3.3': {}
+
+  '@fontsource-variable/google-sans@5.3.5': {}
 
   '@fontsource-variable/jetbrains-mono@5.3.0': {}
 
@@ -2017,14 +2013,6 @@ snapshots:
   parse5@7.3.0:
     dependencies:
       entities: 6.0.1
-
-  phosphor-svelte@3.1.1(svelte@5.57.2)(vite@8.3.4(@types/node@22.20.5)(jiti@2.7.0)):
-    dependencies:
-      estree-walker: 3.0.3
-      magic-string: 0.30.21
-      svelte: 5.57.2
-    optionalDependencies:
-      vite: 8.3.4(@types/node@22.20.5)(jiti@2.7.0)
 
   picocolors@1.1.1: {}
 

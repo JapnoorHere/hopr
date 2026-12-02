@@ -1,6 +1,6 @@
 <script lang="ts">
 /** Pick the folder to move files into, by walking there or typing its path. */
-import { FolderSimple } from "phosphor-svelte";
+import { FolderSimple } from "$lib/icons";
 import { sink, springIn } from "$lib/motion";
 import Modal from "$lib/ui/Modal.svelte";
 import { files } from "./files.svelte";

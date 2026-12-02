@@ -17,7 +17,7 @@ interface Props {
   children: Snippet;
 }
 
-let { x, y, label, width = 260, onclose, children }: Props = $props();
+let { x, y, label, width = 280, onclose, children }: Props = $props();
 
 let panel = $state<HTMLElement>();
 let left = $state(0);
@@ -123,13 +123,16 @@ function onclick(e: MouseEvent) {
     display: flex;
     flex-direction: column;
     max-height: calc(100vh - 8px);
-    padding: 4px;
+    padding: 8px;
     overflow-y: auto;
     outline: none;
     background: var(--surface-3);
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius);
+    border-radius: 20px;
     box-shadow: var(--shadow-pop);
     transform-origin: top left;
+  }
+  .context-menu :global(.menu-item) {
+    flex-shrink: 0;
+    min-height: 36px;
   }
 </style>

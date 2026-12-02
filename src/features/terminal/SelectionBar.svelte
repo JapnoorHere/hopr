@@ -1,7 +1,7 @@
 <script lang="ts">
 /** Copy, find or keep what was just selected (a setting, off to begin with). */
 import type { Terminal } from "@xterm/xterm";
-import { CodeSimple, CopySimple, MagnifyingGlass } from "phosphor-svelte";
+import { CodeSimple, CopySimple, MagnifyingGlass } from "$lib/icons";
 import { rise } from "$lib/motion";
 
 interface Props {

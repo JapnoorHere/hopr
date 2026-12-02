@@ -13,24 +13,14 @@ const ICON_PX = 64;
 
 /**
  * The small-cut Arc (the same shapes as src-tauri/icons/source/hopr-icon-small.svg) in a theme's
- * colours: tile = background, arc = text, cursor = accent.
+ * colours, flat: tile = text, arc = background, cursor = accent.
  */
 export function themedIconSvg({ bg, text, accent }: MarkColors): string {
+  // White on a dark tile in light themes, and the other way round, like the main button.
   return `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
-  <defs>
-    <linearGradient id="t" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" style="stop-color: color-mix(in oklab, ${bg}, ${text} 9%)"/>
-      <stop offset="1" style="stop-color: color-mix(in oklab, ${bg}, black 22%)"/>
-    </linearGradient>
-    <linearGradient id="a" gradientUnits="userSpaceOnUse" x1="200" y1="0" x2="780" y2="0">
-      <stop offset="0" style="stop-color: ${text}; stop-opacity: 0.55"/>
-      <stop offset="1" style="stop-color: ${text}"/>
-    </linearGradient>
-  </defs>
-  <rect x="16" y="16" width="992" height="992" rx="220" fill="url(#t)"/>
-  <rect x="19" y="19" width="986" height="986" rx="217" fill="none" style="stroke: ${text}; stroke-opacity: 0.14" stroke-width="6"/>
-  <path d="M200 790 C 270 250, 690 170, 770 610" fill="none" stroke="url(#a)" stroke-width="124" stroke-linecap="round"/>
-  <rect x="600" y="700" width="300" height="128" rx="64" style="fill: ${accent}"/>
+  <rect x="16" y="16" width="992" height="992" rx="290" fill="${text}"/>
+  <path d="M200 790 C 270 250, 690 170, 770 610" fill="none" stroke="${bg}" stroke-width="124" stroke-linecap="round"/>
+  <rect x="600" y="700" width="300" height="128" rx="64" style="fill: color-mix(in oklab, ${accent} 55%, ${bg})"/>
 </svg>`;
 }
 

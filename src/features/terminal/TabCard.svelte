@@ -6,9 +6,12 @@ import StateDot from "./StateDot.svelte";
 import { sessions, type Tab } from "./session.svelte";
 import { describeState } from "./state";
 
-let { tab, anchor }: { tab: Tab; anchor: HTMLElement } = $props();
+/** The card goes below the tab, or beside it when the tabs are a list. */
+let { tab, anchor, beside }: { tab: Tab; anchor: HTMLElement; beside?: "left" | "right" } =
+  $props();
 
-const WIDTH = 280;
+const WIDTH = 300;
+let height = $state(0);
 const panes = $derived(sessions.panesOf(tab));
 const s = $derived(sessions.session(tab.focused));
 const info = $derived(s ? describeState(s.state) : null);
@@ -21,6 +24,10 @@ const where = $derived(
 const running = $derived(s?.running ?? null);
 const at = $derived.by(() => {
   const r = anchor.getBoundingClientRect();
+  if (beside) {
+    const x = beside === "right" ? r.right + 10 : r.left - WIDTH - 10;
+    return { x, y: Math.max(8, Math.min(r.top, window.innerHeight - height - 8)) };
+  }
   return { x: Math.max(8, Math.min(r.left, window.innerWidth - WIDTH - 8)), y: r.bottom + 6 };
 });
 
@@ -35,7 +42,7 @@ const lasted = $derived.by(() => {
 });
 </script>
 
-<div class="card" role="tooltip" style:left="{at.x}px" style:top="{at.y}px" style:width="{WIDTH}px" in:appear={{ y: -3, duration: 120 }}>
+<div class="card" role="tooltip" bind:offsetHeight={height} style:left="{at.x}px" style:top="{at.y}px" style:width="{WIDTH}px" in:appear={{ y: -3, duration: 120 }}>
   <p class="title">{label}</p>
   {#if where}<p class="line">{where}</p>{/if}
   {#if s?.cwd}<p class="line mono">{s.cwd}</p>{/if}
@@ -55,17 +62,14 @@ const lasted = $derived.by(() => {
     display: flex;
     flex-direction: column;
     gap: 3px;
-    padding: 10px 12px;
-    font-size: 12px;
+    padding: 14px 16px;
     color: var(--text-muted);
     pointer-events: none;
     background: var(--surface-3);
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius);
+    border-radius: var(--radius-lg);
     box-shadow: var(--shadow-pop);
   }
   .title {
-    font-size: 13px;
     font-weight: 500;
     color: var(--text);
     overflow-wrap: anywhere;
@@ -77,10 +81,11 @@ const lasted = $derived.by(() => {
   }
   .mono {
     font-family: var(--font-mono);
+    font-size: 14px;
   }
   .state {
     display: flex;
-    gap: 6px;
+    gap: 8px;
     align-items: center;
     margin-top: 3px;
   }

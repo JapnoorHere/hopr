@@ -3,6 +3,9 @@
  * Right-click on a tab, as in a browser: split, separate a split back into tabs, duplicate,
  * move to a new or another window, close others. Opens at the pointer, kept on screen.
  */
+
+import { tick } from "svelte";
+import { layout } from "$features/shell/layout.svelte";
 import {
   AppWindow,
   ArrowClockwise,
@@ -16,8 +19,7 @@ import {
   SquareSplitHorizontal,
   SquareSplitVertical,
   X,
-} from "phosphor-svelte";
-import { tick } from "svelte";
+} from "$lib/icons";
 import { commands, inTauri, type WindowEntry } from "$lib/ipc";
 import { appear, sink } from "$lib/motion";
 import { formatShortcut } from "$lib/platform";
@@ -130,7 +132,7 @@ function title(w: WindowEntry): string {
 
 {#snippet item(label: string, icon: typeof X | null, action: () => unknown, keys = "", danger = false)}
   <button type="button" role="menuitem" class="menu-item" class:danger onclick={() => run(action)}>
-    <span class="icon">{#if icon}{@const Icon = icon}<Icon size={14} />{/if}</span>
+    <span class="icon">{#if icon}{@const Icon = icon}<Icon size={18} />{/if}</span>
     <span class="flex-1">{label}</span>
     {#if keys}<span class="keys">{formatShortcut(keys)}</span>{/if}
   </button>
@@ -174,9 +176,9 @@ function title(w: WindowEntry): string {
     {#if windows.length}
       <div class="relative" role="none" onpointerenter={() => (sub = true)} onpointerleave={() => (sub = false)}>
         <button type="button" role="menuitem" class="menu-item w-full" data-sub="1" aria-haspopup="menu" aria-expanded={sub} onclick={() => (sub = !sub)}>
-          <span class="icon"><AppWindow size={14} /></span>
+          <span class="icon"><AppWindow size={18} /></span>
           <span class="flex-1">Move to another window</span>
-          <CaretRight size={12} class="text-faint" />
+          <CaretRight size={16} class="text-faint" />
         </button>
         {#if sub}
           <div class="tab-menu sub" role="menu" aria-label="Windows" transition:appear={{ x: -4, scale: 0.98, duration: 120 }}>
@@ -193,10 +195,10 @@ function title(w: WindowEntry): string {
   <hr class="menu-sep" />
   {@render item("Close", X, () => closing.tab(tab))}
   {#if others}
-    {@render item("Close other tabs", null, () => closing.others(tab))}
+    {@render item("Close the others", null, () => closing.others(tab))}
   {/if}
   {#if right}
-    {@render item("Close tabs to the right", null, () => closing.right(tab))}
+    {@render item(layout.current.tabsOnTop || isQuickWindow ? "Close tabs to the right" : "Close the ones below", null, () => closing.right(tab))}
   {/if}
   {#if sessions.canReopen}
     {@render item("Reopen closed tab", null, () => sessions.reopenClosed(), "Ctrl+Shift+Alt+T")}
@@ -209,32 +211,32 @@ function title(w: WindowEntry): string {
     z-index: 80;
     display: flex;
     flex-direction: column;
-    width: 280px;
-    padding: 4px;
+    width: 310px;
+    padding: 8px;
     background: var(--surface-3);
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius);
+    border-radius: 20px;
     box-shadow: var(--shadow-pop);
     transform-origin: top left;
   }
   .tab-menu.sub {
     position: absolute;
-    top: -5px;
-    left: calc(100% + 4px);
+    top: -9px;
+    left: calc(100% + 6px);
     width: 280px;
     white-space: nowrap;
   }
   .tab-menu :global(.menu-item) {
+    min-height: 36px;
     white-space: nowrap;
   }
   .icon {
     display: grid;
-    width: 14px;
+    width: 18px;
     place-items: center;
     color: var(--text-muted);
   }
   .keys {
-    font-size: 12px;
-    color: var(--text-faint);
+    font-size: 14px;
+    color: var(--text-muted);
   }
 </style>

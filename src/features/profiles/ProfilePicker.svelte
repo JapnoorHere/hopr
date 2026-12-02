@@ -4,9 +4,10 @@
  * switcher. Each tile is drawn in that profile's own theme on the plain background. Picking the open profile carries
  * on; another one opens in place.
  */
-import { Plus, X } from "phosphor-svelte";
+
 import { fade } from "svelte/transition";
 import { sessions } from "$features/terminal/session.svelte";
+import { Plus, X } from "$lib/icons";
 import HoprMark from "$lib/icons/HoprMark.svelte";
 import type { Profile } from "$lib/ipc";
 import { appear, stagger } from "$lib/motion";

@@ -1,7 +1,7 @@
 <script lang="ts">
 /** The line at the bottom of a terminal that lost its connection or ended. The text above
  *  stays readable. */
-import { ArrowClockwise } from "phosphor-svelte";
+import { ArrowClockwise } from "$lib/icons";
 import { rise, sink } from "$lib/motion";
 import { span } from "$lib/time";
 import Kbd from "$lib/ui/Kbd.svelte";

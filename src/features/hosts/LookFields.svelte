@@ -1,7 +1,7 @@
 <script lang="ts">
 /** How a host is sorted and shown: group, tags, environment, terminal theme, notes. */
 
-import { THEMES } from "$lib/design/themes";
+import { TERMINAL_CHOICES } from "$lib/design/themes";
 import { takeFocus } from "$lib/focus";
 import type { Environment } from "$lib/ipc";
 import { expand } from "$lib/motion";
@@ -82,7 +82,7 @@ const more = $derived.by(() => {
   <span class="label">Terminal colours</span>
   <select class="input" bind:value={f.theme}>
     <option value="">Same as Hopr</option>
-    {#each THEMES as t (t.id)}<option value={t.id}>{t.name}</option>{/each}
+    {#each TERMINAL_CHOICES as t (t.id)}<option value={t.id}>{t.name}</option>{/each}
   </select>
 </label>
 <label class="field">

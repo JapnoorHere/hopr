@@ -19,7 +19,7 @@ import { tunnels } from "$features/tunnels/tunnels.svelte";
 import { vault } from "$features/vault/vault.svelte";
 import { workspaces } from "$features/workspace/workspaces.svelte";
 import { appearance } from "$lib/design/appearance.svelte";
-import type { ThemeId } from "$lib/design/themes";
+import type { Appearance } from "$lib/design/theme";
 import { commands, type ExportFormat, type HostInput, type HostKeyDecision } from "$lib/ipc";
 import { toast } from "$lib/ui/toast.svelte";
 import { windowLabel } from "$lib/window";
@@ -174,7 +174,7 @@ export function installDebugHooks() {
         const tab = sessions.activeTab;
         return tab ? sessions.dropOutside(tab, x, y) : false;
       },
-      setTheme: (theme: ThemeId) => appearance.update({ theme }),
+      look: (patch: Partial<Appearance>) => appearance.update(patch),
       hops: () => [...(sessions.active?.hops ?? [])],
       closeActive: () => (sessions.active ? sessions.close(sessions.active) : undefined),
       // Shell integration, history and recordings (4c).

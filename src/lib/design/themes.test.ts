@@ -1,146 +1,162 @@
 import { describe, expect, it } from "vitest";
 import { contrast, hexToOklch, oklchToHex, terminalTheme } from "./palettes";
 import {
-  customFrom,
+  type CustomTheme,
+  customSpec,
+  FAMILIES,
+  family,
+  familySpec,
   isDark,
   normalizeHex,
   parseCustom,
-  THEMES,
+  TERMINAL_SETS,
+  type ThemeSpec,
   TOKENS,
   type Token,
   terminalBackground,
   terminalColors,
-  themeSpec,
+  terminalSpec,
   themeStyle,
   themeTokens,
 } from "./themes";
 
-describe("built-in themes", () => {
-  for (const th of THEMES) {
-    it(`${th.name} reads well`, () => {
-      expect(contrast(th.text, th.bg)).toBeGreaterThanOrEqual(4.5);
-      expect(themeTokens(th)["accent-fg"]).toMatch(/^oklch\(/);
-    });
-  }
+const dark = familySpec(family("hopr"), { dark: true });
+const light = familySpec(family("hopr"), { dark: false });
 
-  it("keeps the original hand-tuned tokens", () => {
-    const ember = themeTokens(themeSpec("ember", null));
-    expect(ember.bg).toBe("oklch(0.165 0.006 60)");
-    expect(ember.accent).toBe("oklch(0.78 0.15 70)");
-  });
+/** Every look the app itself can have, by a name for the test. */
+const LOOKS: [string, ThemeSpec][] = FAMILIES.flatMap((f) =>
+  [false, true].flatMap((safe) =>
+    [
+      { dark: false, safe },
+      { dark: true, safe },
+      { dark: true, black: true, safe },
+    ].flatMap((shade) =>
+      (["normal", "high"] as const).map((level): [string, ThemeSpec] => [
+        [
+          f.name,
+          shade.dark ? (shade.black ? "black" : "dark") : "light",
+          safe && "safe",
+          level === "high" && "high contrast",
+        ]
+          .filter(Boolean)
+          .join(", "),
+        { ...familySpec(f, shade), contrast: level },
+      ]),
+    ),
+  ),
+);
 
-  it("splits into dark and light by background", () => {
-    expect(isDark(themeSpec("nord", null))).toBe(true);
-    expect(isDark(themeSpec("solarized-light", null))).toBe(false);
-    expect(themeTokens(themeSpec("catppuccin-latte", null)).scheme).toBe("light");
-  });
-});
+const hexOf = (css: string) => {
+  const [, L, C, H] = /^oklch\(([\d.]+) ([\d.]+) ([\d.]+)/.exec(css) ?? [];
+  return oklchToHex(Number(L), Number(C), Number(H));
+};
 
-describe("computed tokens", () => {
-  it("defines every token", () => {
-    const tokens = themeTokens(themeSpec("tokyo-night", null));
-    for (const k of TOKENS) expect(tokens[k], k).toBeTruthy();
-    expect(themeStyle(themeSpec("tokyo-night", null))).toContain("--surface-2: oklch(");
-  });
-
-  it("steps dark surfaces up and light surfaces down", () => {
-    const L = (css: string) => Number(css.slice(6).split(" ")[0]);
-    const dark = themeTokens(themeSpec("dracula", null));
-    expect(L(dark["surface-2"])).toBeGreaterThan(L(dark.bg));
-    const light = themeTokens(themeSpec("rose-pine-dawn", null));
-    expect(L(light["surface-2"])).toBeLessThan(L(light.bg));
-  });
-
-  it("takes status colours from the terminal palette", () => {
-    const spec = themeSpec("gruvbox-material", null);
-    // The same hue; its lightness may move to stay readable.
-    const [, , H] = hexToOklch(spec.ansi.red);
-    expect(themeTokens(spec).danger.endsWith(` ${Number(H.toFixed(4))})`)).toBe(true);
-  });
-});
-
-describe("terminal colours", () => {
-  it("use the theme's background, text and accent", () => {
-    const spec = themeSpec("nord", null);
-    const c = terminalColors(spec);
-    expect(c.background).toBe("#2e3440");
-    expect(c.foreground).toBe("#d8dee9");
-    expect(c.cursor).toBe("#88c0d0");
-    expect(c.ansi.red).toMatch(/^#[0-9a-f]{6}$/);
-    expect(c.faint).toMatch(/^#[0-9a-f]{6}$/);
-  });
-});
-
-describe("the interface reads in every theme", () => {
-  const hex = (css: string) => {
-    const [, L, C, H] = /^oklch\(([\d.]+) ([\d.]+) ([\d.]+)\)$/.exec(css) ?? [];
-    return oklchToHex(Number(L), Number(C), Number(H));
-  };
-  for (const base of THEMES) {
-    for (const th of [base, { ...base, contrast: "high" as const }]) {
-      it(`${th.name}${th === base ? "" : ", high contrast"}`, () => {
-        const t = themeTokens(th);
-        const on = (a: Token, b: Token) => contrast(hex(t[a]), hex(t[b]));
-        const high = "contrast" in th && th.contrast === "high";
-        // Navigation is clearly a different layer from the page.
-        expect(on("surface-1", "bg")).toBeGreaterThan(1.09);
-        for (const layer of ["bg", "surface-1", "surface-2", "surface-3"] as const) {
-          expect(on("text", layer), `text on ${layer}`).toBeGreaterThan(high ? 8 : 5.5);
-          expect(on("text-muted", layer), `muted on ${layer}`).toBeGreaterThan(high ? 8 : 4.9);
-          expect(on("text-faint", layer), `faint on ${layer}`).toBeGreaterThan(high ? 6.5 : 4.4);
-          expect(on("danger", layer), `danger on ${layer}`).toBeGreaterThan(high ? 6 : 3.6);
-          expect(on("border-control", layer), `control on ${layer}`).toBeGreaterThan(
-            high ? 4 : 1.9,
-          );
-        }
-        expect(on("accent-fg", "accent")).toBeGreaterThanOrEqual(4.45);
-      });
+describe("every theme can be read", () => {
+  it.each(LOOKS)("%s", (_, spec) => {
+    const t = themeTokens(spec);
+    const on = (a: Token, b: Token) => contrast(hexOf(t[a]), hexOf(t[b]));
+    const high = spec.contrast === "high";
+    for (const layer of ["bg", "surface-1", "surface-2", "surface-3", "surface-4"] as const) {
+      expect(on("text", layer), `text on ${layer}`).toBeGreaterThan(high ? 12 : 6.9);
+      expect(on("text-muted", layer), `muted on ${layer}`).toBeGreaterThan(high ? 9.5 : 4.9);
+      expect(on("text-faint", layer), `faint on ${layer}`).toBeGreaterThan(high ? 7 : 4.4);
+      expect(on("accent", layer), `accent on ${layer}`).toBeGreaterThan(high ? 6.5 : 4.4);
+      for (const k of ["success", "warning", "danger"] as const)
+        expect(on(k, layer), `${k} on ${layer}`).toBeGreaterThan(high ? 6 : 4.2);
+      expect(on("border-control", layer), `control on ${layer}`).toBeGreaterThan(high ? 4 : 2.9);
     }
-  }
+    expect(on("tonal-fg", "tonal"), "selected").toBeGreaterThan(6.5);
+    expect(on("primary-fg", "primary"), "main button").toBeGreaterThan(12);
+    expect(on("accent-fg", "accent"), "on the accent").toBeGreaterThan(4.4);
+    expect(on("danger", "danger-soft"), "danger, soft").toBeGreaterThan(4.2);
+    // The sheet stands apart from the frame around it.
+    expect(on("surface-1", "bg"), "frame").toBeGreaterThan(1.06);
+  });
 });
 
-describe("terminal text reads in every theme", () => {
-  for (const th of THEMES) {
-    it(th.name, () => {
-      const c = terminalColors(th);
-      const x = terminalTheme(c);
-      const min = isDark(th) ? 3 : 4.5;
-      const skip = isDark(th) ? ["black"] : ["white", "brightWhite"];
-      for (const [name, hex] of Object.entries(c.ansi)) {
-        if (!skip.includes(name)) {
-          expect(contrast(hex, c.background), name).toBeGreaterThanOrEqual(min - 0.05);
-        }
-      }
-      // Selected text can be found, in this pane or another one, and read.
-      expect(contrast(x.selectionBackground as string, c.background)).toBeGreaterThan(1.6);
-      expect(contrast(x.selectionInactiveBackground as string, c.background)).toBeGreaterThan(1.5);
-      expect(contrast(x.selectionBackground as string, c.foreground)).toBeGreaterThan(3.4);
-    });
-  }
+const COLOURS: [string, ThemeSpec][] = [
+  ...LOOKS.filter(([name]) => !name.includes("contrast")),
+  ...TERMINAL_SETS.map((s): [string, ThemeSpec] => [s.name, s]),
+];
+
+describe("terminal text can be read", () => {
+  it.each(COLOURS)("%s", (_, spec) => {
+    const c = terminalColors(spec);
+    const x = terminalTheme(c);
+    const min = isDark(spec) ? 3 : 4.5;
+    const skip = isDark(spec) ? ["black"] : ["white", "brightWhite"];
+    for (const [name, hex] of Object.entries(c.ansi))
+      if (!skip.includes(name))
+        expect(contrast(hex, c.background), name).toBeGreaterThanOrEqual(min - 0.05);
+    // Selected text can be found, in this pane or another one, and read.
+    expect(contrast(x.selectionBackground as string, c.background)).toBeGreaterThan(1.6);
+    expect(contrast(x.selectionInactiveBackground as string, c.background)).toBeGreaterThan(1.5);
+    expect(contrast(x.selectionBackground as string, c.foreground)).toBeGreaterThan(3.4);
+  });
 });
 
-describe("custom themes", () => {
-  it("start from a built-in theme and apply", () => {
-    const custom = { ...customFrom("kanagawa"), accent: "#ff0080" };
-    const spec = themeSpec("custom", custom);
-    expect(spec.id).toBe("custom");
+describe("tokens", () => {
+  it("has every one, as CSS", () => {
+    const t = themeTokens(dark);
+    for (const k of TOKENS) expect(t[k], k).toBeTruthy();
+    expect(themeStyle(dark)).toContain("--surface-2: oklch(");
+    expect(t.scheme).toBe("dark");
+    expect(themeTokens(light).scheme).toBe("light");
+  });
+
+  it("makes light white and black black", () => {
+    expect(light.bg).toBe("#ffffff");
+    expect(familySpec(family("ocean"), { dark: true, black: true }).bg).toBe("#000000");
+  });
+
+  it("does the same for a terminal", () => {
+    const c = terminalColors(dark);
+    expect(c.background).toBe(dark.bg);
+    expect(c.cursor).toBe(dark.accent);
+  });
+});
+
+describe("a terminal's own colours", () => {
+  it("are a set, a family in the app's shade, or the app's", () => {
+    expect(terminalSpec("dracula", light).id).toBe("dracula");
+    expect(terminalSpec("ocean", light).id).toBe("ocean-light");
+    expect(terminalSpec("ocean", dark).id).toBe("ocean-dark");
+    expect(terminalSpec(null, dark)).toBe(dark);
+    expect(terminalSpec("gone", dark)).toBe(dark);
+  });
+});
+
+describe("your own theme", () => {
+  const { bg, text, accent, ansi } = dark;
+  const fixed: CustomTheme = { bg, text, accent, ansi };
+
+  it("is worked out for light and dark", () => {
+    const own = { hue: 150, strength: 0.8, accent: "#ff0080" };
+    expect(isDark(customSpec(own, { dark: true }))).toBe(true);
+    expect(customSpec(own, { dark: false }).bg).toBe("#ffffff");
+  });
+
+  it("can have every colour chosen", () => {
+    const spec = customSpec({ ...fixed, accent: "#ff0080" }, { dark: false });
     expect(terminalColors(spec).cursor).toBe("#ff0080");
+    expect(spec.bg).toBe(bg);
   });
 
-  it("fall back to Hopr Dark when the custom colours are missing", () => {
-    expect(themeSpec("custom", null).id).toBe("hopr-dark");
-  });
-
-  it("parse only complete, valid colours", () => {
-    const good = customFrom("dracula");
-    expect(parseCustom(JSON.parse(JSON.stringify(good)))).toEqual(good);
-    expect(parseCustom({ ...good, text: "#12" })).toBeNull();
-    expect(parseCustom({ ...good, ansi: { ...good.ansi, red: undefined } })).toBeNull();
+  it("is only taken when it is complete", () => {
+    expect(parseCustom(JSON.parse(JSON.stringify(fixed)))).toEqual(fixed);
+    expect(parseCustom({ ...fixed, text: "#12" })).toBeNull();
+    expect(parseCustom({ ...fixed, ansi: { ...ansi, red: undefined } })).toBeNull();
     expect(parseCustom("nope")).toBeNull();
-    expect(parseCustom({ ...good, bg: "#ABCDEF" })?.bg).toBe("#abcdef");
+    expect(parseCustom({ ...fixed, bg: "#ABCDEF" })).toMatchObject({ bg: "#abcdef" });
+    expect(parseCustom({ hue: 400, strength: 3, accent: "#123456" })).toEqual({
+      hue: 40,
+      strength: 1,
+      accent: "#123456",
+    });
+    expect(parseCustom({ hue: Number.NaN, strength: 1, accent: "#123456" })).toBeNull();
   });
 
-  it("normalise typed hex", () => {
+  it("takes typed hex with or without the hash", () => {
     expect(normalizeHex("ABC123")).toBe("#abc123");
     expect(normalizeHex(" #abc123 ")).toBe("#abc123");
     expect(normalizeHex("#abc")).toBeNull();
@@ -148,49 +164,10 @@ describe("custom themes", () => {
 });
 
 describe("terminal background", () => {
-  it("is the theme's own by default", () => {
-    expect(terminalBackground(themeSpec("nord", null))).toBe("#2e3440");
+  it("is the theme's own until it is lifted", () => {
+    expect(terminalBackground(dark)).toBe(dark.bg);
+    const L = (hex: string) => hexToOklch(hex)[0];
+    expect(L(terminalBackground(dark, 100))).toBeGreaterThan(L(dark.bg));
+    expect(L(terminalBackground(light, 100))).toBeLessThan(L(light.bg));
   });
-
-  it("lifts a dark background and deepens a light one", () => {
-    const dark = themeSpec("midnight", null);
-    expect(hexToOklch(terminalBackground(dark, 100))[0]).toBeGreaterThan(0.12);
-    const light = themeSpec("paper", null);
-    expect(hexToOklch(terminalBackground(light, 100))[0]).toBeLessThan(hexToOklch(light.bg)[0]);
-  });
-});
-
-/** "oklch(L C H)" or "oklch(L C H / a)" as #rrggbb (alpha ignored). */
-function hexOf(token: string): string {
-  const [L, C, H] = (token.slice(6, -1).split("/")[0] ?? "").trim().split(/\s+/).map(Number) as [
-    number,
-    number,
-    number,
-  ];
-  return oklchToHex(L, C, H);
-}
-
-describe("every theme is readable", () => {
-  for (const th of THEMES) {
-    it(`${th.name}: text, muted, faint, status and accent stand out`, () => {
-      const t = themeTokens(th);
-      const panel = hexOf(t["surface-2"]);
-      const on = (k: keyof typeof t) => contrast(hexOf(t[k]), panel);
-      expect(on("text"), "text").toBeGreaterThanOrEqual(7);
-      expect(on("text-muted"), "muted").toBeGreaterThanOrEqual(6);
-      expect(on("text-faint"), "faint").toBeGreaterThanOrEqual(4.5);
-      // Cards and menus must be visible against the page, even on true black.
-      expect(contrast(hexOf(t["surface-1"]), hexOf(t.bg)), "card vs page").toBeGreaterThanOrEqual(
-        1.05,
-      );
-      for (const k of ["success", "warning", "danger"] as const) {
-        expect(on(k), k).toBeGreaterThanOrEqual(3);
-      }
-      expect(contrast(hexOf(t.accent), hexOf(t.bg)), "accent").toBeGreaterThanOrEqual(3);
-      expect(
-        contrast(hexOf(t.accent), hexOf(t["accent-fg"])),
-        "text on accent",
-      ).toBeGreaterThanOrEqual(4.5);
-    });
-  }
 });

@@ -1,8 +1,9 @@
 <script lang="ts">
 /** What a tab drag will do, drawn over the window: the half of a pane it would take, and
  *  a chip with the tab's name following the pointer once it leaves the strip. */
-import { TerminalWindow } from "phosphor-svelte";
+
 import { fade } from "svelte/transition";
+import { TerminalWindow } from "$lib/icons";
 import { motion } from "$lib/platform";
 import { tabDrag } from "./tabdrag.svelte";
 
@@ -35,7 +36,7 @@ const away = $derived(tabDrag.tab !== null && tabDrag.target.kind !== "strip");
       style:transform="translate({tabDrag.x + 14}px, {tabDrag.y + 10}px)"
       transition:fade={{ duration: motion(100) }}
     >
-      <TerminalWindow size={13} />
+      <TerminalWindow size={17} />
       <span class="truncate">{tabDrag.label}</span>
       {#if tabDrag.target.kind === "pane"}<span class="hint">{sides[tabDrag.target.side]}</span>
       {:else if fresh || tabDrag.target.kind === "outside"}<span class="hint">New window</span>{/if}
@@ -48,10 +49,9 @@ const away = $derived(tabDrag.tab !== null && tabDrag.target.kind !== "strip");
     position: fixed;
     z-index: 60;
     pointer-events: none;
-    border: 2px solid color-mix(in oklab, var(--accent) 80%, transparent);
-    border-radius: var(--radius-lg);
-    background: color-mix(in oklab, var(--accent) 16%, transparent);
-    box-shadow: inset 0 0 24px color-mix(in oklab, var(--accent) 22%, transparent);
+    border: 2px solid var(--accent);
+    border-radius: var(--radius);
+    background: color-mix(in oklab, var(--accent) 14%, transparent);
     /* Slides between halves and panes instead of jumping. */
     transition:
       left var(--dur) var(--ease-out),
@@ -61,15 +61,17 @@ const away = $derived(tabDrag.tab !== null && tabDrag.target.kind !== "strip");
   }
   /* The outline of the window a drop here opens. */
   .zone.fresh {
-    border-style: dashed;
-    border-width: 1.5px;
-    background: color-mix(in oklab, var(--surface-3) 80%, transparent);
+    background: var(--surface-3);
+    border: 1px solid var(--border-strong);
     box-shadow: var(--shadow-pop);
   }
   .bar {
     display: block;
-    height: 22px;
-    background: color-mix(in oklab, var(--accent) 25%, transparent);
+    width: 26%;
+    height: calc(100% - 16px);
+    margin: 8px;
+    background: var(--tonal);
+    border-radius: var(--radius-sm);
   }
   .chip {
     position: fixed;
@@ -77,29 +79,28 @@ const away = $derived(tabDrag.tab !== null && tabDrag.target.kind !== "strip");
     left: 0;
     z-index: 61;
     display: flex;
-    max-width: 260px;
+    max-width: 300px;
     align-items: center;
-    gap: 6px;
-    padding: 5px 10px;
-    font-size: 12px;
+    gap: 9px;
+    padding: 7px 8px 7px 14px;
+    font-weight: 500;
     color: var(--text);
     pointer-events: none;
     background: var(--surface-3);
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius);
+    border-radius: var(--round);
     box-shadow: var(--shadow-pop);
   }
   .hint {
-    padding: 0 5px;
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--accent-fg);
-    background: var(--accent);
-    border-radius: 4px;
+    padding: 2px 11px;
+    font-size: 14px;
+    color: var(--tonal-fg);
+    background: var(--tonal);
+    border-radius: var(--round);
   }
-  @media (prefers-reduced-motion: reduce) {
-    .zone {
-      transition: none;
-    }
+  .chip:not(:has(.hint)) {
+    padding-right: 14px;
+  }
+  :global(:root:not([data-motion="full"])) .zone {
+    transition: none;
   }
 </style>

@@ -38,7 +38,7 @@ let { label, options, value, onchange, compact = false }: Props = $props();
       title={compact ? o.label : undefined}
       onclick={() => onchange(o.id)}
     >
-      {#if o.icon}<o.icon size={14} />{/if}
+      {#if o.icon}<o.icon size={17} />{/if}
       {o.label}
     </button>
   {/each}
@@ -47,21 +47,26 @@ let { label, options, value, onchange, compact = false }: Props = $props();
 <style>
   .segmented {
     display: flex;
-    padding: 2px;
-    background: color-mix(in oklab, var(--text) 4%, transparent);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
+    padding: 3px;
+    background: var(--surface-1);
+    border-radius: var(--round);
+  }
+  :global(:root[data-scheme="light"]) .segmented {
+    background: var(--surface-4);
   }
   button {
     display: inline-flex;
     flex: 1;
     align-items: center;
     justify-content: center;
-    gap: 5px;
-    padding: 4px 0;
-    font-size: 12px;
+    gap: 7px;
+    height: 34px;
+    padding: 0 12px;
+    font-size: 15px;
+    font-weight: 500;
+    white-space: nowrap;
     color: var(--text-muted);
-    border-radius: var(--radius-sm);
+    border-radius: var(--round);
   }
   button:hover,
   button.on {
@@ -72,12 +77,9 @@ let { label, options, value, onchange, compact = false }: Props = $props();
   }
   .compact {
     display: inline-flex;
-    border-radius: var(--radius-sm);
   }
   .compact button {
     flex: none;
-    height: 24px;
-    padding: 0 9px;
-    border-radius: calc(var(--radius-sm) - 2px);
+    padding: 0 15px;
   }
 </style>

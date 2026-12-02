@@ -1,7 +1,8 @@
 <script lang="ts">
 /** One profile, drawn in its own theme: who, how much is in it, when it was last open. */
-import { AppWindow, DotsThree, PencilSimple, PushPin, Trash } from "phosphor-svelte";
+
 import { lookSpec, themeStyle } from "$lib/design/themes";
+import { AppWindow, DotsThree, PencilSimple, PushPin, Trash } from "$lib/icons";
 import type { Profile } from "$lib/ipc";
 import { ago } from "$lib/time";
 import ContextItem from "$lib/ui/ContextItem.svelte";

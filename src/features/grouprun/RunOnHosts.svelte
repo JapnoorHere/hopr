@@ -1,9 +1,10 @@
 <script lang="ts">
 /** One command on many servers: hosts on the left, the command and what they answered beside it. */
-import { X } from "phosphor-svelte";
+
 import { library } from "$features/hosts/library.svelte";
 import CommandText from "$features/snippets/CommandText.svelte";
 import { secretsIn } from "$features/snippets/template";
+import { X } from "$lib/icons";
 import { appear } from "$lib/motion";
 import ConfirmBar from "$lib/ui/ConfirmBar.svelte";
 import FieldError from "$lib/ui/FieldError.svelte";

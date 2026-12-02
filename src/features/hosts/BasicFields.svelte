@@ -1,11 +1,11 @@
 <script lang="ts">
 /** The part of the host editor that is always open: address, user, name, sign-in. */
 
-import { CheckCircle, Info } from "phosphor-svelte";
 import { keyType } from "$features/keys/format";
 import { shell } from "$features/shell/shell.state.svelte";
 import { parseTarget } from "$features/terminal/target";
 import { takeFocus } from "$lib/focus";
+import { CheckCircle, Info } from "$lib/icons";
 import { type AuthKind, commands, type Host, inTauri, type Protocol } from "$lib/ipc";
 import { appear, expand } from "$lib/motion";
 import FieldError from "$lib/ui/FieldError.svelte";

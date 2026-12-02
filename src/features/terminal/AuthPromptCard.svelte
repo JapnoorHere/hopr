@@ -1,6 +1,6 @@
 <script lang="ts">
-import { Key } from "phosphor-svelte";
 import { offerFocus } from "$lib/focus";
+import { Key } from "$lib/icons";
 import type { AuthPrompt } from "$lib/ipc";
 import { shake } from "$lib/motion";
 import PasswordInput from "$lib/ui/PasswordInput.svelte";

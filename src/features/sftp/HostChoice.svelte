@@ -1,9 +1,10 @@
 <script lang="ts">
 /** Files with no server chosen: pick one. Nothing is logged in to until you do. */
-import { HardDrives } from "phosphor-svelte";
+
 import { hostAddress } from "$features/hosts/describe";
 import EnvTag from "$features/hosts/EnvTag.svelte";
 import { library } from "$features/hosts/library.svelte";
+import { HardDrives } from "$lib/icons";
 import { ago } from "$lib/time";
 import { files } from "./files.svelte";
 

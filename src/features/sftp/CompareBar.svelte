@@ -1,6 +1,6 @@
 <script lang="ts">
 /** What the two folders differ in, and the copies that would settle it. */
-import { ArrowLeft, ArrowRight, Check, X } from "phosphor-svelte";
+import { ArrowLeft, ArrowRight, Check, X } from "$lib/icons";
 import { expand } from "$lib/motion";
 import ConfirmBar from "$lib/ui/ConfirmBar.svelte";
 import IconButton from "$lib/ui/IconButton.svelte";

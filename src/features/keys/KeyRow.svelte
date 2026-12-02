@@ -1,8 +1,8 @@
 <script lang="ts">
-import { Certificate, CopySimple, DotsThree, Key, PencilSimple, Trash } from "phosphor-svelte";
 import { library } from "$features/hosts/library.svelte";
 import { shell } from "$features/shell/shell.state.svelte";
 import { wrap } from "$features/vault/vault.svelte";
+import { Certificate, CopySimple, DotsThree, Key, PencilSimple, Trash } from "$lib/icons";
 import { commands, type SshKeyInfo } from "$lib/ipc";
 import { expand } from "$lib/motion";
 import { ago, fullTime } from "$lib/time";

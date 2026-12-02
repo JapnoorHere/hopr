@@ -1,6 +1,6 @@
 <script lang="ts">
 /** A look at a file without downloading it. Arrows go to the next one; Space or Esc closes. */
-import { DownloadSimple, PencilSimple, X } from "phosphor-svelte";
+import { DownloadSimple, PencilSimple, X } from "$lib/icons";
 import { appear, sink } from "$lib/motion";
 import IconButton from "$lib/ui/IconButton.svelte";
 import Modal from "$lib/ui/Modal.svelte";

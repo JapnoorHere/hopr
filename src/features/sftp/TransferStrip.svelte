@@ -1,6 +1,6 @@
 <script lang="ts">
 /** What is moving right now, at the bottom of Files. It opens to the whole list. */
-import { ArrowDown, ArrowUp, CaretUp, Check, Pause, Play, WarningCircle, X } from "phosphor-svelte";
+import { ArrowDown, ArrowUp, CaretUp, Check, Pause, Play, WarningCircle, X } from "$lib/icons";
 import { expand } from "$lib/motion";
 import IconButton from "$lib/ui/IconButton.svelte";
 import { formatSpeed, timeLeft } from "./format";

@@ -1,6 +1,6 @@
 /** What you set for each shell on this computer: where it starts, what it runs first, its
  *  colours, whether menus list it, and which one opens by default. Kept on this device. */
-import { isThemeId, type ThemeId } from "$lib/design/themes";
+import { terminalChoice } from "$lib/design/themes";
 import type { ShellProfile } from "$lib/ipc";
 import { readJson, writeJson } from "$lib/storage";
 
@@ -12,7 +12,7 @@ export interface ShellOptions {
   /** Typed once when a new terminal opens. */
   command: string;
   /** Its own theme (null = the app's). */
-  theme: ThemeId | null;
+  theme: string | null;
   /** Left out of menus. */
   hidden: boolean;
 }
@@ -41,7 +41,7 @@ export function parseShells(raw: unknown): Saved {
           cwd: text(o?.cwd, 500),
           // One line: a line break would run the rest as a second command.
           command: text(o?.command, 1000).replace(/[\r\n]+/g, " "),
-          theme: isThemeId(o?.theme) ? o.theme : null,
+          theme: terminalChoice(o?.theme)?.id ?? null,
           hidden: o?.hidden === true,
         },
       ]),

@@ -1,8 +1,9 @@
 <script lang="ts">
 /** Back, forward, up, and the folder: crumbs to click or drop on, or a path to type. */
-import { ArrowUp, CaretLeft, CaretRight } from "phosphor-svelte";
+
 import { tick } from "svelte";
 import { fileDrop } from "$lib/filedrop.svelte";
+import { ArrowUp, CaretLeft, CaretRight } from "$lib/icons";
 import IconButton from "$lib/ui/IconButton.svelte";
 import { dropAt, filedrag } from "./filedrag.svelte";
 import type { Crumb } from "./format";

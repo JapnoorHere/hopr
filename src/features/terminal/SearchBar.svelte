@@ -1,7 +1,7 @@
 <script lang="ts">
-import { ArrowDown, ArrowUp, SquareHalfBottom, Stack, X } from "phosphor-svelte";
 import { untrack } from "svelte";
 import type { SearchHighlight } from "$lib/design/highlight";
+import { ArrowDown, ArrowUp, SquareHalfBottom, Stack, X } from "$lib/icons";
 import { rise, sink } from "$lib/motion";
 import IconButton from "$lib/ui/IconButton.svelte";
 import type { FastSearch, FindOptions, Rows } from "./fast-search";

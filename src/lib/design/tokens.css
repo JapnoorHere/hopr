@@ -1,20 +1,34 @@
 /*
  * Hopr design tokens. The ONLY place raw colors live (enforced by scripts/check-tokens.mjs).
- * Surfaces step up in OKLCH lightness: base -> raised -> overlay -> popover.
- * Theme colours come from themes.ts (set on the root at start-up); Hopr Dark here is the first paint.
+ * A quiet frame holds one page; lines are thin, shadows soft, and there are no gradients.
+ * Theme colours come from themes.ts (set on the root at start-up); Hopr dark here is the first paint.
  */
+@import "./fonts.css";
+@import "./avatar.css";
 
 :root {
   --density: 1;
-  --radius: 8px;
-  --radius-sm: calc(var(--radius) - 2px);
-  --radius-lg: calc(var(--radius) + 4px);
-  /* Floating layers: toasts and banners, and drawers stacked over the page. */
+  /* The bar on top of a page or a panel. */
+  --head: 60px;
+  /* Corners: small things, cards and menus, dialogs. Buttons and search boxes are fully round. */
+  --radius-sm: 10px;
+  --radius: 14px;
+  --radius-lg: 20px;
+  --radius-xl: 28px;
+  --round: 999px;
+  /* The page on its frame. */
+  --shadow-sheet: 0 1px 2px rgb(0 0 0 / 0.3), 0 0 0 1px var(--border);
+  /* What floats: menus, dialogs, toasts, the big search box. */
   --shadow-pop:
-    0 0 0 0.5px rgb(0 0 0 / 0.3), 0 4px 10px rgb(0 0 0 / 0.16), 0 16px 40px rgb(0 0 0 / 0.28);
+    0 0 0 1px rgb(255 255 255 / 0.09), inset 0 1px 0 rgb(255 255 255 / 0.07),
+    0 18px 44px -8px rgb(0 0 0 / 0.8);
+  --shadow-btn: inset 0 1px 0 rgb(255 255 255 / 1), 0 1px 2px rgb(0 0 0 / 0.5);
+  --shadow-knob: 0 1px 3px rgb(0 0 0 / 0.4);
+  /* The arrow of a drop-down list. */
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a9afb7' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   /* Behind dialogs. Dimming alone: blurring the whole window costs frames. */
-  --scrim: rgb(0 0 0 / 0.5);
-  --shadow-drawer: -12px 0 32px rgb(0 0 0 / 0.35);
+  --scrim: rgb(0 0 0 / 0.62);
+  --shadow-drawer: 0 18px 44px -8px rgb(0 0 0 / 0.7);
 
   /* Motion: one scale for the whole app (see the motion plan). Exits run ~30% shorter. */
   --dur-instant: 80ms;
@@ -82,28 +96,47 @@
     1
   );
 
-  --font-ui: "Geist Variable", system-ui, sans-serif;
-  --font-mono: "Commit Mono", "Geist Mono Variable", ui-monospace, monospace;
+  --font-ui: "Google Sans Variable", system-ui, sans-serif;
+  --font-mono: "Google Sans Code Variable", ui-monospace, monospace;
   --font-label: var(--font-ui);
 }
 
+:root[data-scheme="light"] {
+  --shadow-sheet: 0 1px 2px rgb(26 43 74 / 0.05), 0 0 0 1px var(--border);
+  --shadow-pop:
+    0 0 0 1px rgb(26 43 74 / 0.08), 0 2px 6px rgb(26 43 74 / 0.05),
+    0 18px 44px -10px rgb(26 43 74 / 0.2);
+  --shadow-btn:
+    inset 0 1px 0 rgb(255 255 255 / 0.27), 0 1px 2px rgb(0 0 0 / 0.2),
+    0 6px 14px -6px rgb(0 0 0 / 0.3);
+  --shadow-knob: 0 1px 3px rgb(0 0 0 / 0.25);
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235b6168' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  --scrim: rgb(13 23 41 / 0.4);
+  --shadow-drawer: 0 18px 44px -10px rgb(26 43 74 / 0.25);
+}
+
 :root {
-  --bg: oklch(0.1779 0.0064 271.0422);
-  --surface-1: oklch(0.2529 0.0064 271.0422);
-  --surface-2: oklch(0.2879 0.0064 271.0422);
-  --surface-3: oklch(0.3079 0.0064 271.0422);
-  --surface-4: oklch(0.3429 0.0064 271.0422);
-  --border: oklch(1 0 0 / 0.09);
-  --border-strong: oklch(1 0 0 / 0.17);
-  --border-control: oklch(0.5029 0.0071 268.5456);
-  --text: oklch(0.937 0.0071 268.5456);
-  --text-muted: oklch(0.7572 0.0071 268.5456);
-  --text-faint: oklch(0.6754 0.0071 268.5456);
-  --accent: oklch(0.7448 0.132 258.854);
-  --accent-fg: oklch(0.2 0.0198 258.854);
+  --bg: oklch(0.2219 0.0042 264.4831);
+  --surface-1: oklch(0.1859 0.0027 255);
+  --surface-2: oklch(0.2479 0.0027 255);
+  --surface-3: oklch(0.2619 0.0027 255);
+  --surface-4: oklch(0.2919 0.0027 255);
+  --border: oklch(1 0 0 / 0.1);
+  --border-strong: oklch(1 0 0 / 0.18);
+  --border-control: oklch(0.5619 0.0029 264.5416);
+  --text: oklch(0.9399 0.0029 264.5416);
+  --text-muted: oklch(0.7676 0.0029 264.5416);
+  --text-faint: oklch(0.6627 0.0029 264.5416);
+  --accent: oklch(0.817 0.092 258.6844);
+  --accent-fg: oklch(0.2 0.0138 258.6844);
+  --tonal: oklch(0.36 0.0506 258.6844);
+  --tonal-fg: oklch(0.9 0.046 258.6844);
+  --primary: oklch(0.95 0.0029 264.5416);
+  --primary-fg: oklch(0.18 0 0);
   --success: oklch(0.7862 0.1281 152.5428);
   --warning: oklch(0.8462 0.1115 82.943);
   --danger: oklch(0.7386 0.1608 16.7019);
+  --danger-soft: oklch(0.3 0.06 16.7019);
   --scheme: dark;
 }
 

@@ -1,6 +1,6 @@
 <script lang="ts">
 /** The headings over a file list: click to sort, drag the line before one to resize it. */
-import { CaretDown, CaretUp } from "phosphor-svelte";
+import { CaretDown, CaretUp } from "$lib/icons";
 import { type Column, columns, MAX_COLUMN, MIN_COLUMN } from "./columns.svelte";
 import type { SortKey } from "./format";
 import type { Pane } from "./pane.svelte";

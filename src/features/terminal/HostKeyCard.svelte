@@ -1,8 +1,8 @@
 <script lang="ts">
 /** Is this the right server? Asked the first time, and loudly when its key changed. */
 
-import { Check, CopySimple, ShieldCheck, ShieldWarning } from "phosphor-svelte";
 import { offerFocus } from "$lib/focus";
+import { Check, CopySimple, ShieldCheck, ShieldWarning } from "$lib/icons";
 import type { HostKeyDecision, HostKeyPrompt } from "$lib/ipc";
 
 interface Props {

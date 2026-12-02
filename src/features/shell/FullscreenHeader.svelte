@@ -1,11 +1,9 @@
 <script lang="ts">
-import { getCurrentWindow } from "@tauri-apps/api/window";
-import { ArrowsIn } from "phosphor-svelte";
 import type { Snippet } from "svelte";
 import { sessions } from "$features/terminal/session.svelte";
-import { stripIndex, tabDrag } from "$features/terminal/tabdrag.svelte";
+import { tabDrag } from "$features/terminal/tabdrag.svelte";
 import { fullscreen } from "$lib/fullscreen.svelte";
-import { events, inTauri } from "$lib/ipc";
+import { ArrowsIn } from "$lib/icons";
 import { appear } from "$lib/motion";
 import { shortcuts } from "$lib/shortcuts";
 import { readText, writeText } from "$lib/storage";
@@ -23,45 +21,7 @@ let {
   children: Snippet;
 } = $props();
 
-let frame = $state<HTMLDivElement>();
-/** Which place among this window's tabs a point is at. */
-function placeAt(x: number): number {
-  const tabs = [...(frame?.querySelectorAll("[data-tab]") ?? [])];
-  return stripIndex(
-    x,
-    tabs.map((el) => {
-      const r = el.getBoundingClientRect();
-      return r.left + r.width / 2;
-    }),
-  );
-}
-let incoming = $state<{ source: string; title: string } | null>(null);
-$effect(() => {
-  if (!inTauri) return;
-  let stopped = false;
-  let unlisten: (() => void) | undefined;
-  void events
-    .tabAttachPreviewEvent(getCurrentWindow())
-    .listen(({ payload }) => {
-      const { source, title, x } = payload;
-      if (title !== null) {
-        incoming = { source, title };
-        sessions.hold({ at: placeAt(x ?? 0), title });
-      } else if (incoming?.source === source) {
-        incoming = null;
-        sessions.hold(null);
-      }
-    })
-    .then((stop) => {
-      if (stopped) stop();
-      else unlisten = stop;
-    });
-  return () => {
-    stopped = true;
-    unlisten?.();
-  };
-});
-
+const incoming = $derived(sessions.arrival);
 /** The first time ever: how to get out again. */
 const HINT_KEY = "hopr.fullscreen.hint";
 let hint = $state(false);
@@ -84,7 +44,7 @@ const focusMode = $derived(fullscreen.on && tucked && !protectedView);
 const recording = $derived(focusMode && sessions.list.some((session) => session.recording));
 </script>
 
-<div bind:this={frame} class="header-frame" class:focus-mode={focusMode} class:dragging={tabDrag.tab !== null} class:receiving={incoming !== null && sessions.tabs.length > 0} class:fullscreen={fullscreen.on}>
+<div class="header-frame" class:focus-mode={focusMode} class:dragging={tabDrag.tab !== null} class:receiving={incoming !== null && sessions.tabs.length > 0} class:fullscreen={fullscreen.on}>
   {#if fullscreen.on}
     <div class="fullscreen-actions">
       {#if focusMode && sessions.active?.environment === "prod"}
@@ -98,7 +58,7 @@ const recording = $derived(focusMode && sessions.list.some((session) => session.
         aria-label="Exit fullscreen"
         title="Exit fullscreen"
         onclick={() => fullscreen.toggle()}
-      ><ArrowsIn size={15} /></button>
+      ><ArrowsIn size={18} /></button>
     </div>
   {/if}
   {#if !fullscreen.on || !protectedView}
@@ -120,17 +80,16 @@ const recording = $derived(focusMode && sessions.list.some((session) => session.
 <style>
   .hint {
     position: fixed;
-    top: 56px;
+    top: 64px;
     left: 50%;
     z-index: 60;
     display: flex;
     gap: 8px;
     align-items: center;
     padding: 9px 16px;
-    font-size: 14px;
+    font-size: 15px;
     background: var(--surface-3);
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius);
+    border-radius: var(--round);
     box-shadow: var(--shadow-pop);
     translate: -50% 0;
     pointer-events: none;
@@ -158,19 +117,19 @@ const recording = $derived(focusMode && sessions.list.some((session) => session.
     gap: 10px;
     margin-inline-start: auto;
     padding-inline: 8px;
-    font-size: 12px;
+    font-size: 14px;
   }
   .exit-fullscreen {
     display: grid;
-    width: 28px;
-    height: 24px;
+    width: 36px;
+    height: 30px;
     place-items: center;
-    border-radius: var(--radius);
+    border-radius: var(--round);
     color: var(--text-muted);
   }
   .exit-fullscreen:hover,
   .exit-fullscreen:focus-visible {
-    background: var(--surface-3);
+    background: var(--surface-4);
     color: var(--text);
   }
   .production,
@@ -198,7 +157,6 @@ const recording = $derived(focusMode && sessions.list.some((session) => session.
     z-index: 4;
     inset: 0;
     pointer-events: none;
-    box-shadow: inset 0 -2px 0 var(--accent);
   }
   /* Passing over the edge on the way to something else doesn't open the bar. */
   .focus-mode:hover .header-content {

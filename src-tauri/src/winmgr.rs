@@ -125,9 +125,13 @@ pub struct TabDrags {
     title_drags: Mutex<HashSet<String>>,
 }
 
+/// Where a window takes tabs from other windows: the strip along the top, or the list in the
+/// side menu (logical pixels in the page).
 #[derive(Clone, Copy, Deserialize, Type)]
 pub struct DragBar {
+    left: f64,
     top: f64,
+    width: f64,
     height: f64,
     /// The window holds one tab: dragging its title bar onto another strip moves the tab.
     single: bool,
@@ -152,13 +156,14 @@ pub struct DragPointer {
     title: String,
 }
 
-/// A tab from another window is over this window's tab bar (`title`, and where: `x` in the
+/// A tab from another window is over this window's tab bar (`title`, and where: `x`, `y` in the
 /// page), or no longer is (no title). The spare window gets it too, to say what it will hold.
 #[derive(Clone, Serialize, Deserialize, Type, Event)]
 pub struct TabAttachPreviewEvent {
     source: String,
     title: Option<String>,
     x: f64,
+    y: f64,
 }
 
 /// This window's title bar was dropped on another window's tab bar: its tab goes there.
@@ -172,6 +177,7 @@ struct Hit {
     label: String,
     /// The pointer within that window's page (logical pixels).
     x: f64,
+    y: f64,
     /// Bottom of its tab bar on the screen (physical pixels).
     bottom: f64,
 }
@@ -180,9 +186,13 @@ struct Hit {
 #[specta::specta]
 pub fn window_drag_bar(window: WebviewWindow, drags: State<'_, TabDrags>, bar: Option<DragBar>) {
     if let Ok(mut bars) = drags.bars.lock() {
-        if let Some(bar) = bar
-            .filter(|b| b.height.is_finite() && b.height > 0.0 && b.top.is_finite() && b.top >= 0.0)
-        {
+        if let Some(bar) = bar.filter(|b| {
+            [b.left, b.top, b.width, b.height]
+                .iter()
+                .all(|v| v.is_finite() && *v >= 0.0)
+                && b.width > 0.0
+                && b.height > 0.0
+        }) {
             bars.insert(window.label().to_owned(), bar);
         } else {
             bars.remove(window.label());
@@ -260,18 +270,22 @@ fn bar_at(app: &AppHandle, from: &str, point: (f64, f64), unlocked: bool) -> Opt
     let bar = bars.get(&label)?;
     let start = top + bar.top * scale;
     let bottom = start + bar.height * scale;
-    (point.1 >= start && point.1 < bottom && accepts_tab(from, &label, unlocked)).then_some(Hit {
-        x: (point.0 - left) / scale,
+    let x = (point.0 - left) / scale;
+    let inside = x >= bar.left && x < bar.left + bar.width && point.1 >= start && point.1 < bottom;
+    (inside && accepts_tab(from, &label, unlocked)).then_some(Hit {
+        x,
+        y: (point.1 - top) / scale,
         label,
         bottom,
     })
 }
 
-fn preview(app: &AppHandle, target: &str, source: &str, title: Option<String>, x: f64) {
+fn preview(app: &AppHandle, target: &str, source: &str, title: Option<String>, at: (f64, f64)) {
     let _ = TabAttachPreviewEvent {
         source: source.to_owned(),
         title,
-        x,
+        x: at.0,
+        y: at.1,
     }
     .emit_to(app, target);
 }
@@ -332,10 +346,10 @@ pub async fn window_drag_track(
     if previous != selected
         && let Some(previous) = previous
     {
-        preview(app, &previous, label, None, 0.0);
+        preview(app, &previous, label, None, (0.0, 0.0));
     }
     if let Some(hit) = &target {
-        preview(app, &hit.label, label, Some(title.clone()), hit.x);
+        preview(app, &hit.label, label, Some(title.clone()), (hit.x, hit.y));
     }
     if !pointer.floating {
         // Outside every window's tab bar, the tab's own window-to-be follows the pointer.
@@ -344,9 +358,9 @@ pub async fn window_drag_track(
         if crate::spare::follow(app, rect.map(round))
             && let Some(spare) = crate::spare::label(app)
         {
-            preview(app, &spare, label, Some(title), 0.0);
+            preview(app, &spare, label, Some(title), (0.0, 0.0));
         } else if let Some(spare) = crate::spare::label(app) {
-            preview(app, &spare, label, None, 0.0);
+            preview(app, &spare, label, None, (0.0, 0.0));
         }
     }
     if let Some((dx, dy)) = anchor {
@@ -373,7 +387,7 @@ pub(crate) fn clear_tab_drag(app: &AppHandle, label: &str, cancel: bool) {
         .and_then(|mut all| all.remove(label));
     if let Some(source) = source {
         if let Some(target) = source.target {
-            preview(app, &target, label, None, 0.0);
+            preview(app, &target, label, None, (0.0, 0.0));
         }
         if cancel
             && let Some(original) = source.original
@@ -462,16 +476,16 @@ pub fn moved(app: &AppHandle, label: &str) {
             if over != now
                 && let Some(old) = &over
             {
-                preview(&app, old, &label, None, 0.0);
+                preview(&app, old, &label, None, (0.0, 0.0));
             }
             if let Some(h) = &hit {
-                preview(&app, &h.label, &label, Some(title.clone()), h.x);
+                preview(&app, &h.label, &label, Some(title.clone()), (h.x, h.y));
             }
             over = now;
             tokio::time::sleep(Duration::from_millis(30)).await;
         }
         if let Some(to) = over {
-            preview(&app, &to, &label, None, 0.0);
+            preview(&app, &to, &label, None, (0.0, 0.0));
             let _ = TabJoinEvent { to }.emit_to(&app, &label);
         }
         if let Ok(mut t) = app.state::<TabDrags>().title_drags.lock() {

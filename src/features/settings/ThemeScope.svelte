@@ -1,8 +1,9 @@
 <script lang="ts">
 /** Whose theme the picker below changes: Hopr's, or the open profile's. */
-import { UserCircle } from "phosphor-svelte";
+
 import { profileName, profiles } from "$features/profiles/profiles.svelte";
 import { appearance, type LookTarget } from "$lib/design/appearance.svelte";
+import { UserCircle } from "$lib/icons";
 import HoprMark from "$lib/icons/HoprMark.svelte";
 import Segmented, { type SegmentOption } from "$lib/ui/Segmented.svelte";
 import { isQuickWindow } from "$lib/window";
@@ -24,13 +25,13 @@ const options = $derived<SegmentOption<LookTarget>[]>([
 const switcher = $derived(!isQuickWindow && (!onboarding || profiles.list.length > 1));
 </script>
 
-<div class="flex flex-col gap-2">
+<div class="flex flex-col gap-3">
   {#if switcher}
-    <div class="max-w-[420px]">
-      <Segmented label="Whose theme" {options} value={appearance.editing} onchange={(v) => appearance.setEditing(v)} />
+    <div class="flex">
+      <Segmented label="Whose theme" compact {options} value={appearance.editing} onchange={(v) => appearance.setEditing(v)} />
     </div>
   {/if}
-  <p class="text-xs text-muted">
+  <p class="text-muted">
     {#if appearance.editsApp}
       Hopr's theme: the profile picker, the quick terminal and every profile that follows it.
     {:else if appearance.own}

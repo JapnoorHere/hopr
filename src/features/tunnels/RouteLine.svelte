@@ -1,6 +1,6 @@
 <script lang="ts">
 /** Where a tunnel goes, drawn: from the program that enters it to what it reaches. */
-import { Desktop, Globe, HardDrives, PlugsConnected } from "phosphor-svelte";
+import { Desktop, Globe, HardDrives, PlugsConnected } from "$lib/icons";
 import type { TunnelKind } from "$lib/ipc";
 
 interface Props {

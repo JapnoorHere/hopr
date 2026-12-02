@@ -1,6 +1,6 @@
 <script lang="ts">
 /** Named values snippets use as `{{secret:name}}`. They can be replaced, never read back. */
-import { Key, Trash } from "phosphor-svelte";
+import { Key, Trash } from "$lib/icons";
 import ConfirmBar from "$lib/ui/ConfirmBar.svelte";
 import FieldError from "$lib/ui/FieldError.svelte";
 import { type FieldErrors, focusFirstInvalid, hasErrors } from "$lib/ui/form";

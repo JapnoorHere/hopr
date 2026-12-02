@@ -1,6 +1,11 @@
 <script lang="ts">
 /** Everything about one saved host, beside the list: where it is, how Hopr gets there, its
  *  tunnels and last sessions. */
+
+import { history } from "$features/history/history.svelte";
+import { shell } from "$features/shell/shell.state.svelte";
+import { describe } from "$features/tunnels/format";
+import { tunnels } from "$features/tunnels/tunnels.svelte";
 import {
   ArrowRight,
   Copy,
@@ -12,11 +17,7 @@ import {
   Star,
   Stop,
   TerminalWindow,
-} from "phosphor-svelte";
-import { history } from "$features/history/history.svelte";
-import { shell } from "$features/shell/shell.state.svelte";
-import { describe } from "$features/tunnels/format";
-import { tunnels } from "$features/tunnels/tunnels.svelte";
+} from "$lib/icons";
 import { type ConnectionRecord, commands, type Host, inTauri } from "$lib/ipc";
 import { ago, fullTime, span } from "$lib/time";
 import Drawer from "$lib/ui/Drawer.svelte";

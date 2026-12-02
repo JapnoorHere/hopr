@@ -9,7 +9,7 @@ let last: SectionId = "general";
  * shows every setting that matches, from all of them. A change applies at once.
  */
 import { takeFocus } from "$lib/focus";
-import { MagnifyingGlass, X } from "phosphor-svelte";
+import { MagnifyingGlass, X } from "$lib/icons";
 import { type Component, onDestroy, tick } from "svelte";
 import ProfilesSettings from "$features/profiles/ProfilesSettings.svelte";
 import { shell } from "$features/shell/shell.state.svelte";

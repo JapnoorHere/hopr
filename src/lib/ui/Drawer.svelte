@@ -1,6 +1,6 @@
 <script lang="ts">
-import { X } from "phosphor-svelte";
 import type { Snippet } from "svelte";
+import { X } from "$lib/icons";
 import { appear, sink, springIn } from "$lib/motion";
 import { readText, removeKey, writeText } from "$lib/storage";
 import IconButton from "./IconButton.svelte";
@@ -19,12 +19,12 @@ interface Props {
   children: Snippet;
 }
 
-let { title, onclose, width = "400px", widthKey, tools, footer, children }: Props = $props();
+let { title, onclose, width = "440px", widthKey, tools, footer, children }: Props = $props();
 
 // Resizable: drag the left edge. The width is kept per drawer (by title) on this device.
 // svelte-ignore state_referenced_locally
 const KEY = `hopr.drawer.width.${widthKey ?? title}`;
-const MIN = 300;
+const MIN = 340;
 const saved = Number(readText(KEY));
 let stored = $state<number | null>(saved >= MIN ? saved : null);
 const maxWidth = () => Math.max(MIN, Math.min(820, window.innerWidth * 0.7));
@@ -100,42 +100,55 @@ function resetWidth() {
 >
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div class="grip" title="Drag to resize · double-click to reset" onpointerdown={startResize} ondblclick={resetWidth}></div>
-  <header class="flex items-center gap-1 py-2 pr-2 pl-4">
-    <h2 class="min-w-0 flex-1 truncate text-sm font-medium">{title}</h2>
+  <header data-tauri-drag-region>
+    <h2 class="min-w-0 flex-1 truncate" data-tauri-drag-region>{title}</h2>
     {@render tools?.()}
-    <IconButton label="Close" shortcut="Esc" size={28} tip="bottom-end" onclick={onclose}>
-      <X size={15} />
+    <IconButton label="Close" shortcut="Esc" size={36} tip="bottom-end" onclick={onclose}>
+      <X size={18} />
     </IconButton>
   </header>
-  <div class="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-4 pb-4" in:appear={{ delay: 70, y: 6, duration: 220 }}>
+  <div class="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-6 pb-6" in:appear={{ delay: 70, y: 6, duration: 220 }}>
     {@render children()}
   </div>
   {#if footer}<div class="foot">{@render footer()}</div>{/if}
 </aside>
 
 <style>
-  /* Docked beside the content: full height, flush to the window edge. */
+  /* Beside the page, on the same sheet: full height, a thin line between them. */
   .drawer {
     position: relative;
     display: flex;
     flex-shrink: 0;
     flex-direction: column;
     max-width: 70vw;
-    background: var(--surface-1);
+    background: var(--bg);
     border-left: 1px solid var(--border);
   }
+  header {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 2px;
+    height: var(--head);
+    padding: 0 calc(var(--wc, 0px) + 10px) 0 24px;
+  }
+  h2 {
+    font-size: 18px;
+  }
   .foot {
-    padding: 12px 16px;
+    padding: 14px 24px;
     border-top: 1px solid var(--border);
   }
   /* A narrow window: over the content instead of squeezing it. */
-  @media (max-width: 900px) {
+  @media (max-width: 1000px) {
     .drawer {
       position: absolute;
       inset: 0 0 0 auto;
       z-index: 30;
-      max-width: calc(100vw - 56px);
-      box-shadow: var(--shadow-pop);
+      max-width: calc(100vw - 84px);
+      background: var(--surface-3);
+      border-left: 0;
+      box-shadow: var(--shadow-drawer);
     }
   }
   /* The left edge: drag to resize. */
@@ -143,30 +156,30 @@ function resetWidth() {
     position: absolute;
     top: 0;
     bottom: 0;
-    left: -3px;
+    left: -4px;
     z-index: 2;
-    width: 7px;
+    width: 9px;
     cursor: col-resize;
   }
   .grip::after {
-    content: "";
     position: absolute;
     top: 50%;
-    left: 2px;
-    width: 3px;
-    height: 40px;
+    left: 3px;
+    width: 4px;
+    height: 44px;
+    content: "";
+    background: var(--border-control);
     border-radius: 999px;
-    background: var(--accent);
     opacity: 0;
     transform: translateY(-50%) scaleY(0.6);
     transition:
       opacity var(--dur) var(--ease-out),
-      transform var(--dur) var(--ease-spring);
+      transform var(--dur) var(--ease-out);
   }
   .grip:hover::after,
   .resizing .grip::after {
     opacity: 1;
-    transform: translateY(-50%) scaleY(1);
+    transform: translateY(-50%);
   }
   .resizing {
     user-select: none;

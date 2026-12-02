@@ -3,9 +3,10 @@
  * A folder's files. Only the rows on screen are drawn, so a folder with 50,000 files scrolls
  * like one with ten. The keyboard stays on the list; `aria-activedescendant` names the row.
  */
-import { FolderOpen, PencilSimple, WarningCircle } from "phosphor-svelte";
+
 import type { Snippet } from "svelte";
 import { fileDrop } from "$lib/filedrop.svelte";
+import { FolderOpen, PencilSimple, WarningCircle } from "$lib/icons";
 import { appear } from "$lib/motion";
 import { isWindows } from "$lib/platform";
 import { columns } from "./columns.svelte";

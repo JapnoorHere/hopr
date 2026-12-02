@@ -38,14 +38,14 @@ function focus(node: HTMLInputElement) {
   input {
     flex: 1;
     min-width: 0;
-    height: 24px;
-    margin-left: 8px;
-    padding: 0 6px;
-    font-size: 12px;
+    height: 34px;
+    margin: 0 5px;
+    padding: 0 14px;
+    font-size: 15px;
     color: var(--text);
-    background: var(--surface-1);
-    border: 1px solid var(--accent);
-    border-radius: 4px;
-    outline: none;
+    background: var(--bg);
+    border: 0;
+    border-radius: var(--round);
+    outline: 2px solid var(--accent);
   }
 </style>

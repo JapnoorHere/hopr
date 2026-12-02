@@ -1,11 +1,12 @@
 <script lang="ts">
 /**
- * The profile chip in the title bar (hidden while a terminal is in front): the open profile,
+ * The open profile, at the bottom of the side menu: its picture and name,
  * and a menu to switch, add one, open the picker or manage them in Settings.
  */
-import { AppWindow, CaretDown, Check, GearSix, Plus, SquaresFour } from "phosphor-svelte";
+
 import { shell } from "$features/shell/shell.state.svelte";
 import { sessions } from "$features/terminal/session.svelte";
+import { AppWindow, CaretUpDown, Check, GearSix, Plus, SquaresFour } from "$lib/icons";
 import type { Profile } from "$lib/ipc";
 import Menu from "$lib/ui/Menu.svelte";
 import { toast } from "$lib/ui/toast.svelte";
@@ -13,6 +14,8 @@ import ProfileAvatar from "./ProfileAvatar.svelte";
 import ProfileDialog from "./ProfileDialog.svelte";
 import { profileName, profiles } from "./profiles.svelte";
 import SwitchAsk from "./SwitchAsk.svelte";
+
+let { folded = false }: { folded?: boolean } = $props();
 
 let open = $state(false);
 let creating = $state(false);
@@ -44,33 +47,33 @@ function close() {
 </script>
 
 {#if active}
-  <div class="flex items-center">
+  <div>
     <Menu
       label="Profiles"
       align="start"
-      width="280px"
+      width="300px"
+      floating
       closeOnSelect={false}
       {open}
       onopenchange={(o) => (o ? (open = true) : close())}
     >
       {#snippet trigger(props)}
-        <button type="button" class="chip" class:on={open} title="Profile: {profileName(active)}" {...props}>
-          <ProfileAvatar profile={active} size={18} />
-          <span class="max-w-36 truncate">{profileName(active)}</span>
-          <CaretDown size={11} class="text-faint" />
+        <button type="button" class="chip" class:folded aria-label="Profile: {profileName(active)}" title="Profile: {profileName(active)}" {...props}>
+          <ProfileAvatar profile={active} size={28} />
+          {#if !folded}<span class="min-w-0 flex-1 truncate text-left">{profileName(active)}</span><CaretUpDown size={17} class="text-muted" />{/if}
         </button>
       {/snippet}
       <p class="menu-head">Profiles</p>
       {#each profiles.list as p (p.id)}
         <div class="one">
           <button type="button" role="menuitem" class="menu-item min-w-0 flex-1" onclick={() => pick(p)}>
-            <ProfileAvatar profile={p} size={22} />
+            <ProfileAvatar profile={p} size={26} />
             <span class="min-w-0 flex-1 truncate">{profileName(p)}</span>
-            {#if p.id === profiles.current}<Check size={13} weight="bold" class="text-accent" />{/if}
+            {#if p.id === profiles.current}<Check size={17} weight="bold" class="text-accent" />{/if}
             {#if profiles.switching === p.id}<span class="text-xs text-faint">Opening…</span>{/if}
           </button>
           {#if p.id !== profiles.current}
-            <button type="button" role="menuitem" class="apart" aria-label="Open {profileName(p)} in a new window" title="Open in a new window" onclick={() => apart(p)}><AppWindow size={15} /></button>
+            <button type="button" role="menuitem" class="apart" aria-label="Open {profileName(p)} in a new window" title="Open in a new window" onclick={() => apart(p)}><AppWindow size={18} /></button>
           {/if}
         </div>
       {/each}
@@ -89,7 +92,7 @@ function close() {
           creating = true;
         }}
       >
-        <span class="ico"><Plus size={14} /></span> New profile…
+        <span class="ico"><Plus size={18} /></span> New profile…
       </button>
       <button
         type="button"
@@ -101,7 +104,7 @@ function close() {
           profiles.picking = true;
         }}
       >
-        <span class="ico"><SquaresFour size={14} /></span> Show profile picker
+        <span class="ico"><SquaresFour size={18} /></span> Show profile picker
       </button>
       <button
         type="button"
@@ -112,7 +115,7 @@ function close() {
           shell.openSettings("profiles");
         }}
       >
-        <span class="ico"><GearSix size={14} /></span> Manage profiles…
+        <span class="ico"><GearSix size={18} /></span> Manage profiles…
       </button>
     </Menu>
   </div>
@@ -124,26 +127,22 @@ function close() {
 
 <style>
   .chip {
-    display: inline-flex;
+    display: flex;
     align-items: center;
-    gap: 7px;
-    height: 28px;
-    margin: 0 4px;
-    padding: 0 8px 0 5px;
-    font-size: 12.5px;
-    color: var(--text-muted);
-    border: 1px solid transparent;
-    border-radius: 999px;
-    transition:
-      background var(--dur-fast) var(--ease-out),
-      border-color var(--dur-fast) var(--ease-out),
-      color var(--dur-fast) var(--ease-out);
+    gap: 12px;
+    width: 100%;
+    height: 44px;
+    padding: 0 12px 0 10px;
+    border-radius: var(--round);
+  }
+  .chip.folded {
+    justify-content: center;
+    width: 48px;
+    padding: 0;
   }
   .chip:hover,
-  .chip.on {
-    color: var(--text);
-    background: var(--surface-3);
-    border-color: var(--border);
+  .chip[aria-expanded="true"] {
+    background: var(--surface-4);
   }
   .one {
     display: flex;
@@ -152,20 +151,20 @@ function close() {
   .apart {
     display: grid;
     flex: none;
-    width: 32px;
-    color: var(--text-faint);
-    border-radius: var(--radius-sm);
     place-items: center;
+    width: 40px;
+    color: var(--text-muted);
+    border-radius: 12px;
   }
   .apart:hover,
   .apart:focus-visible {
     color: var(--text);
-    background: var(--surface-3);
+    background: var(--surface-4);
   }
   .ico {
     display: grid;
     place-items: center;
-    width: 22px;
+    width: 26px;
     color: var(--text-muted);
   }
 </style>

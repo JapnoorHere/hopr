@@ -3,10 +3,11 @@
  * Files dropped on a terminal. A local shell gets their paths typed in; a saved SSH host
  * offers to upload them to the folder the shell is in, or to type the paths.
  */
-import { ClipboardText, UploadSimple } from "phosphor-svelte";
+
 import { fade } from "svelte/transition";
 import { files } from "$features/sftp/files.svelte";
 import { fileDrop } from "$lib/filedrop.svelte";
+import { ClipboardText, UploadSimple } from "$lib/icons";
 import { motion } from "$lib/platform";
 import { quotePaths } from "./paste";
 import type { TerminalSession } from "./terminal-session.svelte";

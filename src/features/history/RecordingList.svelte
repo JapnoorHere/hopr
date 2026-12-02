@@ -1,7 +1,7 @@
 <script lang="ts">
-import { FilmStrip, Trash } from "phosphor-svelte";
 import { formatSize } from "$features/sftp/format";
 import { sessions } from "$features/terminal/session.svelte";
+import { FilmStrip, Trash } from "$lib/icons";
 import { clockTime, fullTime, span } from "$lib/time";
 import ConfirmBar from "$lib/ui/ConfirmBar.svelte";
 import IconButton from "$lib/ui/IconButton.svelte";

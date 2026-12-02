@@ -14,7 +14,7 @@ import {
   SquareSplitHorizontal,
   SquareSplitVertical,
   X,
-} from "phosphor-svelte";
+} from "$lib/icons";
 import ContextItem from "$lib/ui/ContextItem.svelte";
 import ContextMenu from "$lib/ui/ContextMenu.svelte";
 import { closing } from "./closing.svelte";

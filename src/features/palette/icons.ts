@@ -30,7 +30,7 @@ import {
   Tabs,
   TerminalWindow,
   X,
-} from "phosphor-svelte";
+} from "$lib/icons";
 
 const ICONS: [RegExp, typeof Plus][] = [
   [/^hosts$/, HardDrives],

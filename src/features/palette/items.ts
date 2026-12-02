@@ -1,4 +1,13 @@
 /** What the palette offers: before typing, while typing, and for one host. */
+
+import { history } from "$features/history/history.svelte";
+import { sshCommand } from "$features/hosts/chain";
+import { configAddress, configs } from "$features/hosts/configs.svelte";
+import { hostAddress } from "$features/hosts/describe";
+import { library } from "$features/hosts/library.svelte";
+import { offerFor } from "$features/hosts/offer";
+import { shell } from "$features/shell/shell.state.svelte";
+import { sessions } from "$features/terminal/session.svelte";
 import {
   ArrowRight,
   ClockCounterClockwise,
@@ -11,15 +20,7 @@ import {
   Plus,
   Terminal,
   TerminalWindow,
-} from "phosphor-svelte";
-import { history } from "$features/history/history.svelte";
-import { sshCommand } from "$features/hosts/chain";
-import { configAddress, configs } from "$features/hosts/configs.svelte";
-import { hostAddress } from "$features/hosts/describe";
-import { library } from "$features/hosts/library.svelte";
-import { offerFor } from "$features/hosts/offer";
-import { shell } from "$features/shell/shell.state.svelte";
-import { sessions } from "$features/terminal/session.svelte";
+} from "$lib/icons";
 import type { ConfigHost, Host } from "$lib/ipc";
 import { type Command, shortcuts } from "$lib/shortcuts";
 import { commandIcon } from "./icons";

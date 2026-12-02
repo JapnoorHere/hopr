@@ -4,9 +4,10 @@
  * opened from the sidebar, and a panel beside the terminal when it is there to help with it;
  * a button switches between the two.
  */
-import { ArrowsOutSimple, SidebarSimple, X } from "phosphor-svelte";
+
 import type { Snippet } from "svelte";
 import { sessions } from "$features/terminal/session.svelte";
+import { ArrowsOutSimple, SidebarSimple, X } from "$lib/icons";
 import { appear } from "$lib/motion";
 import Drawer from "$lib/ui/Drawer.svelte";
 import IconButton from "$lib/ui/IconButton.svelte";
@@ -14,7 +15,7 @@ import { shell } from "./shell.state.svelte";
 
 interface Props {
   title: string;
-  /** One line under the title of the page: what this section is for. */
+  /** What this section is for, when the pointer rests on its title. */
   about: string;
   /** The content uses the whole width (file lists); else it keeps a comfortable measure. */
   wide?: boolean;
@@ -27,29 +28,25 @@ let { title, about, wide = false, actions, children }: Props = $props();
 </script>
 
 {#if shell.wide}
-  <section class="page" class:wide aria-label={title} in:appear={{ duration: 160 }}>
-    <header class="head">
-      <div class="min-w-0 flex-1">
-        <h1 class="text-lg font-semibold text-fg">{title}</h1>
-        <p class="truncate text-sm text-muted">{about}</p>
-      </div>
-      {#if actions}<div class="flex shrink-0 items-center gap-2">{@render actions()}</div>{/if}
+  <section class="page" class:wide aria-label={title} in:appear={{ duration: 160, y: 8 }}>
+    <header data-tauri-drag-region>
+      <h1 title={about} data-tauri-drag-region>{title}</h1>
+      <span class="flex-1 self-stretch" data-tauri-drag-region></span>
+      {#if actions}{@render actions()}{/if}
       {#if sessions.active}
-        <IconButton label="Show beside the terminal" tip="bottom-end" onclick={() => (shell.wide = false)}>
-          <SidebarSimple size={17} mirrored />
-        </IconButton>
-        <IconButton label="Back to the terminal" shortcut="Esc" tip="bottom-end" onclick={() => shell.close()}>
-          <X size={16} />
-        </IconButton>
+        <span class="ml-1 flex">
+          <IconButton label="Show beside the terminal" tip="bottom" onclick={() => (shell.wide = false)}><SidebarSimple size={19} mirrored /></IconButton>
+          <IconButton label="Back to the terminal" shortcut="Esc" tip="bottom" onclick={() => shell.close()}><X size={19} /></IconButton>
+        </span>
       {/if}
     </header>
-    <div class="body">{@render children()}</div>
+    <div class="body"><div class="measure">{@render children()}</div></div>
   </section>
 {:else}
   <Drawer {title} onclose={() => shell.close()}>
     {#snippet tools()}
-      <IconButton label="Open as a page" size={28} tip="bottom-end" onclick={() => (shell.wide = true)}>
-        <ArrowsOutSimple size={15} />
+      <IconButton label="Open as a page" size={36} tip="bottom-end" onclick={() => (shell.wide = true)}>
+        <ArrowsOutSimple size={18} />
       </IconButton>
     {/snippet}
     <div class="docked">
@@ -79,28 +76,45 @@ let { title, about, wide = false, actions, children }: Props = $props();
     flex-direction: column;
     background: var(--bg);
   }
-  .head,
-  .body {
-    width: 100%;
-    max-width: 960px;
-    margin-inline: auto;
-    padding-inline: 24px;
-  }
-  .wide .head,
-  .wide .body {
-    max-width: none;
-  }
-  .head {
+  header {
     display: flex;
     flex-shrink: 0;
     align-items: center;
     gap: 8px;
-    padding-block: 20px 16px;
+    height: calc(var(--head) + 4px);
+    padding: 0 calc(var(--wc, 0px) + 12px) 0 28px;
+  }
+  h1 {
+    font-size: 20px;
+    white-space: nowrap;
   }
   .body {
     flex: 1;
     min-height: 0;
     overflow-y: auto;
-    padding-bottom: 24px;
+  }
+  .measure {
+    width: min(880px, calc(100% - 56px));
+    margin-inline: auto;
+    padding: 6px 0 36px;
+  }
+  .wide .body {
+    overflow: visible;
+  }
+  .wide .measure {
+    width: auto;
+    height: 100%;
+    padding: 0 20px 16px 28px;
+  }
+  @media (max-width: 760px) {
+    header {
+      padding-left: 18px;
+    }
+    .measure {
+      width: calc(100% - 36px);
+    }
+    .wide .measure {
+      padding-inline: 18px;
+    }
   }
 </style>

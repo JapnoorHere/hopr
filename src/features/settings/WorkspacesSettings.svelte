@@ -1,6 +1,6 @@
 <script lang="ts">
 /** Saved layouts as small pictures: open one, or have it open when Hopr starts. */
-import { DotsThree, Trash } from "phosphor-svelte";
+
 import { library } from "$features/hosts/library.svelte";
 import { sessions } from "$features/terminal/session.svelte";
 import { tunnels } from "$features/tunnels/tunnels.svelte";
@@ -11,6 +11,7 @@ import {
   type SavedWorkspace,
 } from "$features/workspace/snapshot";
 import { workspaces } from "$features/workspace/workspaces.svelte";
+import { DotsThree, Trash } from "$lib/icons";
 import type { Workspace } from "$lib/ipc";
 import { ago } from "$lib/time";
 import ContextItem from "$lib/ui/ContextItem.svelte";

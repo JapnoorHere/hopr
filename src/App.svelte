@@ -21,15 +21,18 @@ import { files } from "$features/sftp/files.svelte";
 import TransferPill from "$features/sftp/TransferPill.svelte";
 import { transfers } from "$features/sftp/transfers.svelte";
 import FullscreenHeader from "$features/shell/FullscreenHeader.svelte";
+import { layout } from "$features/shell/layout.svelte";
 import { fetchPages, onboardingPage, pages } from "$features/shell/pages";
 import Rail from "$features/shell/Rail.svelte";
-import StatusBar from "$features/shell/StatusBar.svelte";
 import { shell } from "$features/shell/shell.state.svelte";
 import TitleBar from "$features/shell/TitleBar.svelte";
+import WindowControls from "$features/shell/WindowControls.svelte";
 import { snippets } from "$features/snippets/snippets.svelte";
 import { syncStore } from "$features/sync/sync.svelte";
 import CloseGuard from "$features/terminal/CloseGuard.svelte";
 import { closing } from "$features/terminal/closing.svelte";
+import SessionDetails from "$features/terminal/SessionDetails.svelte";
+import SessionHeader from "$features/terminal/SessionHeader.svelte";
 import { sessions } from "$features/terminal/session.svelte";
 import { tunnels } from "$features/tunnels/tunnels.svelte";
 import NeedVault from "$features/vault/NeedVault.svelte";
@@ -77,6 +80,22 @@ function withoutVault() {
   const home = sessions.selectedTab;
   if (home?.isHome) void sessions.closeTab(home);
 }
+/** The terminal in front, when one is. */
+const front = $derived(sessions.activeTab);
+const onTop = $derived(layout.current.tabsOnTop);
+/** The connection the details panel is about. */
+const about = $derived(
+  shell.details && front && !shell.drawer && !fullscreen.on ? sessions.active : null,
+);
+/** Something stands beside the page, so the window's buttons are over that. */
+const sidePanel = $derived(
+  !needsVault &&
+    (library.editing !== null ||
+      !!library.deploying ||
+      (!!viewed && !shell.drawer) ||
+      !!about ||
+      (shell.drawer !== null && !shell.page)),
+);
 const terminalFullscreen = $derived(
   fullscreen.on &&
     !broadcast.pending &&
@@ -397,66 +416,72 @@ function onkeydown(e: KeyboardEvent) {
   {/if}
 {/snippet}
 
-<div class="app-root flex h-full flex-col bg-bg text-fg">
-  <FullscreenHeader tucked={terminalFullscreen} {protectedView} broadcasting={broadcast.active}>
-    <TitleBar showFocusedLabel={terminalFullscreen} acceptDrop={!protectedView} plain={onboarding || profiles.picking} />
-  </FullscreenHeader>
-  <div class="relative flex min-h-0 flex-1">
-    {#if profiles.picking}<ProfilePicker dismissible={profiles.fromMenu} />{/if}
-    {#if profiles.switching}<SwitchCover />{/if}
-    {#if onboarding}
-      {@const Onboarding = onboardingPage.view}
-      <Onboarding />
-    {:else if vault.status}
-      {#if vault.everUnlocked || vault.guest}
-        <div class="flex min-h-0 min-w-0 flex-1" class:opacity-0={fullscreen.on && protectedView} inert={fullscreen.on && protectedView}>
-          {#if !fullscreen.on || (!protectedView && !terminalFullscreen)}<Rail />{/if}
-          <main class="flex min-w-0 flex-1 flex-col">
-            {#if !shell.page && !sessions.selectedTab?.isHome}<BroadcastBanner />{/if}
-            <div class="relative flex min-h-0 flex-1">
-            <!-- Every session stays mounted so background tabs keep their scrollback. -->
-            <!-- What a page covers can't be typed into or tabbed to. -->
-            <div class="contents" inert={!!shell.page || grouprun.open}>
-              {#each sessions.sessionTabs as tab (tab.key)}
-                <Workspace {tab} visible={tab.key === sessions.activeKey} immersive={terminalFullscreen} />
-              {/each}
-            </div>
-            {#if shell.page && !needsVault}{@render drawer()}{/if}
-            {#if grouprun.open && !needsVault}{@const RunOnHosts = pages.runOnHosts.view}<RunOnHosts />{/if}
-            {#if history.replaying}{@const Replay = pages.replay.view}{#key history.replaying}<Replay name={history.replaying} />{/key}{/if}
-            {#if sessions.selectedTab?.isHome && !needsVault}
-              <div class="contents" inert={!!shell.page || grouprun.open}>
-                {#key sessions.selectedTab.key}
-                  <HostsView tab={sessions.selectedTab} />
-                {/key}
-              </div>
-            {/if}
-            </div>
-          </main>
-          <!-- Side panels dock to the right of the content, full height. -->
-          {#if needsVault}
-            <NeedVault oncancel={withoutVault} />
-          {:else if library.editing !== null}
-            {@const HostEditor = pages.hostEditor.view}
-            {#key library.editing}
-              <HostEditor id={library.editing === "new" ? null : library.editing} />
-            {/key}
-          {:else if library.deploying}
-            {@const InstallKey = pages.installKey.view}
-            <!-- Asked for another host while it is open: start over with that one. -->
-            {#key library.deploying}<InstallKey hostId={library.deploying.hostId} keyId={library.deploying.keyId} />{/key}
-          {:else if viewed && !shell.drawer}
-            <HostDetails host={viewed} />
+<!-- One quiet frame: the side menu on it, and everything else on the sheet beside it. -->
+<div class="app-root" class:rail-right={layout.current.railSide === "right"} class:rail-hides={layout.current.railAutoHide || (fullscreen.on && terminalFullscreen)} class:bare={fullscreen.on || onTop}>
+  {#if profiles.picking}<ProfilePicker dismissible={profiles.fromMenu} />{/if}
+  {#if profiles.switching}<SwitchCover />{/if}
+  {#if protectedView}<div class="grab" data-tauri-drag-region></div>{/if}
+  {#if fullscreen.on && protectedView}<FullscreenHeader protectedView><span></span></FullscreenHeader>{/if}
+  {#if onboarding}
+    {@const Onboarding = onboardingPage.view}
+    <Onboarding />
+  {:else if vault.status}
+    {#if vault.everUnlocked || vault.guest}
+      <div class="flex min-h-0 min-w-0 flex-1" class:opacity-0={fullscreen.on && protectedView} inert={protectedView}>
+        {#if !fullscreen.on || (!protectedView && !terminalFullscreen)}<Rail />{/if}
+        <div class="stage">
+          {#if !protectedView && (fullscreen.on || onTop)}
+            <FullscreenHeader tucked={terminalFullscreen} broadcasting={broadcast.active}>
+              <TitleBar tabs={onTop || terminalFullscreen} />
+            </FullscreenHeader>
           {/if}
-          {#if !shell.page && !needsVault}{@render drawer()}{/if}
+          <div class="sheet" class:beside={sidePanel}>
+            <main>
+              {#if !shell.page && front && sessions.active && !terminalFullscreen}<SessionHeader tab={front} session={sessions.active} />{/if}
+              {#if !shell.page && front}<BroadcastBanner />{/if}
+              <div class="relative flex min-h-0 flex-1">
+                <!-- Every session stays mounted so background tabs keep their scrollback. -->
+                <!-- What a page covers can't be typed into or tabbed to. -->
+                <div class="contents" inert={!!shell.page || grouprun.open}>
+                  {#each sessions.sessionTabs as tab (tab.key)}
+                    <Workspace {tab} visible={tab.key === sessions.activeKey} immersive={terminalFullscreen} />
+                  {/each}
+                </div>
+              </div>
+              {#if sessions.selectedTab?.isHome && !needsVault}
+                <div class="contents" inert={!!shell.page || grouprun.open}>
+                  {#key sessions.selectedTab.key}<HostsView tab={sessions.selectedTab} />{/key}
+                </div>
+              {/if}
+              {#if shell.page && !needsVault}{@render drawer()}{/if}
+              {#if grouprun.open && !needsVault}{@const RunOnHosts = pages.runOnHosts.view}<RunOnHosts />{/if}
+              {#if history.replaying}{@const Replay = pages.replay.view}{#key history.replaying}<Replay name={history.replaying} />{/key}{/if}
+            </main>
+            <!-- Side panels, on the same sheet. -->
+            {#if needsVault}
+              <NeedVault oncancel={withoutVault} />
+            {:else if library.editing !== null}
+              {@const HostEditor = pages.hostEditor.view}
+              {#key library.editing}
+                <HostEditor id={library.editing === "new" ? null : library.editing} />
+              {/key}
+            {:else if library.deploying}
+              {@const InstallKey = pages.installKey.view}
+              <!-- Asked for another host while it is open: start over with that one. -->
+              {#key library.deploying}<InstallKey hostId={library.deploying.hostId} keyId={library.deploying.keyId} />{/key}
+            {:else if viewed && !shell.drawer}
+              <HostDetails host={viewed} />
+            {:else if about}
+              <SessionDetails session={about} />
+            {/if}
+            {#if !shell.page && !needsVault}{@render drawer()}{/if}
+          </div>
         </div>
-      {/if}
-      {#if !vault.open}
-        <UnlockScreen />
-      {/if}
+      </div>
     {/if}
-  </div>
-  {#if !fullscreen.on && vault.open && !onboarding && !profiles.picking}<StatusBar />{/if}
+    {#if !vault.open}<UnlockScreen />{/if}
+  {/if}
+  {#if !fullscreen.on && (protectedView || !onTop)}<div class="controls"><WindowControls /></div>{/if}
   {#if snippets.pending && vault.unlocked}{@const RunSnippet = pages.runSnippet.view}{#key snippets.pending.snippet}<RunSnippet run={snippets.pending} />{/key}{/if}
   {#if palette.open && vault.open}{@const Palette = pages.palette.view}<Palette />{/if}
   {#if isMainWindow && updates.available && !updates.dismissed && (updates.phase !== "idle" || !sessions.activeTab)}<UpdateToast />{/if}
@@ -466,3 +491,79 @@ function onkeydown(e: KeyboardEvent) {
   <CloseGuard />
   <SelectMenu />
 </div>
+
+<style>
+  .app-root {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    overflow: hidden;
+    color: var(--text);
+    background: var(--surface-1);
+  }
+  .stage {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .sheet {
+    /* Room for the window's own buttons, at the top right of whatever is there. */
+    --wc: 126px;
+
+    position: relative;
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    margin: 8px 8px 8px 0;
+    overflow: hidden;
+    background: var(--bg);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sheet);
+  }
+  main {
+    position: relative;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .beside main,
+  .bare .sheet {
+    --wc: 0px;
+  }
+  .rail-right .sheet {
+    --wc: 0px;
+
+    margin: 8px 0 8px 8px;
+  }
+  .rail-hides .sheet {
+    margin-inline: 8px;
+  }
+  .rail-right.rail-hides .sheet {
+    --wc: 126px;
+  }
+  .bare .sheet {
+    margin-top: 0;
+  }
+  .controls {
+    position: absolute;
+    top: calc(8px + (var(--head) - 40px) / 2);
+    right: 16px;
+    z-index: 55;
+  }
+  /* Before anything is open, the top of the window still moves it. */
+  .grab {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 54;
+    height: 48px;
+  }
+  /* A panel over the page: the page keeps its buttons clear of it. */
+  @media (max-width: 1000px) {
+    .beside main {
+      --wc: 126px;
+    }
+  }
+</style>

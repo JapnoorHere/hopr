@@ -3,8 +3,9 @@
  * Make a vault: the master password, then its recovery key in the same place. Used on the first
  * run and when something is first saved after "Just give me a terminal".
  */
-import { Check, Copy, DownloadSimple } from "phosphor-svelte";
+
 import { saveText } from "$lib/download";
+import { Check, Copy, DownloadSimple } from "$lib/icons";
 import { appear } from "$lib/motion";
 import FieldError from "$lib/ui/FieldError.svelte";
 import { type FieldErrors, focusFirstInvalid, hasErrors } from "$lib/ui/form";

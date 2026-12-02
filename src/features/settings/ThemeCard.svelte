@@ -1,83 +1,125 @@
 <script lang="ts">
-/** A theme to choose: a piece of a real session in its own colours. */
+/** A theme to choose: a small Hopr window in its colours. */
 import { type ThemeSpec, themeStyle } from "$lib/design/themes";
+import { Check } from "$lib/icons";
 
 let {
   theme: th,
+  note = "",
   selected,
   onpick,
-}: { theme: ThemeSpec; selected: boolean; onpick: () => void } = $props();
+}: { theme: ThemeSpec; note?: string; selected: boolean; onpick: () => void } = $props();
 </script>
 
-<button type="button" role="radio" aria-checked={selected} class="card" class:selected style={themeStyle(th)} onclick={onpick}>
-  <span class="screen" aria-hidden="true">
-    <span><b style:color={th.ansi.green}>dev@web</b> <b style:color={th.ansi.blue}>~/app</b> git status</span>
-    <span style:color={th.ansi.yellow}>modified: server.ts</span>
-    <span><b style:color={th.ansi.red}>error</b> 2 tests failed</span>
-    <span><b style:color={th.ansi.cyan}>https://docs.dev</b> <i></i></span>
+<button type="button" role="radio" aria-checked={selected} class="card" class:selected onclick={onpick}>
+  <span class="window" style={themeStyle(th)} aria-hidden="true">
+    <span class="side"><i class="on"></i><i></i><i></i></span>
+    <span class="sheet">
+      <i class="title"></i>
+      <span class="term">
+        <i style:background={th.ansi.green}></i><i style:background={th.ansi.blue}></i><i style:background={th.ansi.yellow}></i>
+      </span>
+      <i class="text"></i>
+      <i class="button"></i>
+    </span>
   </span>
   <span class="caption">
-    <span class="truncate">{th.name}</span>
-    <span class="truncate">{th.feel}</span>
+    <span class="min-w-0 flex-1 truncate">{th.name}{#if note}<span class="text-muted"> · {note}</span>{/if}</span>
+    {#if selected}<Check size={17} weight="bold" class="shrink-0 text-accent" />{/if}
   </span>
 </button>
 
 <style>
   .card {
     min-width: 0;
-    overflow: hidden;
     text-align: left;
-    background: var(--bg);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
+    border-radius: 18px;
+  }
+  .window {
+    display: flex;
+    height: 108px;
+    padding: 7px 7px 7px 0;
+    overflow: hidden;
+    background: var(--surface-1);
+    border-radius: 16px;
+    box-shadow: 0 0 0 1px var(--border-strong);
     transition:
-      border-color var(--dur-fast) var(--ease-out),
-      transform var(--dur-instant) var(--ease-out);
+      box-shadow var(--dur-fast) var(--ease-out),
+      transform var(--dur) var(--ease-out);
   }
-  .card:hover {
-    border-color: var(--border-strong);
+  .card:hover .window {
+    box-shadow: 0 0 0 1px var(--border-control);
+    transform: translateY(-2px);
   }
-  .card:active {
+  .card:active .window {
     transform: scale(0.98);
   }
-  .card.selected {
-    border-color: var(--accent);
-    box-shadow: 0 0 0 1px var(--accent);
+  .selected .window {
+    box-shadow: 0 0 0 2px var(--accent);
   }
-  .screen {
-    display: grid;
-    padding: 9px 10px;
-    overflow: hidden;
-    font-family: var(--font-mono);
-    font-size: 10.5px;
-    line-height: 1.5;
-    color: var(--text);
-    white-space: pre;
+  i {
+    display: block;
+    height: 6px;
+    background: var(--border-strong);
+    border-radius: 9px;
+  }
+  .side {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    width: 34%;
+    padding: 9px 8px;
+  }
+  .side i {
+    width: 62%;
+    margin-left: 5px;
+  }
+  .side .on {
+    width: 100%;
+    height: 14px;
+    margin-left: 0;
+    background: var(--tonal);
+  }
+  .sheet {
+    position: relative;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 9px;
+    padding: 12px;
     background: var(--bg);
+    border-radius: 11px;
   }
-  .screen b {
-    font-weight: 400;
+  .title {
+    width: 46%;
+    height: 8px;
+    background: var(--text);
   }
-  .screen i {
-    display: inline-block;
-    width: 5px;
-    height: 10px;
-    vertical-align: -1px;
-    background: var(--accent);
+  .term {
+    display: flex;
+    gap: 5px;
+  }
+  .term i {
+    width: 18%;
+  }
+  .text {
+    width: 70%;
+  }
+  .button {
+    position: absolute;
+    right: 10px;
+    bottom: 10px;
+    width: 30%;
+    height: 14px;
+    background: var(--primary);
   }
   .caption {
-    display: block;
-    padding: 7px 10px 8px;
-    background: var(--surface-1);
-    border-top: 1px solid var(--border);
-  }
-  .caption span {
-    display: block;
-    font-size: 12px;
-    color: var(--text-muted);
-  }
-  .caption span:first-child {
-    font-size: 13px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 34px;
+    padding: 4px 4px 0;
+    font-size: 15px;
     font-weight: 500;
     color: var(--text);
   }

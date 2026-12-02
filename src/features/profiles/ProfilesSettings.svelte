@@ -1,9 +1,10 @@
 <script lang="ts">
 /** Settings > Profiles: the same tiles as the picker, and what opens when Hopr starts. */
-import { Plus } from "phosphor-svelte";
+
 import Choice from "$features/settings/ui/Choice.svelte";
 import Group from "$features/settings/ui/Group.svelte";
 import { sessions } from "$features/terminal/session.svelte";
+import { Plus } from "$lib/icons";
 import { commands, type Profile } from "$lib/ipc";
 import { toast } from "$lib/ui/toast.svelte";
 import { isQuickWindow } from "$lib/window";

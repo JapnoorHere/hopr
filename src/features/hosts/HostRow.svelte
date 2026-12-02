@@ -1,6 +1,6 @@
 <script lang="ts">
 /** One saved host in the list (a 44 px row) or the grid (a card). */
-import { DotsThree, FolderOpen, Star, TerminalWindow } from "phosphor-svelte";
+import { DotsThree, FolderOpen, Star, TerminalWindow } from "$lib/icons";
 import type { Host } from "$lib/ipc";
 import { ago, fullTime } from "$lib/time";
 import IconButton from "$lib/ui/IconButton.svelte";

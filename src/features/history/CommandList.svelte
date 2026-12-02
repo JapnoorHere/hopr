@@ -1,4 +1,6 @@
 <script lang="ts">
+import { shell } from "$features/shell/shell.state.svelte";
+import { snippets } from "$features/snippets/snippets.svelte";
 import {
   BookmarkSimple,
   Check,
@@ -9,9 +11,7 @@ import {
   Play,
   Trash,
   X,
-} from "phosphor-svelte";
-import { shell } from "$features/shell/shell.state.svelte";
-import { snippets } from "$features/snippets/snippets.svelte";
+} from "$lib/icons";
 import type { CommandRecord } from "$lib/ipc";
 import { clockTime, fullTime, span } from "$lib/time";
 import ContextItem from "$lib/ui/ContextItem.svelte";

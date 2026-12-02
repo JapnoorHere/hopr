@@ -1,10 +1,11 @@
 <script lang="ts">
 /** Ctrl+Shift+P: go to a tab or host, or run a command. → on a host shows what else it can do. */
-import { CaretRight, MagnifyingGlass, X } from "phosphor-svelte";
+
 import { tick, untrack } from "svelte";
 import EnvTag from "$features/hosts/EnvTag.svelte";
 import { highlight } from "$features/hosts/filter";
 import { library } from "$features/hosts/library.svelte";
+import { CaretRight, MagnifyingGlass, X } from "$lib/icons";
 import type { Host } from "$lib/ipc";
 import { appear, sink } from "$lib/motion";
 import Kbd from "$lib/ui/Kbd.svelte";

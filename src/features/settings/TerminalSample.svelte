@@ -5,7 +5,7 @@ import { appearance } from "$lib/design/appearance.svelte";
 import { terminalColors } from "$lib/design/themes";
 
 const p = $derived(prefs.current);
-const c = $derived(terminalColors(appearance.spec, p.bgLift));
+const c = $derived(terminalColors(appearance.terminal, p.bgLift));
 </script>
 
 <div class="stick" aria-hidden="true">

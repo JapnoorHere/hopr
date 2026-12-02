@@ -1,7 +1,8 @@
 <script lang="ts">
 /** Bring a private key you already have: choose its file, or paste it. */
-import { FileArrowUp } from "phosphor-svelte";
+
 import { wrap } from "$features/vault/vault.svelte";
+import { FileArrowUp } from "$lib/icons";
 import { commands } from "$lib/ipc";
 import { expand, sink, springIn } from "$lib/motion";
 import FieldError from "$lib/ui/FieldError.svelte";

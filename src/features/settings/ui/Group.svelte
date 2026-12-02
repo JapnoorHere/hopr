@@ -30,29 +30,23 @@ let { title, help, tools, plain = false, children }: Props = $props();
 </section>
 
 <style>
+  /* No box: a heading, then rows with a thin line between them. */
   .set-group + :global(.set-group) {
-    margin-top: 28px;
+    margin-top: 40px;
   }
   header {
     display: flex;
     gap: 12px;
     align-items: flex-end;
     justify-content: space-between;
-    margin-bottom: 8px;
+    margin-bottom: 10px;
   }
   h3 {
-    font-size: 13px;
-    font-weight: 600;
+    font-size: 18px;
     color: var(--text);
   }
   header p {
-    margin-top: 2px;
-    font-size: 12.5px;
+    margin-top: 3px;
     color: var(--text-muted);
-  }
-  .card {
-    background: var(--surface-1);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
   }
 </style>

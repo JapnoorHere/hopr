@@ -1,8 +1,8 @@
 <script lang="ts">
-import { LockSimple, LockSimpleOpen, ScanSmiley, TerminalWindow } from "phosphor-svelte";
 import { untrack } from "svelte";
 import { sessions } from "$features/terminal/session.svelte";
 import { takeFocus } from "$lib/focus";
+import { LockSimple, LockSimpleOpen, ScanSmiley, TerminalWindow } from "$lib/icons";
 import HoprMark from "$lib/icons/HoprMark.svelte";
 import { commands } from "$lib/ipc";
 import { appear, pop } from "$lib/motion";

@@ -11,7 +11,7 @@ import {
   Play,
   WarningCircle,
   X,
-} from "phosphor-svelte";
+} from "$lib/icons";
 import type { Transfer } from "$lib/ipc";
 import { pop } from "$lib/motion";
 import IconButton from "$lib/ui/IconButton.svelte";

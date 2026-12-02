@@ -4,9 +4,9 @@
  * separate (ProfileDeleteDialog), so Enter here only ever saves.
  */
 
-import { X } from "phosphor-svelte";
 import { PROFILE_COLORS } from "$lib/design/themes";
 import { takeFocus } from "$lib/focus";
+import { X } from "$lib/icons";
 import type { Profile } from "$lib/ipc";
 import { sink, springIn } from "$lib/motion";
 import ColorSwatches from "$lib/ui/ColorSwatches.svelte";

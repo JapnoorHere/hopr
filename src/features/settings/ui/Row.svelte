@@ -31,8 +31,8 @@ let { label, help, stacked = false, sub = false, whole = false, children }: Prop
     gap: 24px;
     align-items: center;
     justify-content: space-between;
-    min-height: var(--row, 52px);
-    padding: var(--row-pad, 10px) 16px;
+    min-height: var(--row, calc(68px * var(--density)));
+    padding: var(--row-pad, 12px) 0;
   }
   .set-row:not(:first-child) {
     border-top: 1px solid var(--border);
@@ -46,12 +46,12 @@ let { label, help, stacked = false, sub = false, whole = false, children }: Prop
     display: block;
   }
   .name {
-    font-size: 13px;
+    font-weight: 500;
     color: var(--text);
   }
   .help {
-    margin-top: 2px;
-    font-size: 12.5px;
+    max-width: 62ch;
+    margin-top: 1px;
     line-height: 1.45;
     color: var(--text-muted);
   }
@@ -61,11 +61,11 @@ let { label, help, stacked = false, sub = false, whole = false, children }: Prop
     gap: 8px;
     align-items: center;
     justify-content: flex-end;
-    max-width: 60%;
+    max-width: 62%;
   }
   .stacked {
     flex-direction: column;
-    gap: 10px;
+    gap: 12px;
     align-items: stretch;
   }
   .stacked .control {
@@ -73,12 +73,18 @@ let { label, help, stacked = false, sub = false, whole = false, children }: Prop
     max-width: none;
   }
   .sub {
-    padding-left: 32px;
+    padding-left: 24px;
   }
-  @container settings (max-width: 520px) {
+  @container settings (max-width: 560px) {
     .set-row {
-      gap: 12px;
-      padding: 10px 12px;
+      flex-wrap: wrap;
+      gap: 10px 14px;
+    }
+    .text {
+      flex-basis: 60%;
+    }
+    .control {
+      max-width: 100%;
     }
   }
 </style>

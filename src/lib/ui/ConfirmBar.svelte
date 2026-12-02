@@ -20,8 +20,8 @@ let { tone = "warning", label, confirmLabel, onconfirm, oncancel, children }: Pr
 <div class="bar" class:danger={tone === "danger"} role="alertdialog" aria-label={label} in:appear={{ y: -2, duration: 140 }}>
   <span class="msg">{@render children()}</span>
   <span class="actions">
-    <button type="button" class="btn-ghost" onclick={oncancel}>Cancel</button>
-    <button type="button" class={tone === "danger" ? "btn-danger" : "btn-primary"} onclick={onconfirm}>
+    <button type="button" class="btn-ghost btn-sm" onclick={oncancel}>Cancel</button>
+    <button type="button" class={tone === "danger" ? "btn-danger solid btn-sm" : "btn-primary btn-sm"} onclick={onconfirm}>
       {confirmLabel}
     </button>
   </span>
@@ -29,23 +29,20 @@ let { tone = "warning", label, confirmLabel, onconfirm, oncancel, children }: Pr
 
 <style>
   .bar {
-    --tone: var(--warning);
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 8px;
-    padding: 6px 6px 6px 12px;
-    font-size: 13px;
-    color: var(--text-muted);
-    background: color-mix(in oklab, var(--tone) 10%, transparent);
-    border-left: 2px solid var(--tone);
-    border-radius: var(--radius-sm);
+    gap: 10px;
+    padding: 10px 10px 10px 16px;
+    font-size: 15px;
+    background: var(--surface-2);
+    border-radius: 18px;
   }
   .bar.danger {
-    --tone: var(--danger);
+    background: var(--danger-soft);
   }
   .msg {
-    flex: 1 1 180px;
+    flex: 1 1 200px;
     min-width: 0;
   }
   .actions {

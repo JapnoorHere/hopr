@@ -1,16 +1,23 @@
 /**
- * Themes: one spec colours the whole app and its terminals. A spec names a background, text,
- * accent and the 16 ANSI colours; every other token (surfaces, borders, muted text, status
- * colours) is worked out from those in OKLCH. Hand-tuned themes can pin exact tokens.
+ * Themes. A family names a tint and an accent; light and dark, and black, are made from it, and
+ * every colour on screen is worked out in OKLCH so that it can always be read. A theme people
+ * make themselves is a family of their own.
  */
 import { type Ansi16, contrast, hexToOklch, oklchToHex, type TerminalColors } from "./palettes";
-import { BUILT_IN } from "./themes.data";
+import { ANSI, FAMILIES, type Family, TERMINAL_SETS } from "./themes.data";
+
+export { FAMILIES, TERMINAL_SETS } from "./themes.data";
 
 export const TOKENS = [
+  // The sheet people work on.
   "bg",
+  // The frame around it: the side menu and the window's edge.
   "surface-1",
+  // A quiet fill on the sheet: fields, code, the row under the pointer.
   "surface-2",
+  // What floats: menus, dialogs, cards that open.
   "surface-3",
+  // The item under the pointer on any of them.
   "surface-4",
   "border",
   "border-strong",
@@ -20,9 +27,16 @@ export const TOKENS = [
   "text-faint",
   "accent",
   "accent-fg",
+  // What is selected: a wash of the accent, and the text on it.
+  "tonal",
+  "tonal-fg",
+  // The one main button of a screen.
+  "primary",
+  "primary-fg",
   "success",
   "warning",
   "danger",
+  "danger-soft",
   "scheme",
 ] as const;
 export type Token = (typeof TOKENS)[number];
@@ -30,55 +44,105 @@ export type Tokens = Record<Token, string>;
 
 export type Contrast = "normal" | "high";
 
+/** Everything needed to colour the window or a terminal. */
 export interface ThemeSpec {
   id: string;
   name: string;
-  feel: string;
   /** #rrggbb */
   bg: string;
   text: string;
   accent: string;
   ansi: Ansi16;
+  /** Chroma and hue of the surfaces around the page (the page itself can be plain white). */
+  tint?: readonly [number, number];
   /** "high" pushes text and edges much further apart. */
   contrast?: Contrast;
-  /** Exact tokens that win over the computed ones (the original hand-tuned themes). */
-  tokens?: Partial<Tokens>;
 }
 
-/** The part of a theme people can edit: a custom theme. */
-export interface CustomTheme {
+/** A theme whose every colour was chosen by hand (made in an older Hopr, or brought in). */
+export interface FixedTheme {
   bg: string;
   text: string;
   accent: string;
   ansi: Ansi16;
 }
+/** A theme made in Settings: a tint, how strong it is (0 to 1), and an accent. */
+export interface OwnTheme {
+  hue: number;
+  strength: number;
+  accent: string;
+}
+export type CustomTheme = FixedTheme | OwnTheme;
 
-export type ThemeId = (typeof BUILT_IN)[number]["id"];
-export const THEMES: readonly (ThemeSpec & { id: ThemeId })[] = BUILT_IN;
-export const THEME_IDS = BUILT_IN.map((t) => t.id) as ThemeId[];
+export type FamilyId = (typeof FAMILIES)[number]["id"];
+export type TerminalSetId = (typeof TERMINAL_SETS)[number]["id"];
 
-export function isThemeId(v: unknown): v is ThemeId {
-  return THEME_IDS.some((id) => id === v);
+export const isFamilyId = (v: unknown): v is FamilyId => FAMILIES.some((f) => f.id === v);
+export const isTerminalSetId = (v: unknown): v is TerminalSetId =>
+  TERMINAL_SETS.some((s) => s.id === v);
+
+/** How a family is shown. */
+export interface Shade {
+  dark: boolean;
+  /** Dark only: the page is true black. */
+  black?: boolean;
+  /** Blue and orange in place of green and red. */
+  safe?: boolean;
 }
 
-export function builtIn(id: ThemeId): ThemeSpec {
-  return THEMES.find((t) => t.id === id) ?? (THEMES[0] as ThemeSpec);
+const LIGHT_TINT = 0.02;
+const DARK_TINT = 0.034;
+
+/** A family in light or dark. */
+export function familySpec(f: Family, { dark, black = false, safe = false }: Shade): ThemeSpec {
+  const [aL, aC, aH] = hexToOklch(f.accent);
+  const about = { id: `${f.id}-${dark ? "dark" : "light"}`, name: f.name };
+  if (!dark) {
+    const c = f.light * LIGHT_TINT;
+    return {
+      ...about,
+      bg: "#ffffff",
+      text: oklchToHex(0.225, Math.min(c, 0.012), f.hue),
+      accent: oklchToHex(Math.min(aL, 0.56), aC, aH),
+      ansi: safe ? ANSI.lightSafe : ANSI.light,
+      tint: [c, f.hue],
+    };
+  }
+  const c = f.dark * DARK_TINT;
+  return {
+    ...about,
+    bg: black ? "#000000" : oklchToHex(0.223, c, f.hue),
+    text: oklchToHex(0.94, Math.min(c, 0.008), f.hue),
+    accent: oklchToHex(Math.max(aL, 0.82), Math.min(aC, 0.1), aH),
+    ansi: safe ? ANSI.darkSafe : ANSI.dark,
+    tint: [black ? c * 0.7 : c, f.hue],
+  };
 }
 
-/** A custom theme starting from a built-in one. */
-export function customFrom(id: ThemeId): CustomTheme {
-  const t = builtIn(id);
-  return { bg: t.bg, text: t.text, accent: t.accent, ansi: { ...t.ansi } };
+export const family = (id: FamilyId): Family =>
+  FAMILIES.find((f) => f.id === id) ?? (FAMILIES[0] as Family);
+
+export const OWN_NAME = "Your theme";
+
+/** Someone's own theme. A fixed one looks the same in light and dark. */
+export function customSpec(c: CustomTheme, shade: Shade): ThemeSpec {
+  if ("bg" in c) return { id: "custom", name: OWN_NAME, ...c };
+  const own = { ...c, id: "custom", name: OWN_NAME, light: c.strength, dark: c.strength };
+  return { ...familySpec(own, shade), id: "custom" };
 }
 
-export function customSpec(c: CustomTheme): ThemeSpec {
-  return { id: "custom", name: "Custom", feel: "Your own colours", ...c };
-}
+/** What a server or shell can have as its own terminal colours. */
+export const TERMINAL_CHOICES: readonly { id: string; name: string }[] = [
+  ...FAMILIES,
+  ...TERMINAL_SETS,
+];
+export const terminalChoice = (id: unknown) => TERMINAL_CHOICES.find((c) => c.id === id);
 
-/** The theme in use: a built-in id, or "custom" with its colours. */
-export function themeSpec(theme: string, custom: CustomTheme | null): ThemeSpec {
-  if (theme === "custom" && custom) return customSpec(custom);
-  return isThemeId(theme) ? builtIn(theme) : (THEMES[0] as ThemeSpec);
+/** The colours a terminal can have to itself: a set, or a family in the shade the app is in. */
+export function terminalSpec(id: string | null | undefined, app: ThemeSpec): ThemeSpec {
+  const set = TERMINAL_SETS.find((s) => s.id === id);
+  if (set) return set;
+  return isFamilyId(id) ? familySpec(family(id), { dark: isDark(app) }) : app;
 }
 
 export function isDark(spec: ThemeSpec): boolean {
@@ -90,16 +154,12 @@ const lch = (L: number, C: number, H: number, alpha?: number) =>
   `oklch(${n(L)} ${n(C)} ${n(H)}${alpha === undefined ? "" : ` / ${alpha}`})`;
 const css = (hex: string) => lch(...hexToOklch(hex));
 
-/** Minimum contrast against the panels text sits on (WCAG 2 ratios). */
+/** Minimum contrast against the layers text sits on (WCAG 2 ratios). */
 const FLOORS = {
-  normal: { text: 7, muted: 6, faint: 4.5, status: 4.5, accent: 3, onAccent: 4.5, control: 2.2 },
+  normal: { text: 7, muted: 5, faint: 4.5, status: 4.5, accent: 4.5, onAccent: 4.5, control: 3 },
   high: { text: 14, muted: 10, faint: 7.5, status: 7, accent: 7, onAccent: 7, control: 4.5 },
 } as const;
 const MIN = FLOORS.normal;
-/** How far each layer must stand out from the page: the frame around it, cards, floating
- *  panels, and what is highlighted on them. The first step is the one that separates
- *  navigation from content, so it is a clear one. */
-const PANEL_STEP = { dark: [1.18, 1.3, 1.42, 1.62], light: [1.11, 1.2] } as const;
 
 /**
  * Move a colour's lightness away from `against` (towards light on dark themes, towards dark on
@@ -115,31 +175,28 @@ function readable(L: number, C: number, H: number, against: string, min: number,
   return l;
 }
 
+/** The lightness of the frame, a quiet fill, what floats, and what is highlighted. */
+function layers(L: number, dark: boolean): [number, number, number, number] {
+  if (!dark) return [L - 0.035, L - 0.021, L, L - 0.056];
+  // On (almost) black there is nothing darker, so the frame is the lighter one.
+  return L < 0.16
+    ? [L + 0.165 - L * 0.6, L + 0.17, L + 0.2, L + 0.255]
+    : [L - 0.036, L + 0.026, L + 0.04, L + 0.07];
+}
+
 /** Every design token for a theme, as CSS colours. */
 export function themeTokens(spec: ThemeSpec): Tokens {
-  const [L, C, H] = hexToOklch(spec.bg);
+  const [L, bgC, bgH] = hexToOklch(spec.bg);
+  const [C, H] = spec.tint ?? [bgC, bgH];
   const [tL0, tC, tH] = hexToOklch(spec.text);
   const [aL0, aC, aH] = hexToOklch(spec.accent);
   const dark = isDark(spec);
-  const clampL = (v: number) => Math.min(1, Math.max(0, v));
-  // Panels step away from the page by at least a visible amount: on near-black a fixed
-  // lightness step is invisible, so each layer is pushed until it reaches its contrast step.
-  // On light themes floating panels are the lightest thing; what is highlighted on them is deeper.
-  const surfaceL = dark
-    ? PANEL_STEP.dark.map((step, i) =>
-        readable(clampL(L + 0.025 * (i + 1)), C, H, spec.bg, step, true),
-      )
-    : [
-        ...PANEL_STEP.light.map((step) => readable(L, C, H, spec.bg, step, false)),
-        clampL(L + 0.02),
-        readable(L, C, H, spec.bg, 1.14, false),
-      ];
-  const surface = surfaceL.map((l) => lch(l, C, H));
-  // Text is checked against the panel it usually sits on (cards, menus), not just the page.
-  const panel = oklchToHex(surfaceL[dark ? 2 : 1] as number, C, H);
+  const surfaceL = layers(L, dark);
+  const surface = surfaceL.map((l) => (l >= 0.999 ? "oklch(1 0 0)" : lch(l, C, H)));
+  // Text is checked against the least helpful layer it can sit on.
+  const panel = oklchToHex(surfaceL[3], C, H);
   const min = FLOORS[spec.contrast ?? "normal"];
   const high = spec.contrast === "high";
-  const page = spec.bg;
   const legible = (l: number, c: number, h: number, floor: number, against = panel) =>
     lch(readable(l, c, h, against, floor, dark), c, h);
   const tL = readable(tL0, tC, tH, panel, min.text, dark);
@@ -148,51 +205,56 @@ export function themeTokens(spec: ThemeSpec): Tokens {
     return legible(l, c, h, min.status);
   };
   // The accent shows as text and as a fill; it must stand out from the page and carry text.
-  let aL = readable(aL0, aC, aH, page, min.accent, dark);
+  const aL = readable(aL0, aC, aH, panel, min.accent, dark);
   const ink = { l: 0.2, c: aC * 0.15 };
-  const paperInk = { l: 0.98, c: 0.01 };
-  const onAccent = (l: number) => {
-    const a = oklchToHex(l, aC, aH);
-    return contrast(a, oklchToHex(ink.l, ink.c, aH)) >=
-      contrast(a, oklchToHex(paperInk.l, paperInk.c, aH))
-      ? ink
-      : paperInk;
+  const paper = { l: 0.99, c: 0 };
+  const over = (l: number, c: number, h: number) => {
+    const a = oklchToHex(l, c, h);
+    const best =
+      contrast(a, oklchToHex(ink.l, ink.c, h)) >= contrast(a, oklchToHex(paper.l, 0, h))
+        ? ink
+        : paper;
+    return lch(best.l, best.c, h);
   };
-  let fgInk = onAccent(aL);
-  // Still weak: move the accent away from its text colour until the label reads.
-  for (
-    let i = 0;
-    i < 100 && contrast(oklchToHex(aL, aC, aH), oklchToHex(fgInk.l, fgInk.c, aH)) < min.onAccent;
-    i++
-  ) {
-    aL = fgInk === ink ? Math.min(1, aL + 0.005) : Math.max(0, aL - 0.005);
-  }
-  fgInk = onAccent(aL);
-  const fg = lch(fgInk.l, fgInk.c, aH);
-  const computed: Tokens = {
+  const wash = { l: dark ? 0.36 : 0.905, c: Math.min(dark ? 0.085 : 0.045, aC * 0.55) };
+  const washHex = oklchToHex(wash.l, wash.c, aH);
+  const [, dC, dH] = hexToOklch(spec.ansi.red);
+  const soft = { l: dark ? 0.3 : 0.945, c: Math.min(dC, dark ? 0.06 : 0.025) };
+  const [rL, rC] = hexToOklch(spec.ansi.red);
+  return {
     bg: css(spec.bg),
     "surface-1": surface[0] as string,
     "surface-2": surface[1] as string,
     "surface-3": surface[2] as string,
     "surface-4": surface[3] as string,
-    border: dark ? `oklch(1 0 0 / ${high ? 0.4 : 0.09})` : lch(0.2, 0.02, H, high ? 0.55 : 0.12),
+    border: dark ? `oklch(1 0 0 / ${high ? 0.4 : 0.1})` : lch(0.25, 0.03, H, high ? 0.55 : 0.12),
     "border-strong": dark
-      ? `oklch(1 0 0 / ${high ? 0.6 : 0.17})`
-      : lch(0.2, 0.02, H, high ? 0.7 : 0.22),
+      ? `oklch(1 0 0 / ${high ? 0.6 : 0.18})`
+      : lch(0.25, 0.03, H, high ? 0.7 : 0.2),
     // Edges you need to see to use something: fields, boxes, switches.
     "border-control": legible(L, Math.min(tC, 0.02), tH, min.control),
     text: lch(tL, tC, tH),
-    "text-muted": legible(L + (tL - L) * 0.75, tC, tH, min.muted),
-    "text-faint": legible(L + (tL - L) * 0.55, tC, tH, min.faint),
+    "text-muted": legible(L + (tL - L) * 0.76, tC, tH, min.muted),
+    "text-faint": legible(L + (tL - L) * 0.6, tC, tH, min.faint),
     accent: lch(aL, aC, aH),
-    "accent-fg": fg,
+    "accent-fg": over(aL, aC, aH),
+    tonal: lch(wash.l, wash.c, aH),
+    "tonal-fg": legible(dark ? 0.9 : 0.36, aC * (dark ? 0.5 : 0.85), aH, min.text, washHex),
+    primary: lch(dark ? Math.max(tL, 0.95) : Math.min(tL, 0.18), Math.min(tC, 0.006), tH),
+    "primary-fg": lch(dark ? 0.18 : 0.99, 0, 0),
     success: status(spec.ansi.green),
     warning: status(spec.ansi.yellow),
-    danger: status(spec.ansi.red),
+    danger: lch(
+      Math[dark ? "max" : "min"](
+        readable(rL, rC, dH, panel, min.status, dark),
+        readable(rL, rC, dH, oklchToHex(soft.l, soft.c, dH), min.status, dark),
+      ),
+      rC,
+      dH,
+    ),
+    "danger-soft": lch(soft.l, soft.c, dH),
     scheme: dark ? "dark" : "light",
   };
-  // Hand-tuned values are for normal contrast.
-  return high ? computed : { ...computed, ...spec.tokens };
 }
 
 /** Inline CSS variables for a theme: the window root, or a preview card. */
@@ -276,16 +338,22 @@ export const ANSI_KEYS = [
   "brightWhite",
 ] as const satisfies readonly (keyof Ansi16)[];
 
-/** Validate an untrusted custom theme (storage, pasted JSON). Null when it isn't one. */
+/** Validate an untrusted custom theme (storage, a file someone sent). Null when it isn't one. */
 export function parseCustom(raw: unknown): CustomTheme | null {
   if (typeof raw !== "object" || raw === null) return null;
   const r = raw as Record<string, unknown>;
-  const a = r.ansi;
   const hex = (v: unknown) => (typeof v === "string" && HEX.test(v) ? v.toLowerCase() : null);
+  const accent = hex(r.accent);
+  if (!accent) return null;
+  if (typeof r.hue === "number" && typeof r.strength === "number") {
+    if (!Number.isFinite(r.hue) || !Number.isFinite(r.strength)) return null;
+    const hue = ((Math.round(r.hue) % 360) + 360) % 360;
+    return { hue, strength: Math.min(1, Math.max(0, r.strength)), accent };
+  }
+  const a = r.ansi;
   const bg = hex(r.bg);
   const text = hex(r.text);
-  const accent = hex(r.accent);
-  if (!bg || !text || !accent || typeof a !== "object" || a === null) return null;
+  if (!bg || !text || typeof a !== "object" || a === null) return null;
   const out: Partial<Ansi16> = {};
   for (const k of ANSI_KEYS) {
     const v = hex((a as Record<string, unknown>)[k]);
@@ -294,6 +362,19 @@ export function parseCustom(raw: unknown): CustomTheme | null {
   }
   return { bg, text, accent, ansi: out as Ansi16 };
 }
+
+/** Accents to start your own theme with. */
+export const ACCENTS = [
+  "#0b57d0",
+  "#00697c",
+  "#146c43",
+  "#5b6b00",
+  "#8a5000",
+  "#b3401d",
+  "#b3265e",
+  "#7b3fa0",
+  "#3d4146",
+] as const;
 
 /** Avatar colours for profiles: distinct, and readable with dark or white initials. */
 export const PROFILE_COLORS = [
@@ -311,16 +392,8 @@ export const PROFILE_COLORS = [
 
 /** A profile's saved colours as a theme (the picker draws each profile in its own look). */
 export function lookSpec(look: { bg: string; text: string; accent: string } | null): ThemeSpec {
-  const base = builtIn("hopr-dark");
-  if (!look) return base;
-  return {
-    ...base,
-    id: "look",
-    tokens: undefined,
-    bg: look.bg,
-    text: look.text,
-    accent: look.accent,
-  };
+  const base = familySpec(family("hopr"), { dark: true });
+  return look ? { ...base, id: "look", tint: undefined, ...look } : base;
 }
 
 /** Ink for text on a colour: dark on light colours, white on dark ones. */

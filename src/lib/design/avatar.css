@@ -1,0 +1,28 @@
+/* A name's picture: its initials on a quiet colour of its own. The hue comes from the place it
+ * is used (a server's group), the rest from the scheme. */
+.avatar {
+  --av-back: oklch(0.36 0.055 var(--av-hue));
+  --av-ink: oklch(0.92 0.045 var(--av-hue));
+
+  position: relative;
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: var(--av-size);
+  height: var(--av-size);
+  font-size: calc(var(--av-size) * 0.4);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  color: var(--av-ink);
+  background: var(--av-back);
+  border-radius: 32%;
+}
+:root[data-scheme="light"] .avatar {
+  --av-back: oklch(0.915 0.05 var(--av-hue));
+  --av-ink: oklch(0.38 0.1 var(--av-hue));
+}
+:root .avatar.plain {
+  --av-back: var(--surface-4);
+  --av-ink: var(--text-muted);
+}

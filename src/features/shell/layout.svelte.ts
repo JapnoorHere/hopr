@@ -9,6 +9,8 @@ export interface LayoutPrefs {
   railAutoHide: boolean;
   /** Icons only. (A narrow window shows icons only whatever this says.) */
   railCompact: boolean;
+  /** Open terminals as tabs along the top, instead of in the side menu. */
+  tabsOnTop: boolean;
   showRecentHosts: boolean;
   /** List the hosts of ~/.ssh/config too. */
   showConfigHosts: boolean;
@@ -21,6 +23,7 @@ const DEFAULTS: LayoutPrefs = {
   railSide: "left",
   railAutoHide: false,
   railCompact: false,
+  tabsOnTop: false,
   showRecentHosts: false,
   showConfigHosts: true,
   connectOnClick: false,
@@ -34,6 +37,7 @@ export function parseLayout(raw: unknown): LayoutPrefs {
     railSide: r.railSide === "right" ? "right" : "left",
     railAutoHide: typeof r.railAutoHide === "boolean" ? r.railAutoHide : DEFAULTS.railAutoHide,
     railCompact: r.railCompact === true,
+    tabsOnTop: r.tabsOnTop === true,
     showRecentHosts: r.showRecentHosts === true,
     showConfigHosts: r.showConfigHosts !== false,
     connectOnClick: r.connectOnClick === true,

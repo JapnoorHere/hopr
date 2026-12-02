@@ -1,7 +1,8 @@
 <script lang="ts">
 /** One snippet: its command, what it asks for and how it runs. Edits wait as a draft. */
-import { Copy, DotsThree, Play, Plus, Trash } from "phosphor-svelte";
+
 import { tick } from "svelte";
+import { Copy, DotsThree, Play, Plus, Trash } from "$lib/icons";
 import type { RunMode, SnippetInput } from "$lib/ipc";
 import ContextItem from "$lib/ui/ContextItem.svelte";
 import FieldError from "$lib/ui/FieldError.svelte";

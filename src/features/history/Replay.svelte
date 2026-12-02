@@ -2,12 +2,12 @@
 import { toast } from "$lib/ui/toast.svelte";
 import "@xterm/xterm/css/xterm.css";
 import { Terminal } from "@xterm/xterm";
-import { DownloadSimple, MagnifyingGlass, Pause, Play, X } from "phosphor-svelte";
 import { prefs } from "$features/terminal/prefs.svelte";
 import { wrap } from "$features/vault/vault.svelte";
 import { appearance } from "$lib/design/appearance.svelte";
 import { terminalTheme } from "$lib/design/palettes";
 import { terminalColors } from "$lib/design/themes";
+import { DownloadSimple, MagnifyingGlass, Pause, Play, X } from "$lib/icons";
 import { commands, type ExportAs } from "$lib/ipc";
 import { sink, springIn } from "$lib/motion";
 import IconButton from "$lib/ui/IconButton.svelte";
@@ -54,8 +54,8 @@ const duration = $derived(events.at(-1)?.[0] ?? 0);
 const ticks = $derived(
   marks.map((m) => ({ at: events[m.event]?.[0] ?? 0, command: m.command, exit: m.exit })),
 );
-const theme = $derived(terminalTheme(terminalColors(appearance.spec)));
-const fontFamily = `"${prefs.current.fontFamily}", "Commit Mono", ui-monospace, monospace`;
+const theme = $derived(terminalTheme(terminalColors(appearance.terminal)));
+const fontFamily = `"${prefs.current.fontFamily}", "Google Sans Code Variable", ui-monospace, monospace`;
 
 function clock(s: number): string {
   const t = Math.floor(s);

@@ -1,6 +1,6 @@
 <script lang="ts">
 /** Names that are taken where files are going: one question, before anything moves. */
-import { Folder } from "phosphor-svelte";
+import { Folder } from "$lib/icons";
 import type { Clash, ClashSide, ConflictPolicy } from "$lib/ipc";
 import { sink, springIn } from "$lib/motion";
 import Modal from "$lib/ui/Modal.svelte";

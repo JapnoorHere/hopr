@@ -1,9 +1,10 @@
 <script lang="ts">
 /** The snippet library with its editor beside it (or in its place, where there is no room). */
-import { ArrowLeft, Plus } from "phosphor-svelte";
+
 import { untrack } from "svelte";
 import PagePanel from "$features/shell/PagePanel.svelte";
 import { prefs } from "$features/terminal/prefs.svelte";
+import { ArrowLeft, Plus } from "$lib/icons";
 import Kbd from "$lib/ui/Kbd.svelte";
 import Segmented from "$lib/ui/Segmented.svelte";
 import { EXAMPLES } from "./examples";

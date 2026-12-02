@@ -13,7 +13,15 @@ import {
   setProfileOwn,
   systemPrefersDark,
 } from "./theme";
-import { themeTokens } from "./themes";
+import { terminalSpec, themeTokens } from "./themes";
+
+/** The two looks are not in the same colours. */
+const differs = (a: Appearance, b: Appearance) =>
+  a.theme !== b.theme ||
+  a.mode !== b.mode ||
+  a.black !== b.black ||
+  a.safe !== b.safe ||
+  a.contrast !== b.contrast;
 
 /** Whose look Settings is changing: Hopr's, or the open profile's. */
 export type LookTarget = "app" | "profile";
@@ -40,6 +48,8 @@ class AppearanceStore {
   /** The theme in use, and its tokens: computed, so readers never wait on the DOM. */
   spec = $derived(activeSpec(this.current, this.systemDark));
   tokens = $derived(themeTokens(this.spec));
+  /** The colours of terminals that don't have their own. */
+  terminal = $derived(terminalSpec(this.current.terminal, this.spec));
   /** Hopr's theme (the "Same as Hopr" card shows it). */
   appSpec = $derived(activeSpec(this.app, this.systemDark));
   /** The open profile's theme (its picker tile shows it). */
@@ -59,7 +69,7 @@ class AppearanceStore {
         .addEventListener("change", () => applyAppearance(this.current));
       globalThis.matchMedia?.("(prefers-color-scheme: dark)").addEventListener("change", (e) => {
         this.systemDark = e.matches;
-        if (this.current.match) this.#show(this.current, true);
+        if (this.current.mode === "system") this.#show(this.current, true);
       });
     } catch {
       // No matchMedia (tests): the setting is read once.
@@ -114,7 +124,7 @@ class AppearanceStore {
     this.#show(next);
   }
 
-  #show(next: Appearance, themeChanged = next.theme !== this.current.theme) {
+  #show(next: Appearance, themeChanged = differs(next, this.current)) {
     this.current = next;
     const apply = () => applyAppearance(this.current);
     // A new theme cross-fades the whole window instead of flashing (View Transitions).
@@ -136,7 +146,7 @@ class AppearanceStore {
     try {
       const win = getCurrentWindow();
       // Following the system: hand the choice back to it, and hear when it changes.
-      if (this.current.match) {
+      if (this.current.mode === "system") {
         await win.setTheme(null);
         this.systemDark = systemPrefersDark();
         applyAppearance(this.current);

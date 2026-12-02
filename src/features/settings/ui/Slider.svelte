@@ -24,11 +24,10 @@ let { label, help, value, min, max, step = 1, shown, onchange }: Props = $props(
 
 <style>
   input {
-    width: 150px;
+    width: 180px;
   }
   output {
-    min-width: 52px;
-    font-size: 13px;
+    min-width: 58px;
     color: var(--text-muted);
     text-align: right;
     white-space: nowrap;

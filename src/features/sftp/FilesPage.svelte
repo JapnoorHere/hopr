@@ -5,6 +5,12 @@
  */
 import { open as pickFiles } from "@tauri-apps/plugin-dialog";
 import { revealItemInDir } from "@tauri-apps/plugin-opener";
+import { untrack } from "svelte";
+import { library } from "$features/hosts/library.svelte";
+import PagePanel from "$features/shell/PagePanel.svelte";
+import { shell } from "$features/shell/shell.state.svelte";
+import { sessions } from "$features/terminal/session.svelte";
+import { fileDrop } from "$lib/filedrop.svelte";
 import {
   ArrowClockwise,
   CaretDown,
@@ -22,13 +28,7 @@ import {
   Trash,
   UploadSimple,
   X,
-} from "phosphor-svelte";
-import { untrack } from "svelte";
-import { library } from "$features/hosts/library.svelte";
-import PagePanel from "$features/shell/PagePanel.svelte";
-import { shell } from "$features/shell/shell.state.svelte";
-import { sessions } from "$features/terminal/session.svelte";
-import { fileDrop } from "$lib/filedrop.svelte";
+} from "$lib/icons";
 import { expand } from "$lib/motion";
 import ContextItem from "$lib/ui/ContextItem.svelte";
 import ContextMenu from "$lib/ui/ContextMenu.svelte";

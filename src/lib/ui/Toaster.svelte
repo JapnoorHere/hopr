@@ -1,6 +1,6 @@
 <script lang="ts">
-import { CheckCircle, Info, WarningCircle, X } from "phosphor-svelte";
 import { flip } from "svelte/animate";
+import { CheckCircle, Info, WarningCircle, X } from "$lib/icons";
 import { pop, sink, springIn } from "$lib/motion";
 import { motion } from "$lib/platform";
 import { toast } from "./toast.svelte";
@@ -14,20 +14,20 @@ import { toast } from "./toast.svelte";
       role={t.kind === "error" ? "alert" : "status"}
       onpointerenter={() => toast.hold(t.id)}
       onpointerleave={() => toast.release(t.id)}
-      in:springIn={{ x: 16 }}
-      out:sink={{ x: 12 }}
+      in:springIn={{ y: 18, scale: 0.97 }}
+      out:sink={{ y: 8, scale: 0.98 }}
       animate:flip={{ duration: motion(220) }}
     >
       <span class="icon" in:pop={{ delay: 90 }}>
-        {#if t.kind === "success"}<CheckCircle size={16} weight="fill" />
-        {:else if t.kind === "error"}<WarningCircle size={16} weight="fill" />
-        {:else}<Info size={16} weight="fill" />{/if}
+        {#if t.kind === "success"}<CheckCircle size={20} />
+        {:else if t.kind === "error"}<WarningCircle size={20} />
+        {:else}<Info size={20} />{/if}
       </span>
-      <span class="min-w-0 flex-1 text-sm text-fg">{t.text}</span>
+      <span class="min-w-0 flex-1 words">{t.text}</span>
       {#if t.action}
         <button
           type="button"
-          class="btn-ghost"
+          class="act"
           onclick={() => {
             t.action?.run();
             toast.dismiss(t.id);
@@ -35,13 +35,8 @@ import { toast } from "./toast.svelte";
         >
       {/if}
       <button type="button" class="close" aria-label="Dismiss" onclick={() => toast.dismiss(t.id)}>
-        <X size={13} />
+        <X size={16} />
       </button>
-      {#if t.armed && t.life}
-        {#key t.armed}
-          <span class="life" style:animation-duration="{t.life}ms" aria-hidden="true"></span>
-        {/key}
-      {/if}
     </div>
   {/each}
 </div>
@@ -49,82 +44,68 @@ import { toast } from "./toast.svelte";
 <style>
   .toaster {
     position: fixed;
-    right: 16px;
-    bottom: 44px;
+    right: 24px;
+    bottom: 24px;
     z-index: 60;
     display: flex;
     flex-direction: column;
     align-items: flex-end;
     gap: 8px;
-    width: min(380px, calc(100vw - 32px));
+    max-width: min(460px, calc(100vw - 48px));
     pointer-events: none;
     transition: bottom var(--dur) var(--ease-out);
   }
-  /* Clear of a strip with buttons at the bottom of a terminal. */
-  :global(body:has(.session-strip, .offer)) .toaster {
-    bottom: 104px;
+  /* Clear of the command box and of strips with buttons at the bottom of a terminal. */
+  :global(body:has(.command-dock, .session-strip, .offer)) .toaster {
+    bottom: 112px;
   }
+  /* Light on dark in light themes, and the other way round: it is about now, not the page. */
   .toast {
+    position: relative;
     display: flex;
     align-items: center;
-    gap: 8px;
-    width: 100%;
-    padding: 8px 8px 8px 12px;
-    background: var(--surface-3);
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius);
-    box-shadow: var(--shadow-pop);
+    gap: 12px;
+    min-height: 52px;
+    padding: 7px 8px 7px 16px;
+    color: var(--primary-fg);
     pointer-events: auto;
-    position: relative;
-    overflow: hidden;
+    background: var(--primary);
+    border-radius: 18px;
+    box-shadow: var(--shadow-pop);
   }
-  /* How long the toast stays: a thin line that shrinks; paused while hovered. */
-  .life {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: 2px;
-    background: color-mix(in oklab, currentColor 30%, transparent);
-    color: var(--accent);
-    transform-origin: left;
-    animation: toast-life linear forwards;
-  }
-  .toast:hover .life {
-    animation-play-state: paused;
-  }
-  .toast[data-kind="success"] .life {
-    color: var(--success);
-  }
-  .toast[data-kind="error"] .life {
-    color: var(--danger);
-  }
-  @keyframes toast-life {
-    to {
-      transform: scaleX(0);
-    }
-  }
-  :global(:root[data-motion="off"]) .life {
-    display: none;
+  .words {
+    font-size: 15px;
+    overflow-wrap: anywhere;
   }
   .icon {
     display: flex;
-    color: var(--accent);
+    opacity: 0.8;
   }
-  .toast[data-kind="success"] .icon {
-    color: var(--success);
+  .act {
+    flex-shrink: 0;
+    height: 36px;
+    padding: 0 14px;
+    font-weight: 500;
+    background: color-mix(in oklab, var(--primary-fg) 14%, transparent);
+    border-radius: var(--round);
   }
-  .toast[data-kind="error"] .icon {
-    color: var(--danger);
+  .act:hover {
+    background: color-mix(in oklab, var(--primary-fg) 24%, transparent);
   }
   .close {
-    display: flex;
-    padding: 6px;
-    color: var(--text-faint);
-    border-radius: var(--radius-sm);
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    opacity: 0.7;
   }
   .close:hover {
-    color: var(--text);
-    background: var(--surface-2);
+    background: color-mix(in oklab, var(--primary-fg) 14%, transparent);
+    opacity: 1;
+  }
+  :is(.act, .close):focus-visible {
+    outline-color: var(--primary-fg);
   }
 </style>

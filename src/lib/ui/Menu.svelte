@@ -36,7 +36,7 @@ let {
   onopenchange,
   label,
   align = "end",
-  width = "200px",
+  width = "240px",
   floating = false,
   closeOnSelect = true,
   trigger,
@@ -59,7 +59,7 @@ function close(refocus = false) {
 
 function placeFloating(anchor: HTMLElement, menu: HTMLElement) {
   const edge = 8;
-  const gap = 4;
+  const gap = 6;
   const rect = anchor.getBoundingClientRect();
   const below = window.innerHeight - rect.bottom - gap - edge;
   const above = rect.top - gap - edge;
@@ -185,32 +185,45 @@ function onclick(e: MouseEvent) {
 <style>
   .menu {
     position: absolute;
-    top: calc(100% + 4px);
+    top: calc(100% + 6px);
     right: 0;
     z-index: 70;
     display: flex;
     flex-direction: column;
-    padding: 4px;
+    padding: 8px;
+    color: var(--text);
     background: var(--surface-3);
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius);
+    border: 0;
+    border-radius: 20px;
+    outline: none;
     box-shadow: var(--shadow-pop);
     transform-origin: top right;
   }
   .menu.floating {
     position: fixed;
     inset: auto;
-    margin: 0;
     max-width: calc(100vw - 16px);
+    margin: 0;
     overflow-y: auto;
-    color: var(--text);
   }
   .menu.floating:not(:popover-open) {
     display: none;
+  }
+  .menu.floating:popover-open {
+    animation: menu-in var(--dur) var(--ease-out);
   }
   .menu.start {
     right: auto;
     left: 0;
     transform-origin: top left;
+  }
+  @keyframes menu-in {
+    from {
+      opacity: 0;
+      transform: translateY(-5px) scale(0.98);
+    }
+  }
+  :global(:root[data-motion="reduced"]) .menu.floating:popover-open {
+    animation-name: hopr-fade-in;
   }
 </style>

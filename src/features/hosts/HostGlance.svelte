@@ -1,9 +1,10 @@
 <script lang="ts">
 /** How a server is doing: processor, memory and disks. Asked for once, then kept fresh while
  *  these details are open. */
-import { ArrowClockwise, Gauge } from "phosphor-svelte";
+
 import { formatSize } from "$features/sftp/format";
 import { wrap } from "$features/vault/vault.svelte";
+import { ArrowClockwise, Gauge } from "$lib/icons";
 import { commands, type Glance, type Host } from "$lib/ipc";
 import { expand } from "$lib/motion";
 import { type Meter, meters, since } from "./glance";

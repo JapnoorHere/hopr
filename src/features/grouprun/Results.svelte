@@ -1,5 +1,7 @@
 <script lang="ts">
 /** What every host answered: a table that opens to the full output, or equal answers together. */
+
+import { saveText } from "$lib/download";
 import {
   BracketsCurly,
   CaretDown,
@@ -11,8 +13,7 @@ import {
   MinusCircle,
   Table,
   XCircle,
-} from "phosphor-svelte";
-import { saveText } from "$lib/download";
+} from "$lib/icons";
 import type { GroupRunEvent, HostRunState } from "$lib/ipc";
 import { expand } from "$lib/motion";
 import ContextItem from "$lib/ui/ContextItem.svelte";

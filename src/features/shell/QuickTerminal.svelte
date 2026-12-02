@@ -1,6 +1,5 @@
 <script lang="ts">
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { CaretDown, GearSix, LockSimple, Plus } from "phosphor-svelte";
 import CloseGuard from "$features/terminal/CloseGuard.svelte";
 import { closing } from "$features/terminal/closing.svelte";
 import { sessions } from "$features/terminal/session.svelte";
@@ -15,6 +14,7 @@ import {
 } from "$features/workspace/commands";
 import Workspace from "$features/workspace/Workspace.svelte";
 import { fullscreen } from "$lib/fullscreen.svelte";
+import { CaretDown, GearSix, LockSimple, Plus } from "$lib/icons";
 import HoprMark from "$lib/icons/HoprMark.svelte";
 import { commands, events, inTauri, type ShellProfile } from "$lib/ipc";
 import { follow } from "$lib/ipc/listen";
@@ -151,21 +151,21 @@ const terminalFullscreen = $derived(
 <CloseGuard />
 
 {#snippet newTab()}
-  <div class="mb-1 ml-1 flex shrink-0 items-center">
+  <div class="flex shrink-0 items-center">
     <IconButton
       label={preferred ? `New ${preferred.name} tab` : "New tab"}
       shortcut="Ctrl+Shift+T"
-      size={26}
+      size={36}
       tip="bottom-start"
       onclick={() => void openLocalShell(chosen)}
     >
-      <Plus size={14} />
+      <Plus size={18} />
     </IconButton>
     {#if shells.length > 1}
       <Menu open={picking} onopenchange={(o) => (picking = o)} label="Open a shell" align="start" width="220px">
         {#snippet trigger(props)}
-          <button type="button" class="caret" aria-label="Choose a shell" title="Choose a shell" {...props}>
-            <CaretDown size={11} />
+          <button type="button" class="round caret" aria-label="Choose a shell" title="Choose a shell" {...props}>
+            <CaretDown size={16} />
           </button>
         {/snippet}
         {#each shells as shell (shell.id)}
@@ -179,33 +179,33 @@ const terminalFullscreen = $derived(
   </div>
 {/snippet}
 
-<div class="flex h-full flex-col bg-bg text-fg" {@attach isTornOffWindow ? undefined : slides}>
+<div class="flex h-full flex-col bg-surface-1 text-fg" {@attach isTornOffWindow ? undefined : slides}>
   <FullscreenHeader tucked={terminalFullscreen}>
     <header
-      class="flex h-10 shrink-0 items-stretch border-b border-border bg-surface-1 text-xs text-faint"
+      class="bar"
       data-tauri-drag-region={fullscreen.on ? undefined : ""}
     >
-      <div class="grid w-12 shrink-0 place-items-center text-accent" data-tauri-drag-region={fullscreen.on ? undefined : ""} title="Hopr quick terminal">
+      <div class="grid w-12 shrink-0 place-items-center" data-tauri-drag-region={fullscreen.on ? undefined : ""} title="Hopr quick terminal">
         <HoprMark size={20} />
       </div>
       <TabStrip {newTab} />
       <div class="min-w-0 flex-1" data-tauri-drag-region={fullscreen.on ? undefined : ""}></div>
-      {#if !fullscreen.on}<span class="hide-hint flex shrink-0 items-center gap-1 px-3" data-tauri-drag-region>
+      {#if !fullscreen.on}<span class="hide-hint flex shrink-0 items-center gap-2 px-3" data-tauri-drag-region>
         <Kbd keys={hotkey} /> to hide
       </span>{/if}
       <button
         type="button"
-        class="link flex shrink-0 items-center gap-1.5 px-3"
+        class="btn-ghost btn-sm my-auto"
         title={vault.unlocked ? undefined : "Hopr is locked; these shells keep running"}
         onclick={() => commands.mainShow()}
       >
-        {#if vault.unlocked}Open Hopr{:else}<LockSimple size={13} /> Unlock Hopr{/if}
+        {#if vault.unlocked}Open Hopr{:else}<LockSimple size={16} /> Unlock Hopr{/if}
       </button>
       <!-- Some settings need the vault: Settings is there while Hopr is unlocked. -->
       {#if vault.unlocked}
         <div class="flex shrink-0 items-center pr-1">
-          <IconButton label="Settings" shortcut="Ctrl+," size={28} tip="bottom-end" onclick={() => shell.toggle("settings")}>
-            <GearSix size={15} />
+          <IconButton label="Settings" shortcut="Ctrl+," size={36} tip="bottom-end" onclick={() => shell.toggle("settings")}>
+            <GearSix size={18} />
           </IconButton>
         </div>
       {/if}
@@ -213,7 +213,7 @@ const terminalFullscreen = $derived(
     </header>
   </FullscreenHeader>
   <!-- Locking Hopr never touches the shells here: they stay mounted and keep running. -->
-  <main class="relative flex min-h-0 flex-1">
+  <main class="sheet">
     {#if error}
       <p class="m-auto text-sm text-danger">{error}</p>
     {:else}
@@ -228,29 +228,34 @@ const terminalFullscreen = $derived(
 </div>
 
 <style>
+  .bar {
+    display: flex;
+    flex-shrink: 0;
+    align-items: stretch;
+    height: 52px;
+    padding-right: 10px;
+    color: var(--text-muted);
+    background: var(--surface-1);
+  }
+  .sheet {
+    position: relative;
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    margin: 0 8px 8px;
+    overflow: hidden;
+    background: var(--bg);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sheet);
+  }
   /* A narrow window keeps its room for tabs; the hotkey hint is the first thing to go. */
-  @media (max-width: 720px) {
+  @media (max-width: 760px) {
     .hide-hint {
       display: none;
     }
   }
-  .link {
-    color: var(--text-muted);
-  }
-  .link:hover {
-    color: var(--text);
-  }
   .caret {
-    display: grid;
-    place-items: center;
-    width: 16px;
-    height: 26px;
-    border-radius: var(--radius);
-    color: var(--text-faint);
-  }
-  .caret:hover,
-  .caret[aria-expanded="true"] {
-    background: var(--surface-2);
-    color: var(--text);
+    width: 28px;
+    height: 36px;
   }
 </style>

@@ -97,6 +97,6 @@ function trapTab(e: KeyboardEvent) {
   }
   .scrim.top {
     place-items: start center;
-    padding-top: 12vh;
+    padding-top: 11vh;
   }
 </style>

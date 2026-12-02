@@ -1,6 +1,6 @@
 <script lang="ts">
 /** The hosts of ~/.ssh/config that aren't saved in Hopr, below the ones that are. */
-import { CaretRight, FileText, Plus, TerminalWindow } from "phosphor-svelte";
+import { CaretRight, FileText, Plus, TerminalWindow } from "$lib/icons";
 import type { ConfigHost } from "$lib/ipc";
 import { expand } from "$lib/motion";
 import IconButton from "$lib/ui/IconButton.svelte";

@@ -1,14 +1,11 @@
 <script lang="ts">
-import { CaretLeft, CaretRight, HardDrives, X } from "phosphor-svelte";
 import { flip } from "svelte/animate";
 import { cubicOut } from "svelte/easing";
 import type { TransitionConfig } from "svelte/transition";
 import { shell } from "$features/shell/shell.state.svelte";
-import { fullscreen } from "$lib/fullscreen.svelte";
-import { commands, inTauri } from "$lib/ipc";
+import { CaretLeft, CaretRight, House, X } from "$lib/icons";
 import { wiggle } from "$lib/motion";
 import { motion, motionLevel } from "$lib/platform";
-import { isQuickWindow, isTornOffWindow } from "$lib/window";
 
 /** A background tab wiggles when its bell rings. */
 function ringing(node: HTMLElement, _at: number) {
@@ -21,8 +18,7 @@ function ringing(node: HTMLElement, _at: number) {
 
 import { type Snippet, tick } from "svelte";
 import { closing } from "./closing.svelte";
-import { NativeTabDrag } from "./native-tab-drag";
-import StateDot from "./StateDot.svelte";
+import SessionAvatar from "./SessionAvatar.svelte";
 import { sessions, type Tab } from "./session.svelte";
 import { describeState } from "./state";
 import TabCard from "./TabCard.svelte";
@@ -31,8 +27,9 @@ import TabList from "./TabList.svelte";
 import TabMenu from "./TabMenu.svelte";
 import TabRename from "./TabRename.svelte";
 import TabTools from "./TabTools.svelte";
-import { START_PX, stripIndex, tabDrag } from "./tabdrag.svelte";
+import { tabDrag } from "./tabdrag.svelte";
 import { TabHover } from "./tabhover.svelte";
+import { TabPress, takeTabs } from "./tabpress.svelte";
 
 interface Props {
   /** Offer "Move to a new window" on each tab. */
@@ -52,26 +49,13 @@ function middleClose(e: MouseEvent, tab: (typeof sessions.tabs)[number]) {
 }
 
 let strip: HTMLDivElement | undefined = $state();
+const press = new TabPress({ area: () => strip, vertical: false, tearOff: () => tearOff });
+$effect(() => () => press.stop());
 $effect(() => {
-  if (!inTauri || !acceptDrop) return;
   const header = strip?.closest("header");
-  if (!header) return;
-  const register = () => {
-    const { top, height } = header.getBoundingClientRect();
-    void commands
-      .windowDragBar({ top, height, single: isTornOffWindow && sessions.tabs.length === 1 })
-      .catch(() => undefined);
-  };
+  if (!acceptDrop || !header) return;
   void sessions.tabs.length;
-  const observer = new ResizeObserver(register);
-  observer.observe(header);
-  const frame = header.closest(".header-frame");
-  if (frame) observer.observe(frame);
-  register();
-  return () => {
-    observer.disconnect();
-    void commands.windowDragBar(null).catch(() => undefined);
-  };
+  return takeTabs(header, press);
 });
 function reveal(key: string | null) {
   strip
@@ -118,135 +102,6 @@ $effect(() => () => hover.dismiss());
 /** The tab right-clicked, and where. */
 let menu = $state<{ tab: Tab; x: number; y: number } | null>(null);
 
-let suppressDragClick: string | null = null;
-let abandonPress: (() => void) | null = null;
-let settling = false;
-$effect(() => () => abandonPress?.());
-
-/** Press on a tab: past a few pixels it becomes a drag (reorder, split, or move out). */
-function press(e: PointerEvent, tab: Tab, label: string) {
-  if (
-    settling ||
-    abandonPress ||
-    tab.moving ||
-    e.button !== 0 ||
-    (e.target as HTMLElement).closest(".close") ||
-    !strip
-  )
-    return;
-  const el = ((e.target as HTMLElement).closest("button") ?? e.currentTarget) as HTMLElement;
-  el.setPointerCapture(e.pointerId);
-  const start = { x: e.clientX, y: e.clientY };
-  const floating = isTornOffWindow && sessions.tabs.length === 1 && !fullscreen.on;
-  const native = inTauri && tearOff ? new NativeTabDrag(start, label, floating) : null;
-  let tracking = false;
-  let dragging = false;
-  let prepared = false;
-  const move = (m: PointerEvent) => {
-    if (m.pointerId !== e.pointerId) return;
-    if (!dragging) {
-      if (Math.hypot(m.clientX - start.x, m.clientY - start.y) < START_PX || !strip) return;
-      dragging = true;
-      if (!native?.floating) tabDrag.begin(tab, label);
-    }
-    if (!strip) return;
-    if (!native?.floating) {
-      tabDrag.update(m, strip.getBoundingClientRect(), inTauri && tearOff);
-      if (tabDrag.target.kind === "strip") reorder(tab, m.clientX);
-    }
-    if (native && !floating && !prepared && !isQuickWindow && tabDrag.target.kind !== "strip") {
-      prepared = true;
-      void commands.windowPrepare().catch(() => undefined);
-    }
-    const nextTracking = floating || tabDrag.target.kind === "outside";
-    if (nextTracking || tracking) native?.update(m, nextTracking);
-    tracking = nextTracking;
-  };
-  const stop = () => {
-    abandonPress = null;
-    window.removeEventListener("pointermove", move);
-    window.removeEventListener("pointerup", end);
-    window.removeEventListener("pointercancel", end);
-    window.removeEventListener("keydown", onEscape, true);
-    window.removeEventListener("blur", windowBlur);
-    el.removeEventListener("lostpointercapture", abandon);
-    const was = dragging;
-    dragging = false;
-    return was;
-  };
-  const end = (u: PointerEvent) => {
-    if (u.pointerId !== e.pointerId || !stop()) return;
-    suppressDragClick = tab.key;
-    setTimeout(() => {
-      suppressDragClick = null;
-    }, 0);
-    if (u.type === "pointercancel" || !strip) {
-      tabDrag.cancel();
-      void native?.cancel().catch(() => undefined);
-      return;
-    }
-    if (!native?.floating) tabDrag.update(u, strip.getBoundingClientRect(), inTauri && tearOff);
-    const outside = floating || tabDrag.target.kind === "outside";
-    if (native && (outside || tracking)) {
-      settling = true;
-      void native
-        .finish(u, outside)
-        .then(async (target) => {
-          if (target) {
-            tabDrag.cancel();
-            await sessions.sendTo(tab, target);
-            return;
-          }
-          if (!native.floating) await tabDrag.drop({ x: u.clientX, y: u.clientY });
-        })
-        .catch(() => tabDrag.cancel())
-        .finally(() => {
-          settling = false;
-        });
-    } else {
-      void tabDrag.drop({ x: u.clientX, y: u.clientY });
-    }
-  };
-  // Windows took the mouse away (focus moved, Alt+Tab) without a release: put the tab back
-  // rather than leave the drag hanging. A normal release reaches `end` first.
-  const abandon = () => {
-    if (stop()) {
-      tabDrag.cancel();
-      void native?.cancel().catch(() => undefined);
-    }
-  };
-  const windowBlur = (b: FocusEvent) => {
-    if (b.target === window) abandon();
-  };
-  const onEscape = (k: KeyboardEvent) => {
-    if (k.key !== "Escape" || !dragging) return;
-    k.preventDefault();
-    k.stopPropagation();
-    if (el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId);
-    abandon();
-  };
-  abandonPress = abandon;
-  // On the window: a quick real-mouse flick leaves the tab before the drag starts.
-  window.addEventListener("pointermove", move);
-  window.addEventListener("pointerup", end);
-  window.addEventListener("pointercancel", end);
-  window.addEventListener("keydown", onEscape, true);
-  window.addEventListener("blur", windowBlur);
-  el.addEventListener("lostpointercapture", abandon);
-}
-
-/** Move the dragged tab to where the pointer is among the others. */
-function reorder(tab: Tab, x: number) {
-  const others = [...(strip?.querySelectorAll<HTMLElement>("[data-tab]") ?? [])].filter(
-    (el) => el.dataset.tab !== tab.key,
-  );
-  const centres = others.map((el) => {
-    const r = el.getBoundingClientRect();
-    return r.left + r.width / 2;
-  });
-  sessions.moveTab(tab, stripIndex(x, centres));
-}
-
 /** A tab fades in where it opens; the others slide over (flip). */
 function grow(_: HTMLElement, { out = false } = {}): TransitionConfig {
   const level = motionLevel();
@@ -262,7 +117,7 @@ function grow(_: HTMLElement, { out = false } = {}): TransitionConfig {
 
 <div class="flex min-w-0 items-center">
 {#if more.left}
-  <button type="button" class="nudge" aria-label="Earlier tabs" onclick={() => scrollTabs(-240)}><CaretLeft size={12} /></button>
+  <button type="button" class="nudge" aria-label="Earlier tabs" onclick={() => scrollTabs(-240)}><CaretLeft size={16} /></button>
 {/if}
 <div class="tab-scroll" role="tablist" aria-label="Tabs" bind:this={strip} onscroll={measure} {onwheel}>
   {#each sessions.tabs as tab, i (tab.key)}
@@ -288,7 +143,7 @@ function grow(_: HTMLElement, { out = false } = {}): TransitionConfig {
       onpointerleave={() => hover.leave()}
       onpointerdown={(e) => {
         hover.dismiss();
-        press(e, tab, label);
+        press.press(e, tab, label);
       }}
       ondblclick={(e) => {
         if (s && !(e.target as Element).closest(".close")) sessions.renaming = tab.key;
@@ -311,12 +166,11 @@ function grow(_: HTMLElement, { out = false } = {}): TransitionConfig {
         type="button"
         role="tab"
         aria-selected={active}
-        class="flex h-full min-w-0 flex-1 items-center gap-1.5 pl-2.5"
+        class="main"
         onclick={(e) => {
-          if (e.detail === 0 || suppressDragClick !== tab.key) {
-            shell.leavePage();
-            sessions.activate(tab.key);
-          }
+          if (!press.clicked(tab, e)) return;
+          shell.leavePage();
+          sessions.activate(tab.key);
         }}
         onkeydown={(e) => {
           if (e.key === "F2" && s) sessions.renaming = tab.key;
@@ -324,12 +178,12 @@ function grow(_: HTMLElement, { out = false } = {}): TransitionConfig {
         onmousedown={(e) => e.button === 1 && e.preventDefault()}
         onauxclick={(e) => middleClose(e, tab)}
       >
-        {#if info}
-          <StateDot tone={info.tone} label={info.label} />
+        {#if s}
+          <SessionAvatar session={s} size={22} />
         {:else}
-          <HardDrives size={14} class="shrink-0" />
+          <House size={17} class="shrink-0" />
         {/if}
-        <span class="truncate text-xs">
+        <span class="min-w-0 flex-1 truncate text-left">
           {#each parts as part, p (p)}
             {#if p > 0}<span class="mx-1 text-faint">›</span>{/if}
             <span class={p < parts.length - 1 ? "text-faint" : ""}>{part}</span>
@@ -337,19 +191,19 @@ function grow(_: HTMLElement, { out = false } = {}): TransitionConfig {
         </span>
         {#if count > 1}<span class="panes tabular">{count}</span>{/if}
         {#if sessions.panesOf(tab).some((p) => p.recording)}
-          <span class="rec" title="Recording (output only)" aria-label="Recording">REC</span>
+          <span class="rec" title="Recording (output only)" aria-label="Recording">Rec</span>
         {/if}
       </button>
       {/if}
       <button type="button" class="close" aria-label="Close {label}" disabled={tab.moving} onclick={() => closing.tab(tab)}>
-        <X size={12} />
+        <X size={15} />
       </button>
     </div>
   {/each}
-  {#if sessions.arrival && sessions.arrival.at >= sessions.tabs.length}<span class="ghost" class:own={sessions.tabs.length === 0} aria-hidden="true">{sessions.arrival.title}</span>{/if}
+  {#if sessions.arrival && sessions.arrival.at >= sessions.tabs.length}<span class="ghost" aria-hidden="true">{sessions.arrival.title}</span>{/if}
 </div>
 {#if more.right}
-  <button type="button" class="nudge" aria-label="Later tabs" onclick={() => scrollTabs(240)}><CaretRight size={12} /></button>
+  <button type="button" class="nudge" aria-label="Later tabs" onclick={() => scrollTabs(240)}><CaretRight size={16} /></button>
 {/if}
 {#if more.left || more.right}<TabList />{/if}
 <TabTools {newTab} />
@@ -364,12 +218,14 @@ function grow(_: HTMLElement, { out = false } = {}): TransitionConfig {
 
 <style>
   .tab-scroll {
+    --under: var(--surface-1);
+
     display: flex;
     min-width: 0;
     height: 100%;
-    align-items: flex-end;
-    gap: 2px;
-    padding: 6px 4px 0;
+    align-items: center;
+    gap: 4px;
+    padding: 0 4px;
     overflow-x: auto;
     scrollbar-width: none;
   }
@@ -377,45 +233,35 @@ function grow(_: HTMLElement, { out = false } = {}): TransitionConfig {
     display: grid;
     flex-shrink: 0;
     place-items: center;
-    width: 20px;
-    height: 28px;
+    width: 28px;
+    height: 36px;
     color: var(--text-muted);
-    border-radius: var(--radius-sm);
+    border-radius: var(--round);
   }
   .nudge:hover {
     color: var(--text);
-    background: var(--surface-3);
+    background: var(--surface-4);
   }
-  .rec {
-    flex-shrink: 0;
-    padding: 0 4px;
-    font-size: 11px;
-    font-weight: 600;
-    color: var(--danger);
-    border: 1px solid currentColor;
-    border-radius: 3px;
-  }
+  .rec,
   .panes {
     flex-shrink: 0;
-    min-width: 16px;
-    padding: 0 4px;
-    font-size: 11px;
-    line-height: 16px;
-    text-align: center;
-    background: color-mix(in oklab, var(--text) 12%, transparent);
-    border-radius: 4px;
+    font-size: 14px;
+    color: var(--text-muted);
   }
-  /* Tabs share the room down to 120 px each; then the strip scrolls. */
+  .rec {
+    color: var(--danger);
+  }
+  /* Tabs share the room down to 130 px each; then the strip scrolls. */
   .tab {
     position: relative;
     display: flex;
     flex: 0 1 auto;
-    width: 200px;
     align-items: center;
-    min-width: 120px;
-    height: 36px;
+    width: 220px;
+    min-width: 130px;
+    height: 38px;
     color: var(--text-muted);
-    border-radius: 8px 8px 0 0;
+    border-radius: var(--round);
     touch-action: none;
     transition:
       background var(--dur-fast) var(--ease-out),
@@ -423,31 +269,36 @@ function grow(_: HTMLElement, { out = false } = {}): TransitionConfig {
       opacity var(--dur-fast) var(--ease-out),
       margin var(--dur) var(--ease-out);
   }
+  .main {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    height: 100%;
+    padding-left: 11px;
+    border-radius: inherit;
+  }
+  .main:focus-visible {
+    outline-offset: -2px;
+  }
   .tab:not(.active):hover {
     color: var(--text);
-    background: color-mix(in oklab, var(--text) 7%, transparent);
+    background: var(--surface-4);
   }
-  /* The tab in front is one piece with the page below it. */
   .tab.active {
-    color: var(--text);
-    background: var(--bg);
-  }
-  /* A hairline between two quiet tabs. */
-  .tab:not(.active):not(:hover) + .tab:not(.active):not(:hover)::before {
-    position: absolute;
-    left: -1px;
-    width: 1px;
-    height: 16px;
-    content: "";
-    background: var(--border-strong);
+    --under: var(--tonal);
+
+    font-weight: 500;
+    color: var(--tonal-fg);
+    background: var(--tonal);
   }
   /* Picked up: the tab lifts while the others slide around it. */
   .tab.dragging {
     z-index: 2;
     color: var(--text);
     cursor: grabbing;
-    background: var(--surface-4);
-    border-radius: 8px;
+    background: var(--surface-3);
     box-shadow: var(--shadow-pop);
   }
   /* Dragged off the strip: it waits, faded, for the drop. */
@@ -455,55 +306,45 @@ function grow(_: HTMLElement, { out = false } = {}): TransitionConfig {
     opacity: 0.35;
     box-shadow: none;
   }
-  .tab.prod {
-    background: color-mix(in oklab, var(--danger) 10%, transparent);
-  }
-  .tab.prod.active {
-    background: color-mix(in oklab, var(--danger) 12%, var(--bg));
-    box-shadow: inset 0 2px 0 var(--danger);
+  .tab.prod .main::after {
+    flex-shrink: 0;
+    width: 7px;
+    height: 7px;
+    content: "";
+    background: var(--danger);
+    border-radius: 2px;
   }
   /* Room for a tab arriving from another window. */
   .tab.lead {
-    margin-left: 162px;
+    margin-left: 184px;
   }
   .ghost,
   .tab.lead::after {
     flex-shrink: 0;
-    width: 160px;
-    height: 34px;
-    padding: 0 12px;
+    width: 180px;
+    height: 38px;
+    padding: 0 16px;
     overflow: hidden;
-    font-size: 12px;
-    line-height: 32px;
-    color: var(--text);
+    line-height: 38px;
+    color: var(--tonal-fg);
     text-overflow: ellipsis;
     white-space: nowrap;
-    background: color-mix(in oklab, var(--accent) 18%, transparent);
-    border: 1px dashed var(--accent);
-    border-radius: 8px;
-  }
-  /* The only tab this window will have: it already looks like it. */
-  .ghost.own {
-    width: 200px;
-    height: 36px;
-    line-height: 36px;
-    background: var(--bg);
-    border: 0;
-    border-radius: 8px 8px 0 0;
+    background: var(--tonal);
+    border-radius: var(--round);
   }
   .tab.lead::after {
     position: absolute;
-    right: calc(100% + 2px);
+    right: calc(100% + 4px);
     content: attr(data-arriving);
   }
   .close {
     display: grid;
     flex-shrink: 0;
     place-items: center;
-    width: 24px;
-    height: 24px;
-    margin: 0 5px 0 2px;
-    border-radius: 5px;
+    width: 28px;
+    height: 28px;
+    margin: 0 5px 0 4px;
+    border-radius: 50%;
     opacity: 0;
   }
   .tab:hover .close,
@@ -512,7 +353,6 @@ function grow(_: HTMLElement, { out = false } = {}): TransitionConfig {
     opacity: 1;
   }
   .close:hover {
-    color: var(--text);
-    background: color-mix(in oklab, var(--text) 14%, transparent);
+    background: color-mix(in oklab, currentcolor 14%, transparent);
   }
 </style>

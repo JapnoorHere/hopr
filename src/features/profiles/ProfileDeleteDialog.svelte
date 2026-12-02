@@ -3,7 +3,7 @@
  * Delete a profile, on its own: typing the profile's name arms it, and Enter then deletes
  * (it can't be mistaken for saving an edit). The open profile can't be deleted.
  */
-import { Trash, X } from "phosphor-svelte";
+import { Trash, X } from "$lib/icons";
 import type { Profile } from "$lib/ipc";
 import { sink, springIn } from "$lib/motion";
 import FieldError from "$lib/ui/FieldError.svelte";

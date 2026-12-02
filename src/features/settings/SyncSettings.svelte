@@ -1,8 +1,8 @@
 <script lang="ts">
 /** Sync through a folder you already share: three steps once, then how it is going. */
 import { open as pickFolder } from "@tauri-apps/plugin-dialog";
-import { ArrowsClockwise, CheckCircle, Desktop, Laptop, WarningCircle } from "phosphor-svelte";
 import { syncStore } from "$features/sync/sync.svelte";
+import { ArrowsClockwise, CheckCircle, Desktop, Laptop, WarningCircle } from "$lib/icons";
 import { ago, fullTime } from "$lib/time";
 import ConfirmBar from "$lib/ui/ConfirmBar.svelte";
 import FieldError from "$lib/ui/FieldError.svelte";

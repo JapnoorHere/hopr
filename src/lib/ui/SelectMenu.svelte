@@ -4,8 +4,9 @@
  * Enter / Space / Alt+Down) shows this menu instead of the browser's; choosing sets the
  * select's value and fires input + change, so bind:value and onchange keep working.
  */
-import { Check } from "phosphor-svelte";
+
 import { tick } from "svelte";
+import { Check } from "$lib/icons";
 import { appear, sink } from "$lib/motion";
 
 interface Item {
@@ -39,13 +40,13 @@ function place(select: HTMLSelectElement) {
   const r = select.getBoundingClientRect();
   const below = window.innerHeight - r.bottom - 12;
   const above = r.top - 12;
-  const want = Math.min(300, items.length * 32 + 12);
+  const want = Math.min(380, items.length * 40 + 16);
   const up = below < Math.min(want, 160) && above > below;
   pos = {
     left: Math.min(r.left, window.innerWidth - Math.max(r.width, 180) - 8),
-    top: up ? r.top - 4 : r.bottom + 4,
+    top: up ? r.top - 6 : r.bottom + 6,
     width: Math.max(r.width, 180),
-    maxHeight: Math.max(120, Math.min(300, up ? above : below)),
+    maxHeight: Math.max(120, Math.min(380, up ? above : below)),
     above: up,
   };
 }
@@ -223,7 +224,7 @@ function onKeyDown(e: KeyboardEvent) {
         onclick={() => choose(i)}
       >
         <span class="min-w-0 flex-1 truncate">{it.label}</span>
-        {#if target?.value === it.value}<Check size={13} weight="bold" class="shrink-0 text-accent" />{/if}
+        {#if target?.value === it.value}<Check size={17} class="shrink-0 text-accent" />{/if}
       </button>
     {/each}
   </div>
@@ -236,48 +237,39 @@ function onKeyDown(e: KeyboardEvent) {
     display: flex;
     flex-direction: column;
     max-width: min(420px, calc(100vw - 16px));
-    padding: 4px;
+    padding: 8px;
     overflow-y: auto;
-    background: color-mix(in oklab, var(--surface-3) 97%, transparent);
-    border: 1px solid var(--border-strong, var(--border));
-    border-radius: var(--radius);
+    background: var(--surface-3);
+    border-radius: 20px;
     box-shadow: var(--shadow-pop);
   }
   .menu.above {
     transform: translateY(-100%);
   }
   .group {
-    padding: 8px 10px 4px;
-    font-family: var(--font-label);
-    font-size: 12px;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--text-faint);
+    padding: 8px 12px 4px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text-muted);
   }
   .item {
     display: flex;
     flex-shrink: 0;
     align-items: center;
-    gap: 8px;
-    min-height: 30px;
-    padding: 5px 10px;
-    font-size: 13px;
+    gap: 10px;
+    min-height: 40px;
+    padding: 5px 12px;
+    font-size: 15px;
     text-align: left;
-    color: var(--text-muted);
-    border-radius: var(--radius-sm);
-    transition:
-      background var(--dur-fast) var(--ease-out),
-      color var(--dur-fast) var(--ease-out);
+    border-radius: 12px;
   }
   .item.active {
-    color: var(--text);
-    background: var(--surface-4, var(--surface-2));
+    background: var(--surface-4);
   }
   .item.chosen {
-    color: var(--text);
     font-weight: 500;
   }
   .item:disabled {
-    opacity: 0.4;
+    opacity: 0.45;
   }
 </style>

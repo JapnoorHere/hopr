@@ -1,5 +1,4 @@
 <script lang="ts">
-import { WarningCircle } from "phosphor-svelte";
 import { untrack } from "svelte";
 import { fade } from "svelte/transition";
 import { broadcast } from "$features/broadcast/broadcast.svelte";
@@ -9,6 +8,7 @@ import { shell } from "$features/shell/shell.state.svelte";
 import { snippets } from "$features/snippets/snippets.svelte";
 import { appearance } from "$lib/design/appearance.svelte";
 import { terminalBackground } from "$lib/design/themes";
+import { WarningCircle } from "$lib/icons";
 import { appear, rise, shake, sink, springIn } from "$lib/motion";
 import { motion, motionLevel } from "$lib/platform";
 import { toast } from "$lib/ui/toast.svelte";
@@ -80,13 +80,11 @@ $effect(() => {
 });
 const names = $derived(session.hops);
 // The terminal's background (maybe lifted, maybe its shell's own) also fills the space around it.
-const background = $derived(
-  terminalBackground(sessionSpec(session.target, appearance.spec), prefs.current.bgLift),
-);
+const background = $derived(terminalBackground(sessionSpec(session.target), prefs.current.bgLift));
 $effect(() => {
   document.documentElement.style.setProperty(
     "--term-bg",
-    terminalBackground(appearance.spec, prefs.current.bgLift),
+    terminalBackground(appearance.terminal, prefs.current.bgLift),
   );
 });
 

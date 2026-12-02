@@ -1,9 +1,10 @@
 <script lang="ts">
 /** Servers whose identity you accepted. Hopr warns when one answers with another key. */
-import { ShieldCheck } from "phosphor-svelte";
+
 import { onMount } from "svelte";
 import { library } from "$features/hosts/library.svelte";
 import { wrap } from "$features/vault/vault.svelte";
+import { ShieldCheck } from "$lib/icons";
 import { commands, type KnownHost } from "$lib/ipc";
 import { ago, fullTime } from "$lib/time";
 import { toast } from "$lib/ui/toast.svelte";

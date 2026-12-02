@@ -1,9 +1,10 @@
 <script lang="ts">
 /** The hosts a command runs on: search, tick one, a group, or everything shown. */
-import { MagnifyingGlass } from "phosphor-svelte";
+
 import EnvTag from "$features/hosts/EnvTag.svelte";
 import { matchesQuery } from "$features/hosts/filter";
 import { library } from "$features/hosts/library.svelte";
+import { MagnifyingGlass } from "$lib/icons";
 import type { Host } from "$lib/ipc";
 import { grouprun } from "./grouprun.svelte";
 

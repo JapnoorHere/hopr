@@ -1,14 +1,6 @@
 <script lang="ts">
 /** The Hosts page: search or connect, filters, and the saved hosts by group. */
-import {
-  CaretDown,
-  CaretRight,
-  DownloadSimple,
-  Export,
-  FolderPlus,
-  Plus,
-  Trash,
-} from "phosphor-svelte";
+
 import { tick } from "svelte";
 import { flip } from "svelte/animate";
 import { SvelteSet } from "svelte/reactivity";
@@ -17,6 +9,7 @@ import { shell } from "$features/shell/shell.state.svelte";
 import type { Tab } from "$features/terminal/session.svelte";
 import { workspaces } from "$features/workspace/workspaces.svelte";
 import { saveText } from "$lib/download";
+import { CaretDown, CaretRight, DownloadSimple, Export, FolderPlus, Plus, Trash } from "$lib/icons";
 import type { ExportFormat, Host } from "$lib/ipc";
 import { expand, sink } from "$lib/motion";
 import { motion } from "$lib/platform";

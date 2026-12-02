@@ -2,6 +2,7 @@
 /** One tunnel as a sentence, with its switch, what passes through it and what to do with it. */
 
 import { openUrl } from "@tauri-apps/plugin-opener";
+import { library } from "$features/hosts/library.svelte";
 import {
   ArrowSquareOut,
   Copy,
@@ -12,8 +13,7 @@ import {
   PencilSimple,
   ShareNetwork,
   Trash,
-} from "phosphor-svelte";
-import { library } from "$features/hosts/library.svelte";
+} from "$lib/icons";
 import type { Tunnel } from "$lib/ipc";
 import ContextItem from "$lib/ui/ContextItem.svelte";
 import IconButton from "$lib/ui/IconButton.svelte";

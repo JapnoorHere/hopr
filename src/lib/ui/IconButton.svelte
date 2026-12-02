@@ -22,7 +22,7 @@ let {
   pressed,
   disabled = false,
   tip = "bottom",
-  size = 32,
+  size = 40,
   onclick,
   children,
 }: Props = $props();
@@ -52,9 +52,10 @@ let {
   .btn {
     position: relative;
     display: grid;
+    flex-shrink: 0;
     place-items: center;
-    border-radius: var(--radius-sm);
     color: var(--text-muted);
+    border-radius: 50%;
     transition:
       background var(--dur-fast) var(--ease-out),
       color var(--dur-fast) var(--ease-out),
@@ -62,52 +63,60 @@ let {
   }
   /* Press feedback: a quick dip, so every click is felt. */
   .btn:active:not(:disabled) {
-    transform: scale(0.9);
+    transform: scale(0.92);
   }
-  .btn:hover:not(:disabled) {
-    background: var(--surface-3);
+  .btn:hover:not(:disabled),
+  .btn[aria-expanded="true"] {
     color: var(--text);
+    background: var(--surface-4);
   }
   .btn.active {
-    color: var(--accent);
-    background: color-mix(in oklab, var(--accent) 13%, transparent);
+    color: var(--tonal-fg);
+    background: var(--tonal);
   }
   .btn:disabled {
     opacity: 0.4;
   }
-  /* A mouse click drops focus (pointerup), so this ring only shows for the keyboard: a thin
-     line inside the button rather than a thick box around it. */
+  /* A mouse click drops focus (pointerup), so this ring only shows for the keyboard. */
   .btn:focus-visible {
-    outline: 1.5px solid color-mix(in oklab, var(--accent) 75%, transparent);
-    outline-offset: -1.5px;
-    background: var(--surface-3);
     color: var(--text);
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
   }
+  /* The name, after a moment: light on dark in light themes, and the other way round. */
   .tip {
     position: absolute;
-    z-index: 50;
+    z-index: 90;
     display: flex;
     align-items: center;
-    gap: 6px;
-    padding: 4px 8px;
+    gap: 8px;
+    padding: 5px 11px;
+    font-size: 14px;
+    font-weight: 500;
     white-space: nowrap;
+    color: var(--primary-fg);
     pointer-events: none;
-    font-size: 12px;
-    color: var(--text);
-    background: var(--surface-4);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
+    background: var(--primary);
+    border-radius: 10px;
     opacity: 0;
     translate: var(--tip-from, 0 3px);
     transition:
       opacity var(--dur-fast) var(--ease-out),
-      translate var(--dur) var(--ease-spring);
+      translate var(--dur) var(--ease-out);
+  }
+  .tip :global(kbd) {
+    color: inherit;
+    background: none;
+    opacity: 0.7;
   }
   .btn:hover .tip,
   .btn:focus-visible .tip {
     opacity: 1;
     translate: 0 0;
-    transition-delay: 350ms;
+    transition-delay: 400ms;
+  }
+  .btn[aria-expanded="true"] .tip {
+    opacity: 0;
   }
   [data-tip="right"] {
     --tip-from: -4px 0;
@@ -119,13 +128,13 @@ let {
     --tip-from: 0 -3px;
   }
   [data-tip="left"] .tip {
-    right: calc(100% + 8px);
     top: 50%;
+    right: calc(100% + 8px);
     transform: translateY(-50%);
   }
   [data-tip="right"] .tip {
-    left: calc(100% + 8px);
     top: 50%;
+    left: calc(100% + 8px);
     transform: translateY(-50%);
   }
   [data-tip="bottom"] .tip {

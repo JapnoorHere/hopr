@@ -16,7 +16,7 @@ import { sessions } from "$features/terminal/session.svelte";
 import { SHELL_NAMES, type ShellKind, SNIPPETS } from "$features/terminal/shellint";
 import { vault } from "$features/vault/vault.svelte";
 import { appearance } from "$lib/design/appearance.svelte";
-import { THEMES } from "$lib/design/theme";
+import { FAMILIES, MODES } from "$lib/design/theme";
 import { saveText } from "$lib/download";
 import { fullscreen } from "$lib/fullscreen.svelte";
 import { inTauri, commands as ipc } from "$lib/ipc";
@@ -572,11 +572,19 @@ export function registerAppCommands(): () => void {
       },
     },
     // Appearance
-    ...THEMES.map((t) => ({
+    ...FAMILIES.map((t) => ({
       id: `theme.${t.id}`,
       title: `Theme: ${t.name}`,
       group: "Appearance",
       run: () => appearance.update({ theme: t.id }),
+    })),
+    ...MODES.map((mode) => ({
+      id: `theme.mode.${mode}`,
+      title: { system: "Follow Windows' light or dark", light: "Light mode", dark: "Dark mode" }[
+        mode
+      ],
+      group: "Appearance",
+      run: () => appearance.update({ mode }),
     })),
   ];
   if (!isQuickWindow) return shortcuts.register(list);

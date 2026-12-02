@@ -16,9 +16,14 @@
   --color-faint: var(--text-faint);
   --color-accent: var(--accent);
   --color-accent-fg: var(--accent-fg);
+  --color-tonal: var(--tonal);
+  --color-tonal-fg: var(--tonal-fg);
+  --color-primary: var(--primary);
+  --color-primary-fg: var(--primary-fg);
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
 
   --font-sans: var(--font-ui);
   --font-mono: var(--font-mono);
@@ -30,12 +35,15 @@
   --radius-sm: var(--radius-sm);
   --radius-md: var(--radius);
   --radius-lg: var(--radius-lg);
+  --radius-xl: var(--radius-xl);
 
-  --text-xs: 12px;
-  --text-sm: 13px;
-  --text-base: 14px;
-  --text-lg: 16px;
-  --text-xl: 20px;
+  /* Five sizes for everything; nothing is smaller than 14 px. */
+  --text-xs: 14px;
+  --text-sm: 14px;
+  --text-base: 15px;
+  --text-lg: 18px;
+  --text-xl: 24px;
+  --text-2xl: 34px;
 }
 
 @layer base {
@@ -53,14 +61,21 @@
 
   body {
     margin: 0;
-    background: var(--bg);
+    background: var(--surface-1);
     color: var(--text);
     font-family: var(--font-ui);
-    font-size: 13px;
+    font-size: 15px;
     line-height: 1.45;
     -webkit-font-smoothing: antialiased;
     overflow: hidden;
     user-select: none;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-weight: 500;
+    letter-spacing: -0.015em;
   }
 
   :focus-visible {
@@ -99,7 +114,7 @@
   ::-webkit-scrollbar-thumb {
     min-height: 32px;
     min-width: 32px;
-    background: color-mix(in oklab, var(--text-faint) 30%, transparent);
+    background: color-mix(in oklab, var(--text-faint) 34%, transparent);
     background-clip: padding-box;
     border: 3px solid transparent;
     border-radius: 999px;
@@ -120,9 +135,9 @@
 
 /* The name of a group on a page: quiet, sentence case, shown as it was typed. */
 @utility section-label {
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 16px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
 }
 
 /* Shared controls. Components compose these instead of restyling buttons and inputs. */
@@ -132,81 +147,101 @@
   .btn-primary,
   .btn-danger {
     display: inline-flex;
+    flex-shrink: 0;
     align-items: center;
     justify-content: center;
-    gap: 6px;
-    min-height: 32px;
-    padding: 5px 12px;
-    font-size: 13px;
+    gap: 8px;
+    min-height: 38px;
+    padding: 6px 18px;
+    font-size: 15px;
     font-weight: 500;
     white-space: nowrap;
-    border: 1px solid transparent;
-    border-radius: var(--radius-sm);
+    border-radius: var(--round);
     transition:
       background var(--dur-fast) var(--ease-out),
-      color var(--dur-fast) var(--ease-out),
+      box-shadow var(--dur-fast) var(--ease-out),
+      opacity var(--dur-fast) var(--ease-out),
       transform var(--dur-instant) var(--ease-out);
   }
-  /* Press feedback: every button dips a little when clicked. */
-  .btn-ghost:active:not(:disabled),
-  .btn-secondary:active:not(:disabled),
-  .btn-primary:active:not(:disabled),
-  .btn-danger:active:not(:disabled) {
-    transform: scale(0.98);
+  /* An icon in front of the words needs less room on its side. */
+  :is(.btn-ghost, .btn-secondary, .btn-primary, .btn-danger):has(> svg:first-child) {
+    padding-left: 15px;
   }
-  /* Quiet: a faint fill says "button" without competing with the primary one. */
+  :is(.btn-ghost, .btn-secondary, .btn-primary, .btn-danger) > svg {
+    flex-shrink: 0;
+    width: 18px;
+    height: 18px;
+  }
+  /* Beside a line of text, or many in a row. */
+  .btn-sm {
+    min-height: 32px;
+    padding: 4px 14px;
+    font-size: 14px;
+  }
+  /* Press feedback: every button dips a little when clicked. */
+  :is(.btn-ghost, .btn-secondary, .btn-primary, .btn-danger):active:not(:disabled) {
+    transform: scale(0.97);
+  }
+  /* Quiet: words only, until the pointer is there. */
   .btn-ghost {
     color: var(--text);
-    background: color-mix(in oklab, var(--text) 7%, transparent);
+    background: transparent;
   }
   .btn-ghost:hover {
-    background: color-mix(in oklab, var(--text) 14%, transparent);
+    background: var(--surface-4);
   }
-  /* A visible but quiet action: bordered, for secondary choices inside forms. */
+  /* The usual button: a thin outline. */
   .btn-secondary {
     color: var(--text);
-    background: transparent;
-    border: 1px solid var(--border-control);
+    box-shadow: inset 0 0 0 1px var(--border-strong);
   }
   .btn-secondary:hover {
-    background: color-mix(in oklab, var(--text) 8%, transparent);
+    background: var(--surface-4);
   }
+  /* The one main thing to do here. */
   .btn-primary {
-    color: var(--accent-fg);
-    background: var(--accent);
+    color: var(--primary-fg);
+    background: var(--primary);
+    box-shadow: var(--shadow-btn);
   }
   .btn-primary:hover {
-    background: color-mix(in oklab, var(--accent) 88%, var(--text));
+    opacity: 0.88;
   }
   .btn-danger {
     color: var(--danger);
-    border: 1px solid color-mix(in oklab, var(--danger) 45%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--danger) 40%, transparent);
   }
   .btn-danger:hover {
-    background: color-mix(in oklab, var(--danger) 14%, transparent);
+    background: var(--danger-soft);
   }
-  .btn-primary:disabled,
-  .btn-secondary:disabled,
-  .btn-ghost:disabled,
-  .btn-danger:disabled {
-    opacity: 0.5;
+  /* The last step of something that can't be undone. */
+  .btn-danger.solid {
+    color: var(--bg);
+    background: var(--danger);
+    box-shadow: none;
+  }
+  .btn-danger.solid:hover {
+    opacity: 0.9;
+  }
+  :is(.btn-ghost, .btn-secondary, .btn-primary, .btn-danger):disabled {
+    opacity: 0.45;
     pointer-events: none;
   }
 
   .field {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 7px;
   }
   .input {
     width: 100%;
-    min-height: 32px;
-    padding: 5px 10px;
-    font-size: 13px;
+    min-height: 44px;
+    padding: 8px 14px;
+    font-size: 15px;
     color: var(--text);
-    background: color-mix(in oklab, var(--bg) 60%, var(--surface-1));
+    background: var(--bg);
     border: 1px solid var(--border-control);
-    border-radius: var(--radius-sm);
+    border-radius: 12px;
     outline: none;
     user-select: text;
     transition:
@@ -214,7 +249,7 @@
       box-shadow var(--dur-fast) var(--ease-out);
   }
   .input:hover:not(:disabled, :focus) {
-    border-color: color-mix(in oklab, var(--text) 25%, var(--border-control));
+    border-color: var(--text-muted);
   }
   .input::placeholder {
     color: var(--text-faint);
@@ -228,39 +263,32 @@
     border-color: var(--danger);
   }
   .input[aria-invalid="true"]:focus {
-    box-shadow: 0 0 0 2px color-mix(in oklab, var(--danger) 25%, transparent);
+    box-shadow: 0 0 0 1px var(--danger);
   }
   .input:disabled {
-    opacity: 0.6;
+    opacity: 0.55;
   }
   textarea.input {
     resize: vertical;
-    min-height: 72px;
+    min-height: 88px;
+    padding-block: 10px;
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: 14px;
+    line-height: 1.55;
   }
   select.input {
     appearance: none;
-    padding-right: 28px;
-    background-image:
-      linear-gradient(45deg, transparent 50%, var(--text-faint) 50%),
-      linear-gradient(135deg, var(--text-faint) 50%, transparent 50%);
-    background-position:
-      calc(100% - 14px) 50%,
-      calc(100% - 10px) 50%;
-    background-size: 4px 4px;
+    padding-right: 38px;
+    background-image: var(--chevron);
+    background-position: calc(100% - 12px) 50%;
+    background-size: 18px 18px;
     background-repeat: no-repeat;
     cursor: pointer;
   }
-  select.input:hover:not(:disabled) {
-    border-color: var(--border-strong, var(--text-faint));
-  }
-  /* While Hopr's menu (SelectMenu.svelte) is open: accent edge, chevron points up. */
+  /* While Hopr's menu (SelectMenu.svelte) is open. */
   select.input[data-menu-open] {
     border-color: var(--accent);
-    background-image:
-      linear-gradient(135deg, transparent 50%, var(--text) 50%),
-      linear-gradient(45deg, var(--text) 50%, transparent 50%);
+    box-shadow: 0 0 0 1px var(--accent);
   }
   /* A switch takes effect at once; a checkbox is an answer in a form. */
   .switch-row {
@@ -268,28 +296,99 @@
     align-items: center;
     justify-content: space-between;
     gap: 24px;
-    min-height: 32px;
+    min-height: 40px;
   }
   .check {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
-    font-size: 13px;
-    color: var(--text-muted);
+    gap: 10px;
+    font-size: 15px;
+    color: var(--text);
   }
   .check input {
     accent-color: var(--accent);
   }
 
-  /* Raised card for dialogs and overlays. */
+  /* A quiet card on the page. */
   .panel {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 14px;
     padding: 20px;
     background: var(--surface-2);
-    border: 1px solid var(--border);
     border-radius: var(--radius-lg);
+  }
+
+  /* A word beside a name: what kind it is. */
+  .tag {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 5px;
+    padding: 1px 9px;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 22px;
+    white-space: nowrap;
+    color: var(--text-muted);
+    background: var(--surface-2);
+    border-radius: 8px;
+  }
+  .tag.prod {
+    color: var(--danger);
+    background: var(--danger-soft);
+  }
+
+  /* A round button with only an icon. */
+  .round {
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    color: var(--text-muted);
+    border-radius: 50%;
+    transition:
+      background var(--dur-fast) var(--ease-out),
+      color var(--dur-fast) var(--ease-out),
+      transform var(--dur-instant) var(--ease-out);
+  }
+  .round:hover,
+  .round[aria-expanded="true"] {
+    color: var(--text);
+    background: var(--surface-4);
+  }
+  .round:active:not(:disabled) {
+    transform: scale(0.93);
+  }
+
+  /* One line of a table: a hairline above, a soft rounded fill under the pointer. */
+  .line {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-height: 58px;
+    padding: 6px 14px;
+    text-align: left;
+    border-radius: var(--radius);
+    transition: background var(--dur-instant) var(--ease-out);
+  }
+  .line::before {
+    position: absolute;
+    inset: 0 14px auto;
+    height: 1px;
+    content: "";
+    background: var(--border);
+    pointer-events: none;
+  }
+  .line:first-child::before,
+  .line:hover::before,
+  .line:hover + .line::before {
+    opacity: 0;
+  }
+  .line:hover {
+    background: var(--surface-2);
   }
 }
 
@@ -297,38 +396,21 @@
  * Shared motion effects (see $lib/motion for transitions). Loops stop when motion is
  * reduced or off; one-shot effects keep only their end state.
  */
-@property --beam-angle {
-  syntax: "<angle>";
-  initial-value: 0deg;
-  inherits: false;
-}
-
 @layer components {
-  /* Placeholder rows while something loads: a soft light sweeps across. */
+  /* Placeholder rows, only when something takes longer than a blink: they breathe. */
   .skeleton {
     border-radius: var(--radius-sm);
-    background: linear-gradient(
-        100deg,
-        transparent 30%,
-        color-mix(in oklab, var(--text-faint) 14%, transparent) 50%,
-        transparent 70%
-      )
-      var(--surface-2);
-    background-size: 220% 100%;
-    animation: hopr-shimmer 1.4s var(--ease-in-out) infinite;
+    background: var(--surface-4);
+    animation: hopr-breathe 1.4s 200ms var(--ease-in-out) infinite alternate backwards;
   }
 
-  /* Text with a light glare passing over it (a label for work in progress). */
+  /* A label for work in progress. */
   .shimmer-text {
-    background:
-      linear-gradient(90deg, var(--text-muted) 35%, var(--text) 50%, var(--text-muted) 65%) 0 0 /
-      250% 100%;
-    background-clip: text;
-    color: transparent;
-    animation: hopr-shimmer 2s linear infinite;
+    color: var(--text-muted);
+    animation: hopr-breathe 0.9s var(--ease-in-out) infinite alternate;
   }
 
-  /* A light travelling along the border (broadcast targets, live tunnels, reconnecting). */
+  /* Something on the page is live (broadcast targets, reconnecting). */
   .beam-border {
     position: relative;
   }
@@ -336,20 +418,10 @@
     content: "";
     position: absolute;
     inset: 0;
-    padding: 1.5px;
+    border: 2px solid var(--accent);
     border-radius: inherit;
-    background: conic-gradient(
-      from var(--beam-angle),
-      transparent 0deg 300deg,
-      color-mix(in oklab, var(--accent) 30%, transparent) 320deg,
-      var(--accent) 350deg,
-      transparent 360deg
-    );
-    mask:
-      linear-gradient(#000 0 0) content-box exclude,
-      linear-gradient(#000 0 0);
     pointer-events: none;
-    animation: hopr-beam 2.4s linear infinite;
+    animation: hopr-breathe 1.1s var(--ease-in-out) infinite alternate;
   }
 
   /* One ring that grows out of a status dot and fades (a host that came up, a connect). */
@@ -374,17 +446,9 @@
   }
 }
 
-@keyframes hopr-shimmer {
+@keyframes hopr-breathe {
   from {
-    background-position: 120% 0;
-  }
-  to {
-    background-position: -120% 0;
-  }
-}
-@keyframes hopr-beam {
-  to {
-    --beam-angle: 360deg;
+    opacity: 0.35;
   }
 }
 @keyframes hopr-ring {
@@ -409,15 +473,6 @@
 :root[data-motion="reduced"] .ring-once::after {
   animation: none;
 }
-:root[data-motion="reduced"] .shimmer-text,
-:root[data-motion="off"] .shimmer-text {
-  color: var(--text-muted);
-  background: none;
-}
-:root[data-motion="reduced"] .beam-border::after,
-:root[data-motion="off"] .beam-border::after {
-  background: none;
-}
 :root[data-motion="reduced"] .draw,
 :root[data-motion="off"] .draw {
   animation: none;
@@ -434,14 +489,20 @@
   top: 0;
   left: 0;
   z-index: -1;
-  border-radius: var(--radius-sm);
-  background: var(--surface-3);
+  border-radius: var(--round);
+  background: var(--bg);
+  box-shadow:
+    0 0 0 1px var(--border),
+    var(--shadow-knob);
   pointer-events: none;
   transition:
     transform var(--dur-spring) var(--ease-spring),
     width var(--dur) var(--ease-out),
     height var(--dur) var(--ease-out),
     opacity var(--dur-fast) var(--ease-out);
+}
+:root[data-scheme="dark"] .seg-pill {
+  background: var(--surface-4);
 }
 [data-pill] > :is(.on, [aria-checked="true"], [aria-selected="true"]) {
   /* biome-ignore lint/complexity/noImportantStyles: the sliding pill paints the active state, so each control's own fill must yield */
@@ -488,13 +549,13 @@ input[type="checkbox"] {
   display: inline-grid;
   place-content: center;
   flex-shrink: 0;
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
   margin: 0;
   cursor: pointer;
   background: transparent;
   border: 1.5px solid var(--border-control);
-  border-radius: 5px;
+  border-radius: 6px;
   transition:
     background var(--dur-fast) var(--ease-out),
     border-color var(--dur-fast) var(--ease-out),
@@ -537,31 +598,31 @@ input[type="checkbox"]:disabled {
 input[type="checkbox"][role="switch"] {
   position: relative;
   display: inline-block;
-  width: 36px;
-  height: 20px;
-  background: color-mix(in oklab, var(--text) 12%, transparent);
+  width: 44px;
+  height: 26px;
+  background: var(--border-control);
+  border: 0;
   border-radius: 999px;
 }
 input[type="checkbox"][role="switch"]::before {
   position: absolute;
-  top: 50%;
-  left: 3px;
-  width: 11px;
-  height: 11px;
-  background: var(--text-muted);
+  top: 4px;
+  left: 4px;
+  width: 18px;
+  height: 18px;
+  background: var(--bg);
   border: 0;
   border-radius: 999px;
-  transform: translateY(-50%);
-  transition:
-    transform var(--dur) var(--ease-spring),
-    background var(--dur-fast) var(--ease-out);
+  box-shadow: var(--shadow-knob);
+  transform: none;
+  transition: transform var(--dur) var(--ease-out);
 }
 input[type="checkbox"][role="switch"]:checked {
   background: var(--accent);
 }
 input[type="checkbox"][role="switch"]:checked::before {
   background: var(--accent-fg);
-  transform: translate(16px, -50%) scale(1.15);
+  transform: translateX(18px);
 }
 input[type="checkbox"][role="switch"]:active:not(:disabled) {
   transform: none;
@@ -575,39 +636,39 @@ input[type="range"] {
   --fill: 50%;
   appearance: none;
   width: 100%;
-  height: 18px;
+  height: 24px;
   margin: 0;
   background: transparent;
   cursor: pointer;
 }
 input[type="range"]::-webkit-slider-runnable-track {
-  height: 4px;
+  height: 6px;
   border-radius: 999px;
-  background: linear-gradient(
-    to right,
-    var(--accent) 0 var(--fill),
-    color-mix(in oklab, var(--text-faint) 30%, transparent) var(--fill) 100%
-  );
+  /* Two flat halves: filled up to the thumb. */
+  background:
+    linear-gradient(var(--accent) 0 0) 0 / var(--fill) 100% no-repeat,
+    var(--surface-4);
 }
 input[type="range"]::-webkit-slider-thumb {
   appearance: none;
-  width: 14px;
-  height: 14px;
-  margin-top: -5px;
+  width: 20px;
+  height: 20px;
+  margin-top: -7px;
   border-radius: 999px;
-  background: var(--accent-fg);
-  border: 3px solid var(--accent);
-  box-shadow: 0 1px 3px color-mix(in oklab, var(--bg) 60%, transparent);
+  background: var(--accent);
+  border: 4px solid var(--bg);
+  box-shadow:
+    0 0 0 1px var(--border-strong),
+    var(--shadow-knob);
   transition:
     transform var(--dur-fast) var(--ease-spring),
     box-shadow var(--dur) var(--ease-out);
 }
 input[type="range"]:hover::-webkit-slider-thumb {
-  transform: scale(1.15);
-  box-shadow: 0 0 0 5px color-mix(in oklab, var(--accent) 18%, transparent);
+  transform: scale(1.1);
 }
 input[type="range"]:active::-webkit-slider-thumb {
-  transform: scale(1.25);
+  transform: scale(1.15);
 }
 input[type="range"]:focus-visible {
   outline: none;
@@ -630,20 +691,27 @@ input[type="range"]:focus-visible::-webkit-slider-thumb {
 .menu-item {
   display: flex;
   align-items: center;
-  gap: 9px;
-  min-height: 30px;
-  padding: 4px 10px;
-  font-size: 13px;
+  gap: 12px;
+  min-height: 40px;
+  padding: 6px 12px;
+  font-size: 15px;
   text-align: left;
   color: var(--text);
-  border-radius: var(--radius-sm);
+  border-radius: 12px;
+}
+.menu-item > svg {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  color: var(--text-muted);
 }
 .menu-item:hover,
 .menu-item:focus-visible {
   background: var(--surface-4);
   outline: none;
 }
-.menu-item.danger {
+.menu-item.danger,
+.menu-item.danger > svg {
   color: var(--danger);
 }
 .menu-item:disabled {
@@ -651,18 +719,18 @@ input[type="range"]:focus-visible::-webkit-slider-thumb {
   background: transparent;
 }
 .menu-head {
-  padding: 6px 10px 4px;
-  font-size: 12px;
-  font-weight: 600;
+  padding: 8px 12px 4px;
+  font-size: 14px;
+  font-weight: 500;
   color: var(--text-muted);
 }
 .menu-note {
-  padding: 4px 10px;
-  font-size: 12px;
-  color: var(--text-faint);
+  padding: 4px 12px;
+  font-size: 14px;
+  color: var(--text-muted);
 }
 .menu-sep {
-  margin: 4px 6px;
+  margin: 6px 12px;
   border: 0;
   border-top: 1px solid var(--border);
 }

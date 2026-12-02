@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { MIN_OUTLINE, MIN_TEXT_ON_HIGHLIGHT, searchHighlight } from "./highlight";
 import { contrast } from "./palettes";
-import { THEMES, terminalColors } from "./themes";
+import { FAMILIES, familySpec, TERMINAL_SETS, terminalColors } from "./themes";
+
+const THEMES = [
+  ...FAMILIES.flatMap((f) => [familySpec(f, { dark: true }), familySpec(f, { dark: false })]),
+  ...TERMINAL_SETS,
+];
 
 const HEX = /^#[0-9a-f]{6}$/;
 

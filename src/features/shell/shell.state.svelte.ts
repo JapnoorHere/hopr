@@ -31,6 +31,9 @@ class ShellState {
   /** Which Keys panel to show the next time the Keys drawer opens. */
   keysIntent = $state<"list" | "generate" | "import">("list");
 
+  /** The panel about the terminal in front is open. */
+  details = $state(false);
+
   /** Settings opens on this section (then it is cleared). */
   settingsSection = $state<string | null>(null);
 

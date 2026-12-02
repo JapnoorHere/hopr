@@ -3,13 +3,15 @@
  * First run of a profile, in three short steps: a vault, a look, your servers. Or none of
  * them: "Just give me a terminal" starts a shell, and the vault waits until it is needed.
  */
-import { CheckCircle, DownloadSimple, HardDrives, Plus } from "phosphor-svelte";
+
 import { Importing, outcome, sourceName } from "$features/hosts/importing.svelte";
 import { library } from "$features/hosts/library.svelte";
 import { profileName, profiles } from "$features/profiles/profiles.svelte";
 import ThemeCard from "$features/settings/ThemeCard.svelte";
 import { appearance } from "$lib/design/appearance.svelte";
-import { builtIn, type ThemeId } from "$lib/design/themes";
+import { FAMILIES } from "$lib/design/theme";
+import { familySpec, isDark } from "$lib/design/themes";
+import { CheckCircle, DownloadSimple, HardDrives, Plus } from "$lib/icons";
 import HoprMark from "$lib/icons/HoprMark.svelte";
 import type { ForeignSource } from "$lib/ipc";
 import { appear, stagger } from "$lib/motion";
@@ -18,17 +20,6 @@ import VaultForm from "./VaultForm.svelte";
 import { vault } from "./vault.svelte";
 
 const STEPS = ["vault", "look", "servers"] as const;
-const PICKS: ThemeId[] = [
-  "hopr-dark",
-  "tokyo-night",
-  "catppuccin-mocha",
-  "rose-pine",
-  "nord",
-  "gruvbox-material",
-  "hopr-light",
-  "catppuccin-latte",
-];
-
 // The vault is there already when Hopr reloaded between the steps.
 let at = $state(vault.status?.exists ? 1 : 0);
 const step = $derived(STEPS[at]);
@@ -74,8 +65,8 @@ function addOne() {
           <h1>Pick a look</h1>
           <p>Hopr and its terminals change as you click. There are more in Settings.</p>
           <div class="themes" role="radiogroup" aria-label="Theme">
-            {#each PICKS as id (id)}
-              <ThemeCard theme={builtIn(id)} selected={appearance.current.theme === id} onpick={() => appearance.update({ theme: id })} />
+            {#each FAMILIES as f (f.id)}
+              <ThemeCard theme={familySpec(f, { dark: isDark(appearance.spec) })} selected={appearance.current.theme === f.id} onpick={() => appearance.update({ theme: f.id })} />
             {/each}
           </div>
           <footer><button type="button" class="btn-primary" onclick={() => (at = 2)}>Continue</button></footer>

@@ -13,7 +13,7 @@ import {
   saveAppearance,
   setProfileOwn,
 } from "./theme";
-import { customFrom } from "./themes";
+import { family, familySpec } from "./themes";
 
 function memoryStorage(): Storage {
   const m = new Map<string, string>();
@@ -32,18 +32,30 @@ function memoryStorage(): Storage {
 describe("parseAppearance", () => {
   it("accepts valid input", () => {
     expect(
-      parseAppearance({ theme: "moss", density: "compact", motion: "off", backdrop: "mica" }),
-    ).toEqual(parseAppearance({ theme: "moss", density: "compact", motion: "off" }));
-    expect(parseAppearance({ theme: "moss", density: "compact", motion: "off" })).toEqual({
+      parseAppearance({
+        theme: "forest",
+        mode: "system",
+        density: "compact",
+        motion: "off",
+        backdrop: "mica",
+      }),
+    ).toEqual(
+      parseAppearance({ theme: "forest", mode: "system", density: "compact", motion: "off" }),
+    );
+    expect(
+      parseAppearance({ theme: "forest", mode: "system", density: "compact", motion: "off" }),
+    ).toEqual({
       ...DEFAULT_APPEARANCE,
-      theme: "moss",
+      theme: "forest",
       density: "compact",
       motion: "off",
     });
   });
 
   it("falls back per field on invalid input", () => {
-    expect(parseAppearance({ theme: "neon", density: "spacious", motion: "wild" })).toEqual({
+    expect(
+      parseAppearance({ theme: "neon", mode: "dusk", density: "spacious", motion: "wild" }),
+    ).toEqual({
       ...DEFAULT_APPEARANCE,
       density: "spacious",
       motion: "system",
@@ -53,7 +65,8 @@ describe("parseAppearance", () => {
   });
 
   it("keeps a custom theme only with valid colours", () => {
-    const custom = customFrom("nord");
+    const { bg, text, accent, ansi } = familySpec(family("hopr"), { dark: true });
+    const custom = { bg, text, accent, ansi };
     expect(parseAppearance({ theme: "custom", custom }).theme).toBe("custom");
     expect(parseAppearance({ theme: "custom", custom: { ...custom, bg: "red" } })).toMatchObject({
       theme: DEFAULT_APPEARANCE.theme,
@@ -67,7 +80,7 @@ describe("storage round trip", () => {
     const s = memoryStorage();
     const a = {
       ...DEFAULT_APPEARANCE,
-      theme: "paper",
+      theme: "plum",
       density: "spacious",
       motion: "reduced",
     } as const;
@@ -77,7 +90,7 @@ describe("storage round trip", () => {
 
   it("starts Hopr's look from the original profile's, so nothing changes", () => {
     const s = memoryStorage();
-    const a = { ...DEFAULT_APPEARANCE, theme: "paper", density: "compact", motion: "off" } as const;
+    const a = { ...DEFAULT_APPEARANCE, theme: "plum", density: "compact", motion: "off" } as const;
     setStorageScope("default");
     saveAppearance(a, s);
     expect(loadAppAppearance(s)).toEqual(a);
@@ -89,7 +102,7 @@ describe("storage round trip", () => {
     const s = memoryStorage();
     saveAppAppearance({ ...DEFAULT_APPEARANCE }, s);
     setStorageScope("work");
-    saveAppearance({ ...DEFAULT_APPEARANCE, theme: "paper" }, s);
+    saveAppearance({ ...DEFAULT_APPEARANCE, theme: "plum" }, s);
     expect(profileHasOwn(s)).toBe(true);
     setStorageScope("same");
     saveAppearance({ ...DEFAULT_APPEARANCE }, s);
@@ -113,25 +126,41 @@ describe("applyAppearance", () => {
   it("sets theme attribute and density variable", () => {
     const el = document.createElement("div");
     applyAppearance(
-      { ...DEFAULT_APPEARANCE, theme: "tide", density: "compact", motion: "off" },
+      { ...DEFAULT_APPEARANCE, theme: "ocean", density: "compact", motion: "off" },
       el,
     );
-    expect(el.dataset.theme).toBe("tide");
-    expect(el.style.getPropertyValue("--bg")).toBe("oklch(0.16 0.015 225)");
+    expect(el.dataset.theme).toBe("ocean");
+    expect(el.style.getPropertyValue("--bg")).toMatch(/^oklch\(/);
     expect(el.style.getPropertyValue("--density")).toBe("0.8");
     expect(el.dataset.motion).toBe("off");
   });
 });
 
 describe("activeSpec", () => {
-  it("shows the light or dark theme of the pair when it follows the system", () => {
-    const a = { ...DEFAULT_APPEARANCE, match: true, light: "paper", dark: "nord" } as const;
-    expect(activeSpec(a, true).id).toBe("nord");
-    expect(activeSpec(a, false).id).toBe("paper");
-    expect(activeSpec({ ...a, match: false, theme: "moss" }, false).id).toBe("moss");
+  const look = (patch: object, systemDark = true) =>
+    activeSpec({ ...DEFAULT_APPEARANCE, ...patch }, systemDark);
+  it("is light or dark as chosen, or as Windows is", () => {
+    expect(look({ theme: "plum" }, true).id).toBe("plum-dark");
+    expect(look({ theme: "plum" }, false).id).toBe("plum-light");
+    expect(look({ theme: "plum", mode: "dark" }, false).id).toBe("plum-dark");
+    expect(look({ mode: "dark", black: true }).bg).toBe("#000000");
   });
   it("raises contrast on any theme", () => {
-    expect(activeSpec({ ...DEFAULT_APPEARANCE, contrast: "high" }, true).contrast).toBe("high");
+    expect(look({ contrast: "high" }).contrast).toBe("high");
+  });
+});
+
+describe("looks from an older Hopr", () => {
+  it.each([
+    [{ theme: "catppuccin-latte" }, { theme: "hopr", mode: "light" }],
+    [{ theme: "paper" }, { mode: "light" }],
+    [{ theme: "nord" }, { theme: "hopr", mode: "dark", black: false }],
+    [{ theme: "midnight" }, { mode: "dark", black: true }],
+    [{ theme: "hopr-contrast-dark" }, { mode: "dark", contrast: "high" }],
+    [{ theme: "nord", match: true }, { mode: "system" }],
+    [{ theme: "hopr-colorblind-dark" }, { mode: "dark", safe: true }],
+  ])("%o", (old, now) => {
+    expect(parseAppearance(old)).toMatchObject(now);
   });
 });
 

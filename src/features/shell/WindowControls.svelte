@@ -1,8 +1,8 @@
 <script lang="ts">
 /** Minimize, maximize/restore and close, for Hopr's frameless windows. */
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { CopySimple, Minus, Square, X } from "phosphor-svelte";
 import { fullscreen } from "$lib/fullscreen.svelte";
+import { CopySimple, Minus, Square, X } from "$lib/icons";
 import { commands, events, inTauri } from "$lib/ipc";
 import { follow } from "$lib/ipc/listen";
 
@@ -51,9 +51,9 @@ $effect(() => {
 </script>
 
 {#if win && !fullscreen.on}
-  <div class="flex shrink-0">
+  <div class="controls" class:maximized>
     <button type="button" class="wc" aria-label="Minimize" onclick={() => win.minimize()}>
-      <Minus size={14} />
+      <Minus size={17} />
     </button>
     <button
       type="button"
@@ -63,31 +63,45 @@ $effect(() => {
       aria-label={maximized ? "Restore" : "Maximize"}
       onclick={() => win.toggleMaximize()}
     >
-      {#if maximized}<CopySimple size={13} />{:else}<Square size={12} />{/if}
+      {#if maximized}<CopySimple size={15} />{:else}<Square size={14} />{/if}
     </button>
     <button type="button" class="wc close" aria-label="Close" onclick={() => win.close()}>
-      <X size={14} />
+      <X size={18} />
     </button>
   </div>
 {/if}
 
 <style>
+  .controls {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+  }
   .wc {
+    position: relative;
     display: grid;
     place-items: center;
-    width: 46px;
+    width: 40px;
+    height: 40px;
     color: var(--text-muted);
+    border-radius: 50%;
     transition:
       background var(--dur-fast) var(--ease-out),
       color var(--dur-fast) var(--ease-out);
   }
   .wc:hover,
   .wc.over {
-    background: var(--surface-3);
     color: var(--text);
+    background: var(--surface-4);
   }
   .wc.close:hover {
+    color: var(--bg);
     background: var(--danger);
-    color: var(--accent-fg);
+  }
+  /* Maximized, the very corner of the screen closes it, however far the button sits from it. */
+  .maximized .close::after {
+    position: absolute;
+    inset: -24px -24px 0 0;
+    content: "";
   }
 </style>

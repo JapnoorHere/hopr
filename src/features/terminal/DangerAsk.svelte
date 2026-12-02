@@ -1,7 +1,8 @@
 <script lang="ts">
 /** Before a command that is hard to take back runs on production. Enter alone never runs it. */
-import { WarningOctagon } from "phosphor-svelte";
+
 import { takeFocus } from "$lib/focus";
+import { WarningOctagon } from "$lib/icons";
 import { springIn } from "$lib/motion";
 import type { Held } from "./assist.svelte";
 

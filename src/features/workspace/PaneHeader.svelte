@@ -1,13 +1,14 @@
 <script lang="ts">
 /** The bar on top of a pane in a split: what runs there, and what you can do with the pane.
  *  Drag it onto another pane to swap or move, or onto the tabs to give it its own tab. */
-import { ArrowLineUpRight, ArrowsIn, ArrowsOut, Broadcast, X } from "phosphor-svelte";
+
 import { broadcast } from "$features/broadcast/broadcast.svelte";
 import { closing } from "$features/terminal/closing.svelte";
 import StateDot from "$features/terminal/StateDot.svelte";
 import { sessions, type Tab } from "$features/terminal/session.svelte";
 import { describeState } from "$features/terminal/state";
 import type { TerminalSession } from "$features/terminal/terminal-session.svelte";
+import { ArrowLineUpRight, ArrowsIn, ArrowsOut, Broadcast, X } from "$lib/icons";
 import IconButton from "$lib/ui/IconButton.svelte";
 
 interface Props {

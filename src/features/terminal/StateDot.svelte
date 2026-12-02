@@ -1,13 +1,13 @@
 <script lang="ts">
 /** A session's state as a small shape, so it never depends on colour alone. */
-import { Warning } from "phosphor-svelte";
+import { Warning } from "$lib/icons";
 import type { Tone } from "./state";
 
 let { tone, label }: { tone: Tone; label: string } = $props();
 </script>
 
 <span class="state" data-tone={tone} role="img" aria-label={label}>
-  {#if tone === "down" || tone === "warn"}<Warning size={13} weight="fill" />{/if}
+  {#if tone === "down" || tone === "warn"}<Warning size={15} />{/if}
 </span>
 
 <style>

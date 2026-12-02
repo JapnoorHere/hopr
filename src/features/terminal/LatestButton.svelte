@@ -1,7 +1,7 @@
 <script lang="ts">
 /** Scrolled back: how much is new below, and a way down. */
 import type { IMarker, Terminal } from "@xterm/xterm";
-import { ArrowDown } from "phosphor-svelte";
+import { ArrowDown } from "$lib/icons";
 import { appear, sink } from "$lib/motion";
 
 let { term, host }: { term: Terminal; host: HTMLElement } = $props();

@@ -1,7 +1,8 @@
 <script lang="ts">
 /** After the first connection to a saved host: one quiet line offering exit codes and folders. */
-import { Sparkle } from "phosphor-svelte";
+
 import { library } from "$features/hosts/library.svelte";
+import { Sparkle } from "$lib/icons";
 import { rise, sink } from "$lib/motion";
 import { toast } from "$lib/ui/toast.svelte";
 import { prefs } from "./prefs.svelte";

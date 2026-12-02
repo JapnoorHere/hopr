@@ -1,8 +1,9 @@
 <script lang="ts">
 /** Stays on top of the terminals for as long as typing goes to several of them. */
-import { Broadcast, CaretDown } from "phosphor-svelte";
+
 import EnvTag from "$features/hosts/EnvTag.svelte";
 import { sessions } from "$features/terminal/session.svelte";
+import { Broadcast, CaretDown } from "$lib/icons";
 import { expand } from "$lib/motion";
 import Menu from "$lib/ui/Menu.svelte";
 import { broadcast } from "./broadcast.svelte";
