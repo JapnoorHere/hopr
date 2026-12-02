@@ -84,6 +84,7 @@ function restoreText(on: boolean) {
 </Group>
 
 <Group title="While you type">
+  <Switch label="Command box" help="A box under the terminal to write commands in, with the ones you ran before. Needs a shell that reports its prompt. It steps aside for full-screen programs." checked={p.commandBox} onchange={(commandBox) => set({ commandBox })} />
   <Switch label="Suggest the rest of a command" help="From your history, your saved commands and folders you worked in. → takes it, Ctrl+→ takes one word. Needs a shell that reports its prompt." checked={p.suggest} onchange={(suggest) => set({ suggest })} />
   <Switch label="Offer a fix after an error" help="A busy port, a branch the server doesn't know, a missing right. It is typed for you, never run." checked={p.quickFixes} onchange={(quickFixes) => set({ quickFixes })} />
   <Switch label="Ask before dangerous commands on production" help="Such as rm -r, DROP TABLE or reboot. It catches slips; a script can still do anything." checked={p.guardProduction} onchange={(guardProduction) => set({ guardProduction })} />

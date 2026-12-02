@@ -23,6 +23,7 @@ import { toast } from "$lib/ui/toast.svelte";
 import { Assist } from "./assist.svelte";
 import { beep } from "./bell";
 import { lastLines } from "./buffer";
+import CommandBox from "./CommandBox.svelte";
 import { sessionSpec } from "./colors";
 import { watchWindowsConsole } from "./conpty";
 import DangerAsk from "./DangerAsk.svelte";
@@ -74,7 +75,24 @@ let searchInitial = $state("");
 let lastQuery = "";
 /** Most matches highlighted at once (the count still covers the whole scrollback). */
 const HIGHLIGHT_LIMIT = 2000;
-let shellMarks: ShellIntegration | null = null;
+let shellMarks = $state.raw<ShellIntegration | null>(null);
+let box = $state<ReturnType<typeof CommandBox>>();
+let room = $state({ width: 0, height: 0 });
+/** Below this the terminal needs the room more than the command box. */
+const BOX_ROOM = { width: 380, height: 300 };
+/** The command box is there: the shell reports its prompt, and there is room. */
+const boxed = $derived(
+  prefs.current.commandBox &&
+    session.integrated &&
+    session.state.kind === "ready" &&
+    room.width >= BOX_ROOM.width &&
+    room.height >= BOX_ROOM.height,
+);
+/** The keyboard goes where commands are written now. */
+function focusLine() {
+  if (box && session.running === null) box.focus();
+  else term?.focus();
+}
 let assist = $state.raw<Assist | null>(null);
 let flash = $state(false);
 let mark = $state.raw<MarkMode | null>(null);
@@ -265,7 +283,10 @@ $effect(() => {
         const text = t.getSelection();
         if (text) void navigator.clipboard.writeText(text);
       },
-      paste: () => void pasting.fromClipboard(),
+      paste: () => {
+        if (box?.focused()) void navigator.clipboard.readText().then((s) => box?.insert(s));
+        else void pasting.fromClipboard();
+      },
       selectAll: () => t.selectAll(),
       cursor: () => ({
         col: t.buffer.active.cursorX,
@@ -295,14 +316,31 @@ $effect(() => {
       scrollToLine: (line) => t.scrollToLine(line),
     });
 
-    t.onData((s) => {
-      if (helper.holds(s)) return;
-      // Typed at a prompt, `;;` picks a snippet; the second one is sent only if you don't.
-      if (picking.typed(s)) return;
+    /** The keyboard went to the command box: to the shell that is still this terminal. */
+    let atBox = false;
+    const send = (s: string) => {
       const bytes = encoder.encode(s);
       session.write(bytes);
       broadcast.mirror(session, bytes);
       shell.typed(s);
+    };
+    t.onData((s) => {
+      if (s === "\x1b[O") {
+        // Where the keyboard went is known a moment later.
+        setTimeout(() => {
+          atBox = box?.focused() ?? false;
+          if (!atBox) send(s);
+        });
+        return;
+      }
+      if (s === "\x1b[I" && atBox) {
+        atBox = false;
+        return;
+      }
+      if (helper.holds(s)) return;
+      // Typed at a prompt, `;;` picks a snippet; the second one is sent only if you don't.
+      if (picking.typed(s)) return;
+      send(s);
     });
     t.onBinary((s) =>
       session.write(
@@ -423,7 +461,8 @@ $effect(() => {
 
 $effect(() => {
   // Again when a page that covered it closes.
-  if (active && term && !searching && !chrome.page) term.focus();
+  void box;
+  if (active && term && !searching && !chrome.page) untrack(focusLine);
 });
 
 // Highlights worked out from this terminal's own colours, so every theme reads well.
@@ -449,11 +488,12 @@ function saveSnippet(text: string) {
 function closeSearch() {
   searching = false;
   search?.clearDecorations();
-  term?.focus();
+  focusLine();
 }
 </script>
 
-<div class="relative h-full w-full" class:flash>
+<div class="flex h-full w-full flex-col" bind:clientWidth={room.width} bind:clientHeight={room.height}>
+<div class="relative min-h-0 w-full flex-1" class:flash>
   <div class="h-full w-full" bind:this={host} onpastecapture={pasting.guard}></div>
   <TerminalDrop {session} paste={(text) => term?.paste(text)} />
   {#if links.at}<LinkTip {...links.at} />{/if}
@@ -504,6 +544,10 @@ function closeSearch() {
     <FixBar {session} ondone={() => term?.focus()} />
   {/if}
   <PasteAsk {pasting} {session} />
+</div>
+{#if boxed && term && shellMarks && assist}
+  <CommandBox bind:this={box} {session} {term} {assist} shell={shellMarks} onhistory={() => { term?.focus(); picking.history(); }} />
+{/if}
 </div>
 
 <style>

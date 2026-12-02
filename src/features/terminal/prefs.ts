@@ -27,6 +27,8 @@ export interface TerminalPrefs {
   snippetKeys: boolean;
   /** The rest of a command as dim text while you type it. */
   suggest: boolean;
+  /** The box to write commands in, under terminals whose shell reports its prompt. */
+  commandBox: boolean;
   /** After a known error, offer the command that helps. */
   quickFixes: boolean;
   /** Ask before a command that is hard to take back runs on a production host. */
@@ -75,6 +77,7 @@ export const DEFAULT_PREFS: TerminalPrefs = {
   copyOnSelect: false,
   snippetKeys: true,
   suggest: true,
+  commandBox: true,
   quickFixes: true,
   guardProduction: true,
   historySearch: false,
@@ -120,6 +123,7 @@ export function parsePrefs(raw: unknown): TerminalPrefs {
     copyOnSelect: bool(r.copyOnSelect, d.copyOnSelect),
     snippetKeys: bool(r.snippetKeys, d.snippetKeys),
     suggest: bool(r.suggest, d.suggest),
+    commandBox: bool(r.commandBox, d.commandBox),
     quickFixes: bool(r.quickFixes, d.quickFixes),
     guardProduction: bool(r.guardProduction, d.guardProduction),
     historySearch: bool(r.historySearch, d.historySearch),

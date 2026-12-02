@@ -34,6 +34,7 @@ export class Assist {
   readonly #ghost: GhostText;
   #taken = Number(readText(TAKEN_KEY)) || 0;
   #sure = false;
+  #run: (() => void) | null = null;
 
   constructor(t: Terminal, shell: ShellIntegration, session: TerminalSession) {
     this.#t = t;
@@ -68,14 +69,24 @@ export class Assist {
 
   /** Before `typed` is sent. True: it is held back until `answer`. */
   holds(typed: string): boolean {
-    if (typed !== "\r" || this.#sure || !prefs.current.guardProduction) return false;
+    if (typed !== "\r" || this.#sure) return false;
     if (this.#t.buffer.active.type === "alternate") return false;
-    const hosts = broadcast.reaches(this.#session).filter((s) => s.environment === "prod");
-    if (hosts.length === 0) return false;
     const line = this.#shell.line();
-    const command = line.exact ? line.text.trim() : afterPrompt(line.text);
-    const what = danger(command);
+    return this.asks(line.exact ? line.text.trim() : afterPrompt(line.text), () => {
+      this.#sure = true;
+      this.#t.input("\r");
+      this.#sure = false;
+    });
+  }
+
+  /** Before `command` runs. True: production is in reach and it is hard to take back, so
+   *  `run` waits for the answer. */
+  asks(command: string, run: () => void): boolean {
+    if (!prefs.current.guardProduction) return false;
+    const hosts = broadcast.reaches(this.#session).filter((s) => s.environment === "prod");
+    const what = hosts.length ? danger(command) : null;
     if (!what) return false;
+    this.#run = run;
     this.held = { command, what, hosts: hosts.map((s) => s.label) };
     return true;
   }
@@ -83,10 +94,8 @@ export class Assist {
   /** Run it after all, or leave it on the line to change. */
   answer(run: boolean) {
     this.held = null;
-    if (!run) return;
-    this.#sure = true;
-    this.#t.input("\r");
-    this.#sure = false;
+    if (run) this.#run?.();
+    this.#run = null;
   }
 
   dispose() {
