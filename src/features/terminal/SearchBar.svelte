@@ -177,26 +177,26 @@ function onkeydown(e: KeyboardEvent) {
       bind:value={query}
       {onkeydown}
       oninput={() => walk.reset()}
-      class="min-w-0 flex-1 bg-transparent text-sm text-fg outline-none placeholder:text-muted"
-      placeholder="Find in output (↑ recent)"
+      class="min-w-0 flex-1 bg-transparent text-fg outline-none placeholder:text-muted"
+      placeholder="Find in this terminal"
       spellcheck="false"
       aria-label="Find in terminal output"
       aria-invalid={missing}
     />
     <span class="count tabular shrink-0 text-sm" aria-live="polite">{label}</span>
-    <IconButton size={32} label="Match case" active={caseSensitive} pressed={caseSensitive} onclick={() => (caseSensitive = !caseSensitive)}><span class="glyph">Aa</span></IconButton>
-    <IconButton size={32} label="Whole word" active={wholeWord} pressed={wholeWord} onclick={() => (wholeWord = !wholeWord)}><span class="glyph underline underline-offset-2">ab</span></IconButton>
-    <IconButton size={32} label="Regular expression" active={regex} pressed={regex} onclick={() => (regex = !regex)}><span class="glyph">.*</span></IconButton>
+    <IconButton size={36} label="Match case" active={caseSensitive} pressed={caseSensitive} onclick={() => (caseSensitive = !caseSensitive)}><span class="glyph">Aa</span></IconButton>
+    <IconButton size={36} label="Whole word" active={wholeWord} pressed={wholeWord} onclick={() => (wholeWord = !wholeWord)}><span class="glyph underline underline-offset-2">ab</span></IconButton>
+    <IconButton size={36} label="Regular expression" active={regex} pressed={regex} onclick={() => (regex = !regex)}><span class="glyph">.*</span></IconButton>
     {#if session.hasPrompts}
-      <IconButton size={32} label="Only in this command's output" active={!!within} pressed={!!within} onclick={() => (within = within ? null : commandRows())}><SquareHalfBottom size={18} /></IconButton>
+      <IconButton size={36} label="Only in this command's output" active={!!within} pressed={!!within} onclick={() => (within = within ? null : commandRows())}><SquareHalfBottom size={18} /></IconButton>
     {/if}
     {#if others.length}
-      <IconButton size={32} label="Also look in other terminals" active={everywhere} pressed={everywhere} onclick={() => (everywhere = !everywhere)}><Stack size={18} /></IconButton>
+      <IconButton size={36} label="Also look in other terminals" active={everywhere} pressed={everywhere} onclick={() => (everywhere = !everywhere)}><Stack size={18} /></IconButton>
     {/if}
     <span class="sep" aria-hidden="true"></span>
-    <IconButton size={32} label="Previous match" shortcut="Shift+Enter" disabled={!count?.total} onclick={() => step(true)}><ArrowUp size={18} /></IconButton>
-    <IconButton size={32} label="Next match" shortcut="Enter" disabled={!count?.total} onclick={() => step(false)}><ArrowDown size={18} /></IconButton>
-    <IconButton size={32} label="Close" shortcut="Esc" tip="bottom-end" onclick={onclose}><X size={18} /></IconButton>
+    <IconButton size={36} label="Previous match" shortcut="Shift+Enter" disabled={!count?.total} onclick={() => step(true)}><ArrowUp size={18} /></IconButton>
+    <IconButton size={36} label="Next match" shortcut="Enter" disabled={!count?.total} onclick={() => step(false)}><ArrowDown size={18} /></IconButton>
+    <IconButton size={36} label="Close" shortcut="Esc" tip="bottom-end" onclick={onclose}><X size={18} /></IconButton>
   </div>
   {#if everywhere && query}
     <ul class="elsewhere" aria-label="Matches in other terminals">
@@ -217,27 +217,21 @@ function onkeydown(e: KeyboardEvent) {
 <style>
   .bar {
     position: absolute;
-    top: 6px;
-    right: 18px;
+    top: 10px;
+    right: 20px;
     /* Over the exit chips xterm draws on the text. */
     z-index: 9;
-    width: min(480px, calc(100% - 36px));
+    width: min(560px, calc(100% - 36px));
     background: var(--surface-3);
-    border-radius: var(--radius);
+    border-radius: 26px;
     box-shadow: var(--shadow-pop);
-    transition: border-color var(--dur-fast) var(--ease-out);
   }
   .row {
     display: flex;
     align-items: center;
     gap: 2px;
-    padding: 4px 4px 4px 10px;
-  }
-  .bar:focus-within {
-    border-color: color-mix(in oklab, var(--accent) 55%, var(--border-strong));
-  }
-  .bar.missing {
-    border-color: color-mix(in oklab, var(--danger) 70%, transparent);
+    height: 52px;
+    padding: 0 10px 0 20px;
   }
   .count {
     min-width: 52px;
@@ -249,7 +243,7 @@ function onkeydown(e: KeyboardEvent) {
     color: var(--danger);
   }
   .glyph {
-    font: 500 12px var(--font-mono);
+    font: 500 14px var(--font-mono);
   }
   .sep {
     width: 1px;
@@ -259,7 +253,7 @@ function onkeydown(e: KeyboardEvent) {
   }
   .elsewhere {
     max-height: 180px;
-    padding: 4px;
+    padding: 8px;
     overflow-y: auto;
     border-top: 1px solid var(--border);
   }
@@ -268,8 +262,8 @@ function onkeydown(e: KeyboardEvent) {
     width: 100%;
     align-items: center;
     gap: 12px;
-    height: 36px;
-    padding: 0 8px;
+    height: 40px;
+    padding: 0 12px;
     font-size: 14px;
     text-align: left;
     color: var(--text);

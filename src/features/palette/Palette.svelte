@@ -126,7 +126,7 @@ const hostText = $derived(acting ? "" : text);
 {#snippet marked(title: string)}{#each highlight(title, hostText) as part, i (i)}{#if part.hit}<mark class="hit">{part.text}</mark>{:else}{part.text}{/if}{/each}{/snippet}
 
 <Modal
-  label="Command palette"
+  label="Search"
   onclose={() => palette.close()}
   onescape={() => {
     if (!acting) return false;
@@ -141,7 +141,7 @@ const hostText = $derived(acting ? "" : text);
       {#if acting}
         <button type="button" class="chip" onclick={back} aria-label="Back to all results">{acting.host.label}<X size={16} /></button>
       {:else}
-        <MagnifyingGlass size={20} class="shrink-0 text-muted" />
+        <MagnifyingGlass size={22} class="shrink-0 text-muted" />
       {/if}
       <input
         bind:this={input}
@@ -151,11 +151,11 @@ const hostText = $derived(acting ? "" : text);
           list?.scrollTo({ top: 0 });
         }}
         {onkeydown}
-        placeholder={acting ? "What to do with it" : "Search hosts, tabs and commands, or type user@host"}
+        placeholder={acting ? "What to do with it" : "Search servers, open terminals and actions"}
         spellcheck="false"
         autocomplete="off"
         role="combobox"
-        aria-label="Command palette"
+        aria-label="Search Hopr"
         aria-expanded="true"
         aria-autocomplete="list"
         aria-controls="palette-results"
@@ -212,8 +212,7 @@ const hostText = $derived(acting ? "" : text);
       {/each}
     </div>
     <footer>
-      <span><kbd>↑↓</kbd> Move</span>
-      <span><kbd>Enter</kbd> {current?.host ? "Connect" : "Open"}</span>
+            <span><kbd>Enter</kbd> {current?.host ? "Connect" : "Open"}</span>
       {#if current?.host}<span><kbd>→</kbd> More</span>{/if}
       {#if acting}<span><kbd>Esc</kbd> Back</span>{:else}
         <span class="push"><kbd>&gt;</kbd> Commands</span><span><kbd>@</kbd> Servers</span>
@@ -226,55 +225,56 @@ const hostText = $derived(acting ? "" : text);
   .box {
     display: flex;
     flex-direction: column;
-    width: min(640px, calc(100vw - 32px));
+    width: min(680px, calc(100vw - 32px));
     height: fit-content;
     overflow: hidden;
     background: var(--surface-3);
-    border-radius: var(--radius-lg);
+    border-radius: 30px;
     box-shadow: var(--shadow-pop);
   }
   .ask {
     display: flex;
-    gap: 10px;
+    gap: 14px;
     align-items: center;
-    height: 52px;
-    padding: 0 16px;
+    height: 64px;
+    padding: 0 24px;
   }
   .ask input {
     flex: 1;
     min-width: 0;
-    font-size: 15px;
+    height: 100%;
+    font-size: 17px;
     color: var(--text);
     background: transparent;
     outline: none;
   }
   .ask input::placeholder {
-    color: var(--text-faint);
+    color: var(--text-muted);
   }
   .chip {
     display: inline-flex;
     flex-shrink: 0;
-    gap: 6px;
+    gap: 8px;
     align-items: center;
-    max-width: 220px;
-    height: 26px;
-    padding: 0 8px;
+    max-width: 240px;
+    height: 36px;
+    padding: 0 12px 0 16px;
+    margin-left: -10px;
     overflow: hidden;
-    font-size: 14px;
-    color: var(--text);
+    font-weight: 500;
+    color: var(--tonal-fg);
     white-space: nowrap;
-    background: var(--surface-3);
-    border-radius: var(--radius-sm);
+    background: var(--tonal);
+    border-radius: 999px;
   }
   .results {
     position: relative;
-    max-height: min(420px, calc(100vh - 220px));
-    padding: 4px 6px 6px;
+    max-height: min(460px, calc(100vh - 230px));
+    padding: 0 10px 10px;
     overflow-y: auto;
-    border-top: 1px solid var(--border);
   }
   .head {
-    padding: 10px 10px 4px;
+    padding: 14px 14px 6px;
     font-size: 14px;
     font-weight: 500;
     color: var(--text-muted);
@@ -283,26 +283,24 @@ const hostText = $derived(acting ? "" : text);
     position: relative;
     z-index: 1;
     display: flex;
-    gap: 10px;
+    gap: 14px;
     align-items: center;
-    height: 36px;
-    padding: 0 6px 0 10px;
-    font-size: 14px;
+    height: 46px;
+    padding: 0 8px 0 14px;
     cursor: default;
-    border-radius: var(--radius-sm);
+    border-radius: 14px;
   }
   .title {
     flex-shrink: 0;
     max-width: 60%;
     overflow: hidden;
-    color: var(--text);
     text-overflow: ellipsis;
     white-space: nowrap;
   }
   .hit {
-    color: inherit;
-    background: color-mix(in oklab, var(--accent) 30%, transparent);
-    border-radius: 2px;
+    color: var(--tonal-fg);
+    background: var(--tonal);
+    border-radius: 3px;
   }
   .detail {
     min-width: 0;
@@ -315,18 +313,18 @@ const hostText = $derived(acting ? "" : text);
   .end {
     display: flex;
     flex-shrink: 0;
-    gap: 6px;
+    gap: 8px;
     align-items: center;
-    margin-left: auto;
     padding-right: 4px;
+    margin-left: auto;
   }
   .more {
     display: grid;
+    place-items: center;
     width: 32px;
     height: 32px;
-    place-items: center;
     color: var(--text-muted);
-    border-radius: var(--radius-sm);
+    border-radius: 50%;
     opacity: 0;
   }
   .more.on {
@@ -337,31 +335,29 @@ const hostText = $derived(acting ? "" : text);
     background: var(--surface-4);
   }
   .none {
-    padding: 18px 10px 10px;
-    font-size: 14px;
+    padding: 22px 14px 14px;
     color: var(--text-muted);
   }
   .hi {
     position: absolute;
     top: 0;
-    right: 6px;
-    left: 6px;
+    right: 10px;
+    left: 10px;
     pointer-events: none;
-    background: var(--surface-3);
-    border-radius: var(--radius-sm);
-    box-shadow: inset 2px 0 0 var(--accent);
+    background: var(--surface-4);
+    border-radius: 14px;
     transition: transform var(--dur-fast) var(--ease-out);
   }
   footer {
     display: flex;
-    gap: 16px;
-    padding: 8px 16px;
+    gap: 22px;
+    padding: 12px 24px 14px;
     font-size: 14px;
     color: var(--text-muted);
     border-top: 1px solid var(--border);
   }
   footer kbd {
-    margin-right: 3px;
+    margin-right: 5px;
     font-family: inherit;
     font-weight: 500;
     color: var(--text);

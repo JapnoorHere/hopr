@@ -165,11 +165,9 @@ function drag(e: PointerEvent, d: Divider) {
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
+    border-radius: 18px;
     background: var(--term-bg, var(--bg));
     transition:
-      border-color var(--dur) var(--ease-out),
       box-shadow var(--dur-slow) var(--ease-out),
       filter var(--dur-slow) var(--ease-out);
   }
@@ -185,9 +183,10 @@ function drag(e: PointerEvent, d: Divider) {
     font-weight: 500;
     color: var(--text);
     pointer-events: none;
-    background: color-mix(in oklab, var(--accent) 20%, transparent);
-    border: 2px solid var(--accent);
-    border-radius: var(--radius-lg);
+    color: var(--tonal-fg);
+    background: color-mix(in oklab, var(--tonal) 86%, transparent);
+    border-radius: 18px;
+    box-shadow: inset 0 0 0 2px var(--accent);
   }
   .edge-to-edge .workspace-area,
   .edge-to-edge .card {
@@ -197,12 +196,19 @@ function drag(e: PointerEvent, d: Divider) {
     border: 0;
     border-radius: 0;
   }
-  /* In a split, the focused card lifts with a faint accent ring; the others rest. */
-  .pane.focused .card {
-    border-color: color-mix(in oklab, var(--accent) 75%, var(--border));
+  /* In a split every pane has an edge; the one in use has a clear one. */
+  .pane:is(.focused, .resting) .card::after {
+    position: absolute;
+    inset: 0;
+    z-index: 13;
+    pointer-events: none;
+    content: "";
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 1px var(--border-strong);
+    transition: box-shadow var(--dur) var(--ease-out);
   }
-  .pane.resting .card {
-    filter: brightness(0.92);
+  .pane.focused .card::after {
+    box-shadow: inset 0 0 0 2px var(--accent);
   }
   .divider {
     position: absolute;

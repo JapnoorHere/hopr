@@ -4,7 +4,7 @@
 
 import { broadcast } from "$features/broadcast/broadcast.svelte";
 import { closing } from "$features/terminal/closing.svelte";
-import StateDot from "$features/terminal/StateDot.svelte";
+import StateMark from "$features/terminal/StateMark.svelte";
 import { sessions, type Tab } from "$features/terminal/session.svelte";
 import { describeState } from "$features/terminal/state";
 import type { TerminalSession } from "$features/terminal/terminal-session.svelte";
@@ -34,12 +34,12 @@ const zoomed = $derived(tab.zoomed === session.key);
     if (!(e.target as Element).closest("button")) sessions.zoom(session);
   }}
 >
-  <StateDot tone={info.tone} label={info.label} />
+  <StateMark tone={info.tone} label={info.label} inline />
   <span class="name truncate">{session.title ?? session.label}</span>
   {#if session.title && session.title !== session.label}
     <span class="truncate text-faint">{session.label}</span>
   {/if}
-  {#if session.environment === "prod"}<span class="prod">Production</span>{/if}
+  {#if session.environment === "prod"}<span class="tag prod">Production</span>{/if}
   <span class="flex-1"></span>
   {#if zoomed}<span class="tabular shrink-0 text-faint">{all.indexOf(session) + 1} of {all.length}</span>{/if}
   {#if broadcast.offers(session.key)}
@@ -67,13 +67,11 @@ const zoomed = $derived(tab.zoomed === session.key);
     display: flex;
     flex-shrink: 0;
     align-items: center;
-    gap: 6px;
-    height: 36px;
-    padding: 0 4px 0 10px;
+    gap: 9px;
+    height: 40px;
+    padding: 0 5px 0 14px;
     font-size: 14px;
     color: var(--text-muted);
-    background: var(--surface-1);
-    border-bottom: 1px solid var(--border);
     cursor: grab;
     touch-action: none;
     user-select: none;
@@ -82,33 +80,24 @@ const zoomed = $derived(tab.zoomed === session.key);
     color: var(--text);
     font-weight: 500;
   }
-  .prod {
-    flex-shrink: 0;
-    padding: 0 6px;
-    font-weight: 500;
-    line-height: 18px;
-    color: var(--danger);
-    background: color-mix(in oklab, var(--danger) 14%, transparent);
-    border-radius: 8px;
-  }
   .gets {
     display: flex;
     flex-shrink: 0;
     gap: 5px;
     align-items: center;
-    height: 20px;
-    padding: 0 8px;
-    border: 1px solid var(--border-strong);
+    height: 28px;
+    padding: 0 12px;
+    box-shadow: inset 0 0 0 1px var(--border-strong);
     border-radius: 999px;
   }
   .gets:hover {
     color: var(--text);
-    background: var(--surface-3);
+    background: var(--surface-4);
   }
   .gets.on {
-    color: var(--accent);
-    background: color-mix(in oklab, var(--accent) 14%, transparent);
-    border-color: transparent;
+    color: var(--tonal-fg);
+    background: var(--tonal);
+    box-shadow: none;
   }
   .actions {
     display: flex;
