@@ -1,7 +1,7 @@
 /**
- * The connecting card's model: where a connection is on its route (this computer → jump
+ * The connecting page's model: where a connection is on its route (this computer → jump
  * hosts → server) and at which stage, built up from the session states the backend sends.
- * Pure, so the card's logic tests without a DOM.
+ * Pure, so the page's logic tests without a DOM.
  */
 import type { SessionState } from "$lib/ipc";
 
@@ -110,7 +110,7 @@ const METHODS: Record<string, string> = {
   "keyboard-interactive": "a code",
 };
 
-/** What the card says, in plain words. `names` = the hop names, outermost first. */
+/** What the page says, in plain words. `names` = the hop names, outermost first. */
 export function stageLabel(p: Progress, names: string[]): string {
   const here = names.at(p.hop - 1) ?? "the server";
   const via = p.hop > 1 ? names.at(p.hop - 2) : undefined;
@@ -133,23 +133,26 @@ export function stageLabel(p: Progress, names: string[]): string {
   }
 }
 
-/** The five steps shown under the route, and how far along each is. */
-export const STEPS: { stage: Stage; label: string }[] = [
-  { stage: "reach", label: "Reach" },
-  { stage: "secure", label: "Secure" },
-  { stage: "login", label: "Log in" },
-  { stage: "shell", label: "Shell" },
-  { stage: "ready", label: "Ready" },
+/** The steps people see, and the stages each one covers. */
+export const STEPS: { stages: Stage[]; label: string }[] = [
+  { stages: ["reach"], label: "Finding the server" },
+  { stages: ["secure", "verify"], label: "Checking its key" },
+  { stages: ["login", "shell"], label: "Signing in" },
 ];
 
 const ORDER: Stage[] = ["reach", "secure", "verify", "login", "shell", "ready"];
 
-/** Steps follow the hop being worked on; the route above shows which hop that is. */
-export function stepState(p: Progress, step: Stage): Part {
+/** Steps follow the hop being worked on; the route shows which hop that is. */
+export function stepState(p: Progress, stages: Stage[]): Part {
+  if (p.stage === "ready") return "done";
   const at = ORDER.indexOf(p.stage);
-  const mine = ORDER.indexOf(step);
-  if (mine < at) return "done";
-  if (mine > at) return "idle";
-  if (step === "ready") return "done";
-  return p.failed ? "broken" : "active";
+  if (stages.includes(p.stage)) return p.failed ? "broken" : "active";
+  return ORDER.indexOf(stages[0] ?? "ready") < at ? "done" : "idle";
+}
+
+/** How much of the ring is drawn, 0 to 1: over all hops, never quite full before the end. */
+export function ringPart(p: Progress): number {
+  if (p.stage === "ready") return 1;
+  const steps = ORDER.length - 1;
+  return (p.hop - 1 + (ORDER.indexOf(p.stage) + 0.6) / steps) / Math.max(1, p.total);
 }

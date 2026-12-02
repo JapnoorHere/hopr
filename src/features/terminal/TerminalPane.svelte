@@ -8,13 +8,13 @@ import { shell } from "$features/shell/shell.state.svelte";
 import { snippets } from "$features/snippets/snippets.svelte";
 import { appearance } from "$lib/design/appearance.svelte";
 import { terminalBackground } from "$lib/design/themes";
-import { WarningCircle } from "$lib/icons";
-import { appear, rise, shake, sink, springIn } from "$lib/motion";
+import { appear, rise, sink } from "$lib/motion";
 import { motion, motionLevel } from "$lib/platform";
 import { toast } from "$lib/ui/toast.svelte";
 import AuthPromptCard from "./AuthPromptCard.svelte";
 import ConnectCard from "./ConnectCard.svelte";
-import ConnectRoute from "./ConnectRoute.svelte";
+import ConnectFailed from "./ConnectFailed.svelte";
+import ConnectStage from "./ConnectStage.svelte";
 import { sessionSpec } from "./colors";
 import { advance, type Progress, START } from "./connect";
 import { terminalEngine } from "./engine";
@@ -23,7 +23,7 @@ import IntegrateOffer from "./IntegrateOffer.svelte";
 import { prefs } from "./prefs.svelte";
 import SessionStrip from "./SessionStrip.svelte";
 import { sessions } from "./session.svelte";
-import { describeState, isBusy, nextStep } from "./state";
+import { isBusy } from "./state";
 import { type TerminalSession } from "./terminal-session.svelte";
 
 let {
@@ -33,7 +33,6 @@ let {
 }: { session: TerminalSession; active: boolean; shown?: boolean } = $props();
 
 const phase = $derived(session.state);
-const info = $derived(describeState(phase));
 const busy = $derived(isBusy(phase));
 const ended = $derived(phase.kind === "closed");
 let pane = $state<HTMLDivElement>();
@@ -124,11 +123,6 @@ $effect(() => {
     sizeTimer = setTimeout(() => (sizeBadge = null), 900);
   });
 });
-
-/** Shake the failure card once when it appears. */
-function shaken(node: HTMLElement) {
-  requestAnimationFrame(() => shake(node, 8));
-}
 
 function editConnection() {
   const t = session.target;
@@ -224,91 +218,44 @@ $effect(() => {
   {/if}
 
   {#if busy || celebrating}
-    <!-- The route lights up stage by stage (motion plan, M2). A short delay keeps very
-         fast connections from flashing the card. -->
-    <div class="overlay" in:fade={{ duration: motion(160), delay: motion(300) }} out:fade={{ duration: motion(200) }}>
-      <div
-        class="flex w-full justify-center"
-        in:springIn={{ scale: 0.96, y: 8, delay: 300 }}
-        out:sink={{ scale: 0.92, y: -10, duration: 200 }}
-      >
-        <ConnectCard
-          {progress}
-          {names}
-          address={session.address}
-          oncancel={() => sessions.close(session)}
-        />
-      </div>
-    </div>
+    <!-- Very fast connections are through before this page shows. -->
+    <ConnectStage {session} {progress} delay={300}>
+      <ConnectCard {progress} {names} label={session.label} address={session.address} oncancel={() => sessions.close(session)} />
+    </ConnectStage>
   {:else if phase.kind === "reconnecting" || ended}
     <SessionStrip {session} {active} />
   {:else if phase.kind === "verifying_host_key"}
-    <div class="overlay" transition:fade={{ duration: motion(140) }}>
-      <div class="flex flex-col items-center gap-4" in:springIn={{ scale: 0.97, y: 6 }}>
-        <div class="w-72"><ConnectRoute {progress} {names} compact /></div>
-        <HostKeyCard front={sessions.active === session} prompt={phase.prompt} production={session.environment === "prod"} onanswer={(d) => session.answerHostKey(d)} />
-      </div>
-    </div>
+    <ConnectStage {session} {progress} asking>
+      <HostKeyCard front={sessions.active === session} prompt={phase.prompt} production={session.environment === "prod"} onanswer={(d) => session.answerHostKey(d)} />
+    </ConnectStage>
   {:else if phase.kind === "prompting"}
-    <div class="overlay" transition:fade={{ duration: motion(140) }}>
-      <div class="flex flex-col items-center gap-4">
-        <div class="w-72"><ConnectRoute {progress} {names} compact /></div>
-        {#key phase.prompt}
-          <div in:springIn={{ scale: 0.97, y: 10 }}>
-            <AuthPromptCard front={sessions.active === session} prompt={phase.prompt} onanswer={(r, remember) => session.answerPrompt(r, remember)} />
-          </div>
-        {/key}
-      </div>
-    </div>
+    <ConnectStage {session} {progress} asking>
+      {#key phase.prompt}
+        <AuthPromptCard front={sessions.active === session} prompt={phase.prompt} onanswer={(r, remember) => session.answerPrompt(r, remember)} />
+      {/key}
+    </ConnectStage>
   {:else if phase.kind === "failed"}
-    {@const failed = phase.error}
-    <div class="overlay" transition:fade={{ duration: motion(120) }}>
-      <div class="panel w-96" role="alert" use:shaken>
-        {#if session.target.kind !== "local"}
-          <div class="mb-1"><ConnectRoute {progress} {names} /></div>
-        {/if}
-        <div class="flex items-start gap-3">
-          <span class="mt-0.5 text-danger"><WarningCircle size={20} /></span>
-          <div class="min-w-0 flex-1">
-            <p class="text-sm font-medium text-fg">{failed.message}</p>
-            <p class="tabular mt-0.5 text-sm text-muted">{session.address ?? session.label}</p>
-            {#if nextStep(failed.code)}<p class="mt-2 text-sm text-muted">{nextStep(failed.code)}</p>{/if}
-          </div>
-        </div>
-        {#if failed.detail}
-          <details class="text-sm text-muted">
-            <summary class="cursor-default select-none">Technical details</summary>
-            <pre class="mt-2 font-mono break-all whitespace-pre-wrap select-text text-muted">{failed.detail}</pre>
-            <button type="button" class="mt-1.5 text-accent hover:underline" onclick={() => copyText(`${failed.message}\n${failed.detail}`, "Details")}>Copy details</button>
-          </details>
-        {/if}
-        <div class="flex justify-end gap-2">
-          <button type="button" class="btn-ghost" onclick={() => sessions.close(session)}>Close</button>
-          {#if session.target.kind !== "local"}
-            <button type="button" class="btn-ghost" onclick={editConnection}>Edit connection</button>
-          {/if}
-          <button type="button" class="btn-primary" onclick={() => sessions.retry(session)}>Retry</button>
-        </div>
-      </div>
-    </div>
+    <ConnectStage {session} {progress}>
+      <ConnectFailed
+        error={phase.error}
+        where={session.address ?? session.label}
+        local={session.target.kind === "local"}
+        onclose={() => sessions.close(session)}
+        onedit={editConnection}
+        onretry={() => sessions.retry(session)}
+        oncopy={(text) => copyText(text, "Details")}
+      />
+    </ConnectStage>
   {/if}
 </div>
 
 <style>
+  /* Production, and typing into several at once, show as a line along the edge. */
   .broadcasting {
     box-shadow: inset 3px 0 0 var(--accent);
   }
-  /* Production hosts get a red left edge (§9.5). */
   .prod {
-    box-shadow: inset 2px 0 0 var(--danger);
-  }
-  .overlay {
-    position: absolute;
-    inset: 0;
-    z-index: 10;
-    display: grid;
-    place-items: center;
-    background: color-mix(in oklab, var(--bg) 70%, transparent);
+    box-shadow: inset 3px 0 0 var(--danger);
   }
   /* A finished session fades back so it doesn't read as live; scrollback stays readable. */
   .relative :global(.xterm) {
@@ -326,11 +273,10 @@ $effect(() => {
     display: flex;
     align-items: center;
     gap: 8px;
-    padding: 5px 10px;
+    padding: 9px 16px;
     text-align: left;
     background: var(--surface-3);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
+    border-radius: 18px;
     box-shadow: var(--shadow-pop);
   }
   .sticky .exit {
@@ -351,16 +297,14 @@ $effect(() => {
     z-index: 45;
     display: flex;
     flex-direction: column;
-    width: 210px;
-    padding: 4px;
+    width: 230px;
+    padding: 8px;
     background: var(--surface-3);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
+    border-radius: 18px;
     box-shadow: var(--shadow-pop);
   }
   .block-menu button {
-    padding: 6px 8px;
-    font-size: 14px;
+    padding: 9px 12px;
     text-align: left;
     color: var(--text);
     border-radius: var(--radius-sm);
@@ -381,8 +325,7 @@ $effect(() => {
     font-weight: 500;
     color: var(--text);
     background: var(--surface-3);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
+    border-radius: 18px;
     box-shadow: var(--shadow-pop);
     translate: -50% -50%;
     pointer-events: none;

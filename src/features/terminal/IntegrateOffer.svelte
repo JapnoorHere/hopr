@@ -92,8 +92,8 @@ $effect(() => {
 
 {#if offering}
   <div class="offer" class:above role="status" in:rise={{ y: 8 }} out:sink={{ y: 8, duration: 120 }}>
-    <Sparkle size={16} class="shrink-0 text-accent" />
-    <span class="min-w-0 flex-1 text-sm text-fg">
+    <Sparkle size={20} class="shrink-0 text-muted" />
+    <span class="min-w-0 flex-1 ">
       See results, times and folders for each command on {session.label}?
       <span class="text-muted">Hopr types one line into the shell each time you connect. Nothing is installed.</span>
     </span>
@@ -112,10 +112,10 @@ $effect(() => {
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 8px 8px 8px 14px;
+    padding: 9px 9px 9px 20px;
     background: var(--surface-3);
     border: 1px solid var(--border-strong);
-    border-radius: var(--radius);
+    border-radius: 28px;
     box-shadow: var(--shadow-pop);
   }
   .offer.above {

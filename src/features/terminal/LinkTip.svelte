@@ -17,7 +17,7 @@ let { uri, x, y }: { uri: string; x: number; y: number } = $props();
     display: flex;
     gap: 10px;
     max-width: min(560px, 90%);
-    padding: 5px 10px;
+    padding: 7px 14px;
     pointer-events: none;
     background: var(--surface-3);
     border-radius: var(--radius-sm);

@@ -1,19 +1,25 @@
 <script lang="ts">
+/** While it connects: what is happening now, the steps left, and a way out. */
 import { onDestroy } from "svelte";
-import { appear } from "$lib/motion";
-import Kbd from "$lib/ui/Kbd.svelte";
-import ConnectRoute from "./ConnectRoute.svelte";
+import { Check, Warning } from "$lib/icons";
+import { appear, pop } from "$lib/motion";
 import { type Progress, STEPS, stageLabel, stepState } from "./connect";
 
-/** The card over a connecting tab: the route, what is happening now, and the steps left. */
 let {
   progress,
   names,
+  label,
   address,
   oncancel,
-}: { progress: Progress; names: string[]; address: string | null; oncancel: () => void } = $props();
+}: {
+  progress: Progress;
+  names: string[];
+  label: string;
+  address: string | null;
+  oncancel: () => void;
+} = $props();
 
-const label = $derived(stageLabel(progress, names));
+const now = $derived(stageLabel(progress, names));
 
 // Slow connections get a quiet timer, then a hint about what might be wrong.
 const started = Date.now();
@@ -22,111 +28,97 @@ const tick = setInterval(() => (elapsed = Math.floor((Date.now() - started) / 10
 onDestroy(() => clearInterval(tick));
 </script>
 
-<div class="card panel" role="status" aria-live="polite">
-  <ConnectRoute {progress} {names} />
-
-  <div class="flex min-h-10 flex-col items-center justify-center gap-0.5 text-center">
-    {#key label}
-      {#if progress.stage === "ready"}
-        <p class="text-sm font-medium text-success" in:appear={{ y: 4, duration: 200 }}>{label}</p>
-      {:else}
-        <p class="shimmer-text text-sm font-medium" in:appear={{ y: 4, duration: 200 }}>{label}…</p>
-      {/if}
-    {/key}
-    {#if address}<p class="tabular text-sm text-faint">{address}</p>{/if}
-  </div>
-
-  <ol class="steps" aria-label="Steps">
-    {#each STEPS as s (s.stage)}
-      <li data-part={stepState(progress, s.stage)}>
-        <span class="pip"></span>
-        <span>{s.label}</span>
-      </li>
-    {/each}
-  </ol>
-
-  <div class="flex items-center gap-2">
-    <span class="flex-1 text-sm text-faint">
-      {#if progress.waking && !progress.failed}
-        <span class="tabular" in:appear>It didn't answer, so Hopr woke it. Starting can take a minute or two. {elapsed} s</span>
-      {:else if elapsed >= 8}
-        <span in:appear>Still trying after {elapsed} s. The server may be busy, or a firewall may block it.</span>
-      {:else if elapsed >= 3}
-        <span class="tabular" in:appear>{elapsed} s</span>
-      {/if}
-    </span>
-    <button type="button" class="btn-ghost inline-flex items-center gap-2" title="Cancel (Esc)" onclick={oncancel}>
-      Cancel <Kbd keys="Esc" />
-    </button>
-  </div>
+<div role="status" aria-live="polite">
+  <h2>{progress.stage === "ready" ? "Connected" : `Connecting to ${label}`}</h2>
+  {#if address}<p class="say tabular">{address}</p>{/if}
+  <span class="sr-only">{now}</span>
 </div>
 
+<ol aria-label="Steps">
+  {#each STEPS as s (s.label)}
+    {@const part = stepState(progress, s.stages)}
+    <li data-part={part}>
+      <span class="at">
+        {#if part === "done"}<span in:pop><Check size={18} /></span>
+        {:else if part === "broken"}<Warning size={18} />
+        {:else if part === "active"}<span class="spin"></span>
+        {:else}<span class="dot"></span>{/if}
+      </span>
+      {s.label}
+      {#if part === "active" && progress.stage === "login" && progress.method}<span class="text-muted" in:appear>{now.replace("Logging in ", "")}</span>{/if}
+    </li>
+  {/each}
+</ol>
+
+<p class="say wait tabular">
+  {#if progress.waking && !progress.failed}
+    <span in:appear>It didn't answer, so Hopr woke it. Starting can take a minute or two. {elapsed} s</span>
+  {:else if elapsed >= 8}
+    <span in:appear>Still trying after {elapsed} s. The server may be busy, or a firewall may block it.</span>
+  {:else if elapsed >= 3}
+    <span in:appear>{elapsed} s</span>
+  {/if}
+</p>
+<button type="button" class="btn-secondary" title="Cancel (Esc)" onclick={oncancel}>Cancel</button>
+
 <style>
-  .card {
-    width: min(420px, calc(100% - 32px));
-    gap: 16px;
-    padding: 20px 20px 12px;
-    box-shadow: var(--shadow-pop);
-  }
-  .steps {
+  ol {
     display: flex;
-    gap: 4px;
-    padding: 0;
-    margin: 0;
-    list-style: none;
-  }
-  .steps li {
-    display: flex;
-    flex: 1;
     flex-direction: column;
+    gap: 12px;
+  }
+  li {
+    display: flex;
+    gap: 12px;
     align-items: center;
-    gap: 6px;
-    font-size: 14px;
     color: var(--text-faint);
     transition: color var(--dur) var(--ease-out);
-  }
-  .pip {
-    width: 100%;
-    height: 3px;
-    border-radius: 999px;
-    background: var(--border);
-    background-image: linear-gradient(var(--success), var(--success));
-    background-repeat: no-repeat;
-    background-size: 0% 100%;
-    transition: background-size var(--dur-slow) var(--ease-out);
   }
   li[data-part="done"] {
     color: var(--text-muted);
   }
-  li[data-part="done"] .pip {
-    background-size: 100% 100%;
-  }
   li[data-part="active"] {
+    font-weight: 500;
     color: var(--text);
   }
-  li[data-part="active"] .pip {
-    background-image: linear-gradient(90deg, transparent, var(--accent), transparent);
-    background-size: 50% 100%;
-    animation: hopr-pip 1.1s var(--ease-in-out) infinite;
+  li[data-part="active"] .text-muted {
+    font-weight: 400;
   }
   li[data-part="broken"] {
     color: var(--danger);
   }
-  li[data-part="broken"] .pip {
-    background: var(--danger);
+  .at {
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
   }
-  @keyframes hopr-pip {
-    from {
-      background-position: -100% 0;
-    }
+  [data-part="done"] .at {
+    color: var(--success);
+  }
+  .dot {
+    width: 8px;
+    height: 8px;
+    background: var(--border-control);
+    border-radius: 50%;
+  }
+  .spin {
+    width: 16px;
+    height: 16px;
+    border: 2px solid var(--surface-4);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: step-spin 800ms linear infinite;
+  }
+  .wait {
+    min-height: 22px;
+  }
+  @keyframes step-spin {
     to {
-      background-position: 200% 0;
+      rotate: 1turn;
     }
   }
-  :global(:root[data-motion="reduced"]) li[data-part="active"] .pip,
-  :global(:root[data-motion="off"]) li[data-part="active"] .pip {
-    animation: none;
-    background: var(--accent);
-    opacity: 0.6;
+  :global(:root:not([data-motion="full"])) .spin {
+    animation-duration: 2.4s;
   }
 </style>

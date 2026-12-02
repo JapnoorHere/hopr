@@ -19,14 +19,14 @@ describe("connecting card model", () => {
 
     p = advance(p, { kind: "authenticating", method: "publickey" });
     expect(stageLabel(p, ["prod-db"])).toBe("Logging in with your key");
-    expect(stepState(p, "secure")).toBe("done");
-    expect(stepState(p, "login")).toBe("active");
+    expect(stepState(p, ["secure"])).toBe("done");
+    expect(stepState(p, ["login"])).toBe("active");
 
     p = advance(p, { kind: "opening_shell" });
     expect(stageLabel(p, ["prod-db"])).toBe("Opening a shell");
     p = advance(p, { kind: "ready" });
     expect(nodeState(p, 1)).toBe("done");
-    expect(stepState(p, "ready")).toBe("done");
+    expect(stepState(p, ["ready"])).toBe("done");
   });
 
   it("walks a jump chain and keeps each hop's round trip", () => {
@@ -41,8 +41,8 @@ describe("connecting card model", () => {
     expect(linkState(p, 2)).toBe("active");
     expect(stageLabel(p, ["bastion", "app"])).toBe("Reaching app through bastion");
     // Steps follow the hop in progress: hop 2 starts over at Reach.
-    expect(stepState(p, "reach")).toBe("active");
-    expect(stepState(p, "secure")).toBe("idle");
+    expect(stepState(p, ["reach"])).toBe("active");
+    expect(stepState(p, ["secure"])).toBe("idle");
   });
 
   it("marks where a failure happened", () => {
@@ -67,7 +67,7 @@ describe("connecting card model", () => {
     ]);
     expect(linkState(login, 1)).toBe("done");
     expect(nodeState(login, 1)).toBe("broken");
-    expect(stepState(login, "login")).toBe("broken");
+    expect(stepState(login, ["login"])).toBe("broken");
   });
 });
 

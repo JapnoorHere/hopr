@@ -36,10 +36,10 @@ function preview(text: string): string {
 
 <style>
   .lines {
-    max-height: 110px;
+    max-height: 124px;
     margin-top: 6px;
     overflow: hidden;
-    font: 12px/1.5 var(--font-mono);
+    font: 14px / 1.55 var(--font-mono);
     color: var(--text-muted);
     text-overflow: ellipsis;
   }

@@ -33,18 +33,18 @@ function onkeydown(e: KeyboardEvent) {
 <style>
   .strip {
     position: absolute;
-    top: 4px;
+    top: 8px;
     right: 12px;
-    left: 0;
+    left: 4px;
     z-index: 5;
     display: flex;
     align-items: center;
     gap: 8px;
-    padding: 8px 8px 8px 14px;
+    padding: 9px 9px 9px 20px;
     background: var(--surface-3);
-    border: 1px solid var(--border-strong);
-    border-left: 2px solid var(--warning);
-    border-radius: var(--radius);
+
+
+    border-radius: 28px;
     box-shadow: var(--shadow-pop);
   }
 </style>

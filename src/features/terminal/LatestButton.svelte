@@ -71,12 +71,12 @@ $effect(() => {
     align-items: center;
     gap: 6px;
     height: 36px;
-    padding: 0 10px;
+    padding: 0 16px 0 12px;
     font-size: 14px;
     font-weight: 500;
     color: var(--text);
     background: var(--surface-3);
-    border-radius: var(--radius);
+    border-radius: 999px;
     box-shadow: var(--shadow-pop);
   }
   .latest:hover {

@@ -22,7 +22,7 @@ function onkeydown(e: KeyboardEvent) {
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div class="ask" role="alertdialog" tabindex="-1" aria-label="Run this on production?" {onkeydown} in:springIn={{ y: 8, scale: 0.98 }}>
-  <span class="icon"><WarningOctagon size={20} weight="fill" /></span>
+  <span class="icon"><WarningOctagon size={24} weight="fill" /></span>
   <div class="body">
     <p class="title">This {held.what}</p>
     <p class="sub"><b>{where}</b> is production.</p>
@@ -42,11 +42,10 @@ function onkeydown(e: KeyboardEvent) {
     z-index: 9;
     display: flex;
     gap: 12px;
-    width: min(440px, calc(100% - 36px));
-    padding: 16px;
+    width: min(480px, calc(100% - 36px));
+    padding: 24px;
     background: var(--surface-3);
-    border: 1px solid color-mix(in oklab, var(--danger) 55%, var(--border));
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius-xl);
     box-shadow: var(--shadow-pop);
   }
   .icon {
@@ -58,12 +57,11 @@ function onkeydown(e: KeyboardEvent) {
     min-width: 0;
   }
   .title {
-    font-size: 14px;
+    font-size: 18px;
     font-weight: 500;
   }
   .sub {
     margin-top: 2px;
-    font-size: 14px;
     color: var(--text-muted);
   }
   .sub b {
@@ -74,10 +72,10 @@ function onkeydown(e: KeyboardEvent) {
     display: block;
     max-height: 84px;
     margin-top: 10px;
-    padding: 8px 10px;
+    padding: 12px 14px;
     overflow: auto;
-    font: 12.5px/1.5 var(--font-mono);
-    background: var(--bg);
+    font: 14px / 1.55 var(--font-mono);
+    background: var(--surface-2);
     border-radius: var(--radius-sm);
     overflow-wrap: anywhere;
   }

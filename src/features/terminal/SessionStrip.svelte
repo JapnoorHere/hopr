@@ -4,7 +4,7 @@
 import { ArrowClockwise } from "$lib/icons";
 import { rise, sink } from "$lib/motion";
 import { span } from "$lib/time";
-import Kbd from "$lib/ui/Kbd.svelte";
+import StateMark from "./StateMark.svelte";
 import { sessions } from "./session.svelte";
 import { describeState } from "./state";
 import type { TerminalSession } from "./terminal-session.svelte";
@@ -63,19 +63,20 @@ function onkeydown(e: KeyboardEvent) {
 <div class="session-strip" data-tone={waiting ? "warn" : info.tone} role="status" in:rise out:sink={{ y: 8 }}>
   {#if waiting}
     <ArrowClockwise size={18} class={left === 0 ? "animate-spin shrink-0" : "shrink-0"} />
-    <span class="min-w-0 flex-1 text-sm text-fg">
+    <span class="min-w-0 flex-1">
       Connection lost. {left > 0 ? `Trying again in ${left} s` : "Trying again now"}
       <span class="tabular text-muted">({waiting.attempt} of {waiting.maxAttempts})</span>
     </span>
     <button type="button" class="btn-ghost" onclick={() => session.close()}>Stop</button>
     <button type="button" class="btn-primary" disabled={left === 0} onclick={() => session.retryNow()}>Try now</button>
   {:else}
-    <span class="min-w-0 flex-1 truncate text-sm text-fg">
+    <StateMark tone={info.tone} label="" inline />
+    <span class="min-w-0 flex-1 truncate">
       {info.label}<span class="text-muted">{[exit, lasted].filter(Boolean).map((t) => ` · ${t}`).join("")}</span>
     </span>
-    <button type="button" class="btn-ghost inline-flex items-center gap-2" onclick={() => sessions.close(session)}>Close <Kbd keys="Esc" /></button>
-    <button type="button" class="btn-primary inline-flex items-center gap-2" onclick={() => sessions.retry(session)}>
-      {session.target.kind === "local" ? "Start again" : "Reconnect"} <Kbd keys="Enter" />
+    <button type="button" class="btn-ghost" title="Esc" onclick={() => sessions.close(session)}>Close</button>
+    <button type="button" class="btn-primary" title="Enter" onclick={() => sessions.retry(session)}>
+      {session.target.kind === "local" ? "Start again" : "Reconnect"}
     </button>
   {/if}
 </div>
@@ -83,23 +84,16 @@ function onkeydown(e: KeyboardEvent) {
 <style>
   .session-strip {
     position: absolute;
-    right: 12px;
-    bottom: 12px;
-    left: 12px;
+    right: 20px;
+    bottom: 20px;
+    left: 20px;
     z-index: 10;
     display: flex;
     align-items: center;
     gap: 8px;
-    padding: 8px 8px 8px 14px;
+    padding: 9px 9px 9px 20px;
     background: var(--surface-3);
-    border-left: 2px solid var(--text-faint);
-    border-radius: var(--radius);
+    border-radius: 28px;
     box-shadow: var(--shadow-pop);
-  }
-  .session-strip[data-tone="down"] {
-    border-left-color: var(--danger);
-  }
-  .session-strip[data-tone="warn"] {
-    border-left-color: var(--warning);
   }
 </style>

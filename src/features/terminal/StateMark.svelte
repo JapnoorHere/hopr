@@ -3,10 +3,11 @@
 import { Warning } from "$lib/icons";
 import type { Tone } from "./state";
 
-let { tone, label }: { tone: Tone; label: string } = $props();
+/** `inline`: beside words, not in a corner. */
+let { tone, label, inline = false }: { tone: Tone; label: string; inline?: boolean } = $props();
 </script>
 
-<span class="mark" data-tone={tone} role="img" aria-label={label}>
+<span class="mark" class:inline data-tone={tone} role={label ? "img" : undefined} aria-label={label || undefined} aria-hidden={label ? undefined : "true"}>
   {#if tone === "down" || tone === "warn"}<Warning size={16} />{/if}
 </span>
 
@@ -48,6 +49,15 @@ let { tone, label }: { tone: Tone; label: string } = $props();
   }
   .mark[data-tone="down"] {
     color: var(--danger);
+  }
+  .mark.inline {
+    position: static;
+    flex-shrink: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .mark.inline[data-tone="live"] {
+    background: var(--success);
   }
   @keyframes mark-spin {
     to {

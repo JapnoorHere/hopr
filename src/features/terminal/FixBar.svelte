@@ -44,10 +44,9 @@ function dismiss() {
     gap: 8px;
     align-items: center;
     max-width: calc(100% - 36px);
-    padding: 5px 6px 5px 12px;
-    font-size: 14px;
+    padding: 7px 8px 7px 18px;
     background: var(--surface-3);
-    border-radius: var(--radius);
+    border-radius: 26px;
     box-shadow: var(--shadow-pop);
   }
   .fix.above {
@@ -56,7 +55,7 @@ function dismiss() {
   }
   .icon {
     flex: none;
-    color: var(--warning);
+    color: var(--text-muted);
   }
   .why {
     flex: 0 1 auto;
@@ -70,17 +69,16 @@ function dismiss() {
     align-items: center;
     min-width: 0;
     height: 36px;
-    padding: 0 6px 0 10px;
+    padding: 0 10px 0 14px;
     background: var(--surface-2);
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius-sm);
+    border-radius: 18px;
   }
   .use:hover {
-    border-color: var(--accent);
+    background: var(--surface-4);
   }
   code {
     overflow: hidden;
-    font: 12.5px var(--font-mono);
+    font: 14px var(--font-mono);
     text-overflow: ellipsis;
     white-space: nowrap;
   }

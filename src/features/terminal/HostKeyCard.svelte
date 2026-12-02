@@ -2,7 +2,7 @@
 /** Is this the right server? Asked the first time, and loudly when its key changed. */
 
 import { offerFocus } from "$lib/focus";
-import { Check, CopySimple, ShieldCheck, ShieldWarning } from "$lib/icons";
+import { Check, CopySimple } from "$lib/icons";
 import type { HostKeyDecision, HostKeyPrompt } from "$lib/ipc";
 
 interface Props {
@@ -51,20 +51,16 @@ async function copy() {
 {/snippet}
 
 {#if !prompt.changed}
-  <div class="panel w-[28rem]" role="dialog" aria-label="Verify host key">
-    <div class="flex items-start gap-3">
-      <span class="mt-0.5 text-accent"><ShieldCheck size={22} /></span>
-      <div class="min-w-0 flex-1">
-        <h2 class="text-base font-semibold text-fg">Is this your server?</h2>
-        <p class="mt-1 text-sm text-muted">
-          This is the first connection to <b class="font-medium text-fg">{target}</b>. Its key should match the one below.
-          Hopr remembers it and warns you if it ever changes.
-        </p>
-      </div>
+  <div class="ask" role="dialog" aria-label="Verify host key">
+    <div>
+      <h2>Is this your server?</h2>
+      <p class="say">
+        First time on <b>{target}</b>. Its key should match the one below. Hopr remembers it and warns you if it ever changes.
+      </p>
     </div>
     <div class="fp">
       <div class="flex items-center justify-between">
-        <span class="text-sm text-muted">{prompt.keyType}</span>
+        <span class="text-muted">{prompt.keyType}</span>
         <button type="button" class="copy" onclick={copy}>
           {#if copied}<Check size={16} /> Copied{:else}<CopySimple size={16} /> Copy{/if}
         </button>
@@ -72,7 +68,7 @@ async function copy() {
       <span class="sr-only" data-testid="host-fingerprint">{prompt.fingerprint}</span>
       {@render fingerprint(prompt.fingerprint)}
     </div>
-    <details class="text-sm text-muted">
+    <details class="text-muted">
       <summary class="w-fit cursor-pointer select-none hover:text-fg">How do I check?</summary>
       <p class="mt-2 leading-relaxed">
         On the server (or your host's web console), run this and compare. A cloud provider usually shows the
@@ -80,23 +76,20 @@ async function copy() {
       </p>
       <code class="mt-1.5 block font-mono break-all text-fg select-text">ssh-keygen -lf /etc/ssh/ssh_host_{file}_key.pub</code>
     </details>
-    <div class="flex justify-end gap-2">
+    <div class="do">
       <button type="button" class="btn-ghost" onclick={() => onanswer("reject")}>Cancel</button>
-      <button type="button" class="btn-ghost" onclick={() => onanswer("once")}>Connect once</button>
+      <button type="button" class="btn-secondary" onclick={() => onanswer("once")}>Connect once</button>
       <button type="button" class="btn-primary" {@attach front && offerFocus} onclick={() => onanswer("trust")}>Trust and connect</button>
     </div>
   </div>
 {:else}
-  <div class="panel danger w-[34rem]" role="alertdialog" aria-label="Host key changed">
-    <div class="flex items-start gap-3">
-      <span class="mt-0.5 text-danger"><ShieldWarning size={26} weight="fill" /></span>
-      <div class="min-w-0 flex-1">
-        <h2 class="text-base font-semibold text-fg">This server's identity has changed</h2>
-        <p class="mt-1 text-sm text-muted">
-          <b class="font-medium text-fg">{target}</b> no longer has the key you trusted. Usually it was reinstalled or its keys
-          were renewed. It can also mean someone is between you and the server, reading what you type.
-        </p>
-      </div>
+  <div class="ask" role="alertdialog" aria-label="Host key changed">
+    <div>
+      <h2>This server's identity has changed</h2>
+      <p class="say">
+        <b>{target}</b> no longer has the key you trusted. Usually it was reinstalled or its keys were renewed. It can also
+        mean someone is between you and the server, reading what you type.
+      </p>
     </div>
     <div class="grid grid-cols-2 gap-2">
       <div class="fp">
@@ -119,7 +112,7 @@ async function copy() {
         I checked the new key, or I know why it changed
       </label>
     {/if}
-    <div class="flex justify-end gap-2">
+    <div class="do">
       <button type="button" class="btn-danger" disabled={!sure} onclick={() => onanswer("trust")}>Replace key and connect</button>
       <button type="button" class="btn-primary" {@attach front && offerFocus} onclick={() => onanswer("reject")}>Don't connect</button>
     </div>
@@ -127,24 +120,35 @@ async function copy() {
 {/if}
 
 <style>
+  .ask {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    width: 100%;
+  }
+  .say {
+    margin-inline: auto;
+  }
+  .say b {
+    font-weight: 500;
+    color: var(--text);
+  }
   .fp {
     display: flex;
     flex-direction: column;
     gap: 6px;
-    padding: 10px 12px;
-    background: var(--bg);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
+    padding: 14px 18px;
+    background: var(--surface-2);
+    border-radius: 18px;
   }
   .fp.now {
-    border-color: color-mix(in oklab, var(--danger) 45%, var(--border));
+    background: var(--danger-soft);
   }
   .grouped {
     display: flex;
     flex-wrap: wrap;
-    gap: 2px 8px;
-    font: 12px/1.6 var(--font-mono);
-    color: var(--text);
+    gap: 2px 9px;
+    font: 14px / 1.6 var(--font-mono);
     user-select: text;
   }
   .grouped.old {
@@ -153,19 +157,16 @@ async function copy() {
   .copy {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
+    gap: 6px;
     height: 32px;
-    padding: 0 6px;
+    padding: 0 12px;
+    margin-right: -10px;
     font-size: 14px;
     color: var(--text-muted);
-    border-radius: var(--radius-sm);
+    border-radius: 999px;
   }
   .copy:hover {
     color: var(--text);
-    background: var(--surface-3);
-  }
-  .danger {
-    border-color: color-mix(in oklab, var(--danger) 60%, var(--border));
-    box-shadow: 0 0 0 3px color-mix(in oklab, var(--danger) 18%, transparent);
+    background: var(--surface-4);
   }
 </style>

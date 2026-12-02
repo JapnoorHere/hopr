@@ -1,6 +1,5 @@
 <script lang="ts">
 import { offerFocus } from "$lib/focus";
-import { Key } from "$lib/icons";
 import type { AuthPrompt } from "$lib/ipc";
 import { shake } from "$lib/motion";
 import PasswordInput from "$lib/ui/PasswordInput.svelte";
@@ -34,19 +33,14 @@ function submit(e: SubmitEvent) {
 }
 </script>
 
-<form class="panel w-96" onsubmit={submit} aria-label={prompt.title} use:retried>
-  <div class="flex items-start gap-3">
-    <span class="mt-0.5 text-accent"><Key size={20} /></span>
-    <div class="min-w-0 flex-1">
-      <p class="text-sm font-medium text-fg">{prompt.title}</p>
-      {#if prompt.instructions}
-        <p class="mt-1 text-sm whitespace-pre-line text-muted">{prompt.instructions}</p>
-      {/if}
-    </div>
+<form onsubmit={submit} aria-label={prompt.title} use:retried>
+  <div>
+    <h2>{prompt.title}</h2>
+    {#if prompt.instructions}<p class="say whitespace-pre-line">{prompt.instructions}</p>{/if}
   </div>
   {#each prompt.fields as field, i (i)}
     <label class="field">
-      <span class="text-sm text-muted">{field.label.replace(/:\s*$/, "")}</span>
+      <span class="text-muted">{field.label.replace(/:\s*$/, "")}</span>
       {#if field.echo}
         <input class="input" type="text" bind:value={values[i]} autocomplete="off" spellcheck="false" {@attach front && i === 0 && offerFocus} />
       {:else}
@@ -57,11 +51,26 @@ function submit(e: SubmitEvent) {
   {#if prompt.canRemember}
     <label class="check">
       <input type="checkbox" bind:checked={remember} />
-      Save password to the vault
+      Remember it in the vault
     </label>
   {/if}
-  <div class="flex justify-end gap-2">
-    <button type="button" class="btn-ghost" onclick={() => onanswer(null, false)}>Cancel</button>
+  <div class="do">
+    <button type="button" class="btn-secondary" onclick={() => onanswer(null, false)}>Cancel</button>
     <button type="submit" class="btn-primary">Continue</button>
   </div>
 </form>
+
+<style>
+  form {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    width: min(380px, 100%);
+  }
+  .say {
+    margin-inline: auto;
+  }
+  .do {
+    margin-top: 4px;
+  }
+</style>

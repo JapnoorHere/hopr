@@ -15,8 +15,8 @@ interface Props {
 let { term, host, oncopy, onfind, onsave }: Props = $props();
 
 /** Room the bar needs, to keep it inside the pane. */
-const WIDTH = 270;
-const ROOM_ABOVE = 56;
+const WIDTH = 340;
+const ROOM_ABOVE = 66;
 
 let at = $state<{ x: number; y: number; below: boolean } | null>(null);
 
@@ -33,7 +33,7 @@ $effect(() => {
       const below = y < ROOM_ABOVE;
       at = {
         x: Math.max(8, Math.min(e.clientX - box.left - 60, box.width - WIDTH)),
-        y: below ? y + 18 : y - 48,
+        y: below ? y + 18 : y - 58,
         below,
       };
     });
@@ -81,21 +81,21 @@ function act(run: () => void) {
     z-index: 7;
     display: flex;
     gap: 2px;
-    padding: 3px;
+    padding: 5px;
     background: var(--surface-3);
-    border-radius: var(--radius);
+    border-radius: 999px;
     box-shadow: var(--shadow-pop);
   }
   button {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    height: 26px;
-    padding: 0 8px;
+    height: 34px;
+    padding: 0 13px;
     font-size: 14px;
     white-space: nowrap;
     color: var(--text);
-    border-radius: var(--radius-sm);
+    border-radius: 999px;
   }
   button:hover {
     background: var(--surface-4);

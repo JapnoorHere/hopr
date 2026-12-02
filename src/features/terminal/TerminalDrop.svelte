@@ -88,15 +88,14 @@ function drop(paths: string[]) {
     padding: 16px;
     font-size: 14px;
     color: var(--text-muted);
-    background: color-mix(in oklab, var(--surface-2) 94%, transparent);
-    border: 2px dashed var(--border-strong);
-    border-radius: var(--radius-lg);
+    background: var(--surface-2);
+    border-radius: var(--radius-xl);
     transition:
       background var(--dur-fast) var(--ease-out),
-      border-color var(--dur-fast) var(--ease-out);
+      box-shadow var(--dur-fast) var(--ease-out);
   }
   .choice b {
-    font-size: 14px;
+    font-size: 18px;
     font-weight: 500;
     color: var(--text);
   }
@@ -105,7 +104,7 @@ function drop(paths: string[]) {
   }
   .choice.on {
     color: var(--text);
-    background: color-mix(in oklab, var(--accent) 16%, var(--surface-2));
-    border-color: var(--accent);
+    background: var(--tonal);
+    box-shadow: inset 0 0 0 2px var(--accent);
   }
 </style>
