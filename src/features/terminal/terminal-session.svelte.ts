@@ -107,6 +107,11 @@ export class TerminalSession {
   #started = false;
   /** Last grid size the terminal asked for. */
   #size: { cols: number; rows: number } | null = null;
+  /** Last grid size the backend took ("cols x rows"). A size asked for while the session
+   *  wasn't ready, or refused because its queue was full, is sent again until it lands:
+   *  a lost resize leaves the program drawing for a smaller screen than the one shown. */
+  #sentSize: string | null = null;
+  #retryTimer: ReturnType<typeof setTimeout> | undefined;
   /** Output bytes received (diagnostics). */
   bytesIn = 0;
   /** Input typed before the session id is known (see `write`). */
@@ -215,7 +220,7 @@ export class TerminalSession {
         this.setState({ kind: "failed", error: res.error });
         return;
       }
-      if (this.state.kind === "ready") void commands.sessionResize(adopted.id, cols, rows);
+      void this.#pushSize();
       this.recording = await commands.recordingStatus(adopted.id);
       return;
     }
@@ -242,8 +247,11 @@ export class TerminalSession {
       // nudge it by a row and back.
       void commands.sessionResize(res.data, size.cols, size.rows + 1);
       void commands.sessionResize(res.data, size.cols, size.rows);
-    } else if (size.cols !== cols || size.rows !== rows) {
-      void commands.sessionResize(res.data, size.cols, size.rows);
+      this.#sentSize = `${size.cols}x${size.rows}`;
+    } else {
+      // Opened at (cols, rows); a later size goes out once the session is ready.
+      this.#sentSize = `${cols}x${rows}`;
+      void this.#pushSize();
     }
     const early = earlyStates.get(res.data);
     if (early) {
@@ -324,6 +332,10 @@ export class TerminalSession {
 
   setState(state: SessionState) {
     this.state = state;
+    // Ready (connected, or back from a prompt): send a size that changed meanwhile. A
+    // reconnect opens a new shell whose size isn't known here, so send it again then too.
+    if (state.kind === "ready") queueMicrotask(() => void this.#pushSize());
+    else if (state.kind === "reconnecting") this.#sentSize = null;
     if (state.kind === "ready") this.#password = null;
     if (state.kind === "closed" || state.kind === "failed") {
       if (this.id) byId.delete(this.id);
@@ -405,9 +417,24 @@ export class TerminalSession {
   resize(cols: number, rows: number) {
     this.#size = { cols, rows };
     clearTimeout(this.#resizeTimer);
-    this.#resizeTimer = setTimeout(() => {
-      if (this.id && this.state.kind === "ready") void commands.sessionResize(this.id, cols, rows);
-    }, 50);
+    this.#resizeTimer = setTimeout(() => void this.#pushSize(), 50);
+  }
+
+  /** Send the terminal's current size if the backend doesn't have it yet. */
+  async #pushSize(): Promise<void> {
+    clearTimeout(this.#retryTimer);
+    const id = this.id;
+    const size = this.#size;
+    if (!id || !size || this.state.kind !== "ready") return;
+    const key = `${size.cols}x${size.rows}`;
+    if (key === this.#sentSize) return;
+    const res = await commands.sessionResize(id, size.cols, size.rows);
+    if (res.status === "ok") {
+      if (this.#size === size) this.#sentSize = key;
+    } else if (byId.get(id) === this) {
+      // Busy (queue full): try again shortly; the session may also have just closed.
+      this.#retryTimer = setTimeout(() => void this.#pushSize(), 120);
+    }
   }
 
   answerHostKey(decision: HostKeyDecision) {
@@ -422,6 +449,7 @@ export class TerminalSession {
 
   async close(): Promise<void> {
     clearTimeout(this.#resizeTimer);
+    clearTimeout(this.#retryTimer);
     if (this.id) await commands.sessionClose(this.id);
   }
 

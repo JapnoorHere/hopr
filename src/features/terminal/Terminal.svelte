@@ -86,7 +86,11 @@ function useGpu(t: Terminal) {
   if (webgl) return;
   try {
     const addon = new WebglAddon();
-    addon.onContextLoss(() => dropGpu()); // falls back to the DOM renderer
+    addon.onContextLoss(() => {
+      // Falls back to the DOM renderer, which starts blank: paint it.
+      dropGpu();
+      redraw();
+    });
     t.loadAddon(addon);
     webgl = addon;
   } catch {
@@ -100,13 +104,37 @@ function dropGpu() {
   addon?.dispose();
 }
 
+/** Fit the grid to the pane and repaint every row. Whatever went stale (a resize missed
+ *  while minimized or hidden, a renderer swapped, a GPU context lost) is put right here,
+ *  as a minimize and restore would. */
+function redraw() {
+  const t = term;
+  if (!t || !host || host.clientWidth === 0 || host.clientHeight === 0) return;
+  fitter?.fit();
+  t.refresh(0, t.rows - 1);
+}
+
+/** One repaint on the next frame, however many asks come in before it. */
+let redrawFrame = 0;
+function redrawSoon() {
+  if (redrawFrame) return;
+  redrawFrame = requestAnimationFrame(() => {
+    redrawFrame = 0;
+    redraw();
+  });
+}
+
 // Hidden (another tab in front): after a while, give the GPU renderer back; shown again,
 // take it back at once.
 $effect(() => {
   const t = term;
   if (!t) return;
   if (shown) {
-    untrack(() => useGpu(t));
+    untrack(() => {
+      useGpu(t);
+      // Back in front: catch up on a size missed while hidden, and paint a new renderer.
+      redrawSoon();
+    });
     return;
   }
   const timer = setTimeout(dropGpu, GPU_RELEASE_MS);
@@ -212,6 +240,7 @@ function bell() {
 $effect(() => {
   let disposed = false;
   let observer: ResizeObserver | undefined;
+  let stopWindowWatch: (() => void) | undefined;
   let instance: Terminal | undefined;
 
   (async () => {
@@ -346,6 +375,17 @@ $effect(() => {
 
     observer = new ResizeObserver(() => requestAnimationFrame(fitIfVisible));
     observer.observe(host);
+    // The window coming back (restored, shown again, focused) repaints: a hidden or
+    // minimized window can miss frames and sizes the screen then never catches up on.
+    const onBack = () => {
+      if (document.visibilityState === "visible") redrawSoon();
+    };
+    document.addEventListener("visibilitychange", onBack);
+    window.addEventListener("focus", onBack);
+    stopWindowWatch = () => {
+      document.removeEventListener("visibilitychange", onBack);
+      window.removeEventListener("focus", onBack);
+    };
 
     term = t;
     fitter = fit;
@@ -358,6 +398,9 @@ $effect(() => {
     glide?.dispose();
     glide = null;
     observer?.disconnect();
+    stopWindowWatch?.();
+    cancelAnimationFrame(redrawFrame);
+    redrawFrame = 0;
     session.detach();
     search?.dispose();
     instance?.dispose();
