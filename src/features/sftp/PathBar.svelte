@@ -105,20 +105,19 @@ const lit = $derived(filedrag.over ?? (fileDrop.over ? dropAt(fileDrop.x, fileDr
     gap: 2px;
     align-items: center;
     min-width: 0;
-    height: 32px;
-    padding: 0 4px;
+    height: 36px;
+    padding: 0 8px;
     margin-left: 4px;
     overflow-x: auto;
     scrollbar-width: none;
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    transition: border-color var(--dur-fast) var(--ease-out);
+    border-radius: 999px;
+    transition: background var(--dur-fast) var(--ease-out);
   }
   .trail:hover {
-    border-color: var(--border-control);
+    background: var(--surface-2);
   }
   .path {
-    height: 32px;
+    height: 36px;
     margin-left: 4px;
     font-family: var(--font-mono);
     font-size: 14px;
@@ -126,8 +125,8 @@ const lit = $derived(filedrag.over ?? (fileDrop.over ? dropAt(fileDrop.x, fileDr
   .crumb {
     flex-shrink: 0;
     max-width: 220px;
-    height: 22px;
-    padding: 0 6px;
+    height: 28px;
+    padding: 0 9px;
     overflow: hidden;
     font-size: 14px;
     color: var(--text-muted);
@@ -137,7 +136,7 @@ const lit = $derived(filedrag.over ?? (fileDrop.over ? dropAt(fileDrop.x, fileDr
   }
   .crumb:hover {
     color: var(--text);
-    background: var(--surface-3);
+    background: var(--surface-4);
   }
   .crumb.here {
     font-weight: 500;

@@ -67,7 +67,7 @@ const focus = (node: HTMLElement) => node.focus();
     height: min(680px, calc(100vh - 64px));
     overflow: hidden;
     background: var(--surface-3);
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius-xl);
     outline: none;
     box-shadow: var(--shadow-pop);
   }
@@ -75,12 +75,11 @@ const focus = (node: HTMLElement) => node.focus();
     display: flex;
     gap: 6px;
     align-items: center;
-    padding: 10px 12px 10px 16px;
-    border-bottom: 1px solid var(--border);
+    padding: 14px 16px 14px 24px;
   }
   h2 {
     overflow: hidden;
-    font-size: 14px;
+    font-size: 16px;
     font-weight: 500;
     color: var(--text);
     text-overflow: ellipsis;
@@ -100,7 +99,7 @@ const focus = (node: HTMLElement) => node.focus();
   }
   pre {
     flex: 1;
-    padding: 14px 16px;
+    padding: 16px 24px;
     font-family: var(--font-mono);
     font-size: 14px;
     line-height: 1.55;

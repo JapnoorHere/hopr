@@ -65,10 +65,10 @@ const unclear = $derived([...result.local.values()].filter((m) => m === "differs
     flex-wrap: wrap;
     gap: 8px;
     align-items: center;
-    padding: 6px 6px 6px 8px;
+    padding: 8px;
     font-size: 14px;
     background: var(--surface-2);
-    border-radius: var(--radius);
+    border-radius: var(--radius-lg);
   }
   .what {
     max-width: 200px;

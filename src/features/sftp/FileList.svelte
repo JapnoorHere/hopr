@@ -56,7 +56,7 @@ let {
   failed,
 }: Props = $props();
 
-const ROW = 32;
+const ROW = 36;
 const MARKS: Record<Mark, string> = {
   only: "Only here",
   newer: "Newer",
@@ -326,11 +326,12 @@ function context(e: MouseEvent, at: FileRow | null) {
     position: relative;
   }
   .row {
-    height: 32px;
+    height: 36px;
     font-size: 14px;
     color: var(--text-muted);
     cursor: default;
     user-select: none;
+    border-radius: 10px;
   }
   .all .row {
     position: absolute;
@@ -338,7 +339,7 @@ function context(e: MouseEvent, at: FileRow | null) {
   }
   .row .name {
     display: flex;
-    gap: 9px;
+    gap: 12px;
     align-items: center;
     min-width: 0;
   }
@@ -362,7 +363,7 @@ function context(e: MouseEvent, at: FileRow | null) {
     background: var(--surface-2);
   }
   .row.chosen {
-    background: color-mix(in oklab, var(--accent) 18%, transparent);
+    background: var(--tonal);
   }
   .area:focus-visible .row.cursor {
     box-shadow: inset 0 0 0 1px var(--accent);
@@ -420,7 +421,7 @@ function context(e: MouseEvent, at: FileRow | null) {
   .bone {
     display: flex;
     align-items: center;
-    height: 32px;
+    height: 36px;
     padding: 0 12px;
   }
   .bone span {

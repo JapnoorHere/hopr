@@ -45,7 +45,7 @@ const SIGN = { mine: "+", theirs: "−", same: " ", gap: "" };
     max-height: min(640px, calc(100vh - 64px));
     overflow: hidden;
     background: var(--surface-3);
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius-xl);
     box-shadow: var(--shadow-pop);
   }
   header,
@@ -57,8 +57,9 @@ const SIGN = { mine: "+", theirs: "−", same: " ", gap: "" };
   }
   h2 {
     flex: 1;
-    font-size: 14px;
-    font-weight: 500;
+    font-size: 22px;
+    font-weight: 400;
+    line-height: 1.3;
     color: var(--text);
   }
   p {

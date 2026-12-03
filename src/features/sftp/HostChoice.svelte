@@ -58,7 +58,7 @@ const shown = $derived(
     flex: 1;
     flex-direction: column;
     gap: 10px;
-    width: min(100%, 520px);
+    width: min(100%, 600px);
     min-height: 0;
     padding: 24px 0;
     margin: 0 auto;
@@ -66,8 +66,8 @@ const shown = $derived(
     color: var(--text-muted);
   }
   h2 {
-    font-size: 16px;
-    font-weight: 500;
+    font-size: 26px;
+    font-weight: 400;
     color: var(--text);
   }
   .btn-primary {
@@ -76,8 +76,6 @@ const shown = $derived(
   ul {
     min-height: 0;
     overflow-y: auto;
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
   }
   li + li {
     border-top: 1px solid var(--border);
@@ -87,12 +85,13 @@ const shown = $derived(
     gap: 12px;
     align-items: center;
     width: 100%;
-    min-height: 48px;
-    padding: 6px 14px;
+    min-height: 58px;
+    padding: 6px 12px;
     text-align: left;
   }
   li button:hover {
     background: var(--surface-2);
+    border-radius: var(--radius);
   }
   .name,
   .sub {

@@ -15,16 +15,15 @@ import { transfers } from "./transfers.svelte";
 <style>
   .float {
     position: fixed;
-    right: 12px;
-    bottom: 36px;
+    right: 20px;
+    bottom: 20px;
     z-index: 35;
     display: flex;
     flex-direction: column;
-    width: min(440px, calc(100vw - 24px));
-    max-height: 50vh;
+    width: min(420px, calc(100vw - 40px));
+    max-height: min(460px, 60vh);
     overflow: hidden;
-    background: var(--surface-1);
-    border: 1px solid var(--border-strong);
+    background: var(--surface-3);
     border-radius: var(--radius-lg);
     box-shadow: var(--shadow-pop);
   }

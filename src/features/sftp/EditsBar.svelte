@@ -62,8 +62,7 @@ function settle(id: string, mine: boolean) {
     font-size: 14px;
     color: var(--text);
     background: color-mix(in oklab, var(--warning) 12%, transparent);
-    border: 1px solid color-mix(in oklab, var(--warning) 45%, transparent);
-    border-radius: var(--radius);
+    border-radius: var(--radius-lg);
   }
   .edits {
     display: flex;
@@ -78,7 +77,7 @@ function settle(id: string, mine: boolean) {
     gap: 6px;
     align-items: center;
     max-width: 260px;
-    padding: 2px 4px 2px 9px;
+    padding: 4px 6px 4px 14px;
     background: var(--surface-2);
     border-radius: 999px;
   }

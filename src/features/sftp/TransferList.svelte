@@ -108,11 +108,11 @@ const summary = $derived(transfers.summary);
     flex-wrap: wrap;
     gap: 6px;
     align-items: center;
-    padding: 8px 8px 8px 14px;
+    padding: 12px 10px 10px 20px;
   }
   h3 {
     flex: 1;
-    font-size: 14px;
+    font-size: 16px;
     font-weight: 500;
     color: var(--text);
   }
@@ -122,16 +122,15 @@ const summary = $derived(transfers.summary);
   }
   li {
     display: flex;
-    gap: 10px;
+    gap: 14px;
     align-items: center;
-    min-height: 48px;
-    padding: 6px 8px 6px 14px;
-    border-top: 1px solid var(--border);
+    min-height: 60px;
+    padding: 8px 10px 8px 20px;
   }
   .icon {
     display: grid;
     flex-shrink: 0;
-    width: 16px;
+    width: 20px;
     color: var(--text-muted);
     place-items: center;
   }
@@ -155,8 +154,8 @@ const summary = $derived(transfers.summary);
   }
   .track {
     display: block;
-    height: 3px;
-    margin-top: 5px;
+    height: 4px;
+    margin-top: 6px;
     overflow: hidden;
     background: var(--surface-4);
     border-radius: 2px;

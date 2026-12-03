@@ -360,6 +360,10 @@ const summary = $derived(
     gap: 12px;
     min-height: 0;
   }
+  .beside .pane {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+  }
   .panes.beside {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
@@ -369,8 +373,6 @@ const summary = $derived(
     min-width: 0;
     min-height: 0;
     overflow: hidden;
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
     container: pane / inline-size;
   }
   .bar {
@@ -380,38 +382,44 @@ const summary = $derived(
     align-items: center;
     padding: 8px 8px 0;
   }
+  .panes:not(.beside) .bar {
+    padding-inline: 0;
+  }
   .bar + .bar {
     padding-bottom: 8px;
   }
   .picked {
-    background: color-mix(in oklab, var(--accent) 10%, transparent);
-    padding-bottom: 4px;
+    padding: 4px 6px;
+    margin-top: 4px;
+    color: var(--tonal-fg);
+    background: var(--tonal);
+    border-radius: 999px;
   }
-  .picked + .bar {
-    padding-top: 4px;
+  .beside .picked {
+    margin: 4px 6px 0;
   }
   .count {
     flex: 1;
     overflow: hidden;
     font-size: 14px;
     font-weight: 500;
-    color: var(--text);
     text-overflow: ellipsis;
     white-space: nowrap;
   }
   .filter {
     display: flex;
     flex: 1;
-    gap: 7px;
+    gap: 9px;
     align-items: center;
     min-width: 60px;
-    height: 32px;
-    padding: 0 10px;
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
+    height: 36px;
+    padding: 0 14px;
+    background: var(--surface-2);
+    border-radius: 999px;
   }
   .filter:focus-within {
-    border-color: var(--accent);
+    outline: 2px solid var(--accent);
+    outline-offset: -1px;
   }
   .filter input {
     flex: 1;
@@ -431,6 +439,7 @@ const summary = $derived(
     max-width: 240px;
   }
   .place {
+    height: 36px;
     width: 150px;
     flex-shrink: 0;
   }
@@ -449,7 +458,6 @@ const summary = $derived(
     font-size: 14px;
     line-height: 36px;
     color: var(--text-muted);
-    border-top: 1px solid var(--border);
   }
   .foot b {
     font-weight: 500;
@@ -459,7 +467,7 @@ const summary = $derived(
     position: fixed;
     z-index: 80;
     max-width: 360px;
-    padding: 5px 11px;
+    padding: 9px 16px;
     overflow: hidden;
     font-size: 14px;
     color: var(--text);

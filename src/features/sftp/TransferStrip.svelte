@@ -48,7 +48,7 @@ const shown = $derived(!!now || sum.failed > 0 || transfers.fresh > 0 || transfe
   .strip {
     flex-shrink: 0;
     background: var(--surface-2);
-    border-radius: var(--radius);
+    border-radius: var(--radius-lg);
   }
   .list {
     display: flex;
@@ -59,8 +59,8 @@ const shown = $derived(!!now || sum.failed > 0 || transfers.fresh > 0 || transfe
     display: flex;
     gap: 10px;
     align-items: center;
-    height: 38px;
-    padding: 0 6px 0 12px;
+    height: 48px;
+    padding: 0 8px 0 18px;
     font-size: 14px;
   }
   .name {
