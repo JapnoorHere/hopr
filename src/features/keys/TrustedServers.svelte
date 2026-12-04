@@ -75,18 +75,14 @@ async function forget(k: KnownHost) {
   .find {
     width: min(380px, 100%);
   }
-  ul {
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-  }
   li {
     display: flex;
     gap: 12px;
     align-items: center;
-    min-height: 52px;
-    padding: 6px 10px 6px 14px;
+    min-height: 62px;
+    padding: 8px 8px 8px 12px;
     content-visibility: auto;
-    contain-intrinsic-size: auto 52px;
+    contain-intrinsic-size: auto 62px;
   }
   li + li {
     border-top: 1px solid var(--border);

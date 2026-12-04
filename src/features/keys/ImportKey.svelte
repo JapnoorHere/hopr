@@ -102,20 +102,21 @@ async function save(e: SubmitEvent) {
   .dialog {
     display: flex;
     flex-direction: column;
-    gap: 14px;
-    width: min(460px, calc(100vw - 32px));
+    gap: 18px;
+    width: min(520px, calc(100vw - 32px));
     max-height: calc(100vh - 48px);
-    padding: 20px;
+    padding: 28px;
     overflow-y: auto;
     font-size: 14px;
     color: var(--text-muted);
     background: var(--surface-3);
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius-xl);
     box-shadow: var(--shadow-pop);
   }
   h2 {
-    font-size: 15px;
-    font-weight: 500;
+    font-size: 22px;
+    font-weight: 400;
+    line-height: 1.3;
     color: var(--text);
   }
   label {

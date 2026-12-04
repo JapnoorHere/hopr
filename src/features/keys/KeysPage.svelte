@@ -96,11 +96,8 @@ function cancel() {
     container: keys / inline-size;
   }
   .tabs {
-    width: min(300px, 100%);
-  }
-  ul {
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
+    width: min(320px, 100%);
+    margin-bottom: 4px;
   }
   .none {
     display: flex;
@@ -114,8 +111,8 @@ function cancel() {
     text-align: center;
   }
   .none h2 {
-    font-size: 15px;
-    font-weight: 500;
+    font-size: 22px;
+    font-weight: 400;
     color: var(--text);
   }
   .none button {

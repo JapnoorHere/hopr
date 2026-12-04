@@ -30,7 +30,7 @@ let { items, at, key, label, row }: Props = $props();
   .days {
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: 22px;
   }
   h2 {
     position: sticky;
@@ -42,24 +42,30 @@ let { items, at, key, label, row }: Props = $props();
     color: var(--text-muted);
     background: var(--page-bg, var(--bg));
   }
-  ul {
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-  }
   li {
     display: flex;
-    gap: 10px;
+    gap: 14px;
     align-items: center;
-    min-height: 48px;
+    min-height: 58px;
     padding: 6px 8px 6px 12px;
     /* Long lists stay quick to scroll: rows out of view aren't laid out. */
     content-visibility: auto;
-    contain-intrinsic-size: auto 48px;
+    contain-intrinsic-size: auto 58px;
   }
   li + li {
     border-top: 1px solid var(--border);
   }
+  /* What you can do with a line shows when you are on it. */
+  li :global(.acts > *) {
+    opacity: 0;
+    transition: opacity var(--dur-fast) var(--ease-out);
+  }
+  li:is(:hover, :focus-within) :global(.acts > *),
+  li :global(.acts:has([aria-expanded="true"]) > *) {
+    opacity: 1;
+  }
   li:hover {
-    background: color-mix(in oklab, var(--text) 4%, transparent);
+    background: var(--surface-2);
+    border-radius: var(--radius);
   }
 </style>

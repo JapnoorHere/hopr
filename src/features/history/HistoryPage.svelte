@@ -82,7 +82,7 @@ function pickHost(e: Event) {
   .history {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 16px;
     font-size: 14px;
     color: var(--text-muted);
     container: history / inline-size;
@@ -105,7 +105,7 @@ function pickHost(e: Event) {
   }
   .chip {
     max-width: 260px;
-    height: 32px;
+    height: 36px;
     padding: 0 12px;
     overflow: hidden;
     font-size: 14px;
@@ -119,9 +119,9 @@ function pickHost(e: Event) {
     background: var(--surface-2);
   }
   .chip[aria-pressed="true"] {
-    color: var(--text);
-    background: color-mix(in oklab, var(--accent) 14%, transparent);
-    border-color: var(--accent);
+    color: var(--tonal-fg);
+    background: var(--tonal);
+    border-color: transparent;
   }
   .older {
     align-self: center;

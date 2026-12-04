@@ -139,18 +139,19 @@ function show(id: string) {
   }
   .row {
     display: flex;
-    gap: 14px;
+    gap: 16px;
     align-items: center;
-    padding: 12px 12px 12px 16px;
+    padding: 14px 8px 14px 12px;
+    border-radius: var(--radius);
   }
   .mark {
     display: grid;
     flex-shrink: 0;
-    width: 34px;
-    height: 34px;
-    color: var(--accent);
-    background: color-mix(in oklab, var(--accent) 12%, transparent);
-    border-radius: 50%;
+    width: 40px;
+    height: 40px;
+    color: var(--text-muted);
+    background: var(--surface-2);
+    border-radius: 12px;
     place-items: center;
   }
   .text {
@@ -210,8 +211,8 @@ function show(id: string) {
     overflow-y: auto;
   }
   .hosts button {
-    height: 26px;
-    padding: 0 10px;
+    height: 34px;
+    padding: 0 14px;
     font-size: 14px;
     color: var(--text);
     border: 1px solid var(--border);
