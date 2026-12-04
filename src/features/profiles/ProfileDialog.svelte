@@ -79,10 +79,10 @@ async function submit(open: boolean) {
     in:springIn={{ y: 10, scale: 0.97 }}
     out:sink={{ y: 6, scale: 0.98, duration: 120 }}
   >
-    <header class="flex items-center gap-3">
+    <header class="flex items-center gap-4">
       <ProfileAvatar profile={preview} size={44} />
       <div class="min-w-0 flex-1">
-        <h2 class="text-base font-semibold text-fg">{profile ? "Edit profile" : "New profile"}</h2>
+        <h2 class="text-[22px] leading-tight text-fg">{profile ? "Edit profile" : "New profile"}</h2>
         <p class="text-sm text-muted">
           {profile ? "Change its name or colour." : "Its own servers, keys, history and password."}
         </p>
@@ -127,11 +127,10 @@ async function submit(open: boolean) {
 
 <style>
   .dialog {
-    width: min(420px, 100%);
-    padding: 20px;
-    background: var(--surface-2);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
+    width: min(520px, 100%);
+    padding: 28px;
+    background: var(--surface-3);
+    border-radius: var(--radius-xl);
     box-shadow: var(--shadow-pop);
   }
   .close {
@@ -140,7 +139,7 @@ async function submit(open: boolean) {
     width: 36px;
     height: 36px;
     color: var(--text-muted);
-    border-radius: var(--radius-sm);
+    border-radius: 50%;
   }
   .close:hover {
     color: var(--text);

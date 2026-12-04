@@ -156,6 +156,7 @@ const news = $derived(updates.available ? `Hopr ${updates.available.version} is 
 {/if}
 {#if over}<button type="button" class="behind" aria-label="Close the menu" onclick={() => (over = false)}></button>{/if}
 {#if narrow}<div class="room" class:right aria-hidden="true"></div>{/if}
+<!-- svelte-ignore a11y_no_noninteractive_element_interactions (Esc closes it, the pointer brings it in) -->
 <nav
   class="rail"
   class:folded
@@ -480,6 +481,41 @@ const news = $derived(updates.available ? `Hopr ${updates.available.version} is 
     }
     .gap {
       height: 2px;
+    }
+  }
+  /* The smallest windows: everything still fits, with Settings and Lock always in sight. */
+  @media (max-height: 540px) {
+    .top {
+      height: var(--head);
+      padding-top: 0;
+    }
+    .item {
+      height: 30px;
+      min-height: 0;
+    }
+    .heading {
+      height: 34px;
+    }
+    .folded .heading {
+      display: none;
+    }
+    .folded .gap {
+      height: 0;
+    }
+    .rail {
+      padding-bottom: 8px;
+    }
+    .rail.right {
+      overflow-y: auto;
+    }
+    .bottom {
+      padding-top: 4px;
+    }
+    .bottom :global(.chip) {
+      height: 36px;
+    }
+    .rail:not(.folded) .bottom {
+      flex-flow: row wrap;
     }
   }
   :global(:root:not([data-motion="full"])) .rail {

@@ -48,11 +48,11 @@ async function apart() {
     flex-wrap: wrap;
     gap: 10px;
     align-items: center;
-    padding: 10px 10px 10px 14px;
+    padding: 12px 12px 12px 20px;
     font-size: 14px;
     color: var(--text-muted);
     background: color-mix(in oklab, var(--warning) 10%, transparent);
-    border-radius: var(--radius);
+    border-radius: var(--radius-lg);
   }
   p {
     flex: 1 1 200px;

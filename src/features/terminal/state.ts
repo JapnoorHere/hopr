@@ -24,7 +24,7 @@ export function describeState(state: SessionState): { label: string; tone: Tone 
       return { label: "Opening a shell…", tone: "busy" };
     case "verifying_host_key":
       return state.prompt.changed
-        ? { label: "Host key changed: check before connecting", tone: "down" }
+        ? { label: "The server's key changed: check before connecting", tone: "down" }
         : { label: "Verify the server's identity", tone: "warn" };
     case "prompting":
       return { label: state.prompt.title, tone: "warn" };

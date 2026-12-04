@@ -68,12 +68,13 @@ $effect(() => {
     display: flex;
     gap: 8px;
     align-items: center;
-    height: 40px;
-    padding: 0 8px 0 14px;
+    height: 48px;
+    padding: 0 8px 0 20px;
+    margin: 0 12px 6px;
     font-size: 14px;
     color: var(--text);
-    background: color-mix(in oklab, var(--tone) 14%, var(--surface-1));
-    border-bottom: 1px solid color-mix(in oklab, var(--tone) 45%, transparent);
+    background: color-mix(in oklab, var(--tone) 14%, var(--bg));
+    border-radius: 999px;
   }
   .banner > :global(svg) {
     flex-shrink: 0;

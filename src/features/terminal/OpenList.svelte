@@ -155,7 +155,7 @@ function onkeydown(e: KeyboardEvent) {
     --under: var(--surface-1);
 
     flex: 1;
-    min-height: 48px;
+    min-height: 40px;
     overflow: hidden auto;
     scrollbar-gutter: auto;
     outline: none;

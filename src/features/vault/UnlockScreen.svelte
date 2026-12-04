@@ -46,7 +46,7 @@ const reason = $derived(
     ? "Locked after inactivity"
     : vault.lockReason === "manual"
       ? "Locked"
-      : "Enter your master password",
+      : "Welcome back",
 );
 
 async function unlock(e: SubmitEvent) {
@@ -108,27 +108,27 @@ function switchMode(m: typeof mode) {
   in:appear={{ y: 0, scale: 0.985, duration: 260 }}
   out:appear={{ y: 0, scale: 1.03, duration: 280 }}
 >
-  <div class="m-auto flex w-full max-w-sm flex-col gap-6 px-6">
-    <span class="text-accent"><HoprMark size={40} animated /></span>
+  <div class="m-auto flex w-full max-w-[448px] flex-col gap-7 px-6">
+    <span class="text-accent"><HoprMark size={52} animated /></span>
 
     {#if mode === "password"}
-      <form class="flex flex-col gap-4" onsubmit={unlock} novalidate bind:this={form}>
+      <form class="flex flex-col gap-5" onsubmit={unlock} novalidate bind:this={form}>
         <div>
-          <h1 class="flex items-center gap-2 text-xl font-medium text-fg">
+          <h1 class="flex items-center gap-3 text-[32px] leading-tight text-fg">
             <!-- The lock opens as the screen fades away after unlocking. -->
             {#if vault.unlocked}
-              <span class="grid text-success" in:pop><LockSimpleOpen size={20} /></span>
+              <span class="grid text-success" in:pop><LockSimpleOpen size={26} /></span>
             {:else}
-              <LockSimple size={20} class="text-muted" />
+              <LockSimple size={26} class="text-muted" />
             {/if}
             {reason}
           </h1>
           {#if running}
-            <p class="mt-1 text-sm text-muted">{running} session{running === 1 ? " is" : "s are"} still running.</p>
+            <p class="mt-2 text-base text-muted">{running} session{running === 1 ? " is" : "s are"} still running.</p>
           {/if}
         </div>
         <label class="field">
-          <span class="section-label text-faint">Master password</span>
+          <span class="font-medium text-fg">Master password</span>
           <PasswordInput
             bind:value={password}
             aria-label="Master password"
@@ -162,13 +162,13 @@ function switchMode(m: typeof mode) {
         </div>
       </form>
     {:else}
-      <form class="flex flex-col gap-4" onsubmit={recover} novalidate bind:this={form}>
+      <form class="flex flex-col gap-5" onsubmit={recover} novalidate bind:this={form}>
         <div>
-          <h1 class="text-xl font-medium text-fg">Use your recovery key</h1>
-          <p class="mt-1 text-sm text-muted">Enter the recovery key you saved, then choose a new password.</p>
+          <h1 class="text-[32px] leading-tight text-fg">Use your recovery key</h1>
+          <p class="mt-2 text-base text-muted">Enter the recovery key you saved, then choose a new password.</p>
         </div>
         <label class="field">
-          <span class="section-label text-faint">Recovery key</span>
+          <span class="font-medium text-fg">Recovery key</span>
           <input
             class="input font-mono"
             bind:value={recoveryKey}
@@ -182,7 +182,7 @@ function switchMode(m: typeof mode) {
           <FieldError message={errors.recoveryKey} />
         </label>
         <label class="field">
-          <span class="section-label text-faint">New master password</span>
+          <span class="font-medium text-fg">New master password</span>
           <PasswordInput
             bind:value={newPassword}
             aria-label="New master password"
@@ -194,7 +194,7 @@ function switchMode(m: typeof mode) {
           <FieldError message={errors.newPassword} />
         </label>
         <label class="field">
-          <span class="section-label text-faint">Confirm</span>
+          <span class="font-medium text-fg">Confirm</span>
           <PasswordInput
             bind:value={confirm}
             aria-label="Confirm new master password"

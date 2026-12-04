@@ -400,22 +400,24 @@ $effect(() => {
     flex-shrink: 0;
     gap: 10px;
     align-items: center;
-    padding: 10px 16px;
-    background: var(--surface-1);
   }
   header {
-    border-bottom: 1px solid var(--border);
+    min-height: calc(var(--head) + 4px);
+    padding: 0 calc(var(--wc, 0px) + 12px) 0 28px;
   }
+  /* The player's own bar floats under the picture. */
   footer {
     flex-wrap: wrap;
-    border-top: 1px solid var(--border);
+    padding: 10px 14px 10px 18px;
+    margin: 0 20px 16px;
+    background: var(--surface-2);
+    border-radius: 28px;
   }
   h1 {
     flex: 1;
     min-width: 0;
     overflow: hidden;
-    font-size: 15px;
-    font-weight: 500;
+    font-size: 20px;
     color: var(--text);
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -427,12 +429,13 @@ $effect(() => {
   form :global(svg) {
     position: absolute;
     top: 50%;
-    left: 10px;
+    left: 14px;
     translate: 0 -50%;
   }
   form input {
     width: 100%;
-    padding-left: 30px;
+    padding-left: 40px;
+    border-radius: 999px;
   }
   .stage {
     display: grid;
@@ -446,12 +449,12 @@ $effect(() => {
     width: max-content;
   }
   .frame.ready {
-    padding: 8px;
+    padding: 14px;
     border: 1px solid var(--border);
-    border-radius: var(--radius);
+    border-radius: var(--radius-lg);
   }
   .note {
-    padding: 8px 16px;
+    padding: 8px 28px;
   }
   .bad {
     color: var(--danger);
@@ -460,8 +463,7 @@ $effect(() => {
     display: flex;
     gap: 12px;
     align-items: center;
-    padding: 6px 16px;
-    border-top: 1px solid var(--border);
+    padding: 6px 28px;
   }
   .making progress {
     flex: 1;

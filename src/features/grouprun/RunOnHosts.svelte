@@ -224,7 +224,7 @@ const some = (names: string[]) =>
   }
   @container runner (max-width: 760px) {
     .body {
-      grid-template-columns: 180px minmax(0, 1fr);
+      grid-template-columns: 224px minmax(0, 1fr);
       gap: 12px;
       padding: 0 12px 12px;
     }

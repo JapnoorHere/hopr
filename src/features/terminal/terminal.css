@@ -86,11 +86,11 @@
   border-top: 1px solid color-mix(in oklab, var(--text-faint) 28%, transparent);
 }
 .hopr-chip {
-  font: 500 11.5px var(--font-ui);
+  font: 500 14px var(--font-ui);
   text-align: center;
   color: var(--success);
   background: color-mix(in oklab, var(--success) 15%, transparent);
-  border-radius: 4px;
+  border-radius: 99px;
   cursor: pointer;
   pointer-events: auto;
   animation: chip-in 320ms var(--ease-bounce) backwards;
@@ -105,7 +105,7 @@
   background: color-mix(in oklab, var(--text-faint) 15%, transparent);
 }
 .hopr-chip:hover {
-  filter: brightness(1.25);
+  background: color-mix(in oklab, currentcolor 26%, transparent);
 }
 @keyframes chip-in {
   from {
@@ -155,9 +155,9 @@
 .ghost-text kbd {
   margin-left: calc(var(--cw) * 1.5);
   padding: 0 6px;
-  font: 11px / 16px var(--font-sans, sans-serif);
+  font: 14px / 18px var(--font-ui);
   border: 1px solid currentcolor;
-  border-radius: 4px;
+  border-radius: 6px;
 }
 
 /* xterm puts a black sheet behind its own background. On scaled screens it showed through as a

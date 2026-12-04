@@ -2,6 +2,10 @@ import { describe, expect, it } from "vitest";
 import { cleanTitle, folderName } from "./title";
 
 describe("cleanTitle", () => {
+  test("shows the folder of Git Bash without the name of its system", () => {
+    expect(cleanTitle("MINGW64:/c/Users/dev")).toBe("/c/Users/dev");
+    expect(cleanTitle("MINGW64 notes")).toBe("MINGW64 notes");
+  });
   it("keeps what a program says", () => {
     expect(cleanTitle("vim notes.md")).toBe("vim notes.md");
     expect(cleanTitle("\x07 ✳ Claude Code ")).toBe("✳ Claude Code");

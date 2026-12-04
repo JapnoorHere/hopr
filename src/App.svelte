@@ -559,7 +559,8 @@ function onkeydown(e: KeyboardEvent) {
     position: absolute;
     top: calc(8px + (var(--head) - 40px) / 2);
     right: 16px;
-    z-index: 55;
+    /* Over the profile chooser too: the window can always be closed. */
+    z-index: 61;
   }
   /* Before anything is open, the top of the window still moves it. */
   .grab {

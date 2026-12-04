@@ -34,22 +34,12 @@ const share = (t: number) => (duration > 0 ? (t / duration) * 100 : 0);
     height: 32px;
     margin-inline: 6px;
   }
-  .line::before {
-    position: absolute;
-    inset: 10px 0;
-    content: "";
-    background: linear-gradient(to right, var(--accent) var(--done), var(--surface-3) 0);
-    border-radius: 2px;
-  }
   input {
     position: absolute;
-    inset: 0 -7px;
-    width: calc(100% + 14px);
+    inset: 0 -10px;
+    width: calc(100% + 20px);
     height: 100%;
     margin: 0;
-    appearance: none;
-    cursor: pointer;
-    background: transparent;
   }
   input::-webkit-slider-thumb {
     position: relative;

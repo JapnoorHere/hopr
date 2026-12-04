@@ -121,15 +121,15 @@ function done() {
   .stack {
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 18px;
   }
   .field span {
     font-size: 14px;
+    font-weight: 500;
     color: var(--text);
   }
   h2 {
-    font-size: 16px;
-    font-weight: 500;
+    font-size: 22px;
     color: var(--text);
   }
   p {
@@ -139,16 +139,15 @@ function done() {
     color: var(--text-muted);
   }
   code {
-    padding: 14px 10px;
+    padding: 20px 16px;
     font-family: var(--font-mono);
-    font-size: 14px;
-    line-height: 1.6;
+    font-size: 16px;
+    line-height: 1.7;
     color: var(--text);
     text-align: center;
     word-break: break-word;
-    background: var(--surface-1);
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius);
+    background: var(--surface-2);
+    border-radius: var(--radius-lg);
   }
   .row {
     display: flex;

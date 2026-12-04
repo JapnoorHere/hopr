@@ -396,7 +396,7 @@ async function exportHosts(format: ExportFormat, ids: string[]) {
     min-height: 0;
     /* Rows never slide under the window's buttons. */
     margin-top: 48px;
-    overflow-y: auto;
+    overflow: hidden auto;
     scrollbar-gutter: stable;
   }
   .frame {

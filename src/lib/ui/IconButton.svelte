@@ -65,8 +65,7 @@ let {
   .btn:active:not(:disabled) {
     transform: scale(0.92);
   }
-  .btn:hover:not(:disabled),
-  .btn[aria-expanded="true"] {
+  .btn:hover:not(:disabled) {
     color: var(--text);
     background: var(--surface-4);
   }
@@ -114,9 +113,6 @@ let {
     opacity: 1;
     translate: 0 0;
     transition-delay: 400ms;
-  }
-  .btn[aria-expanded="true"] .tip {
-    opacity: 0;
   }
   [data-tip="right"] {
     --tip-from: -4px 0;

@@ -11,8 +11,8 @@ const target = $derived(profiles.list.find((p) => p.id === profiles.switching));
 </script>
 
 <div class="cover" role="status" aria-live="polite" in:fade={{ duration: 120 }}>
-  <span class="text-accent"><HoprMark size={44} animated /></span>
-  <p class="text-sm text-muted">Opening {target ? profileName(target) : "profile"}…</p>
+  <span class="text-accent"><HoprMark size={52} animated /></span>
+  <p class="text-base text-muted">Opening {target ? profileName(target) : "profile"}…</p>
 </div>
 
 <style>

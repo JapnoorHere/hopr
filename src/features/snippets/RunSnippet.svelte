@@ -101,7 +101,7 @@ const verb = $derived(
     <pre aria-label="Command to run"><CommandText body={snippets.textFor(run, targets[0] ?? null)} /></pre>
 
     {#if missing.length}
-      <p class="warn" role="alert">Add the secret {missing.join(", ")} under Saved commands, Secrets first.</p>
+      <p class="warn" role="alert">Add the secret {missing.join(", ")} under Commands, Secrets first.</p>
     {:else if reason && !confirming}
       <p class={prod ? "bad" : ""} role={prod ? "alert" : undefined}>{reason}</p>
     {/if}

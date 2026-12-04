@@ -72,7 +72,7 @@ function addOne() {
           <footer><button type="button" class="btn-primary" onclick={() => (at = 2)}>Continue</button></footer>
         {:else}
           <h1>Bring your servers</h1>
-          <p>{im.found === null ? "Looking on this computer…" : found.length ? "Hopr found these on this computer. Passwords stay where they are; Hopr asks when you first connect." : "Add the first one now, or later from the Servers page."}</p>
+          <p>{im.found === null ? "Looking on this computer…" : found.length ? "Hopr found these on this computer. Passwords stay where they are; Hopr asks when you first connect." : "Add the first one now, or later from Home."}</p>
           <ul>
             {#each found as f, i (f.source)}
               <li in:appear={{ y: 6, delay: stagger(i) }}>
@@ -104,12 +104,14 @@ function addOne() {
   .stage {
     display: grid;
     width: 100%;
-    padding: 32px 24px;
+    height: 100%;
+    padding: 56px 24px 32px;
+    background: var(--bg);
     overflow: auto;
     place-items: center;
   }
   .column {
-    width: min(400px, 100%);
+    width: min(440px, 100%);
   }
   .column.wide {
     width: min(760px, 100%);
@@ -119,30 +121,29 @@ function addOne() {
     flex-direction: column;
   }
   .mark {
-    margin-bottom: 20px;
+    margin-bottom: 24px;
     color: var(--accent);
   }
   h1 {
-    font-size: 24px;
-    font-weight: 500;
+    font-size: 32px;
+    line-height: 1.2;
     color: var(--text);
-    letter-spacing: -0.01em;
   }
   h1 + p {
     max-width: 56ch;
-    margin-top: 6px;
-    font-size: 14px;
+    margin-top: 10px;
+    font-size: 16px;
     line-height: 1.5;
     color: var(--text-muted);
   }
   .form {
-    margin-top: 24px;
+    margin-top: 28px;
   }
   .themes {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
-    gap: 12px;
-    margin-top: 24px;
+    gap: 16px;
+    margin-top: 28px;
   }
   ul {
     display: flex;
@@ -154,11 +155,11 @@ function addOne() {
     display: flex;
     gap: 12px;
     align-items: center;
-    min-height: 56px;
-    padding: 8px 10px 8px 14px;
+    min-height: 64px;
+    padding: 10px 12px 10px 20px;
     color: var(--text-muted);
     background: var(--surface-2);
-    border-radius: var(--radius);
+    border-radius: var(--radius-lg);
   }
   ul li > span:not(.ok) {
     flex: 1;

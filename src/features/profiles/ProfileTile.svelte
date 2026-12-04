@@ -91,7 +91,7 @@ const facts = $derived(
     color: var(--text);
     background: var(--bg);
     border: 1px solid var(--border-strong);
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius-xl);
     outline: none;
     transition:
       translate var(--dur) var(--ease-spring),
@@ -126,7 +126,7 @@ const facts = $derived(
   }
   .name {
     margin-top: 12px;
-    font-size: 15px;
+    font-size: 16px;
     font-weight: 500;
   }
   .meta {
@@ -155,11 +155,11 @@ const facts = $derived(
   }
   .more button {
     display: grid;
-    width: 32px;
-    height: 32px;
+    width: 34px;
+    height: 34px;
     color: var(--text-muted);
     background: var(--surface-2);
-    border-radius: var(--radius-sm);
+    border-radius: 50%;
     place-items: center;
   }
   .more button:hover {

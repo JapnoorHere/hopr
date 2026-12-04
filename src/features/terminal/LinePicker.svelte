@@ -128,33 +128,32 @@ function onkeydown(e: KeyboardEvent) {
     overflow: hidden;
     font-size: 14px;
     background: var(--surface-3);
-    border-radius: var(--radius);
+    border-radius: var(--radius-lg);
     box-shadow: var(--shadow-pop);
   }
   input {
     flex-shrink: 0;
-    height: 36px;
-    padding: 0 12px;
+    height: 46px;
+    padding: 0 18px;
     color: var(--text);
     background: transparent;
     border: 0;
-    border-bottom: 1px solid var(--border);
     outline: none;
   }
   input::placeholder {
     color: var(--text-muted);
   }
   ul {
-    padding: 4px;
+    padding: 0 8px 8px;
     overflow-y: auto;
   }
   li {
-    padding: 5px 9px;
+    padding: 7px 12px;
     cursor: pointer;
-    border-radius: var(--radius-sm);
+    border-radius: 12px;
   }
   li[aria-selected="true"] {
-    background: color-mix(in oklab, var(--accent) 16%, transparent);
+    background: var(--surface-4);
   }
   li span,
   li small {
@@ -180,7 +179,7 @@ function onkeydown(e: KeyboardEvent) {
   footer {
     display: flex;
     gap: 14px;
-    padding: 6px 12px;
+    padding: 8px 18px;
     font-size: 14px;
     color: var(--text-muted);
     border-top: 1px solid var(--border);

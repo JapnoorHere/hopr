@@ -85,7 +85,10 @@ let { title, about, wide = false, actions, children }: Props = $props();
     padding: 0 calc(var(--wc, 0px) + 12px) 0 28px;
   }
   h1 {
+    min-width: 0;
+    overflow: hidden;
     font-size: 20px;
+    text-overflow: ellipsis;
     white-space: nowrap;
   }
   .body {

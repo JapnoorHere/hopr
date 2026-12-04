@@ -33,10 +33,10 @@ $effect(() => {
 });
 </script>
 
-<PagePanel title="Saved commands" about="Commands you use often, with blanks to fill in." wide>
+<PagePanel title="Commands" about="Commands you use often, with blanks to fill in." wide>
   {#snippet actions()}
-    <Segmented label="Show" compact options={[{ id: "snippets", label: "Saved commands" }, { id: "secrets", label: "Secrets" }]} value={view} onchange={(v) => (view = v)} />
-    <button type="button" class="btn-primary" onclick={() => snippets.newFrom("")}><Plus size={18} /> New command</button>
+    <Segmented label="Show" compact options={[{ id: "snippets", label: "Saved" }, { id: "secrets", label: "Secrets" }]} value={view} onchange={(v) => (view = v)} />
+    <button type="button" class="btn-primary" aria-label="New command" onclick={() => snippets.newFrom("")}><Plus size={18} /> New</button>
   {/snippet}
 
   <div class="snippets" bind:clientWidth={width}>

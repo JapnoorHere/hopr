@@ -13,6 +13,8 @@ export function cleanTitle(raw: string): string | null {
     .join("")
     .trim()
     .replace(/^(Administrator|Select): /, "")
+    // Git Bash puts the name of its system before the folder.
+    .replace(/^(MINGW32|MINGW64|UCRT64|CLANG64|MSYS):(?=\/)/, "")
     .slice(0, MAX);
   if (!t || /^("?[a-z]:\\|\/).*\.exe"?$/i.test(t)) return null;
   // "C:\WINDOWS\system32\cmd.exe - ping -n 5 host": the command is the useful part.

@@ -25,20 +25,18 @@ function close() {
 
 <style>
   .dialog {
-    width: min(420px, 100%);
-    padding: 22px;
-    background: var(--surface-2);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
+    width: min(520px, 100%);
+    padding: 28px;
+    background: var(--surface-3);
+    border-radius: var(--radius-xl);
     box-shadow: var(--shadow-pop);
   }
   h2 {
-    font-size: 16px;
-    font-weight: 500;
+    font-size: 22px;
     color: var(--text);
   }
   h2 + p {
-    margin: 4px 0 18px;
+    margin: 8px 0 22px;
     font-size: 14px;
     line-height: 1.5;
     color: var(--text-muted);

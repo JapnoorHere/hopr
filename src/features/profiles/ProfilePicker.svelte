@@ -73,15 +73,15 @@ $effect(() => {
 
 <svelte:window onkeydowncapture={onkey} />
 
-<div class="picker" role="dialog" aria-modal="true" aria-label="Choose a profile" transition:fade={{ duration: motion(180) }}>
+<div class="picker" data-tauri-drag-region role="dialog" aria-modal="true" aria-label="Choose a profile" transition:fade={{ duration: motion(180) }}>
   {#if dismissible}
-    <button type="button" class="dismiss" aria-label="Close" title="Close (Esc)" onclick={close}><X size={16} /></button>
+    <button type="button" class="dismiss" aria-label="Close" title="Close (Esc)" onclick={close}><X size={18} /></button>
   {/if}
 
   <div class="inner">
-    <span class="text-accent" in:appear={{ y: 6 }}><HoprMark size={34} animated /></span>
-    <h1 class="mt-4 text-2xl font-semibold text-fg" in:appear={{ y: 8, delay: 40 }}>Choose a profile</h1>
-    <p class="mt-1 text-sm text-muted" in:appear={{ y: 8, delay: 80 }}>
+    <span class="text-accent" in:appear={{ y: 6 }}><HoprMark size={44} animated /></span>
+    <h1 class="mt-5 text-[32px] leading-tight text-fg" in:appear={{ y: 8, delay: 40 }}>Choose a profile</h1>
+    <p class="mt-2 text-base text-muted" in:appear={{ y: 8, delay: 80 }}>
       Each profile keeps its own servers, keys, history and password.
     </p>
 
@@ -134,6 +134,8 @@ $effect(() => {
 
 <style>
   .picker {
+    --wc: 126px;
+
     position: absolute;
     inset: 0;
     z-index: 60;
@@ -145,13 +147,13 @@ $effect(() => {
   .dismiss {
     position: absolute;
     top: 14px;
-    right: 14px;
+    right: calc(var(--wc, 0px) + 14px);
     display: grid;
     place-items: center;
-    width: 32px;
-    height: 32px;
+    width: 36px;
+    height: 36px;
     color: var(--text-muted);
-    border-radius: var(--radius-sm);
+    border-radius: 50%;
   }
   .dismiss:hover {
     color: var(--text);
@@ -183,15 +185,15 @@ $effect(() => {
     padding-top: 28px;
     font-size: 14px;
     color: var(--text-muted);
-    border: 1px dashed var(--border-strong);
-    border-radius: var(--radius-lg);
+    border: 1px dashed var(--border-control);
+    border-radius: var(--radius-xl);
     transition:
       color var(--dur-fast) var(--ease-out),
-      border-color var(--dur-fast) var(--ease-out);
+      background var(--dur-fast) var(--ease-out);
   }
   .add:hover {
     color: var(--text);
-    border-color: var(--accent);
+    background: var(--surface-2);
   }
   .plus {
     display: grid;

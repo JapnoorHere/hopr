@@ -51,7 +51,7 @@ async function copy() {
 {/snippet}
 
 {#if !prompt.changed}
-  <div class="ask" role="dialog" aria-label="Verify host key">
+  <div class="ask" role="dialog" aria-label="Check the server's key">
     <div>
       <h2>Is this your server?</h2>
       <p class="say">
@@ -83,7 +83,7 @@ async function copy() {
     </div>
   </div>
 {:else}
-  <div class="ask" role="alertdialog" aria-label="Host key changed">
+  <div class="ask" role="alertdialog" aria-label="The server's key changed">
     <div>
       <h2>This server's identity has changed</h2>
       <p class="say">
