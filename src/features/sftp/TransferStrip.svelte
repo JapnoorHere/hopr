@@ -7,13 +7,15 @@ import { formatSpeed, timeLeft } from "./format";
 import TransferList from "./TransferList.svelte";
 import { transfers } from "./transfers.svelte";
 
+/** `floating`: in a card of its own, over another page. */
+let { floating = false }: { floating?: boolean } = $props();
+
 const sum = $derived(transfers.summary);
 const now = $derived(transfers.active.find((t) => t.status === "running") ?? transfers.active[0]);
-const shown = $derived(!!now || sum.failed > 0 || transfers.fresh > 0 || transfers.open);
 </script>
 
-{#if shown}
-  <div class="strip" transition:expand={{ duration: 180 }}>
+{#if transfers.shown}
+  <div class="strip" class:floating transition:expand={{ duration: 180 }}>
     {#if transfers.open}
       <div class="list" transition:expand={{ duration: 180 }}><TransferList /></div>
     {:else}
@@ -34,6 +36,7 @@ const shown = $derived(!!now || sum.failed > 0 || transfers.fresh > 0 || transfe
           <WarningCircle size={18} weight="fill" class="shrink-0 text-danger" />
           <span class="name flex-1">{sum.failed === 1 ? `${transfers.failed[0]?.name} didn't make it` : `${sum.failed} files didn't make it`}</span>
           <button type="button" class="btn-ghost" onclick={() => transfers.retryFailed()}>Try again</button>
+          <IconButton label="Dismiss" size={32} tip="left" onclick={() => transfers.clear()}><X size={16} /></IconButton>
         {:else}
           <Check size={18} class="shrink-0 text-success" />
           <span class="name flex-1" role="status">{transfers.fresh === 1 ? "1 file" : `${transfers.fresh} files`} transferred</span>
@@ -49,6 +52,9 @@ const shown = $derived(!!now || sum.failed > 0 || transfers.fresh > 0 || transfe
     flex-shrink: 0;
     background: var(--surface-2);
     border-radius: var(--radius-lg);
+  }
+  .floating {
+    background: none;
   }
   .list {
     display: flex;

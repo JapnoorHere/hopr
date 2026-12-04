@@ -913,7 +913,7 @@ const dlDone = await waitFor(
 const dlSame =
   dlDone >= 0 && Buffer.compare(readFileSync(join(tmp, "dl", "upload.bin")), body) === 0;
 const pill = await evaluate(
-  `document.querySelector('button[aria-label="Transfers"]')?.textContent?.trim()`,
+  `document.querySelector('.strip')?.textContent?.trim().replace(/\\s+/g, " ")`,
 );
 check(
   "upload and download arrive byte-identical; the transfer pill reports them",
@@ -1021,7 +1021,7 @@ const dragTo = async (rowSel2, listLabel) => {
   const [a, b] = await evaluate(`(() => {
     const row = document.querySelector(${JSON.stringify(rowSel2)}).getBoundingClientRect();
     const list = document.querySelector('[role="listbox"][aria-label=${JSON.stringify(listLabel)}]').getBoundingClientRect();
-    return [{ x: row.x + 40, y: row.y + row.height / 2 }, { x: list.right - 40, y: list.bottom - 12 }];
+    return [{ x: row.x + 40, y: row.y + row.height / 2 }, { x: list.right - 40, y: list.bottom + 14 }];
   })()`);
   const mouse = (type, p, buttons) =>
     send("Input.dispatchMouseEvent", { type, ...p, button: "left", buttons, clickCount: 1 });
@@ -1681,13 +1681,13 @@ const lib5 = await evaluate("__hopr.snippets()");
 await evaluate(`__hopr.connectHost(${JSON.stringify(tunHost.id)})`);
 await readyTrusting(20000);
 await settle();
-await click('nav [aria-label="Snippets"]');
+await click('nav [aria-label="Commands"]');
 const snipAsked = await evaluate(`__hopr.runSnippet(${JSON.stringify(`greet-${stamp}`)})`);
 await waitFor(
-  `!!document.querySelector('[aria-label="Run snippet"] input[aria-label="who"]')`,
+  `!!document.querySelector('[aria-label="Run command"] input[aria-label="who"]')`,
   5000,
 );
-await evaluate(`(() => { const i = document.querySelector('[aria-label="Run snippet"] input[aria-label="who"]');
+await evaluate(`(() => { const i = document.querySelector('[aria-label="Run command"] input[aria-label="who"]');
   i.value = "e2e"; i.dispatchEvent(new Event("input", { bubbles: true })); i.form.requestSubmit(); })()`);
 const ranSnippet = await waitFor(`__hopr.screen().includes("snip-e2e-tok-${stamp}")`, 15000);
 check(

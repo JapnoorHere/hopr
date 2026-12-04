@@ -48,6 +48,15 @@ class TransfersStore {
     return this.list.filter((t) => t.status === "failed");
   }
 
+  /** There is something to say: moving, failed, just arrived, or the list is open. */
+  get shown(): boolean {
+    return (
+      this.open ||
+      this.fresh > 0 ||
+      this.list.some((t) => ACTIVE.has(t.status) || t.status === "failed")
+    );
+  }
+
   /** Across unfinished transfers: count, overall percent, combined speed, bytes to go. */
   get summary() {
     const a = this.active;

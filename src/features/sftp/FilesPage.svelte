@@ -337,7 +337,7 @@ const summary = $derived(
   </ContextMenu>
 {/if}
 {#if filedrag.active}
-  <div class="ghost" class:on={!!filedrag.over} style:left="{filedrag.x + 12}px" style:top="{filedrag.y + 12}px">{promise}</div>
+  <div class="ghost" class:on={!!filedrag.over} class:left={filedrag.x > innerWidth - 280} style:left="{filedrag.x + 12}px" style:top="{filedrag.y + 12}px">{promise}</div>
 {/if}
 {#if files.deleting}<DeleteDialog paths={files.deleting} />{/if}
 {#if files.permissions}<PermissionsDialog row={files.permissions} />{/if}
@@ -477,6 +477,10 @@ const summary = $derived(
     background: var(--surface-3);
     border-radius: 999px;
     box-shadow: var(--shadow-pop);
+  }
+  /* Near the right edge it hangs on the other side of the pointer. */
+  .ghost.left {
+    translate: calc(-100% - 24px) 0;
   }
   .ghost.on {
     color: var(--accent-fg, var(--bg));
