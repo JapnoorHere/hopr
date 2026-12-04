@@ -140,7 +140,7 @@ async function turnOff() {
     display: flex;
     gap: 12px;
     align-items: center;
-    padding: 14px 16px;
+    padding: 16px 0;
     font-size: 14px;
     color: var(--text-muted);
   }
@@ -162,7 +162,7 @@ async function turnOff() {
     color: var(--warning);
   }
   .note {
-    padding: 10px 16px;
+    padding: 12px 0;
     font-size: 14px;
     border-top: 1px solid var(--border);
   }
@@ -205,23 +205,23 @@ async function turnOff() {
     height: 32px;
     font-size: 14px;
     font-weight: 500;
-    color: var(--accent);
+    color: var(--tonal-fg);
     content: counter(step);
-    background: color-mix(in oklab, var(--accent) 14%, transparent);
+    background: var(--tonal);
     border-radius: 50%;
     place-items: center;
   }
   li:not(:last-child)::after {
     position: absolute;
-    top: 30px;
-    bottom: 6px;
-    left: 13px;
+    top: 36px;
+    bottom: 8px;
+    left: 15px;
     width: 1px;
     content: "";
     background: var(--border);
   }
   h3 {
-    font-size: 14px;
+    font-size: 16px;
     font-weight: 500;
     color: var(--text);
   }

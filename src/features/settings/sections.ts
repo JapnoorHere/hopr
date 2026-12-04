@@ -18,10 +18,10 @@ export const SECTIONS = [
   {
     id: "general",
     label: "General",
-    about: "How Hopr starts, where the sidebar is, and opening it from elsewhere.",
+    about: "How Hopr starts, where your terminals and the menu are, and opening it from elsewhere.",
     icon: SlidersHorizontal,
     keywords:
-      "language sidebar tray startup close quick terminal hotkey explorer right click command line hopr ssh server list recent",
+      "language sidebar side menu tabs top tray startup close quick terminal hotkey explorer right click command line hopr ssh server list recent",
   },
   {
     id: "appearance",

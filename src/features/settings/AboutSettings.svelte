@@ -110,8 +110,7 @@ async function copy() {
     min-width: 0;
   }
   .top p {
-    font-size: 16px;
-    font-weight: 500;
+    font-size: 20px;
     color: var(--text);
   }
   .top span {
@@ -119,7 +118,7 @@ async function copy() {
     color: var(--text-muted);
   }
   .notes {
-    padding: 14px 16px;
+    padding: 0;
     font-size: 14px;
     line-height: 1.55;
     color: var(--text);
@@ -127,7 +126,7 @@ async function copy() {
     user-select: text;
   }
   .report {
-    padding: 0 16px 14px;
+    padding: 0 0 16px;
     font-size: 14px;
     color: var(--text-muted);
   }

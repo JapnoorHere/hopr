@@ -89,10 +89,13 @@ function record(e: KeyboardEvent) {
 
 <Group>
   <Choice label={t("settings.language")} help={t("settings.languageHint")} name="Language" value={i18n.pref} options={languages} onchange={(v) => i18n.set(v)} />
-  <Row label="Sidebar">
-    <Segmented compact label="Sidebar side" options={[{ id: "left", label: "Left" }, { id: "right", label: "Right" }] as const} value={layout.current.railSide} onchange={(v: RailSide) => layout.update({ railSide: v })} />
+  <Row label="Open terminals" help="Where you switch between them.">
+    <Segmented compact label="Open terminals" options={[{ id: "menu", label: "In the side menu" }, { id: "top", label: "Tabs on top" }] as const} value={layout.current.tabsOnTop ? "top" : "menu"} onchange={(v) => layout.update({ tabsOnTop: v === "top" })} />
   </Row>
-  <Switch label="Hide the sidebar" help="It slides in when the pointer reaches the edge." checked={layout.current.railAutoHide} onchange={(on) => layout.update({ railAutoHide: on })} />
+  <Row label="Side menu">
+    <Segmented compact label="Side of the menu" options={[{ id: "left", label: "Left" }, { id: "right", label: "Right" }] as const} value={layout.current.railSide} onchange={(v: RailSide) => layout.update({ railSide: v })} />
+  </Row>
+  <Switch label="Hide the side menu" help="It slides in when the pointer reaches the edge of the window." checked={layout.current.railAutoHide} onchange={(on) => layout.update({ railAutoHide: on })} />
 </Group>
 
 <Group title="Servers">

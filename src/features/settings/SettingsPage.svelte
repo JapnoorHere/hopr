@@ -166,7 +166,7 @@ onDestroy(() => {
         {@const Icon = s.icon}
         {@const on = !q && current === s.id}
         <button type="button" data-id={s.id} class:on class:dim={q && !matching.includes(s.id)} aria-current={on ? "page" : undefined} onclick={() => go(s.id)}>
-          <Icon size={18} weight={on ? "fill" : "regular"} />
+          <Icon size={20} />
           <span class="truncate">{s.label}</span>
           {#if s.id === "about" && updates.available}<i title="An update is ready"></i>{/if}
         </button>
@@ -203,23 +203,21 @@ onDestroy(() => {
     inset: 0;
     z-index: 26;
     display: grid;
-    grid-template-columns: 232px minmax(0, 1fr);
+    grid-template-columns: 256px minmax(0, 1fr);
     background: var(--bg);
     container: settings-page / inline-size;
   }
   nav {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 14px;
     min-height: 0;
-    padding: 20px 12px 12px;
+    padding: 18px 12px 12px 20px;
     overflow-y: auto;
-    border-right: 1px solid var(--border);
   }
   h1 {
     padding: 0 8px;
-    font-size: 18px;
-    font-weight: 500;
+    font-size: 20px;
     color: var(--text);
   }
   .search {
@@ -229,11 +227,12 @@ onDestroy(() => {
   .search :global(svg) {
     position: absolute;
     top: 50%;
-    left: 10px;
+    left: 14px;
     translate: 0 -50%;
   }
   .search input {
-    padding-left: 30px;
+    padding-left: 40px;
+    border-radius: 999px;
   }
   .small {
     display: none;
@@ -247,14 +246,14 @@ onDestroy(() => {
     position: relative;
     display: flex;
     flex-shrink: 0;
-    gap: 10px;
+    gap: 14px;
     align-items: center;
-    height: 32px;
-    padding: 0 10px;
+    height: 40px;
+    padding: 0 14px;
     font-size: 14px;
     color: var(--text-muted);
     text-align: left;
-    border-radius: var(--radius-sm);
+    border-radius: 999px;
     transition:
       background var(--dur-fast) var(--ease-out),
       opacity var(--dur) var(--ease-out);
@@ -265,8 +264,8 @@ onDestroy(() => {
   }
   .list button.on {
     font-weight: 500;
-    color: var(--text);
-    background: color-mix(in oklab, var(--accent) 14%, transparent);
+    color: var(--tonal-fg);
+    background: var(--tonal);
   }
   .list button.dim {
     opacity: 0.45;
@@ -285,8 +284,8 @@ onDestroy(() => {
   }
   .close {
     position: absolute;
-    top: 16px;
-    right: 18px;
+    top: 14px;
+    right: calc(var(--wc, 0px) + 12px);
     z-index: 3;
   }
   .content {
@@ -295,8 +294,8 @@ onDestroy(() => {
     scrollbar-gutter: stable;
   }
   .measure {
-    max-width: 768px;
-    padding: 20px 24px 64px;
+    max-width: 760px;
+    padding: calc(var(--head) + 8px) 28px 72px;
     margin: 0 auto;
     container: settings / inline-size;
   }
@@ -304,16 +303,15 @@ onDestroy(() => {
     margin-top: 40px;
   }
   h2 {
-    font-size: 18px;
-    font-weight: 500;
+    font-size: 28px;
     color: var(--text);
   }
   .many h2 {
     margin-bottom: 10px;
-    font-size: 15px;
+    font-size: 20px;
   }
   .about {
-    margin: 2px 40px 20px 0;
+    margin: 4px 0 26px;
     font-size: 14px;
     color: var(--text-muted);
   }
@@ -335,10 +333,9 @@ onDestroy(() => {
     nav {
       flex-direction: row;
       align-items: center;
-      padding: 10px 56px 10px 12px;
+      padding: 12px calc(var(--wc, 0px) + 60px) 10px 18px;
       overflow: visible;
       border-right: 0;
-      border-bottom: 1px solid var(--border);
     }
     .search {
       flex: 1;
@@ -354,11 +351,11 @@ onDestroy(() => {
       position: static;
     }
     .close {
-      top: 10px;
-      right: 12px;
+      top: 14px;
+      right: calc(var(--wc, 0px) + 12px);
     }
     .measure {
-      padding: 14px 14px 40px;
+      padding: 10px 18px 40px;
     }
     article:not(.many) h2 {
       display: none;

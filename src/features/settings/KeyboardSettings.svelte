@@ -137,7 +137,7 @@ function resetAll() {
 <style>
   /* Long lists read better with short rows. */
   .rows {
-    --row: 40px;
+    --row: 48px;
     --row-pad: 5px;
   }
   .find {
@@ -153,11 +153,11 @@ function resetAll() {
   .find label :global(svg) {
     position: absolute;
     top: 50%;
-    left: 10px;
+    left: 14px;
     translate: 0 -50%;
   }
   .find input {
-    padding-left: 30px;
+    padding-left: 40px;
   }
   .keys {
     min-width: 72px;

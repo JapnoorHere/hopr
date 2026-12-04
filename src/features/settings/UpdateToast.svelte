@@ -33,19 +33,18 @@ function news() {
 <style>
   .update {
     position: fixed;
-    right: 16px;
-    bottom: 40px;
+    right: 20px;
+    bottom: 20px;
     z-index: 40;
     display: flex;
     gap: 6px;
     align-items: center;
     max-width: min(540px, calc(100vw - 88px));
-    min-height: 40px;
-    padding: 5px 6px 5px 14px;
+    min-height: 56px;
+    padding: 8px 10px 8px 20px;
     font-size: 14px;
     background: var(--surface-3);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
+    border-radius: 28px;
     box-shadow: var(--shadow-pop);
   }
   .text {

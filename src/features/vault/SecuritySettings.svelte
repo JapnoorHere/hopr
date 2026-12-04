@@ -116,7 +116,7 @@ function close() {
     flex-direction: column;
     gap: 8px;
     max-width: 420px;
-    padding: 0 16px 14px;
+    padding: 0 0 16px;
   }
   form div {
     display: flex;

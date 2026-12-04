@@ -73,7 +73,7 @@ let { label, help, stacked = false, sub = false, whole = false, children }: Prop
     max-width: none;
   }
   .sub {
-    padding-left: 24px;
+    padding-left: 28px;
   }
   @container settings (max-width: 560px) {
     .set-row {

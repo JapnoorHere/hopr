@@ -96,7 +96,7 @@ function save() {
     width: 120px;
   }
   td {
-    padding: 8px;
+    padding: 10px 8px;
     vertical-align: top;
     border-top: 1px solid var(--border);
   }

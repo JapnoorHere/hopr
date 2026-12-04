@@ -83,32 +83,28 @@ async function choose(id: string) {
 </ul>
 
 <style>
-  .list {
-    overflow: hidden;
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-  }
   li + li {
     border-top: 1px solid var(--border);
   }
   .head {
     display: flex;
     width: 100%;
-    height: 38px;
+    height: 52px;
     align-items: center;
     gap: 10px;
-    padding: 0 12px;
+    padding: 0 10px;
+    border-radius: var(--radius);
   }
   .head:hover {
-    background: color-mix(in oklab, var(--text) 5%, transparent);
+    background: var(--surface-2);
   }
   .badge {
     flex-shrink: 0;
     padding: 1px 6px;
     font-size: 14px;
     font-weight: 500;
-    color: var(--accent);
-    background: color-mix(in oklab, var(--accent) 14%, transparent);
+    color: var(--tonal-fg);
+    background: var(--tonal);
     border-radius: 8px;
   }
   .body {

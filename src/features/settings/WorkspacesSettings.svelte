@@ -153,22 +153,14 @@ function summary(w: Workspace, ws: SavedWorkspace): string {
     font-size: 14px;
     color: var(--text-muted);
   }
-  ul {
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-  }
   li {
     display: flex;
     gap: 14px;
     align-items: center;
     min-height: 64px;
-    padding: 10px 12px 10px 14px;
+    padding: 12px 0;
     font-size: 14px;
     color: var(--text-muted);
-    background: var(--surface-1);
-  }
-  li:first-child {
-    border-radius: var(--radius) var(--radius) 0 0;
   }
   li + li {
     border-top: 1px solid var(--border);
@@ -207,15 +199,15 @@ function summary(w: Workspace, ws: SavedWorkspace): string {
     margin-left: 8px;
     font-size: 14px;
     font-style: normal;
-    color: var(--accent);
-    background: color-mix(in oklab, var(--accent) 14%, transparent);
+    color: var(--tonal-fg);
+    background: var(--tonal);
     border-radius: 999px;
   }
   .more {
     display: grid;
-    width: 30px;
+    width: 36px;
     height: 36px;
-    border-radius: var(--radius-sm);
+    border-radius: 50%;
     place-items: center;
   }
   .more:hover {

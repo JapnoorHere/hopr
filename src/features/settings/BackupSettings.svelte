@@ -191,7 +191,7 @@ function size(bytes: number): string {
     display: flex;
     flex-direction: column;
     gap: 10px;
-    padding: 4px 16px 14px;
+    padding: 4px 0 16px;
     font-size: 14px;
     line-height: 1.5;
     color: var(--text-muted);
@@ -209,18 +209,18 @@ function size(bytes: number): string {
     display: flex;
     gap: 12px;
     align-items: center;
-    padding: 10px 10px 10px 16px;
+    padding: 12px 12px 12px 20px;
     margin-bottom: 20px;
     font-size: 14px;
-    color: var(--text);
-    background: color-mix(in oklab, var(--accent) 12%, transparent);
-    border-radius: var(--radius);
+    color: var(--tonal-fg);
+    background: var(--tonal);
+    border-radius: var(--radius-lg);
   }
   .ready span {
     flex: 1;
   }
   .none {
-    padding: 16px;
+    padding: 16px 0;
     font-size: 14px;
     color: var(--text-muted);
   }

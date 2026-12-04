@@ -29,6 +29,6 @@ function pick(e: Event & { currentTarget: HTMLSelectElement }) {
 
 <style>
   select {
-    width: 230px;
+    width: 260px;
   }
 </style>

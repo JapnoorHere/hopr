@@ -23,15 +23,15 @@ const c = $derived(terminalColors(appearance.terminal, p.bgLift));
     z-index: 2;
     padding: 4px 0 12px;
     margin-bottom: 16px;
-    background: linear-gradient(var(--bg) 85%, transparent);
+    background: var(--bg);
   }
   .sample {
     max-height: 132px;
-    padding: 12px 14px;
+    padding: 16px 20px;
     overflow: hidden;
     white-space: pre;
     border: 1px solid var(--border-strong);
-    border-radius: var(--radius);
+    border-radius: var(--radius-lg);
     transition: background var(--dur-slow) var(--ease-out);
   }
   .cursor {

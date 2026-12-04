@@ -107,7 +107,7 @@ async function clear() {
     font-size: 14px;
   }
   .ask {
-    padding: 10px 16px;
+    padding: 12px 0;
     border-top: 1px solid var(--border);
   }
   .line {
