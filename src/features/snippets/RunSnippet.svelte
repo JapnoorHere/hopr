@@ -117,20 +117,21 @@ const verb = $derived(
   .dialog {
     display: flex;
     flex-direction: column;
-    gap: 14px;
-    width: min(460px, calc(100vw - 32px));
+    gap: 18px;
+    width: min(520px, calc(100vw - 32px));
     max-height: calc(100vh - 48px);
-    padding: 20px;
+    padding: 28px;
     overflow-y: auto;
     font-size: 14px;
     color: var(--text-muted);
     background: var(--surface-3);
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius-xl);
     box-shadow: var(--shadow-pop);
   }
   h2 {
-    font-size: 15px;
-    font-weight: 500;
+    font-size: 22px;
+    font-weight: 400;
+    line-height: 1.3;
     color: var(--text);
   }
   .blanks {
@@ -150,7 +151,7 @@ const verb = $derived(
   }
   pre {
     max-height: 180px;
-    padding: 10px 12px;
+    padding: 14px 16px;
     overflow: auto;
     font-family: var(--font-mono);
     font-size: 14px;
@@ -158,9 +159,8 @@ const verb = $derived(
     color: var(--text);
     overflow-wrap: anywhere;
     white-space: pre-wrap;
-    background: var(--bg);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
+    background: var(--surface-2);
+    border-radius: var(--radius);
   }
   .bad {
     color: var(--danger);

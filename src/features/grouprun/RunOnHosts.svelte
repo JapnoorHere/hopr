@@ -64,7 +64,7 @@ const some = (names: string[]) =>
 <section class="runner" aria-label="Run on servers" in:appear={{ duration: 160 }}>
   <header>
     <div>
-      <h1 class="text-lg font-semibold text-fg">Run on servers</h1>
+      <h1 class="text-xl text-fg">Run on servers</h1>
       <p class="text-sm text-muted">One command on many servers, and what each of them answered.</p>
     </div>
     <IconButton label="Close run on servers" shortcut="Esc" tip="bottom-end" onclick={() => (grouprun.open = false)}><X size={18} /></IconButton>
@@ -125,22 +125,24 @@ const some = (names: string[]) =>
   }
   header {
     display: flex;
+    flex-shrink: 0;
     align-items: center;
     justify-content: space-between;
-    padding: 20px 24px 16px;
+    min-height: calc(var(--head) + 4px);
+    padding: 10px calc(var(--wc, 0px) + 12px) 12px 28px;
   }
   .body {
     display: grid;
     flex: 1;
     grid-template-columns: minmax(200px, 280px) minmax(0, 1fr);
-    gap: 20px;
+    gap: 28px;
     min-height: 0;
-    padding: 0 24px 24px;
+    padding: 0 28px 24px;
   }
   .main {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 14px;
     min-height: 0;
     padding: 0 4px 0 0;
     overflow: hidden auto;
@@ -149,9 +151,9 @@ const some = (names: string[]) =>
     position: relative;
     flex-shrink: 0;
     overflow: hidden;
-    background: var(--surface-1);
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius);
+    background: var(--surface-2);
+    border: 1px solid transparent;
+    border-radius: var(--radius-lg);
   }
   .editor:focus-within {
     border-color: var(--accent);
@@ -163,7 +165,7 @@ const some = (names: string[]) =>
   .code,
   textarea {
     width: 100%;
-    padding: 10px 12px;
+    padding: 16px 20px;
     font-family: var(--font-mono);
     font-size: 14px;
     line-height: 1.55;
@@ -187,7 +189,7 @@ const some = (names: string[]) =>
     outline: none;
     caret-color: var(--text);
     field-sizing: content;
-    min-height: 82px;
+    min-height: 100px;
   }
   textarea::placeholder {
     color: var(--text-faint);
@@ -227,7 +229,7 @@ const some = (names: string[]) =>
       padding: 0 12px 12px;
     }
     header {
-      padding: 12px;
+      padding-left: 18px;
     }
     .bar {
       gap: 8px 12px;

@@ -90,7 +90,7 @@ const count = (hosts: Host[]) => hosts.filter((h) => picked.has(h.id)).length;
     min-height: 0;
     overflow: hidden;
     font-size: 14px;
-    border: 1px solid var(--border);
+    border: 1px solid transparent;
     border-radius: var(--radius);
   }
   aside.invalid {
@@ -98,19 +98,18 @@ const count = (hosts: Host[]) => hosts.filter((h) => picked.has(h.id)).length;
   }
   .find {
     position: relative;
-    padding: 8px;
+    padding: 0 0 8px;
     color: var(--text-muted);
-    border-bottom: 1px solid var(--border);
   }
   .find :global(svg) {
     position: absolute;
-    top: 50%;
-    left: 18px;
+    top: 21px;
+    left: 14px;
     translate: 0 -50%;
   }
   .find input {
     width: 100%;
-    padding-left: 30px;
+    padding-left: 40px;
   }
   .list {
     flex: 1;
@@ -145,13 +144,14 @@ const count = (hosts: Host[]) => hosts.filter((h) => picked.has(h.id)).length;
     padding-left: 22px;
     color: var(--text);
     content-visibility: auto;
-    contain-intrinsic-size: auto 30px;
+    contain-intrinsic-size: auto 36px;
+    border-radius: 10px;
   }
   .pick:hover {
     background: var(--surface-2);
   }
   .pick.on {
-    background: color-mix(in oklab, var(--accent) 10%, transparent);
+    background: var(--surface-2);
   }
   input[type="checkbox"] {
     accent-color: var(--accent);
@@ -165,7 +165,7 @@ const count = (hosts: Host[]) => hosts.filter((h) => picked.has(h.id)).length;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    height: 34px;
+    height: 40px;
     padding: 0 12px;
     font-size: 14px;
     color: var(--text-muted);

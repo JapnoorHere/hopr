@@ -222,20 +222,21 @@ async function save(e: SubmitEvent) {
   .dialog {
     display: flex;
     flex-direction: column;
-    gap: 14px;
-    width: min(540px, calc(100vw - 32px));
+    gap: 18px;
+    width: min(580px, calc(100vw - 32px));
     max-height: calc(100vh - 48px);
-    padding: 20px;
+    padding: 28px;
     overflow-y: auto;
     font-size: 14px;
     color: var(--text-muted);
     background: var(--surface-3);
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius-xl);
     box-shadow: var(--shadow-pop);
   }
   h2 {
-    font-size: 15px;
-    font-weight: 500;
+    font-size: 22px;
+    font-weight: 400;
+    line-height: 1.3;
     color: var(--text);
   }
   .goals {
@@ -247,7 +248,7 @@ async function save(e: SubmitEvent) {
     display: flex;
     flex-direction: column;
     gap: 2px;
-    padding: 10px 12px;
+    padding: 14px 16px;
     font-size: 14px;
     line-height: 1.4;
     cursor: pointer;
@@ -268,8 +269,8 @@ async function save(e: SubmitEvent) {
     opacity: 0;
   }
   .goal.on {
-    background: color-mix(in oklab, var(--accent) 10%, transparent);
-    border-color: var(--accent);
+    background: var(--tonal);
+    border-color: transparent;
   }
   .goal:has(:focus-visible) {
     outline: 2px solid var(--accent);
@@ -308,8 +309,8 @@ async function save(e: SubmitEvent) {
     gap: 6px;
   }
   .chip {
-    height: 26px;
-    padding: 0 10px;
+    height: 34px;
+    padding: 0 14px;
     font-size: 14px;
     color: var(--text-muted);
     border: 1px solid var(--border);
@@ -320,9 +321,9 @@ async function save(e: SubmitEvent) {
     background: var(--surface-2);
   }
   .chip[aria-pressed="true"] {
-    color: var(--text);
-    background: color-mix(in oklab, var(--accent) 14%, transparent);
-    border-color: var(--accent);
+    color: var(--tonal-fg);
+    background: var(--tonal);
+    border-color: transparent;
   }
   .taken {
     display: flex;
@@ -354,14 +355,13 @@ async function save(e: SubmitEvent) {
   }
   footer {
     position: sticky;
-    bottom: -20px;
+    bottom: -28px;
     display: flex;
     gap: 8px;
     justify-content: flex-end;
-    padding: 12px 20px 20px;
-    margin: 0 -20px -20px;
-    background: var(--surface-1);
-    border-top: 1px solid var(--border);
+    padding: 12px 28px 28px;
+    margin: 0 -28px -28px;
+    background: var(--surface-3);
   }
   @media (max-width: 560px) {
     .goals {

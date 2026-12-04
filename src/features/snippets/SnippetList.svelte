@@ -105,12 +105,12 @@ function onkeydown(e: KeyboardEvent) {
   .search :global(svg) {
     position: absolute;
     top: 50%;
-    left: 10px;
+    left: 14px;
     translate: 0 -50%;
   }
   .search input {
     width: 100%;
-    padding-left: 32px;
+    padding-left: 40px;
   }
   .tags {
     display: flex;
@@ -119,7 +119,7 @@ function onkeydown(e: KeyboardEvent) {
   }
   .tags button {
     height: 32px;
-    padding: 0 9px;
+    padding: 0 13px;
     font-size: 14px;
     color: var(--text-muted);
     border: 1px solid var(--border);
@@ -130,9 +130,9 @@ function onkeydown(e: KeyboardEvent) {
     background: var(--surface-2);
   }
   .tags button[aria-pressed="true"] {
-    color: var(--text);
-    background: color-mix(in oklab, var(--accent) 14%, transparent);
-    border-color: var(--accent);
+    color: var(--tonal-fg);
+    background: var(--tonal);
+    border-color: transparent;
   }
   .scroll {
     flex: 1;
@@ -168,15 +168,15 @@ function onkeydown(e: KeyboardEvent) {
   }
   .row {
     position: relative;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius);
   }
   .pick {
     display: block;
     width: 100%;
-    min-height: 48px;
-    padding: 6px 44px 6px 10px;
+    min-height: 56px;
+    padding: 8px 46px 8px 14px;
     text-align: left;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius);
   }
   .row:hover,
   .fresh:hover {
@@ -184,7 +184,7 @@ function onkeydown(e: KeyboardEvent) {
   }
   .row.on,
   .fresh.on {
-    background: color-mix(in oklab, var(--accent) 13%, transparent);
+    background: var(--tonal);
   }
   .name,
   code {
@@ -195,6 +195,7 @@ function onkeydown(e: KeyboardEvent) {
   }
   .name {
     font-size: 14px;
+    font-weight: 500;
     color: var(--text);
   }
   code {

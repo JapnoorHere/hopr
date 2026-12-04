@@ -103,7 +103,6 @@ $effect(() => {
   }
   .roomy .left {
     padding-right: 16px;
-    border-right: 1px solid var(--border);
   }
   .tip {
     padding-top: 10px;
@@ -116,7 +115,7 @@ $effect(() => {
     overflow-y: auto;
   }
   .roomy .right {
-    padding-left: 24px;
+    padding-left: 20px;
   }
   .back {
     display: inline-flex;
@@ -132,8 +131,6 @@ $effect(() => {
   .examples {
     max-width: 680px;
     margin: 14px 0;
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
   }
   .examples li {
     display: flex;

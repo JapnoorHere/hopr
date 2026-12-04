@@ -209,7 +209,7 @@ const names = (list: GroupRunEvent[]) => list.map((r) => r.label).join(", ");
     text-align: right;
   }
   td {
-    height: 36px;
+    height: 46px;
     padding: 0 8px;
     border-top: 1px solid var(--border);
   }
@@ -301,7 +301,7 @@ const names = (list: GroupRunEvent[]) => list.map((r) => r.label).join(", ");
     white-space: pre-wrap;
     user-select: text;
     background: var(--surface-2);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius);
     overflow-wrap: anywhere;
   }
   .differs {

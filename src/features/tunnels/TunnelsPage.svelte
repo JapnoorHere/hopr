@@ -76,7 +76,6 @@ $effect(() => {
   ul {
     display: flex;
     flex-direction: column;
-    gap: 8px;
   }
   .starts {
     display: grid;
@@ -87,18 +86,18 @@ $effect(() => {
     display: flex;
     flex-direction: column;
     gap: 4px;
-    padding: 16px;
+    padding: 20px;
     line-height: 1.45;
     text-align: left;
     background: var(--surface-2);
-    border-radius: var(--radius);
-    transition: border-color var(--dur-fast) var(--ease-out);
+    border-radius: var(--radius-lg);
+    transition: background var(--dur-fast) var(--ease-out);
   }
   .starts button:hover {
-    border-color: var(--accent);
+    background: var(--surface-4);
   }
   .starts b {
-    font-size: 14px;
+    font-size: 16px;
     font-weight: 500;
     color: var(--text);
   }

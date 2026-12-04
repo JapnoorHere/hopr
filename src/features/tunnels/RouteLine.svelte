@@ -50,10 +50,10 @@ const stops = $derived(
   .route {
     display: flex;
     align-items: flex-start;
-    padding: 14px 10px 12px;
-    background: var(--bg);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
+    flex-shrink: 0;
+    padding: 18px 12px 16px;
+    background: var(--surface-2);
+    border-radius: var(--radius-lg);
   }
   .stop {
     display: flex;
@@ -66,11 +66,11 @@ const stops = $derived(
   }
   .mark {
     display: grid;
-    width: 34px;
-    height: 34px;
+    width: 40px;
+    height: 40px;
     margin-bottom: 6px;
-    color: var(--accent);
-    background: color-mix(in oklab, var(--accent) 12%, transparent);
+    color: var(--tonal-fg);
+    background: var(--tonal);
     border-radius: 50%;
     place-items: center;
   }
@@ -92,7 +92,8 @@ const stops = $derived(
     flex: 1;
     min-width: 12px;
     height: 2px;
-    margin-top: 16px;
-    background: linear-gradient(90deg, var(--border-strong) 50%, transparent 0) 0 0 / 8px 2px;
+    margin-top: 19px;
+    background: var(--border-strong);
+    border-radius: 2px;
   }
 </style>

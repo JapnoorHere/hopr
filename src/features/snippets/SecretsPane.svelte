@@ -84,16 +84,12 @@ async function add(e: SubmitEvent) {
     flex: 1 1 180px;
     min-width: 0;
   }
-  ul {
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-  }
   li {
     display: flex;
     gap: 10px;
     align-items: center;
-    min-height: 52px;
-    padding: 0 8px 0 14px;
+    min-height: 58px;
+    padding: 0 8px 0 12px;
   }
   li:has(:global([role="alertdialog"])) {
     padding: 4px;

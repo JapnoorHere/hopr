@@ -99,25 +99,20 @@ function duplicate() {
 <style>
   .card {
     display: flex;
-    gap: 14px;
+    gap: 16px;
     align-items: center;
-    min-height: 68px;
-    padding: 12px 14px;
-    background: var(--surface-2);
-    border-radius: var(--radius);
-    transition: border-color var(--dur) var(--ease-out);
-  }
-  .card.on {
-    border-color: color-mix(in oklab, var(--success) 45%, var(--border));
+    min-height: 76px;
+    padding: 14px 8px 14px 12px;
+    border-bottom: 1px solid var(--border);
   }
   .mark {
     display: grid;
     flex-shrink: 0;
-    width: 34px;
-    height: 34px;
+    width: 40px;
+    height: 40px;
     color: var(--text-muted);
     background: var(--surface-2);
-    border-radius: 50%;
+    border-radius: 12px;
     transition: color var(--dur) var(--ease-out), background var(--dur) var(--ease-out);
     place-items: center;
   }

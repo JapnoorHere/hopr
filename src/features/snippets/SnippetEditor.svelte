@@ -194,7 +194,7 @@ $effect(() => {
   form {
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: 20px;
     min-width: 0;
     max-width: 680px;
   }
@@ -207,11 +207,11 @@ $effect(() => {
   .title {
     flex: 1;
     min-width: 0;
-    height: 34px;
-    padding: 0 8px;
-    margin-left: -8px;
-    font-size: 16px;
-    font-weight: 500;
+    height: 40px;
+    padding: 0 10px;
+    margin-left: -10px;
+    font-size: 20px;
+    font-weight: 400;
     color: var(--text);
     background: transparent;
     border: 1px solid transparent;
@@ -259,8 +259,8 @@ $effect(() => {
     display: inline-flex;
     gap: 5px;
     align-items: center;
-    height: 26px;
-    padding: 0 8px;
+    height: 32px;
+    padding: 0 10px;
     font-size: 14px;
     color: var(--accent);
     border-radius: var(--radius-sm);
@@ -270,10 +270,10 @@ $effect(() => {
   }
   .code {
     position: relative;
-    min-height: 92px;
-    background: var(--bg);
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius-sm);
+    min-height: 112px;
+    background: var(--surface-2);
+    border: 1px solid transparent;
+    border-radius: var(--radius);
   }
   .code:focus-within {
     border-color: var(--accent);
@@ -284,7 +284,7 @@ $effect(() => {
   }
   pre,
   textarea {
-    padding: 10px 12px;
+    padding: 14px 16px;
     font-family: var(--font-mono);
     font-size: 14px;
     font-variant-ligatures: none;
@@ -295,7 +295,7 @@ $effect(() => {
     tab-size: 4;
   }
   pre {
-    min-height: 90px;
+    min-height: 110px;
     color: var(--text);
     pointer-events: none;
   }
