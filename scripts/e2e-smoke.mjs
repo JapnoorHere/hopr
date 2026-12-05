@@ -1040,10 +1040,19 @@ await evaluate(`__hopr.filesGo("/${area}")`);
 await waitFor(`!!document.querySelector('[aria-label="Files"] [data-name="notes.txt"]')`, 10000);
 /** Drag a row onto the empty end of a list with the mouse. */
 const dragTo = async (rowSel2, listLabel) => {
+  // Bars above and below slide in and out and move the rows: wait until they rest.
+  const top = () =>
+    evaluate(`document.querySelector(${JSON.stringify(rowSel2)})?.getBoundingClientRect().y`);
+  for (let was = null, i = 0; i < 30; i++) {
+    const now = await top();
+    if (now !== undefined && now === was) break;
+    was = now;
+    await sleep(120);
+  }
   const [a, b] = await evaluate(`(() => {
     const row = document.querySelector(${JSON.stringify(rowSel2)}).getBoundingClientRect();
     const list = document.querySelector('[role="listbox"][aria-label=${JSON.stringify(listLabel)}]').getBoundingClientRect();
-    return [{ x: row.x + 40, y: row.y + row.height / 2 }, { x: list.right - 40, y: list.bottom + 14 }];
+    return [{ x: row.x + 40, y: row.y + row.height / 2 }, { x: list.right - 40, y: list.bottom - 12 }];
   })()`);
   const mouse = (type, p, buttons) =>
     send("Input.dispatchMouseEvent", { type, ...p, button: "left", buttons, clickCount: 1 });
@@ -1778,6 +1787,8 @@ echo.close();
 await closeAllTabs();
 const syncDir = join(tmp, `sync-${stamp}`);
 mkdirSync(syncDir, { recursive: true });
+// An earlier run in the same data folder left it on.
+if (await evaluate("__hopr.syncStatus().then((s) => !!s?.enabled)")) await invoke("sync_disable");
 await openSettings("sync");
 await waitFor(`!!document.querySelector('[aria-label="Sync folder"]')`, 5000);
 const fill = (label, value) =>
