@@ -12,13 +12,7 @@ export const Archive = /* @__PURE__ */ icon(
 export const ArrowClockwise = /* @__PURE__ */ icon(
   "<path d='M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8'/><path d='M21 3v5h-5'/>",
 );
-export const ArrowCounterClockwise = /* @__PURE__ */ icon(
-  "<path d='M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8'/><path d='M3 3v5h5'/>",
-);
 export const ArrowDown = /* @__PURE__ */ icon("<path d='M12 5v14'/><path d='m19 12-7 7-7-7'/>");
-export const ArrowElbowDownLeft = /* @__PURE__ */ icon(
-  "<path d='M20 4v7a4 4 0 0 1-4 4H4'/><path d='m9 10-5 5 5 5'/>",
-);
 export const ArrowLeft = /* @__PURE__ */ icon("<path d='m12 19-7-7 7-7'/><path d='M19 12H5'/>");
 export const ArrowLineRight = /* @__PURE__ */ icon(
   "<path d='M17 12H3'/><path d='m11 18 6-6-6-6'/><path d='M21 5v14'/>",
@@ -33,9 +27,6 @@ export const ArrowSquareOut = /* @__PURE__ */ icon(
 export const ArrowUp = /* @__PURE__ */ icon("<path d='m5 12 7-7 7 7'/><path d='M12 19V5'/>");
 export const ArrowsClockwise = /* @__PURE__ */ icon(
   "<path d='M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8'/><path d='M21 3v5h-5'/><path d='M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16'/><path d='M8 16H3v5'/>",
-);
-export const ArrowsDownUp = /* @__PURE__ */ icon(
-  "<path d='m3 16 4 4 4-4'/><path d='M7 20V4'/><path d='m21 8-4-4-4 4'/><path d='M17 4v16'/>",
 );
 export const ArrowsIn = /* @__PURE__ */ icon(
   "<path d='m14 10 7-7'/><path d='M20 10h-6V4'/><path d='m3 21 7-7'/><path d='M4 14h6v6'/>",
@@ -108,9 +99,6 @@ export const Cube = /* @__PURE__ */ icon(
 export const Desktop = /* @__PURE__ */ icon(
   "<rect width='20' height='14' x='2' y='3' rx='2'/><line x1='8' x2='16' y1='21' y2='21'/><line x1='12' x2='12' y1='17' y2='21'/>",
 );
-export const DeviceMobile = /* @__PURE__ */ icon(
-  "<rect x='6' y='2' width='12' height='20' rx='2' ry='2'/><path d='M12 18h.01'/>",
-);
 export const Disconnect = /* @__PURE__ */ icon(
   "<path d='m16 17 5-5-5-5'/><path d='M21 12H9'/><path d='M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4'/>",
 );
@@ -167,9 +155,6 @@ export const FileVideo = /* @__PURE__ */ icon(
 );
 export const FilmStrip = /* @__PURE__ */ icon(
   "<path d='m12.296 3.464 3.02 3.956'/><path d='M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3z'/><path d='M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'/><path d='m6.18 5.276 3.1 3.899'/>",
-);
-export const Flask = /* @__PURE__ */ icon(
-  "<path d='M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2'/><path d='M6.453 15h11.094'/><path d='M8.5 2h7'/>",
 );
 export const FloppyDisk = /* @__PURE__ */ icon(
   "<path d='M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z'/><path d='M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7'/><path d='M7 3v4a1 1 0 0 0 1 1h7'/>",
@@ -302,9 +287,6 @@ export const ShareNetwork = /* @__PURE__ */ icon(
 );
 export const ShieldCheck = /* @__PURE__ */ icon(
   "<path d='M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z'/><path d='m9 12 2 2 4-4'/>",
-);
-export const ShieldWarning = /* @__PURE__ */ icon(
-  "<path d='M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z'/><path d='M12 8v4'/><path d='M12 16h.01'/>",
 );
 export const Sidebar = /* @__PURE__ */ icon(
   "<rect width='18' height='18' x='3' y='3' rx='2'/><path d='M9 3v18'/>",

@@ -1,15 +1,19 @@
 # Hopr
 
-A fast, lightweight SSH client built with Tauri 2, Rust and Svelte 5. The full product and engineering plan is in [HOPR_PLAN.md](HOPR_PLAN.md).
+A fast SSH client for Windows, built with Tauri 2, Rust and Svelte 5. Servers, terminals, files and tunnels in one quiet window.
 
-## Status
+![Home](docs/screenshots/02-hosts.png)
 
-| Phase | Scope | State |
-|---|---|---|
-| 0 | Foundations: workspace, tokens, themes, app shell, CI | Done |
-| 1 | SSH → xterm data path (55 MB/s, no UI freeze) | Done |
-| 2 | Vault, auth, saved hosts, keys, local terminal | Built (throughput check open) |
-| 3 | Workspace UX: splits, command palette, jump hosts | Next |
+## What it does
+
+- **Servers:** groups, tags, favourites, production marks, jump servers, import from `~/.ssh/config` and other clients.
+- **Terminal:** splits, tabs or a side list, a command box with history and saved commands, a question before dangerous commands on production, recordings you can replay.
+- **Files:** browse, edit in place, move between this computer and a server, compare two folders.
+- **Tunnels, saved commands, run on many servers at once.**
+- **Vault:** passwords and keys are encrypted on this computer with your master password.
+- **Looks:** five light and dark themes, or make your own from one colour.
+
+The look and why it is that way: [docs/NEW-LOOK-PLAN.md](docs/NEW-LOOK-PLAN.md). The original product plan: [HOPR_PLAN.md](HOPR_PLAN.md).
 
 ## Develop
 
@@ -18,16 +22,20 @@ Prerequisites: Rust (stable), Node 24, pnpm, and on Windows the MSVC C++ Build T
 ```sh
 pnpm install
 pnpm tauri dev        # run the app
-cargo test --workspace && pnpm test
+cargo test --workspace && cargo test -p hopr --lib && pnpm test
 pnpm lint && pnpm check
 cargo run -q -p hopr -- --export-bindings   # regenerate src/lib/ipc/bindings.ts
 ```
 
 With [just](https://github.com/casey/just) installed: `just dev`, `just test`, `just lint`, `just bindings`.
 
+- End-to-end suite: `scripts/e2e-smoke.mjs` drives the real window; the first lines say what it needs.
+- Pictures for these docs: `scripts/screenshots.mjs`.
+- App icon: edit `src-tauri/icons/source/*.svg`, then `node scripts/icons.mjs`.
+
 ## Layout
 
-- `crates/`: Rust domain crates (`hopr-core`, later `hopr-ssh`, `hopr-vault`, …)
+- `crates/`: Rust domain crates (`hopr-core`, `hopr-ssh`, `hopr-vault`, …)
 - `src-tauri/`: thin Tauri glue (commands only)
 - `src/`: Svelte app, organized by feature (`src/features/*`), with shared code in `src/lib`
 - `docs/adr/`: architecture decision records

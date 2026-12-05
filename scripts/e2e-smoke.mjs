@@ -59,8 +59,22 @@ function check(name, ok, detail = "") {
   console.log(`${ok ? "PASS" : "FAIL"}  ${name}${detail ? `  (${detail})` : ""}`);
 }
 
-const page = await findPage();
-const { ws, send } = await connect(page.webSocketDebuggerUrl);
+await findPage();
+/** The main window: a quick terminal left hidden by an earlier run is a page of its own. */
+async function connectMain() {
+  const pages = await (await fetch(`${CDP}/json`)).json();
+  for (const p of pages.filter((x) => x.type === "page" && x.webSocketDebuggerUrl)) {
+    const c = await connect(p.webSocketDebuggerUrl);
+    const r = await c.send("Runtime.evaluate", {
+      expression: "window.__TAURI_INTERNALS__?.metadata.currentWindow.label",
+      returnByValue: true,
+    });
+    if (r.result?.result?.value === "main") return c;
+    c.ws.close();
+  }
+  throw new Error("the main window isn't open");
+}
+const { ws, send } = await connectMain();
 const evaluate = async (expr) => {
   const r = await send("Runtime.evaluate", {
     expression: expr,
@@ -562,7 +576,7 @@ const openPage = async (label, timeoutMs = 15000) => {
   const start = Date.now();
   while (Date.now() - start < timeoutMs) {
     const pages = await (await fetch(`${CDP}/json`)).json();
-    for (const p of pages.filter((x) => x.type === "page" && x.id !== page.id)) {
+    for (const p of pages.filter((x) => x.type === "page")) {
       const c = await connect(p.webSocketDebuggerUrl);
       const ev = async (expr) => {
         const r = await c.send("Runtime.evaluate", {
@@ -891,6 +905,8 @@ check("permissions dialog changes the mode (640 → rw-r-----)", modeOk >= 0);
 // Upload and download, compared byte for byte.
 await invoke("transfers_clear");
 const hid = filesHost.id;
+// The steps below look transfers up by name: forget those of an earlier run.
+await evaluate("__hopr.stores.transfers.clear()");
 const tmp = join(tmpdir(), `hopr-e2e-files-${stamp}`);
 mkdirSync(tmp, { recursive: true });
 const body = randomBytes(6 * 1024 * 1024);

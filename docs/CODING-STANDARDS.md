@@ -98,7 +98,7 @@ Rules:
   - `Modal`: a dialog over the window. Esc, outside click, Tab wrap and focus return; dialogs stack, and only the top one answers Esc.
   - `Menu`: a button that opens actions. Outside click, Esc with focus back to the button, and arrow keys; items are `<button role="menuitem" class="menu-item">`.
   - `Segmented`: one choice from a few, with the sliding pill.
-  - `Drawer`, `SelectMenu`, `IconButton`, `FieldError`, `Kbd`, `Count` and the toasts.
+  - `Drawer`, `SelectMenu`, `IconButton`, `FieldError`, `Kbd` and the toasts.
   - `ColorSwatches`: pick one colour from a few (profiles, onboarding).
   - `ConfirmBar`: an inline "are you sure?" with Cancel and the action; `tone="danger"` for things that can't be undone.
 - Accessibility: real buttons for actions, labels for inputs, `role`/`aria-*` where native semantics aren't enough, and keyboard support for every pointer interaction.
