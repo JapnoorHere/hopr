@@ -45,7 +45,8 @@ import { toast } from "./toast.svelte";
   .toaster {
     position: fixed;
     right: 24px;
-    bottom: 24px;
+    /* Clear of the command box and of the transfers card. */
+    bottom: calc(24px + var(--dock-room, 0px) + var(--card-room, 0px));
     z-index: 60;
     display: flex;
     flex-direction: column;
@@ -54,10 +55,6 @@ import { toast } from "./toast.svelte";
     max-width: min(460px, calc(100vw - 48px));
     pointer-events: none;
     transition: bottom var(--dur) var(--ease-out);
-  }
-  /* Clear of the command box and of strips with buttons at the bottom of a terminal. */
-  :global(body:has(.command-dock, .session-strip, .offer)) .toaster {
-    bottom: 112px;
   }
   /* Light on dark in light themes, and the other way round: it is about now, not the page. */
   .toast {

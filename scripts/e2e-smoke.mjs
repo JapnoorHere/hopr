@@ -9,7 +9,7 @@
 // Usage: node scripts/e2e-smoke.mjs [screenshot.png]
 import { execSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -546,7 +546,8 @@ check(
   missing.length === 0,
   missing.length ? `missing ${missing.join(", ")}` : `${audit.length} events`,
 );
-const leaked = audit.some((e) => /(?<!\.)\bhopr\b|hopr-e2e-master/.test(e.detail));
+// Not the names of this suite's own folders ("hopr-e2e-files-…").
+const leaked = audit.some((e) => /(?<!\.)\bhopr\b(?!-e2e-files)|hopr-e2e-master/.test(e.detail));
 check("audit entries never contain a secret", !leaked);
 
 // 14. Platform (3e): workspaces, tear-off without reconnecting, quick terminal + global
@@ -819,6 +820,11 @@ check("updates: signed payload accepted, tampered payload rejected", updOk, updD
 const sandbox = process.env.HOPR_DEVSSHD_HOME ?? "D:\\hopr-tmp\\devhome";
 const sbox = (p) => join(sandbox, ...p.split("/").filter(Boolean));
 const area = `sftp-${stamp}`;
+// Folders of earlier runs would push the new one out of sight.
+if (existsSync(sandbox))
+  for (const old of readdirSync(sandbox))
+    if (/^(sftp|hist)-\d{13}$/.test(old))
+      rmSync(join(sandbox, old), { recursive: true, force: true });
 mkdirSync(sbox(area), { recursive: true });
 writeFileSync(sbox(`${area}/notes.txt`), "hello from the server\nline two\n");
 await closeAllTabs();
@@ -1771,7 +1777,6 @@ const syncOn = await waitFor(
   60000,
 );
 const devicesDir = join(syncDir, "devices");
-const { readdirSync } = await import("node:fs");
 const snapFiles = existsSync(devicesDir)
   ? readdirSync(devicesDir).filter((f) => f.endsWith(".hsync"))
   : [];

@@ -12,6 +12,7 @@ import { GhostText } from "./ghosttext";
 import type { ShellIntegration } from "./integration";
 import { prefs } from "./prefs.svelte";
 import type { TerminalSession } from "./terminal-session.svelte";
+import { TypedLine } from "./typed";
 
 /** How often a suggestion was taken: the key is shown until it is known. */
 const TAKEN_KEY = "hopr.suggest.taken";
@@ -34,6 +35,7 @@ export class Assist {
   readonly #ghost: GhostText;
   #taken = Number(readText(TAKEN_KEY)) || 0;
   #sure = false;
+  readonly #typed = new TypedLine();
   #run: (() => void) | null = null;
 
   constructor(t: Terminal, shell: ShellIntegration, session: TerminalSession) {
@@ -69,14 +71,22 @@ export class Assist {
 
   /** Before `typed` is sent. True: it is held back until `answer`. */
   holds(typed: string): boolean {
-    if (typed !== "\r" || this.#sure) return false;
-    if (this.#t.buffer.active.type === "alternate") return false;
+    const early = this.#typed.text;
+    if (typed !== "\r" || this.#sure || this.#t.buffer.active.type === "alternate") {
+      this.#typed.add(typed);
+      return false;
+    }
     const line = this.#shell.line();
-    return this.asks(line.exact ? line.text.trim() : afterPrompt(line.text), () => {
+    const shown = line.exact ? line.text.trim() : afterPrompt(line.text);
+    const go = () => {
       this.#sure = true;
       this.#t.input("\r");
       this.#sure = false;
-    });
+    };
+    // The screen first; then what was typed but isn't echoed yet.
+    if (this.asks(shown, go) || (early !== shown && this.asks(early, go))) return true;
+    this.#typed.clear();
+    return false;
   }
 
   /** Before `command` runs. True: production is in reach and it is hard to take back, so

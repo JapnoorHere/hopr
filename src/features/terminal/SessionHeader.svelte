@@ -38,6 +38,14 @@ const info = $derived(describeState(s.state));
 const where = $derived(
   host ? hostAddress({ ...host, jumpHostId: null, proxy: null, proxyCommand: null }) : s.address,
 );
+/** Beside the name; the page below says the rest. */
+const says = $derived(
+  s.state.kind === "failed"
+    ? "Couldn't connect"
+    : s.state.kind === "prompting"
+      ? "Waiting for you"
+      : info.label,
+);
 const name = $derived(tab.name ?? host?.label ?? s.label);
 const local = $derived(s.target.kind === "local");
 
@@ -63,7 +71,7 @@ async function record() {
   <h1 title={name} data-tauri-drag-region>{name}</h1>
   <EnvTag env={s.environment ?? "none"} />
   {#if info.tone !== "live"}
-    <span class="says" role="status">{info.label}</span>
+    <span class="says" role="status">{says}</span>
   {:else if where && where !== name}
     <button type="button" class="where" title="Copy the address" onclick={copy}>{where}</button>
   {/if}
@@ -106,6 +114,8 @@ async function record() {
     container: session-head / inline-size;
   }
   h1 {
+    flex-shrink: 0;
+    max-width: 50%;
     overflow: hidden;
     font-size: 18px;
     text-overflow: ellipsis;

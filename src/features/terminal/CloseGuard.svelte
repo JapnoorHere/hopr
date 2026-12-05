@@ -20,12 +20,12 @@ function answer(go: boolean) {
 
 {#if closing.pending}
   <Modal label="Something is still running" layer={70} onclose={() => answer(false)}>
-    <div class="panel w-[400px]" in:springIn={{ y: 8, scale: 0.98 }}>
+    <div class="panel w-[440px]" in:springIn={{ y: 8, scale: 0.98 }}>
       <div>
-        <h2 class="text-base font-semibold text-fg">
+        <h2>
           {one ? `Close ${one.where}?` : `Close ${busy.length} sessions?`}
         </h2>
-        <p class="mt-1 text-sm text-muted">
+        <p class="mt-2 text-muted">
           {#if one}
             <b class="font-medium text-fg">{one.program}</b> is still running and will be stopped.
           {:else}
@@ -34,7 +34,7 @@ function answer(go: boolean) {
         </p>
       </div>
       {#if !one}
-        <ul class="flex max-h-40 flex-col gap-1 overflow-y-auto text-sm">
+        <ul class="flex max-h-40 flex-col gap-1 overflow-y-auto">
           {#each busy as b, i (i)}
             <li class="flex justify-between gap-3">
               <span class="truncate text-fg">{b.program}</span>
