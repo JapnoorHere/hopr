@@ -92,13 +92,15 @@ $effect(() => {
 
 {#if offering}
   <div class="offer" class:above role="status" in:rise={{ y: 8 }} out:sink={{ y: 8, duration: 120 }}>
-    <Sparkle size={20} class="shrink-0 text-muted" />
-    <span class="min-w-0 flex-1 ">
+    <span class="spark"><Sparkle size={20} /></span>
+    <span class="words">
       See results, times and folders for each command on {session.label}?
-      <span class="text-muted">Hopr types one line into the shell each time you connect. Nothing is installed.</span>
+      <span class="more">Hopr types one line into the shell each time you connect. Nothing is installed.</span>
     </span>
-    <button type="button" class="btn-ghost" onclick={() => answer(false)}>Not here</button>
-    <button type="button" class="btn-primary" onclick={() => answer(true)}>Turn on</button>
+    <span class="answers">
+      <button type="button" class="btn-ghost" onclick={() => answer(false)}>Not here</button>
+      <button type="button" class="btn-primary" onclick={() => answer(true)}>Turn on</button>
+    </span>
   </div>
 {/if}
 
@@ -110,6 +112,7 @@ $effect(() => {
     left: 14px;
     z-index: 6;
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 10px;
     padding: 9px 9px 9px 20px;
@@ -117,6 +120,37 @@ $effect(() => {
     border: 1px solid var(--border-strong);
     border-radius: 28px;
     box-shadow: var(--shadow-pop);
+    container: offer / inline-size;
+  }
+  .spark {
+    flex: none;
+    color: var(--text-muted);
+  }
+  .words {
+    flex: 1;
+    min-width: 0;
+  }
+  .more {
+    color: var(--text-muted);
+  }
+  .answers {
+    display: flex;
+    flex-shrink: 0;
+    gap: 8px;
+    margin-left: auto;
+  }
+  /* In a narrow pane: the question, then the answers below it. */
+  @container offer (max-width: 520px) {
+    .spark,
+    .more {
+      display: none;
+    }
+  }
+  @container offer (max-width: 400px) {
+    .words {
+      flex: 1 1 100%;
+      padding: 4px 8px 0 0;
+    }
   }
   .offer.above {
     top: 12px;

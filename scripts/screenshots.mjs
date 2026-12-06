@@ -8,13 +8,17 @@
 //   2. A fresh data folder, so the first shot is the create-vault screen:
 //      HOPR_DATA_DIR=<empty dir> WEBVIEW2_USER_DATA_FOLDER=<empty dir>
 //      WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9222 pnpm tauri dev
-// Usage: node scripts/screenshots.mjs <out dir> <devsshd home>
+// Usage: node scripts/screenshots.mjs <out dir> <devsshd home> <local folder>
+//   The local folder (short path, e.g. D:\\work) is shown on the "This computer" side; it gets
+//   a few sample files too, so nothing of yours is in the pictures.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const OUT = process.argv[2] ?? "docs/screenshots";
 const HOME = process.argv[3];
+const LOCAL = process.argv[4];
 if (!HOME) throw new Error("pass the hopr-devsshd HOME folder as the second argument");
+if (!LOCAL) throw new Error("pass a local folder for sample files as the third argument");
 
 // A small sample project to look at.
 const PROJECT = join(HOME, "shop-api");
@@ -33,6 +37,10 @@ const files = {
 };
 for (const [f, lines] of Object.entries(files)) {
   writeFileSync(join(PROJECT, f), lines.join(NL) + NL);
+}
+for (const f of ["release-notes.md", "orders.csv", "logo.svg", "backup.tar.gz"]) {
+  mkdirSync(LOCAL, { recursive: true });
+  writeFileSync(join(LOCAL, f), `${f}${NL}`);
 }
 const levels = ["INFO", "INFO", "INFO", "WARN", "INFO", "INFO", "ERROR", "INFO"];
 const paths = ["/api/orders", "/api/cart", "/api/products?page=2", "/healthz", "/api/checkout"];
@@ -106,6 +114,7 @@ for (let i = 0; i < 120 && !(await ev("typeof __hopr === 'object' && !!__hopr.va
 }
 if (!(await ev("__hopr.vault().exists"))) await shot("01-create-vault");
 await ev(`__hopr.ensureUnlocked(${JSON.stringify(PASSWORD)})`);
+await ev(`__hopr.stores.appearance.update({ mode: "light" })`);
 await sleep(800);
 
 const host = (label, tags, environment = "none", notes = "") => ({
@@ -144,17 +153,24 @@ await ev("__hopr.refreshLibrary()");
 await shot("02-hosts");
 
 /** A neutral prompt in the sample project, then a clean screen. */
-async function setUp(name) {
-  await type(
-    `function prompt { "dev@${name}:~/shop-api$ " }; Set-Location '${PROJECT}'; Clear-Host\r`,
-  );
+async function setUp() {
+  await type(`function prompt { "PS ~/shop-api> " }; Set-Location '${PROJECT}'; Clear-Host\r`);
   await sleep(1200);
 }
 
 await ev(`__hopr.connectHost(${JSON.stringify(ids[0])})`);
 await connected();
 await sleep(600);
-await setUp("web-01");
+await setUp();
+// Accept command marks, so the command box is in the picture.
+for (let i = 0; i < 30; i++) {
+  await sleep(300);
+  const on = await ev(
+    `(() => { const b = document.querySelector(".offer .btn-primary"); b?.click(); return !!b; })()`,
+  );
+  if (on) break;
+}
+await sleep(1500);
 await type("Get-ChildItem -Recurse -File | Format-Table Length, Name -AutoSize\r");
 await sleep(1500);
 await shot("03-terminal");
@@ -162,7 +178,7 @@ await shot("03-terminal");
 await ev(`__hopr.split("row")`);
 await connected();
 await sleep(600);
-await setUp("web-01");
+await setUp();
 await type("Get-Content logs/app.log -Tail 22\r");
 await sleep(1500);
 await shot("04-terminal-split");
@@ -174,10 +190,19 @@ await ev('__hopr.filesGo("/shop-api")');
 await sleep(2500);
 await shot("05-sftp-files");
 await ev("__hopr.setDual(true)");
+await sleep(800);
+await ev(
+  `document.querySelector('nav[aria-label="Path on this computer"] [aria-label="Type a path"]').click()`,
+);
+await sleep(300);
+await ev("document.activeElement.select()");
+await send("Input.insertText", { text: LOCAL });
+await ev("document.activeElement.form.requestSubmit()");
 await sleep(2000);
 await shot("06-sftp-dual-pane");
 await ev("__hopr.setDual(false)");
 await ev("__hopr.drawer(null)");
+await ev("__hopr.closeAll()");
 
 for (const [id, name] of [
   ["tunnels", "07-tunnels"],

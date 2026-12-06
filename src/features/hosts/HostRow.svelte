@@ -170,7 +170,7 @@ const about = $derived(
   .main {
     display: grid;
     flex: 1;
-    grid-template-columns: 34px minmax(0, 1.25fr) minmax(0, 1.2fr) minmax(0, 1fr) 136px;
+    grid-template-columns: 34px minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1.25fr) 136px;
     gap: 14px;
     align-items: center;
     align-self: stretch;
@@ -220,6 +220,14 @@ const about = $derived(
     max-width: 130px;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+  /* A block, or a long tag is cut without the dots. */
+  .tags > :global(.tag:not([data-env])) {
+    display: block;
+  }
+  /* Only the last one gives way. */
+  .tags > :global(.tag:not(:last-child)) {
+    flex-shrink: 0;
   }
   .tags > :global([data-env]) {
     flex-shrink: 0;

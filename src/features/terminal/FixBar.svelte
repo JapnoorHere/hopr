@@ -41,6 +41,7 @@ function dismiss() {
     bottom: 12px;
     z-index: 6;
     display: flex;
+    flex-wrap: wrap;
     gap: 8px;
     align-items: center;
     max-width: calc(100% - 36px);

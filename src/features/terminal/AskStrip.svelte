@@ -25,9 +25,9 @@ function onkeydown(e: KeyboardEvent) {
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div class="strip" role="alertdialog" tabindex="-1" aria-label={label} {onkeydown}>
-  <div class="min-w-0 flex-1 text-sm text-fg">{@render children()}</div>
-  <button type="button" class="btn-ghost" onclick={() => onanswer(false)}>{no}</button>
-  <button type="button" class="btn-primary" {@attach !unasked && takeFocus} onclick={() => onanswer(true)}>{yes}</button>
+  <div class="words">{@render children()}</div>
+  <span class="answers"><button type="button" class="btn-ghost" onclick={() => onanswer(false)}>{no}</button>
+  <button type="button" class="btn-primary" {@attach !unasked && takeFocus} onclick={() => onanswer(true)}>{yes}</button></span>
 </div>
 
 <style>
@@ -38,6 +38,7 @@ function onkeydown(e: KeyboardEvent) {
     left: 4px;
     z-index: 5;
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 8px;
     padding: 9px 9px 9px 20px;
@@ -46,5 +47,14 @@ function onkeydown(e: KeyboardEvent) {
 
     border-radius: 28px;
     box-shadow: var(--shadow-pop);
+  }
+  .words {
+    flex: 1 1 200px;
+    min-width: 0;
+  }
+  .answers {
+    display: flex;
+    gap: 8px;
+    margin-left: auto;
   }
 </style>
