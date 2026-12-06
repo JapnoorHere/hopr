@@ -11,7 +11,7 @@ A fast SSH client for Windows, built with Tauri 2, Rust and Svelte 5. Servers, t
 - **Files:** browse, edit in place, move between this computer and a server, compare two folders.
 - **Tunnels, saved commands, run on many servers at once.**
 - **Vault:** passwords and keys are encrypted on this computer with your master password.
-- **Looks:** five light and dark themes, or make your own from one colour.
+- **Looks:** six themes, each light and dark, or make your own from one colour.
 
 The look and why it is that way: [docs/NEW-LOOK-PLAN.md](docs/NEW-LOOK-PLAN.md). The original product plan: [HOPR_PLAN.md](HOPR_PLAN.md).
 
