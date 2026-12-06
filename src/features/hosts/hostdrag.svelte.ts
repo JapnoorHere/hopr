@@ -2,6 +2,7 @@
  * Drag hosts onto a group. Built on pointer events: Tauri's file drop takes over the
  * system's own drag and drop inside the window on Windows.
  */
+import { elementUnder } from "$lib/under";
 import { library } from "./library.svelte";
 
 const START = 6;
@@ -30,9 +31,7 @@ class HostDrag {
       m.preventDefault();
       this.x = m.clientX;
       this.y = m.clientY;
-      const zone = document
-        .elementFromPoint(m.clientX, m.clientY)
-        ?.closest<HTMLElement>("[data-group-drop]");
+      const zone = elementUnder(m.clientX, m.clientY)?.closest<HTMLElement>("[data-group-drop]");
       this.over = zone?.dataset.groupDrop ?? null;
     };
     const stop = (drop: boolean) => {

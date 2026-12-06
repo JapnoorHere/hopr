@@ -4,6 +4,8 @@
  *
  * A place that takes files has `data-drop="remote:/var/www"` (side, then folder).
  */
+import { elementUnder } from "$lib/under";
+
 export type Side = "local" | "remote";
 
 export interface DropTarget {
@@ -15,7 +17,7 @@ const START = 6;
 
 /** The folder under the pointer, if any. */
 export function dropAt(x: number, y: number): DropTarget | null {
-  const raw = document.elementFromPoint(x, y)?.closest<HTMLElement>("[data-drop]")?.dataset.drop;
+  const raw = elementUnder(x, y)?.closest<HTMLElement>("[data-drop]")?.dataset.drop;
   const i = raw?.indexOf(":") ?? -1;
   if (!raw || i < 0) return null;
   return { side: raw.slice(0, i) as Side, dir: raw.slice(i + 1) };

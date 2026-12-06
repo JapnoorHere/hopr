@@ -4,6 +4,7 @@
  */
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { inTauri } from "./ipc";
+import { elementUnder } from "./under";
 
 export interface DropZone {
   /** `x` and `y` are in the window (CSS pixels). */
@@ -35,7 +36,7 @@ class FileDrop {
 
   #at(x: number, y: number): HTMLElement | null {
     // The innermost zone wins (a file list inside a panel).
-    for (let el = document.elementFromPoint(x, y); el; el = el.parentElement) {
+    for (let el = elementUnder(x, y); el; el = el.parentElement) {
       const zone = el instanceof HTMLElement ? this.#zones.get(el) : undefined;
       if (zone && (zone().accepts?.() ?? true)) return el as HTMLElement;
     }
