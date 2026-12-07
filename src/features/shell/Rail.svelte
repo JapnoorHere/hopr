@@ -272,8 +272,8 @@ const news = $derived(updates.available ? `Hopr ${updates.available.version} is 
     flex-shrink: 0;
     align-items: center;
     gap: 14px;
-    height: calc(42px * var(--density));
-    min-height: 36px;
+    height: calc(41px * var(--density));
+    min-height: 34px;
     padding: 0 14px;
     text-align: left;
     white-space: nowrap;
@@ -282,8 +282,23 @@ const news = $derived(updates.available ? `Hopr ${updates.available.version} is 
       background var(--dur-fast) var(--ease-out),
       color var(--dur-fast) var(--ease-out);
   }
+  /* Neighbours never touch: the one under the pointer beside the one you are on. */
+  .item + .item,
+  .pill + .item {
+    margin-top: 3px;
+  }
+  .item :global(svg) {
+    flex-shrink: 0;
+    transition: transform var(--dur) var(--ease-spring);
+  }
   .item:hover {
     background: var(--surface-4);
+  }
+  .item:hover :global(svg) {
+    transform: scale(1.1);
+  }
+  .item:active :global(svg) {
+    transform: scale(0.92);
   }
   .item.active {
     font-weight: 500;
@@ -390,9 +405,9 @@ const news = $derived(updates.available ? `Hopr ${updates.available.version} is 
     padding: 5px 11px;
     font-size: 14px;
     font-weight: 500;
-    color: var(--primary-fg);
+    color: var(--inverse-fg);
     pointer-events: none;
-    background: var(--primary);
+    background: var(--inverse);
     border-radius: 10px;
     opacity: 0;
     transform: translateY(-50%);
@@ -473,7 +488,7 @@ const news = $derived(updates.available ? `Hopr ${updates.available.version} is 
   /* A low window: closer together, so the list of terminals keeps its room. */
   @media (max-height: 640px) {
     .item {
-      height: 36px;
+      height: 34px;
     }
     .heading {
       height: 38px;
@@ -490,8 +505,12 @@ const news = $derived(updates.available ? `Hopr ${updates.available.version} is 
       padding-top: 0;
     }
     .item {
-      height: 30px;
+      height: 28px;
       min-height: 0;
+    }
+    .item + .item,
+    .pill + .item {
+      margin-top: 2px;
     }
     .heading {
       height: 34px;

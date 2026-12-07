@@ -66,7 +66,7 @@ function addOne() {
           <p>Hopr and its terminals change as you click. There are more in Settings.</p>
           <div class="themes" role="radiogroup" aria-label="Theme">
             {#each FAMILIES as f (f.id)}
-              <ThemeCard theme={familySpec(f, { dark: isDark(appearance.spec) })} selected={appearance.current.theme === f.id} onpick={() => appearance.update({ theme: f.id })} />
+              <ThemeCard theme={familySpec(f, { dark: isDark(appearance.spec) })} note={f.feel} selected={appearance.current.theme === f.id} onpick={() => appearance.update({ theme: f.id })} />
             {/each}
           </div>
           <footer><button type="button" class="btn-primary" onclick={() => (at = 2)}>Continue</button></footer>

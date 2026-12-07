@@ -62,6 +62,13 @@ class AppearanceStore {
     // Read again: the open profile's storage scope is set by now.
     this.reload();
     this.resetEditing();
+    globalThis.addEventListener?.(
+      "pointerdown",
+      (e) => {
+        this.#press = { x: e.clientX, y: e.clientY, at: performance.now() };
+      },
+      { capture: true, passive: true },
+    );
     // "System" motion follows Windows' animation setting live.
     try {
       globalThis
@@ -126,18 +133,39 @@ class AppearanceStore {
 
   #show(next: Appearance, themeChanged = differs(next, this.current)) {
     this.current = next;
-    const apply = () => applyAppearance(this.current);
+    const apply = () => {
+      const root = globalThis.document?.documentElement;
+      // Colours that ease into place would arrive after the rest of the theme.
+      if (themeChanged && root) root.dataset.still = "";
+      applyAppearance(this.current);
+      if (!themeChanged || !root) return;
+      getComputedStyle(root).getPropertyValue("--bg");
+      setTimeout(() => delete root.dataset.still, 60);
+    };
     // A new theme cross-fades the whole window instead of flashing (View Transitions).
     const doc = globalThis.document as
-      | (Document & { startViewTransition?: (cb: () => void) => unknown })
+      | (Document & { startViewTransition?: (cb: () => void) => { finished: Promise<unknown> } })
       | undefined;
     if (themeChanged && doc?.startViewTransition && doc.documentElement.dataset.motion !== "off") {
-      doc.startViewTransition(apply);
+      this.#spread(doc.documentElement);
+      const change = doc.startViewTransition(apply);
+      const root = doc.documentElement;
+      void change.finished.catch(() => {}).then(() => delete root.dataset.spread);
     } else {
       apply();
     }
     void this.#windowTheme();
     void setThemedWindowIcon(this.spec);
+  }
+
+  /** Where the pointer last pressed, and when: a theme picked there spreads from it. */
+  #press = { x: 0, y: 0, at: Number.NEGATIVE_INFINITY };
+  #spread(root: HTMLElement) {
+    const { x, y, at } = this.#press;
+    if (root.dataset.motion !== "full" || performance.now() - at > 700) return;
+    root.style.setProperty("--spread-x", `${x}px`);
+    root.style.setProperty("--spread-y", `${y}px`);
+    root.dataset.spread = "";
   }
 
   /** Match the window frame to the theme's light or dark. */

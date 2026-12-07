@@ -175,6 +175,9 @@ function onkeydown(e: KeyboardEvent) {
       background var(--dur-fast) var(--ease-out),
       opacity var(--dur-fast) var(--ease-out);
   }
+  [data-slot] + [data-slot] {
+    padding-top: 3px;
+  }
   .tab:hover {
     background: var(--surface-4);
   }

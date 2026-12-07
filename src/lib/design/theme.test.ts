@@ -33,20 +33,20 @@ describe("parseAppearance", () => {
   it("accepts valid input", () => {
     expect(
       parseAppearance({
-        theme: "forest",
+        theme: "moss",
         mode: "system",
         density: "compact",
         motion: "off",
         backdrop: "mica",
       }),
     ).toEqual(
-      parseAppearance({ theme: "forest", mode: "system", density: "compact", motion: "off" }),
+      parseAppearance({ theme: "moss", mode: "system", density: "compact", motion: "off" }),
     );
     expect(
-      parseAppearance({ theme: "forest", mode: "system", density: "compact", motion: "off" }),
+      parseAppearance({ theme: "moss", mode: "system", density: "compact", motion: "off" }),
     ).toEqual({
       ...DEFAULT_APPEARANCE,
-      theme: "forest",
+      theme: "moss",
       density: "compact",
       motion: "off",
     });
@@ -126,10 +126,10 @@ describe("applyAppearance", () => {
   it("sets theme attribute and density variable", () => {
     const el = document.createElement("div");
     applyAppearance(
-      { ...DEFAULT_APPEARANCE, theme: "ocean", density: "compact", motion: "off" },
+      { ...DEFAULT_APPEARANCE, theme: "tide", density: "compact", motion: "off" },
       el,
     );
-    expect(el.dataset.theme).toBe("ocean");
+    expect(el.dataset.theme).toBe("tide");
     expect(el.style.getPropertyValue("--bg")).toMatch(/^oklch\(/);
     expect(el.style.getPropertyValue("--density")).toBe("0.8");
     expect(el.dataset.motion).toBe("off");
@@ -152,9 +152,15 @@ describe("activeSpec", () => {
 
 describe("looks from an older Hopr", () => {
   it.each([
-    [{ theme: "catppuccin-latte" }, { theme: "hopr", mode: "light" }],
+    [{ theme: "catppuccin-latte" }, { theme: "catppuccin", mode: "light" }],
+    [{ theme: "ember" }, { theme: "ember", mode: "dark" }],
+    [
+      { theme: "ocean", mode: "light" },
+      { theme: "tide", mode: "light" },
+    ],
+    [{ theme: "solarized-dark" }, { theme: "hopr", mode: "dark" }],
     [{ theme: "paper" }, { mode: "light" }],
-    [{ theme: "nord" }, { theme: "hopr", mode: "dark", black: false }],
+    [{ theme: "nord" }, { theme: "nord", mode: "dark", black: false }],
     [{ theme: "midnight" }, { mode: "dark", black: true }],
     [{ theme: "hopr-contrast-dark" }, { mode: "dark", contrast: "high" }],
     [{ theme: "nord", match: true }, { mode: "system" }],

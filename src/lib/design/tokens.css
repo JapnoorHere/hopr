@@ -22,7 +22,7 @@
   --shadow-pop:
     0 0 0 1px rgb(255 255 255 / 0.09), inset 0 1px 0 rgb(255 255 255 / 0.07),
     0 18px 44px -8px rgb(0 0 0 / 0.8);
-  --shadow-btn: inset 0 1px 0 rgb(255 255 255 / 1), 0 1px 2px rgb(0 0 0 / 0.5);
+  --shadow-btn: inset 0 1px 0 rgb(255 255 255 / 0.3), 0 1px 2px rgb(0 0 0 / 0.5);
   --shadow-knob: 0 1px 3px rgb(0 0 0 / 0.4);
   /* The arrow of a drop-down list. */
   --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a9afb7' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
@@ -96,6 +96,9 @@
     1
   );
 
+  /* The main button under the pointer. */
+  --primary-over: color-mix(in oklab, var(--primary) 88%, var(--text));
+
   --font-ui: "Google Sans Variable", system-ui, sans-serif;
   --font-mono: "Google Sans Code Variable", ui-monospace, monospace;
   --font-label: var(--font-ui);
@@ -107,8 +110,8 @@
     0 0 0 1px rgb(26 43 74 / 0.08), 0 2px 6px rgb(26 43 74 / 0.05),
     0 18px 44px -10px rgb(26 43 74 / 0.2);
   --shadow-btn:
-    inset 0 1px 0 rgb(255 255 255 / 0.27), 0 1px 2px rgb(0 0 0 / 0.2),
-    0 6px 14px -6px rgb(0 0 0 / 0.3);
+    inset 0 1px 0 rgb(255 255 255 / 0.25), 0 1px 2px rgb(0 0 0 / 0.14),
+    0 6px 14px -6px color-mix(in oklab, var(--primary) 55%, transparent);
   --shadow-knob: 0 1px 3px rgb(0 0 0 / 0.25);
   --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235b6168' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   --scrim: rgb(13 23 41 / 0.4);

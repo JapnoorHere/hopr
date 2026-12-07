@@ -24,9 +24,10 @@ let {
     </span>
   </span>
   <span class="caption">
-    <span class="min-w-0 flex-1 truncate">{th.name}{#if note}<span class="text-muted"> · {note}</span>{/if}</span>
+    <span class="min-w-0 flex-1 truncate">{th.name}</span>
     {#if selected}<Check size={17} weight="bold" class="shrink-0 text-accent" />{/if}
   </span>
+  {#if note}<span class="feel">{note}</span>{/if}
 </button>
 
 <style>
@@ -113,11 +114,18 @@ let {
     height: 14px;
     background: var(--primary);
   }
+  .feel {
+    display: block;
+    padding: 0 4px;
+    margin-top: -2px;
+    font-size: 14px;
+    color: var(--text-muted);
+  }
   .caption {
     display: flex;
     align-items: center;
     gap: 6px;
-    height: 34px;
+    height: 32px;
     padding: 4px 4px 0;
     font-size: 15px;
     font-weight: 500;

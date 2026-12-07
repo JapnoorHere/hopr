@@ -1,0 +1,33 @@
+# Hopr: colour, themes and life
+
+The layout stays. What was too serious: black buttons, washed-out blues, every server in the same beige, and little that answers the pointer. The old Hopr had one vivid colour on warm surfaces. Bring that back, without gradients or a gamey look.
+
+## 1. Tone
+- Main buttons, the selected page and switches take the theme's vivid colour instead of black, white or pastel.
+- Hopr stays blue, but brighter. Light pages get a faint tint of paper instead of plain white in the warmer themes.
+- Each server gets its own colour from its name, unless its group already gives it one.
+
+## 2. Themes, each in light and dark
+- From the old Hopr: Ember (orange on warm charcoal), Moss (lime on deep green), Tide (teal on deep sea).
+- Ours: Hopr (blue), Plum (violet), Blush (pink), Graphite (the quiet black and white one).
+- Loved by developers, with their published colours: Rosé Pine, Catppuccin, Tokyo Night, Kanagawa, Gruvbox, Everforest, Nord.
+- Each colours the whole app and the terminal. Looks saved in an older Hopr move to the matching theme.
+- Every theme is tested for readable text, also with more contrast, black, and colour-blind colours.
+
+## 3. Interaction
+- Changing the theme spreads across the window from where you clicked.
+- Menu icons, action buttons, server rows and theme cards respond to the pointer and to a press; short and calm.
+- The arrow of the search box lights up as soon as there is something to open.
+- Everything respects the Motion setting.
+
+## 4. Choosing a theme
+- Settings > Appearance: two groups (Hopr, Well known), bigger previews in the real colours.
+- The first start shows the same themes; the command palette lists them too.
+
+## 5. Checks
+- Screenshots of every theme in light and dark, of the main pages, and at the smallest window.
+- All unit tests, the full app test, size limits, new pictures for the README, a new installer.
+
+## 6. Fine details
+- Highlights of neighbours never touch: a gap between menu items, open terminals, lists, menus and settings.
+- A measuring script goes through every page and reports touching highlights, uneven gaps, icons off centre, clipped text and targets that are too small. Fix what it finds, then look at each page by eye.

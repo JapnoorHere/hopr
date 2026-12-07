@@ -4,7 +4,7 @@
  * make themselves is a family of their own.
  */
 import { type Ansi16, contrast, hexToOklch, oklchToHex, type TerminalColors } from "./palettes";
-import { ANSI, FAMILIES, type Family, TERMINAL_SETS } from "./themes.data";
+import { ANSI, FAMILIES, type Family, type Sheet, TERMINAL_SETS } from "./themes.data";
 
 export { FAMILIES, TERMINAL_SETS } from "./themes.data";
 
@@ -30,9 +30,12 @@ export const TOKENS = [
   // What is selected: a wash of the accent, and the text on it.
   "tonal",
   "tonal-fg",
-  // The one main button of a screen.
+  // The one main button of a screen: the theme's brightest colour.
   "primary",
   "primary-fg",
+  // Small notes over everything (tips, toasts): the other way round from the page.
+  "inverse",
+  "inverse-fg",
   "success",
   "warning",
   "danger",
@@ -52,6 +55,8 @@ export interface ThemeSpec {
   bg: string;
   text: string;
   accent: string;
+  /** The main buttons, when not the accent. */
+  fill?: string;
   ansi: Ansi16;
   /** Chroma and hue of the surfaces around the page (the page itself can be plain white). */
   tint?: readonly [number, number];
@@ -101,22 +106,41 @@ export function familySpec(f: Family, { dark, black = false, safe = false }: Sha
     const c = f.light * LIGHT_TINT;
     return {
       ...about,
-      bg: "#ffffff",
-      text: oklchToHex(0.225, Math.min(c, 0.012), f.hue),
+      bg: f.paper?.bg ?? "#ffffff",
+      text: f.paper?.text ?? oklchToHex(0.225, Math.min(c, 0.012), f.hue),
       accent: oklchToHex(Math.min(aL, 0.56), aC, aH),
-      ansi: safe ? ANSI.lightSafe : ANSI.light,
-      tint: [c, f.hue],
+      fill: f.fill,
+      ansi: safe ? ANSI.lightSafe : (f.paper?.ansi ?? ANSI.light),
+      tint: tintOf(f.paper, c, f.hue),
     };
   }
   const c = f.dark * DARK_TINT;
+  // A dark fill would vanish on a dark page: the accent takes its place.
+  const fill = f.fill && hexToOklch(f.fill)[0] > 0.5 ? f.fill : undefined;
+  const tint = tintOf(f.night, c, f.hue);
   return {
     ...about,
-    bg: black ? "#000000" : oklchToHex(0.223, c, f.hue),
-    text: oklchToHex(0.94, Math.min(c, 0.008), f.hue),
-    accent: oklchToHex(Math.max(aL, 0.82), Math.min(aC, 0.1), aH),
-    ansi: safe ? ANSI.darkSafe : ANSI.dark,
-    tint: [black ? c * 0.7 : c, f.hue],
+    bg: black ? "#000000" : (f.night?.bg ?? oklchToHex(0.223, c, f.hue)),
+    text: f.night?.text ?? oklchToHex(0.94, Math.min(c, 0.008), f.hue),
+    accent: f.glow ?? oklchToHex(Math.max(aL, 0.8), Math.min(aC, 0.13), aH),
+    fill,
+    ansi: safe ? ANSI.darkSafe : (f.night?.ansi ?? ANSI.dark),
+    tint: black ? [tint[0] * 0.7, tint[1]] : tint,
   };
+}
+
+/** Any theme with text and edges that stand out more. A mid-grey page gets darker for it. */
+export function strong(spec: ThemeSpec): ThemeSpec {
+  const [L, C, H] = hexToOklch(spec.bg);
+  const bg = L > 0.2 && L < 0.6 ? oklchToHex(0.2, C, H) : spec.bg;
+  return { ...spec, bg, contrast: "high" };
+}
+
+/** The frame around a page with published colours takes their tint, so they stay together. */
+function tintOf(sheet: Sheet | undefined, c: number, hue: number): [number, number] {
+  if (!sheet?.text) return [c, hue];
+  const [, C, H] = hexToOklch(sheet.bg);
+  return [Math.min(C, 0.05), H];
 }
 
 export const family = (id: FamilyId): Family =>
@@ -127,13 +151,13 @@ export const OWN_NAME = "Your theme";
 /** Someone's own theme. A fixed one looks the same in light and dark. */
 export function customSpec(c: CustomTheme, shade: Shade): ThemeSpec {
   if ("bg" in c) return { id: "custom", name: OWN_NAME, ...c };
-  const own = { ...c, id: "custom", name: OWN_NAME, light: c.strength, dark: c.strength };
+  const own = { ...c, id: "custom", name: OWN_NAME, feel: "", light: c.strength, dark: c.strength };
   return { ...familySpec(own, shade), id: "custom" };
 }
 
 /** What a server or shell can have as its own terminal colours. */
 export const TERMINAL_CHOICES: readonly { id: string; name: string }[] = [
-  ...FAMILIES,
+  ...FAMILIES.filter((f) => !("known" in f)),
   ...TERMINAL_SETS,
 ];
 export const terminalChoice = (id: unknown) => TERMINAL_CHOICES.find((c) => c.id === id);
@@ -208,16 +232,23 @@ export function themeTokens(spec: ThemeSpec): Tokens {
   const aL = readable(aL0, aC, aH, panel, min.accent, dark);
   const ink = { l: 0.2, c: aC * 0.15 };
   const paper = { l: 0.99, c: 0 };
-  const over = (l: number, c: number, h: number) => {
+  const inkFor = (l: number, c: number, h: number) => {
     const a = oklchToHex(l, c, h);
-    const best =
-      contrast(a, oklchToHex(ink.l, ink.c, h)) >= contrast(a, oklchToHex(paper.l, 0, h))
-        ? ink
-        : paper;
+    return contrast(a, oklchToHex(ink.l, ink.c, h)) >= contrast(a, oklchToHex(paper.l, 0, h))
+      ? ink
+      : paper;
+  };
+  const over = (l: number, c: number, h: number) => {
+    const best = inkFor(l, c, h);
     return lch(best.l, best.c, h);
   };
-  const wash = { l: dark ? 0.36 : 0.905, c: Math.min(dark ? 0.085 : 0.045, aC * 0.55) };
-  const washHex = oklchToHex(wash.l, wash.c, aH);
+  // The main button moves away from the words on it until they can be read.
+  const [fL0, fC, fH] = spec.fill ? hexToOklch(spec.fill) : [aL, aC, aH];
+  const fInk = inkFor(fL0, fC, fH);
+  const fL = readable(fL0, fC, fH, oklchToHex(fInk.l, fInk.c, fH), min.onAccent, fInk === ink);
+  // What is selected is a wash of the brightest colour.
+  const wash = { l: dark ? 0.37 : 0.905, c: Math.min(dark ? 0.095 : 0.065, fC * 0.6) };
+  const washHex = oklchToHex(wash.l, wash.c, fH);
   const [, dC, dH] = hexToOklch(spec.ansi.red);
   const soft = { l: dark ? 0.3 : 0.945, c: Math.min(dC, dark ? 0.06 : 0.025) };
   const [rL, rC] = hexToOklch(spec.ansi.red);
@@ -238,10 +269,12 @@ export function themeTokens(spec: ThemeSpec): Tokens {
     "text-faint": legible(L + (tL - L) * 0.6, tC, tH, min.faint),
     accent: lch(aL, aC, aH),
     "accent-fg": over(aL, aC, aH),
-    tonal: lch(wash.l, wash.c, aH),
+    tonal: lch(wash.l, wash.c, fH),
     "tonal-fg": legible(dark ? 0.9 : 0.36, aC * (dark ? 0.5 : 0.85), aH, min.text, washHex),
-    primary: lch(dark ? Math.max(tL, 0.95) : Math.min(tL, 0.18), Math.min(tC, 0.006), tH),
-    "primary-fg": lch(dark ? 0.18 : 0.99, 0, 0),
+    primary: lch(fL, fC, fH),
+    "primary-fg": lch(fInk.l, fInk.c, fH),
+    inverse: lch(dark ? Math.max(tL, 0.95) : Math.min(tL, 0.18), Math.min(tC, 0.006), tH),
+    "inverse-fg": lch(dark ? 0.18 : 0.99, 0, 0),
     success: status(spec.ansi.green),
     warning: status(spec.ansi.yellow),
     danger: lch(

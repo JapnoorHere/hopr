@@ -64,9 +64,9 @@ import { toast } from "./toast.svelte";
     gap: 12px;
     min-height: 52px;
     padding: 7px 8px 7px 16px;
-    color: var(--primary-fg);
+    color: var(--inverse-fg);
     pointer-events: auto;
-    background: var(--primary);
+    background: var(--inverse);
     border-radius: 18px;
     box-shadow: var(--shadow-pop);
   }
@@ -83,11 +83,11 @@ import { toast } from "./toast.svelte";
     height: 36px;
     padding: 0 14px;
     font-weight: 500;
-    background: color-mix(in oklab, var(--primary-fg) 14%, transparent);
+    background: color-mix(in oklab, var(--inverse-fg) 14%, transparent);
     border-radius: var(--round);
   }
   .act:hover {
-    background: color-mix(in oklab, var(--primary-fg) 24%, transparent);
+    background: color-mix(in oklab, var(--inverse-fg) 24%, transparent);
   }
   .close {
     display: grid;
@@ -99,10 +99,10 @@ import { toast } from "./toast.svelte";
     opacity: 0.7;
   }
   .close:hover {
-    background: color-mix(in oklab, var(--primary-fg) 14%, transparent);
+    background: color-mix(in oklab, var(--inverse-fg) 14%, transparent);
     opacity: 1;
   }
   :is(.act, .close):focus-visible {
-    outline-color: var(--primary-fg);
+    outline-color: var(--inverse-fg);
   }
 </style>

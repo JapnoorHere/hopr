@@ -33,10 +33,16 @@ function startOwn() {
   const from = family(cur.theme === "custom" ? "hopr" : (cur.theme as FamilyId));
   appearance.update({
     theme: "custom",
-    custom: cur.custom ?? { hue: from.hue, strength: from.dark || from.light, accent: from.accent },
+    custom: cur.custom ?? { hue: from.hue, strength: from.light, accent: from.accent },
   });
 }
 </script>
+
+{#snippet cards(known: boolean)}
+  {#each FAMILIES.filter((f) => "known" in f === known) as f (f.id)}
+    <ThemeCard theme={familySpec(f, shade)} note={f.feel} selected={chosen && cur.theme === f.id} onpick={() => appearance.update({ theme: f.id })} />
+  {/each}
+{/snippet}
 
 <Group plain>
   <Segmented label="Light or dark" compact options={modes} value={cur.mode} onchange={(mode) => appearance.update({ mode })} />
@@ -48,9 +54,7 @@ function startOwn() {
       <!-- The profile's theme: following Hopr's is a choice like any other. -->
       <ThemeCard theme={{ ...appearance.appSpec, name: "Same as Hopr" }} selected={!appearance.own} onpick={() => appearance.followApp()} />
     {/if}
-    {#each FAMILIES as f (f.id)}
-      <ThemeCard theme={familySpec(f, shade)} selected={chosen && cur.theme === f.id} onpick={() => appearance.update({ theme: f.id })} />
-    {/each}
+    {@render cards(false)}
     {#if cur.custom}
       <ThemeCard theme={customSpec(cur.custom, shade)} selected={chosen && cur.theme === "custom"} onpick={startOwn} />
     {:else}
@@ -59,6 +63,8 @@ function startOwn() {
         <span class="name">Make your own</span>
       </button>
     {/if}
+    <h3>Well known</h3>
+    {@render cards(true)}
   </div>
 </Group>
 
@@ -82,6 +88,11 @@ function startOwn() {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
     gap: 14px 16px;
+  }
+  h3 {
+    grid-column: 1 / -1;
+    margin-top: 6px;
+    color: var(--text-muted);
   }
   .new {
     text-align: left;

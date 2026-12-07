@@ -541,9 +541,9 @@ async function exportHosts(format: ExportFormat, ids: string[]) {
     z-index: 90;
     padding: 8px 18px;
     font-weight: 500;
-    color: var(--primary-fg);
+    color: var(--inverse-fg);
     pointer-events: none;
-    background: var(--primary);
+    background: var(--inverse);
     border-radius: 999px;
     box-shadow: var(--shadow-pop);
   }

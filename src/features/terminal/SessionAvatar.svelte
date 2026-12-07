@@ -1,5 +1,5 @@
 <script lang="ts">
-/** The picture of what a terminal is on: the server in its group's colour, or this computer. */
+/** The picture of what a terminal is on: the server in its group's colour or its own, or this computer. */
 import { library } from "$features/hosts/library.svelte";
 import { TerminalWindow } from "$lib/icons";
 import Avatar from "$lib/ui/Avatar.svelte";
@@ -18,7 +18,7 @@ const info = $derived(describeState(s.state));
 
 <Avatar
   name={host?.label ?? s.label}
-  seed={s.target.kind === "local" ? null : (host?.groupId ?? "ungrouped")}
+  seed={s.target.kind === "local" ? null : (host?.groupId ?? host?.id ?? s.label)}
   {size}
   icon={s.target.kind === "local" ? here : undefined}
   {mark}

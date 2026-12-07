@@ -99,7 +99,7 @@ function allSessions() {
   {/snippet}
 
   <div class="who">
-    <Avatar name={h.label} seed={h.groupId ?? "ungrouped"} size={52} />
+    <Avatar name={h.label} seed={h.groupId ?? h.id} size={52} />
     <div class="min-w-0">
       <h2>{h.label}</h2>
       <p class="state"><HostStatus host={h} />{says}</p>

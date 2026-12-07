@@ -93,9 +93,9 @@ let {
     font-size: 14px;
     font-weight: 500;
     white-space: nowrap;
-    color: var(--primary-fg);
+    color: var(--inverse-fg);
     pointer-events: none;
-    background: var(--primary);
+    background: var(--inverse);
     border-radius: 10px;
     opacity: 0;
     translate: var(--tip-from, 0 3px);

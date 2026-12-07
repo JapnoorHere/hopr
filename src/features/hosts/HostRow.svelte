@@ -94,7 +94,7 @@ const about = $derived(
     onclick={onpress}
     {onpointerdown}
   >
-    <Avatar name={h.label} seed={h.groupId ?? "ungrouped"} size={34} mark={live ? mark : undefined} />
+    <Avatar name={h.label} seed={h.groupId ?? h.id} size={34} mark={live ? mark : undefined} />
     <span class="name">
       <span class="truncate">{@render marked(h.label)}</span>
       {#if h.favorite}<Star size={15} weight="fill" class="shrink-0 text-muted" aria-label="Favourite" />{/if}

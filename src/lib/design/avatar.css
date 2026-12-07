@@ -1,8 +1,8 @@
 /* A name's picture: its initials on a quiet colour of its own. The hue comes from the place it
  * is used (a server's group), the rest from the scheme. */
 .avatar {
-  --av-back: oklch(0.36 0.055 var(--av-hue));
-  --av-ink: oklch(0.92 0.045 var(--av-hue));
+  --av-back: oklch(0.4 0.08 var(--av-hue));
+  --av-ink: oklch(0.95 0.045 var(--av-hue));
 
   position: relative;
   display: grid;
@@ -17,10 +17,11 @@
   color: var(--av-ink);
   background: var(--av-back);
   border-radius: 32%;
+  transition: transform var(--dur) var(--ease-spring);
 }
 :root[data-scheme="light"] .avatar {
-  --av-back: oklch(0.915 0.05 var(--av-hue));
-  --av-ink: oklch(0.38 0.1 var(--av-hue));
+  --av-back: oklch(0.9 0.07 var(--av-hue));
+  --av-ink: oklch(0.36 0.11 var(--av-hue));
 }
 :root .avatar.plain {
   --av-back: var(--surface-4);

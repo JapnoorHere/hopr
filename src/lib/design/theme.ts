@@ -11,6 +11,7 @@ import {
   isFamilyId,
   isTerminalSetId,
   parseCustom,
+  strong,
   type TerminalSetId,
   type ThemeSpec,
   TOKENS,
@@ -106,11 +107,25 @@ export function activeSpec(a: Appearance, systemDark: boolean): ThemeSpec {
     a.theme === "custom" && a.custom
       ? customSpec(a.custom, shade)
       : familySpec(family(isFamilyId(a.theme) ? a.theme : "hopr"), shade);
-  return a.contrast === "high" ? { ...spec, contrast: "high" } : spec;
+  return a.contrast === "high" ? strong(spec) : spec;
 }
 
 /** The light themes of Hopr before it had one theme in two shades. */
 const OLD_LIGHT = /(light|latte|dawn|day)$|^paper$/;
+
+/** The theme an older Hopr called something else, by how its name starts. */
+const RENAMED: [RegExp, FamilyId][] = [
+  [/^amber$/, "ember"],
+  [/^forest$/, "moss"],
+  [/^ocean$/, "tide"],
+  [/^rose-pine/, "rose-pine"],
+  [/^catppuccin/, "catppuccin"],
+  [/^tokyo-night/, "tokyo-night"],
+  [/^gruvbox/, "gruvbox"],
+  [/^everforest/, "everforest"],
+];
+const renamed = (id: unknown): unknown =>
+  RENAMED.find(([was]) => typeof id === "string" && was.test(id))?.[1] ?? id;
 
 /** Looks saved by an older Hopr: its light themes become light, the others dark. */
 function fromOld(r: Record<string, unknown>): Partial<Record<keyof Appearance, unknown>> {
@@ -118,7 +133,7 @@ function fromOld(r: Record<string, unknown>): Partial<Record<keyof Appearance, u
   const id = typeof r.theme === "string" ? r.theme : "";
   return {
     ...r,
-    theme: id === "custom" && r.match !== true ? "custom" : "hopr",
+    theme: r.match === true && id === "custom" ? "hopr" : id,
     mode: r.match === true ? "system" : OLD_LIGHT.test(id) ? "light" : "dark",
     black: id === "midnight" || id === "hopr-contrast-dark",
     safe: id.includes("colorblind"),
@@ -136,7 +151,8 @@ export function parseAppearance(raw: unknown): Appearance {
   if (typeof raw !== "object" || raw === null) return { ...DEFAULT_APPEARANCE };
   const r = fromOld(raw as Record<string, unknown>);
   const custom = parseCustom(r.custom);
-  const theme = isFamilyId(r.theme) || (r.theme === "custom" && custom) ? r.theme : null;
+  const saved = renamed(r.theme);
+  const theme = isFamilyId(saved) || (saved === "custom" && custom) ? saved : null;
   return {
     theme: (theme as FamilyId | "custom" | null) ?? DEFAULT_APPEARANCE.theme,
     mode: MODES.find((m) => m === r.mode) ?? DEFAULT_APPEARANCE.mode,

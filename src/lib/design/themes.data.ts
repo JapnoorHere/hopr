@@ -1,32 +1,190 @@
 /** The themes and terminal colour sets: the data only (the maths is in themes.ts). */
 import { type Ansi16, ansi } from "./palettes";
 import type { ThemeSpec } from "./themes";
+import { KNOWN } from "./themes.known";
 
-/**
- * To add a theme, add an entry here: the tests check that everything in it can be read.
- * `hue` tints the window; `light` and `dark` say how strongly (0 is plain grey, 1 is a lot).
- */
-export const FAMILIES = [
-  { id: "hopr", name: "Hopr", hue: 255, light: 0.4, dark: 0.08, accent: "#0b57d0" },
-  { id: "graphite", name: "Graphite", hue: 265, light: 0, dark: 0, accent: "#3d4146" },
-  { id: "ocean", name: "Ocean", hue: 205, light: 0.6, dark: 0.55, accent: "#00697c" },
-  { id: "forest", name: "Forest", hue: 155, light: 0.6, dark: 0.5, accent: "#146c43" },
-  { id: "plum", name: "Plum", hue: 312, light: 0.6, dark: 0.55, accent: "#7b3fa0" },
-  { id: "amber", name: "Amber", hue: 75, light: 0.7, dark: 0.45, accent: "#8a5000" },
-] as const satisfies readonly Family[];
-
+export interface Sheet {
+  /** The page, #rrggbb. */
+  bg: string;
+  text?: string;
+  ansi?: Ansi16;
+}
 export interface Family {
   id: string;
   name: string;
-  /** Degrees around the colour circle. */
+  /** What it is like, in two or three words. */
+  feel: string;
+  /** Someone else's well-known colours. */
+  known?: boolean;
+  /** Degrees around the colour circle: the tint of the window around the page. */
   hue: number;
+  /** How strong the tint is in light and in dark (0 is plain grey, 1 is a lot). */
   light: number;
   dark: number;
-  /** #rrggbb, for light mode; dark mode uses a lighter version. */
+  /** #rrggbb: links, switches and what is selected, in light mode. */
   accent: string;
+  /** The same in dark mode. None: a lighter version of the accent. */
+  glow?: string;
+  /** The main buttons, when they are brighter than the accent. */
+  fill?: string;
+  /** The page in light and in dark, when it isn't white and near-black. */
+  paper?: Sheet;
+  night?: Sheet;
 }
 
-/** The 16 terminal colours of every theme. */
+/**
+ * Hopr's own themes. To add one, add an entry: the tests check that everything in it can be read.
+ */
+const OURS = [
+  {
+    id: "hopr",
+    name: "Hopr",
+    feel: "Bright and clear",
+    hue: 258,
+    light: 0.6,
+    dark: 0.35,
+    accent: "#1f5eff",
+    glow: "#7fb0ff",
+    night: { bg: "#17191f" },
+  },
+  {
+    id: "ember",
+    name: "Ember",
+    feel: "Warm and cosy",
+    hue: 78,
+    light: 0.75,
+    dark: 0.3,
+    accent: "#b04a00",
+    glow: "#f9b04a",
+    fill: "#ffa62b",
+    paper: { bg: "#fffcf8" },
+    night: {
+      bg: "#1a1714",
+      ansi: ansi([
+        "#1c1a18",
+        "#e5675a",
+        "#a9c46a",
+        "#f2b544",
+        "#7aa6d6",
+        "#c993c7",
+        "#74c2b4",
+        "#d9d2c5",
+        "#6b635a",
+        "#ff8a7a",
+        "#c3df85",
+        "#ffcf6b",
+        "#9cc2ee",
+        "#e0b0dd",
+        "#93dccd",
+        "#f5efe4",
+      ]),
+    },
+  },
+  {
+    id: "moss",
+    name: "Moss",
+    feel: "Fresh and green",
+    hue: 150,
+    light: 0.7,
+    dark: 0.45,
+    accent: "#2c7418",
+    glow: "#b5ea68",
+    fill: "#a6e04b",
+    paper: { bg: "#fcfefa" },
+    night: {
+      bg: "#131a16",
+      ansi: ansi([
+        "#121a16",
+        "#f07167",
+        "#b6f36a",
+        "#e9d968",
+        "#6fb3d2",
+        "#c39bd3",
+        "#6fd3b8",
+        "#cfe0d4",
+        "#4f6157",
+        "#ff9488",
+        "#cfff8f",
+        "#f6ea8a",
+        "#94cde6",
+        "#dab8e6",
+        "#94ecd2",
+        "#eef7f0",
+      ]),
+    },
+  },
+  {
+    id: "tide",
+    name: "Tide",
+    feel: "Cool and deep",
+    hue: 215,
+    light: 0.75,
+    dark: 0.7,
+    accent: "#007083",
+    glow: "#4fd8cb",
+    fill: "#2ccfc0",
+    paper: { bg: "#fbfeff" },
+    night: {
+      bg: "#101a20",
+      ansi: ansi([
+        "#10191d",
+        "#ef6f6c",
+        "#8fd694",
+        "#f0c96a",
+        "#5fb0f0",
+        "#b79cf0",
+        "#4fd1c5",
+        "#cfdde2",
+        "#4b5d65",
+        "#ff918e",
+        "#aef0b2",
+        "#ffdc8a",
+        "#86c7ff",
+        "#cfb9ff",
+        "#7ce8de",
+        "#f0f7f9",
+      ]),
+    },
+  },
+  {
+    id: "plum",
+    name: "Plum",
+    feel: "Rich and calm",
+    hue: 305,
+    light: 0.7,
+    dark: 0.7,
+    accent: "#7a35d6",
+    glow: "#c7a2ff",
+    night: { bg: "#1b1623" },
+  },
+  {
+    id: "blush",
+    name: "Blush",
+    feel: "Soft and lively",
+    hue: 5,
+    light: 0.65,
+    dark: 0.45,
+    accent: "#cc2369",
+    glow: "#ff94bd",
+    paper: { bg: "#fffcfd" },
+    night: { bg: "#1d1619" },
+  },
+  {
+    id: "graphite",
+    name: "Graphite",
+    feel: "Black and white",
+    hue: 265,
+    light: 0,
+    dark: 0,
+    accent: "#3d4146",
+    glow: "#d5d8dd",
+    fill: "#1b1c1e",
+  },
+] as const satisfies readonly Family[];
+
+export const FAMILIES = [...OURS, ...KNOWN];
+
+/** The 16 terminal colours of a theme that has none of its own. */
 export const ANSI: Record<"dark" | "light" | "darkSafe" | "lightSafe", Ansi16> = {
   dark: ansi([
     "#1b1d22",

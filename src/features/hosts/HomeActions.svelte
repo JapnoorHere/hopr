@@ -20,6 +20,13 @@ import { ArrowsLeftRight, Play, TerminalWindow, UploadSimple } from "$lib/icons"
     gap: 8px;
     margin-top: 16px;
   }
+  .actions :global(svg) {
+    color: var(--accent);
+    transition: transform var(--dur) var(--ease-spring);
+  }
+  .actions button:hover :global(svg) {
+    transform: translateY(-1px) scale(1.12);
+  }
   @container hosts (max-width: 700px) {
     .last {
       display: none;

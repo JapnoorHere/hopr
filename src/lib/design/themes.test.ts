@@ -9,6 +9,7 @@ import {
   isDark,
   normalizeHex,
   parseCustom,
+  strong,
   TERMINAL_SETS,
   type ThemeSpec,
   TOKENS,
@@ -40,7 +41,7 @@ const LOOKS: [string, ThemeSpec][] = FAMILIES.flatMap((f) =>
         ]
           .filter(Boolean)
           .join(", "),
-        { ...familySpec(f, shade), contrast: level },
+        level === "high" ? strong(familySpec(f, shade)) : familySpec(f, shade),
       ]),
     ),
   ),
@@ -66,7 +67,8 @@ describe("every theme can be read", () => {
       expect(on("border-control", layer), `control on ${layer}`).toBeGreaterThan(high ? 4 : 2.9);
     }
     expect(on("tonal-fg", "tonal"), "selected").toBeGreaterThan(6.5);
-    expect(on("primary-fg", "primary"), "main button").toBeGreaterThan(12);
+    expect(on("primary-fg", "primary"), "main button").toBeGreaterThan(high ? 6.5 : 4.4);
+    expect(on("inverse-fg", "inverse"), "small notes").toBeGreaterThan(12);
     expect(on("accent-fg", "accent"), "on the accent").toBeGreaterThan(4.4);
     expect(on("danger", "danger-soft"), "danger, soft").toBeGreaterThan(4.2);
     // The sheet stands apart from the frame around it.
@@ -106,7 +108,7 @@ describe("tokens", () => {
 
   it("makes light white and black black", () => {
     expect(light.bg).toBe("#ffffff");
-    expect(familySpec(family("ocean"), { dark: true, black: true }).bg).toBe("#000000");
+    expect(familySpec(family("tide"), { dark: true, black: true }).bg).toBe("#000000");
   });
 
   it("does the same for a terminal", () => {
@@ -119,8 +121,8 @@ describe("tokens", () => {
 describe("a terminal's own colours", () => {
   it("are a set, a family in the app's shade, or the app's", () => {
     expect(terminalSpec("dracula", light).id).toBe("dracula");
-    expect(terminalSpec("ocean", light).id).toBe("ocean-light");
-    expect(terminalSpec("ocean", dark).id).toBe("ocean-dark");
+    expect(terminalSpec("tide", light).id).toBe("tide-light");
+    expect(terminalSpec("tide", dark).id).toBe("tide-dark");
     expect(terminalSpec(null, dark)).toBe(dark);
     expect(terminalSpec("gone", dark)).toBe(dark);
   });

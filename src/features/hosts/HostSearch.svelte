@@ -134,11 +134,18 @@ function enter() {
     border-radius: 50%;
     box-shadow: var(--shadow-btn);
     transition:
-      opacity var(--dur) var(--ease-out),
+      background var(--dur) var(--ease-out),
+      color var(--dur) var(--ease-out),
       transform var(--dur-instant) var(--ease-out);
   }
   .go:hover {
-    opacity: 0.88;
+    background: var(--primary-over);
+  }
+  .go:not(:disabled) :global(svg) {
+    transition: transform var(--dur) var(--ease-spring);
+  }
+  .go:not(:disabled):hover :global(svg) {
+    transform: translateX(2px);
   }
   .go:active {
     transform: scale(0.93);
