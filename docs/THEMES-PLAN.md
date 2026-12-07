@@ -31,3 +31,9 @@ The layout stays. What was too serious: black buttons, washed-out blues, every s
 ## 6. Fine details
 - Highlights of neighbours never touch: a gap between menu items, open terminals, lists, menus and settings.
 - A measuring script goes through every page and reports touching highlights, uneven gaps, icons off centre, clipped text and targets that are too small. Fix what it finds, then look at each page by eye.
+
+## 7. Switching profiles
+- Cause of the blank screen: a switch reloads the page, and the new page is empty until all code is there.
+- The page that arrives draws the same "Opening" screen first thing: the profile's picture and name in its own colours. It fades only when the profile is ready to use, never on a half-built page.
+- One switch at a time: a second click or number key does nothing. If a switch fails halfway, Hopr shows the profile that is really open.
+- Test: the picker at start and from the menu, mouse, number and arrow keys, with terminals open, locked and remembered vaults, new, edited and deleted profiles, small windows. Photograph every 50 ms of a switch: no blank frame.

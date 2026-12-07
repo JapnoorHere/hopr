@@ -13,7 +13,6 @@ import { library } from "$features/hosts/library.svelte";
 import { palette } from "$features/palette/palette-state.svelte";
 import ProfilePicker from "$features/profiles/ProfilePicker.svelte";
 import { profiles } from "$features/profiles/profiles.svelte";
-import SwitchCover from "$features/profiles/SwitchCover.svelte";
 import UpdateToast from "$features/settings/UpdateToast.svelte";
 import { updates } from "$features/settings/updates.svelte";
 import ClashDialog from "$features/sftp/ClashDialog.svelte";
@@ -107,6 +106,15 @@ const terminalFullscreen = $derived(
     !grouprun.open &&
     !history.replaying,
 );
+
+// After a switch the "Opening" screen stays until there is something to see and use.
+$effect(() => {
+  if (!vault.settled || (vault.unlocked && !onboarding && !library.loaded)) return;
+  const frame = requestAnimationFrame(() =>
+    requestAnimationFrame(() => globalThis.hoprArrived?.()),
+  );
+  return () => cancelAnimationFrame(frame);
+});
 
 $effect(() => registerAppCommands());
 // Once the app is up, get the pages that weren't needed for it.
@@ -419,7 +427,6 @@ function onkeydown(e: KeyboardEvent) {
 <!-- One quiet frame: the side menu on it, and everything else on the sheet beside it. -->
 <div class="app-root" class:rail-right={layout.current.railSide === "right"} class:rail-hides={layout.current.railAutoHide || (fullscreen.on && terminalFullscreen)} class:bare={fullscreen.on || onTop}>
   {#if profiles.picking}<ProfilePicker dismissible={profiles.fromMenu} />{/if}
-  {#if profiles.switching}<SwitchCover />{/if}
   {#if protectedView}<div class="grab" data-tauri-drag-region></div>{/if}
   {#if fullscreen.on && protectedView}<FullscreenHeader protectedView><span></span></FullscreenHeader>{/if}
   {#if onboarding}

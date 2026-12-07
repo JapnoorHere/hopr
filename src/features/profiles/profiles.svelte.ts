@@ -4,11 +4,33 @@
  * restart, the window stays). The picker shows at start-up.
  */
 import { wrap } from "$features/vault/vault.svelte";
-import type { ThemeSpec } from "$lib/design/themes";
+import { appearance } from "$lib/design/appearance.svelte";
+import { inkOn, type ThemeSpec } from "$lib/design/themes";
 import { commands, inTauri, type Profile } from "$lib/ipc";
-import { SWITCHED_KEY, safeSessionStorage, setStorageScope, writeText } from "$lib/storage";
+import { motion } from "$lib/platform";
+import { SWITCHED_KEY, safeSessionStorage, setStorageScope, writeJson } from "$lib/storage";
 import { toast } from "$lib/ui/toast.svelte";
 import { isMainWindow } from "$lib/window";
+
+/** What the "Opening" screen shows; drawn by public/start.js on both sides of the reload. */
+interface Opening {
+  name: string;
+  initial: string;
+  color: string;
+  ink: string;
+  bg: string;
+  text: string;
+  accent: string;
+  motion: string;
+  /** Milliseconds; 0 when nothing should move. */
+  fade: number;
+}
+declare global {
+  var hoprCover: ((to: Opening, arriving: boolean) => () => void) | undefined;
+  /** After a switch: takes the "Opening" screen away. */
+  var hoprArrived: (() => void) | undefined;
+}
+const FADE_MS = 140;
 
 class ProfilesStore {
   list = $state<Profile[]>([]);
@@ -84,19 +106,41 @@ class ProfilesStore {
       this.picking = false;
       return { ok: true as const, data: null };
     }
-    // The cover (SwitchCover) fades in first, so the reload behind it never shows.
+    // One at a time: a second click while one opens changes nothing.
+    if (this.switching) return { ok: true as const, data: null };
     this.switching = id;
-    await new Promise((r) => setTimeout(r, 140));
+    const to = this.#opening(id);
+    const uncover = globalThis.hoprCover?.(to, false);
+    await new Promise((r) => setTimeout(r, to.fade));
     const r = wrap(await commands.profileSwitch(id));
-    if (!r.ok) {
+    // It can fail before anything changed, or once the other profile is the open one.
+    if (!r.ok && (await commands.profilesGet()).current === this.current) {
       this.switching = null;
+      uncover?.();
       return r;
     }
     // Every store (hosts, tabs, theme, saved layout) starts again for the new profile; the
-    // note tells the new page to skip its start-up animation.
-    writeText(SWITCHED_KEY, id, safeSessionStorage());
+    // page that arrives begins with the same screen.
+    writeJson(SWITCHED_KEY, to, safeSessionStorage());
     location.reload();
     return r;
+  }
+
+  #opening(id: string): Opening {
+    const p = this.list.find((x) => x.id === id);
+    const { bg, text, accent } = p?.look ?? appearance.appSpec;
+    const color = p?.color ?? accent;
+    return {
+      name: profileName(p),
+      initial: p ? initial(p) : "?",
+      color,
+      ink: inkOn(color),
+      bg,
+      text,
+      accent,
+      motion: document.documentElement.dataset.motion ?? "full",
+      fade: motion(FADE_MS),
+    };
   }
 
   /** Open a profile in a window of its own; everything here keeps running. */

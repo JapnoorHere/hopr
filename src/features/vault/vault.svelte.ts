@@ -23,6 +23,8 @@ const GUEST_KEY = "hopr.guest";
 class VaultStore {
   /** `null` until the first status call returns. */
   status = $state<VaultStatus | null>(null);
+  /** Start-up is over: open, or it is clear what is asked for. */
+  settled = $state(false);
   /** True once the app has been unlocked in this run (keeps sessions mounted behind the lock). */
   everUnlocked = $state(false);
   lockReason = $state<string | null>(null);
@@ -70,6 +72,7 @@ class VaultStore {
         clipboardClearSecs: 30,
       };
       this.everUnlocked = true;
+      this.settled = true;
       return;
     }
     await events.vaultLockedEvent.listen((e) => {
@@ -85,6 +88,7 @@ class VaultStore {
     const s = this.status;
     if ((isMainWindow || isQuickWindow) && s?.exists && !s.unlocked && s.remembered && !s.hello)
       await this.unlockRemembered();
+    this.settled = true;
     const onActivity = () => this.activity();
     window.addEventListener("keydown", onActivity, { passive: true, capture: true });
     window.addEventListener("pointerdown", onActivity, { passive: true, capture: true });

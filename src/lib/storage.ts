@@ -35,7 +35,7 @@ export function safeSessionStorage(): Storage | null {
   }
 }
 
-/** Set just before the page reloads into another profile (session storage). */
+/** Set just before the page reloads into another profile (session storage; read by start.js). */
 export const SWITCHED_KEY = "hopr.switched";
 
 export function readText(key: string, storage = safeStorage()): string | null {

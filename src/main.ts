@@ -15,19 +15,13 @@ import { i18n } from "./lib/i18n/i18n.svelte";
 import { commands, inTauri } from "./lib/ipc";
 import { watchProblems } from "./lib/problems";
 import { shortcuts } from "./lib/shortcuts";
-import { readText, removeKey, SWITCHED_KEY, safeSessionStorage, writeText } from "./lib/storage";
+import { readText, safeSessionStorage, writeText } from "./lib/storage";
 import { isQuickWindow } from "./lib/window";
 
 /** Set once this window has been shown at start-up (survives reloads, not restarts). */
 const SHOWN_KEY = "hopr.shown";
 
 watchProblems();
-
-// Just switched profile: appear at once, without the start-up animation.
-if (readText(SWITCHED_KEY, safeSessionStorage())) {
-  document.documentElement.dataset.switched = "";
-  removeKey(SWITCHED_KEY, safeSessionStorage());
-}
 
 // Which profile is open decides whose theme and saved layout load, so it comes first.
 await profiles.load().catch(() => undefined);
