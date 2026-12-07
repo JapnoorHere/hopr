@@ -22,7 +22,7 @@ interface Props {
 let { session, progress, asking = false, delay = 0, children }: Props = $props();
 </script>
 
-<div class="stage" in:fade={{ duration: motion(delay ? 160 : 120), delay: motion(delay) }} out:fade={{ duration: motion(180) }}>
+<div class="stage" data-connecting in:fade={{ duration: motion(delay ? 160 : 120), delay: motion(delay) }} out:fade={{ duration: motion(180) }}>
   <div class="column" in:rise={{ y: 10, delay }} out:sink={{ y: -6, duration: 160 }}>
     <div class="top"><ConnectRing {session} {progress} {asking} /></div>
     {@render children()}

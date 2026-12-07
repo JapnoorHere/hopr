@@ -194,6 +194,20 @@ const askedAgain = await waitFor(
 check("a wrong password is asked for again", askedAgain >= 0);
 await evaluate("__hopr.closeActive()");
 
+// Real keys, no clicks: after a password is typed the terminal has the keyboard.
+await evaluate(`__hopr.connect("127.0.0.1", 2222, "dev", null)`);
+await waitFor(`!!document.querySelector('[data-connecting] input[type="password"]')`, 20000);
+await sleep(300);
+await send("Input.insertText", { text: "hopr" });
+await evaluate("document.activeElement?.form?.requestSubmit()");
+await waitFor(`__hopr.state()?.kind === "ready"`, 20000);
+const hasKeys = await waitFor(
+  `!!document.activeElement?.closest(".xterm, .dock") && !document.querySelector("[data-connecting]")`,
+  5000,
+);
+check("after a typed password the keyboard is in the terminal", hasKeys >= 0);
+await evaluate("__hopr.closeActive()");
+
 // 7. Saved host with a saved password: connects from the vault, no host-key prompt (trusted).
 const hostInput = (label, password, port = 2222, jumpHostId = null) =>
   JSON.stringify({

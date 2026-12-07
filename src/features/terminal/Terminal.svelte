@@ -464,6 +464,14 @@ $effect(() => {
   void box;
   if (active && term && !searching && !chrome.page) untrack(focusLine);
 });
+// Connected: take the keyboard back from the questions on the way (password, server key), but
+// never from a box someone types in elsewhere.
+const ready = $derived(session.state.kind === "ready");
+$effect(() => {
+  if (!ready || !active || !term || chrome.page) return;
+  const at = document.activeElement;
+  if (!at || at === document.body || at.closest("[data-connecting]")) untrack(focusLine);
+});
 
 // Highlights worked out from this terminal's own colours, so every theme reads well.
 const highlight = $derived(
