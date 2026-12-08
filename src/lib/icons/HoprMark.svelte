@@ -2,7 +2,7 @@
 /**
  * Hopr logo: an arc that hops and lands on a cursor, in the colours of the theme in use.
  * With a tile (the default from 28px) it is drawn like the main button: the arc on a solid
- * black (or, in dark themes, white) tile.
+ * tile in the theme's main colour.
  * Without a tile it's the bare mark in `currentColor` with an accent cursor, for tight spots.
  * At 24px and below it uses the heavier small cut. `animated` plays it once: the arc draws,
  * the cursor lands and blinks. The app icon is drawn from the same shapes (src-tauri/icons/source/).
