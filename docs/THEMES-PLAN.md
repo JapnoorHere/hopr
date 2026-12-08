@@ -37,3 +37,10 @@ The layout stays. What was too serious: black buttons, washed-out blues, every s
 - The page that arrives draws the same "Opening" screen first thing: the profile's picture and name in its own colours. It fades only when the profile is ready to use, never on a half-built page.
 - One switch at a time: a second click or number key does nothing. If a switch fails halfway, Hopr shows the profile that is really open.
 - Test: the picker at start and from the menu, mouse, number and arrow keys, with terminals open, locked and remembered vaults, new, edited and deleted profiles, small windows. Photograph every 50 ms of a switch: no blank frame.
+
+## 8. Quick terminal
+- It opens as a small window in the middle of the screen the pointer is on (900 x 540), and remembers the size it is given. Dropping down from the top edge stays as a choice in Settings.
+- The same side menu as Hopr: new terminal (and which shell), the open terminals, then Open Hopr and Settings. It folds to pictures, by itself in a narrow window.
+- The terminal sits on the same sheet as in Hopr, with its name, splitting and the window's buttons on top.
+- It follows the choices made for Hopr: menu on the right, or tabs on top. Full screen keeps the tabs in the bar that comes down.
+- Test: both ways to open, size remembered, several terminals, folded, narrow, locked, Settings, full screen, light and dark.

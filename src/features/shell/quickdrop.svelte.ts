@@ -1,6 +1,7 @@
 /**
- * How the quick terminal comes and goes: its content slides from the top edge (the window itself
- * never moves, so the terminal keeps its size), and its tabs are there again next time.
+ * How the quick terminal comes and goes: in the middle of the screen its content rises into place,
+ * at the top edge it slides down (the window itself never moves, so the terminal keeps its size).
+ * Its tabs are there again next time.
  */
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import type { Attachment } from "svelte/attachments";
@@ -21,16 +22,18 @@ const OUT_MS = 100;
 /** Only the first quick terminal keeps its tabs: two would overwrite each other. */
 const keeps = windowLabel === "quick";
 
-/** Slide this in when the window shows and out before it hides. */
+/** Move this in when the window shows and out before it hides. */
 export const slides: Attachment<HTMLElement> = (node) => {
   let last: Animation | undefined;
-  const slide = (show: boolean) => {
+  const slide = (show: boolean, drop: boolean) => {
     last?.cancel();
     last = undefined;
     const duration = motion(show ? IN_MS : OUT_MS);
     if (!duration) return;
-    const away = { transform: "translateY(-100%)" };
-    const here = { transform: "none" };
+    const away = drop
+      ? { transform: "translateY(-100%)", opacity: 1 }
+      : { transform: "translateY(10px) scale(0.985)", opacity: 0 };
+    const here = { transform: "none", opacity: 1 };
     last = node.animate(show ? [away, here] : [here, away], {
       duration,
       easing: show ? "cubic-bezier(0.16, 1, 0.3, 1)" : "cubic-bezier(0.4, 0, 1, 1)",
@@ -39,8 +42,9 @@ export const slides: Attachment<HTMLElement> = (node) => {
     });
   };
   if (!inTauri) return;
-  slide(true);
-  return follow(events.quickSlideEvent(getCurrentWindow()), (e) => slide(e.show));
+  // The first time the window is up before this page can hear about it.
+  slide(true, false);
+  return follow(events.quickSlideEvent(getCurrentWindow()), (e) => slide(e.show, e.drop));
 };
 
 /** Open the tabs of last time. True when there were some. */

@@ -1469,6 +1469,8 @@ export type QueueResult = {
 /**  The quick terminal comes or goes: its content slides (the window itself doesn't move). */
 export type QuickSlideEvent = {
 	show: boolean,
+	/**  From the top edge of the screen, not in the middle. */
+	drop: boolean,
 };
 
 /**  Terminal bytes. Sent to JS as a raw `ArrayBuffer`, not a JSON number array. */

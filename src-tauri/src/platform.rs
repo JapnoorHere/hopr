@@ -68,6 +68,9 @@ impl Platform {
 
 /// Least and most of the screen the quick terminal covers, in percent.
 const QUICK_HEIGHT: std::ops::RangeInclusive<u32> = 20..=100;
+/// The quick terminal in the middle of the screen, in logical pixels: at first, and at least.
+const QUICK_SIZE: (u32, u32) = (900, 540);
+const QUICK_LEAST: (u32, u32) = (480, 280);
 /// Time for its content to slide out before the window goes.
 const SLIDE_OUT: std::time::Duration = std::time::Duration::from_millis(110);
 
@@ -75,6 +78,8 @@ const SLIDE_OUT: std::time::Duration = std::time::Duration::from_millis(110);
 #[derive(Serialize, Deserialize, Clone, Type, Event)]
 pub struct QuickSlideEvent {
     pub show: bool,
+    /// From the top edge of the screen, not in the middle.
+    pub drop: bool,
 }
 
 /// The first quick terminal of a desktop, not a tab torn off it.
@@ -83,7 +88,7 @@ fn is_quick_home(label: &str) -> bool {
 }
 
 fn drops_down(app: &AppHandle) -> bool {
-    app.state::<Device>().get().quick_drop.unwrap_or(true)
+    app.state::<Device>().get().quick_drop.unwrap_or(false)
 }
 
 /// A maximized or full-screen window keeps its place.
@@ -91,50 +96,115 @@ fn free_size(w: &WebviewWindow) -> bool {
     !w.is_maximized().unwrap_or(false) && !w.is_fullscreen().unwrap_or(false)
 }
 
-/// Show the quick terminal: from the top edge of the screen the pointer is on, as wide as it.
+/// Where a window of this inner size (logical) goes to sit in the middle of a screen, never
+/// larger than nine tenths of it. `frame` is what Windows adds around it (physical).
+fn centred(area: winmgr::Rect, scale: f64, size: (u32, u32), frame: (f64, f64)) -> winmgr::Rect {
+    let fit = |want: u32, least: u32, room: f64| {
+        (f64::from(want.max(least)) * scale).min(room * 0.9).round()
+    };
+    let width = fit(size.0, QUICK_LEAST.0, area.2);
+    let height = fit(size.1, QUICK_LEAST.1, area.3);
+    (
+        area.0 + (area.2 - width - frame.0) / 2.0,
+        area.1 + (area.3 - height - frame.1) / 2.0,
+        width,
+        height,
+    )
+}
+
+/// Put the quick terminal on the screen the pointer is on: small and in the middle, or from
+/// the top edge and as wide as the screen.
+fn place_quick(w: &WebviewWindow) {
+    let app = w.app_handle();
+    let at = app.cursor_position().unwrap_or_default();
+    let Some((area, scale)) = winmgr::work_area_at(app, at.x, at.y) else {
+        return;
+    };
+    let device = app.state::<Device>().get();
+    let place = || {
+        // Windows keeps an invisible border for resizing around the window.
+        let frame = match (w.outer_size(), w.inner_size()) {
+            (Ok(outer), Ok(inner)) => (
+                f64::from(outer.width.saturating_sub(inner.width)),
+                f64::from(outer.height.saturating_sub(inner.height)),
+            ),
+            _ => (0.0, 0.0),
+        };
+        if device.quick_drop.unwrap_or(false) {
+            let percent = device.quick_height.unwrap_or(50);
+            let (x, y, width, height) = area;
+            // The border at each side goes off screen.
+            let x = x - frame.0 / 2.0;
+            (x, y, width, height * f64::from(percent) / 100.0)
+        } else {
+            centred(area, scale, device.quick_size.unwrap_or(QUICK_SIZE), frame)
+        }
+    };
+    winmgr::put(w, place());
+    // On a screen with another scale the first call only moves it there.
+    winmgr::put(w, place());
+}
+
+/// Show the quick terminal where it belongs.
 fn show_quick(w: &WebviewWindow) {
     let app = w.app_handle();
     let visible = w.is_visible().unwrap_or(false) && !w.is_minimized().unwrap_or(false);
-    if !visible && drops_down(app) && free_size(w) {
-        let at = app.cursor_position().unwrap_or_default();
-        if let Some(((x, y, width, height), _)) = winmgr::work_area_at(app, at.x, at.y) {
-            let percent = app.state::<Device>().get().quick_height.unwrap_or(50);
-            // Windows keeps an invisible border for resizing at each side: it goes off screen.
-            let border = match (w.outer_size(), w.inner_size()) {
-                (Ok(outer), Ok(inner)) => f64::from(outer.width.saturating_sub(inner.width)) / 2.0,
-                _ => 0.0,
-            };
-            let place = (x - border, y, width, height * f64::from(percent) / 100.0);
-            winmgr::put(w, place);
-            // On a screen with another scale the first call only moves it there.
-            winmgr::put(w, place);
-        }
-    }
     if !visible {
-        let _ = QuickSlideEvent { show: true }.emit_to(app, w.label());
+        if free_size(w) {
+            place_quick(w);
+        }
+        let drop = drops_down(app);
+        let _ = QuickSlideEvent { show: true, drop }.emit_to(app, w.label());
     }
     winmgr::bring_up(w);
 }
 
-/// Hide the quick terminal, remembering how far down its edge was dragged.
-fn hide_quick(w: &WebviewWindow) {
-    let app = w.app_handle().clone();
-    if drops_down(&app)
-        && free_size(w)
-        && let (Ok(at), Ok(size)) = (w.outer_position(), w.inner_size())
-        && let Some((area, _)) =
-            winmgr::work_area_at(&app, f64::from(at.x) + 20.0, f64::from(at.y) + 1.0)
-    {
+/// Remember the size the quick terminal was dragged to.
+fn keep_quick_size(w: &WebviewWindow) {
+    let app = w.app_handle();
+    let (Ok(at), Ok(size)) = (w.outer_position(), w.inner_size()) else {
+        return;
+    };
+    let device = app.state::<Device>();
+    let mut next = device.get();
+    if drops_down(app) {
+        let Some((area, _)) =
+            winmgr::work_area_at(app, f64::from(at.x) + 20.0, f64::from(at.y) + 1.0)
+        else {
+            return;
+        };
         let share = (f64::from(size.height) / area.3 * 100.0).round();
         let percent = (share as u32).clamp(*QUICK_HEIGHT.start(), *QUICK_HEIGHT.end());
-        let device = app.state::<Device>();
-        if device.get().quick_height.unwrap_or(50) != percent
-            && let Err(e) = device.update(|d| d.quick_height = Some(percent))
-        {
-            eprintln!("hopr: quick terminal height not saved: {}", e.message);
+        if next.quick_height.unwrap_or(50) == percent {
+            return;
         }
+        next.quick_height = Some(percent);
+    } else {
+        let size = size.to_logical::<f64>(w.scale_factor().unwrap_or(1.0));
+        let now = (size.width.round() as u32, size.height.round() as u32);
+        let was = next.quick_size.unwrap_or(QUICK_SIZE);
+        // Rounding between scales isn't a new size.
+        if now.0.abs_diff(was.0) < 2 && now.1.abs_diff(was.1) < 2 {
+            return;
+        }
+        next.quick_size = Some(now);
     }
-    let _ = QuickSlideEvent { show: false }.emit_to(&app, w.label());
+    if let Err(e) = device.update(|d| {
+        d.quick_height = next.quick_height;
+        d.quick_size = next.quick_size;
+    }) {
+        eprintln!("hopr: quick terminal size not saved: {}", e.message);
+    }
+}
+
+/// Hide the quick terminal, remembering its size.
+fn hide_quick(w: &WebviewWindow) {
+    let app = w.app_handle().clone();
+    if free_size(w) {
+        keep_quick_size(w);
+    }
+    let drop = drops_down(&app);
+    let _ = QuickSlideEvent { show: false, drop }.emit_to(&app, w.label());
     let w = w.clone();
     tauri::async_runtime::spawn(async move {
         tokio::time::sleep(SLIDE_OUT).await;
@@ -276,8 +346,8 @@ pub fn open_quick(app: &AppHandle) {
         let b = WebviewWindowBuilder::new(&app, &label, WebviewUrl::App("index.html".into()));
         let built = crate::webview::apply(b, &app)
             .title("Hopr quick terminal")
-            .inner_size(900.0, 520.0)
-            .min_inner_size(480.0, 280.0)
+            .inner_size(f64::from(QUICK_SIZE.0), f64::from(QUICK_SIZE.1))
+            .min_inner_size(f64::from(QUICK_LEAST.0), f64::from(QUICK_LEAST.1))
             .center()
             .decorations(false)
             .visible(false)
@@ -637,7 +707,7 @@ pub fn desktop_prefs(device: State<'_, Device>, platform: State<'_, Platform>) -
             .lock()
             .map(|h| h.clone())
             .unwrap_or_default(),
-        quick_drop: saved.quick_drop.unwrap_or(true),
+        quick_drop: saved.quick_drop.unwrap_or(false),
         quick_auto_hide: saved.quick_auto_hide.unwrap_or(false),
     }
 }
@@ -705,17 +775,16 @@ pub async fn desktop_set_quick(
     drop: bool,
     auto_hide: bool,
 ) -> Result<(), AppError> {
-    let was = device.get().quick_drop.unwrap_or(true);
+    let was = device.get().quick_drop.unwrap_or(false);
     device.update(|d| {
         d.quick_drop = Some(drop);
         d.quick_auto_hide = Some(auto_hide);
     })?;
-    // From here on an ordinary window: give an open one an ordinary size.
-    if was && !drop {
+    // One that is open goes to its new place.
+    if was != drop {
         for (label, w) in app.webview_windows() {
             if is_quick_home(&label) && free_size(&w) {
-                let _ = w.set_size(tauri::LogicalSize::new(900.0, 520.0));
-                let _ = w.center();
+                place_quick(&w);
             }
         }
     }
@@ -822,4 +891,34 @@ pub fn window_handoff_take(
         return None;
     }
     winmgr::take_handoff(&manager, &state, window.label())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::centred;
+
+    #[test]
+    fn quick_terminal_sits_in_the_middle() {
+        let screen = (0.0, 0.0, 1920.0, 1040.0);
+        assert_eq!(
+            centred(screen, 1.0, (860, 500), (0.0, 0.0)),
+            (530.0, 270.0, 860.0, 500.0)
+        );
+        // Larger pixels, a second screen on the left, and the border Windows adds.
+        assert_eq!(
+            centred(
+                (-2880.0, 0.0, 2880.0, 1560.0),
+                1.5,
+                (860, 500),
+                (20.0, 10.0)
+            ),
+            (-2095.0, 400.0, 1290.0, 750.0)
+        );
+    }
+
+    #[test]
+    fn quick_terminal_fits_a_small_screen() {
+        let (_, _, width, height) = centred((0.0, 0.0, 800.0, 500.0), 1.0, (1600, 900), (0.0, 0.0));
+        assert_eq!((width, height), (720.0, 450.0));
+    }
 }

@@ -198,7 +198,7 @@ function title(w: WindowEntry): string {
     {@render item("Close the others", null, () => closing.others(tab))}
   {/if}
   {#if right}
-    {@render item(layout.current.tabsOnTop || isQuickWindow ? "Close tabs to the right" : "Close the ones below", null, () => closing.right(tab))}
+    {@render item(layout.current.tabsOnTop ? "Close tabs to the right" : "Close the ones below", null, () => closing.right(tab))}
   {/if}
   {#if sessions.canReopen}
     {@render item("Reopen closed tab", null, () => sessions.reopenClosed(), "Ctrl+Shift+Alt+T")}

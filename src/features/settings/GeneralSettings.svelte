@@ -17,7 +17,7 @@ import Switch from "./ui/Switch.svelte";
 
 let closeToTray = $state(true);
 let hotkey = $state("");
-let quickDrop = $state(true);
+let quickDrop = $state(false);
 let quickAutoHide = $state(false);
 let recording = $state(false);
 let outside = $state<Outside | null>(null);
@@ -116,7 +116,7 @@ function record(e: KeyboardEvent) {
         {#if hotkey}<button type="button" class="btn-ghost" onclick={() => setHotkey("")}>Turn off</button>{/if}
       {/if}
     </Row>
-    <Switch sub label="Drops down from the top of the screen" help="On the screen the pointer is on. Drag its lower edge to change the height." checked={quickDrop} onchange={(on) => setQuick(on, quickAutoHide)} />
+    <Switch sub label="Drops down from the top of the screen" help="As wide as the screen. Off: a small window in the middle, in the size you last gave it." checked={quickDrop} onchange={(on) => setQuick(on, quickAutoHide)} />
     <Switch sub label="Hides when you click another app" checked={quickAutoHide} onchange={(on) => setQuick(quickDrop, on)} />
     {#if outside?.supported}
       <Switch label="“Open in Hopr” in Explorer" help="Right-click a folder. On Windows 11 it is under “Show more options”." checked={outside.explorer} onchange={(on) => setOutside("explorer", on)} />

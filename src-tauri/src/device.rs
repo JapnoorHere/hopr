@@ -18,12 +18,15 @@ pub struct DeviceSettings {
     /// The "still running in the tray" notice was shown.
     pub tray_notice: Option<bool>,
     pub hotkey: Option<String>,
-    /// The quick terminal drops down from the top of the screen (unset: yes).
+    /// The quick terminal drops down from the top of the screen (unset: no, it opens as a
+    /// small window in the middle).
     pub quick_drop: Option<bool>,
     /// It hides when another app is clicked (unset: no).
     pub quick_auto_hide: Option<bool>,
     /// How much of the screen it covers from the top, in percent (unset: half).
     pub quick_height: Option<u32>,
+    /// Width and height of the window in the middle, in logical pixels (unset: small).
+    pub quick_size: Option<(u32, u32)>,
     pub transfer_concurrency: Option<u32>,
     pub transfer_limit_kbps: Option<u32>,
     /// Where downloads land (unset: the Downloads folder).
