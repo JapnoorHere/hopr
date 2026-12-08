@@ -28,6 +28,9 @@ interface Props {
 
 let { area, folded, right }: Props = $props();
 
+/** How long a new one takes to make room for itself. */
+const OPEN_MS = 160;
+
 const press = new TabPress({ area: () => area, vertical: true, tearOff: () => true });
 $effect(() => () => press.stop());
 $effect(() => {
@@ -45,9 +48,12 @@ let list = $state<HTMLElement>();
 // The one in front stays in view.
 $effect(() => {
   const key = sessions.activeKey;
-  void tick().then(() =>
-    list?.querySelector(`[data-tab="${key}"]`)?.scrollIntoView({ block: "nearest" }),
-  );
+  const show = () =>
+    list?.querySelector(`[data-tab="${key}"]`)?.scrollIntoView({ block: "nearest" });
+  void tick().then(show);
+  // Again once a new one has its full height.
+  const later = setTimeout(show, motion(OPEN_MS) + 40);
+  return () => clearTimeout(later);
 });
 
 const tabs = $derived(sessions.sessionTabs);
@@ -77,7 +83,7 @@ function onkeydown(e: KeyboardEvent) {
     {@const count = sessions.panesOf(tab).length}
     {@const active = tab.key === sessions.activeKey && !shell.page}
     {@const rang = !active && !!s?.bellAt}
-    <div animate:flip={{ duration: motion(180) }} transition:expand={{ duration: 160 }} data-slot>
+    <div animate:flip={{ duration: motion(180) }} transition:expand={{ duration: OPEN_MS }} data-slot>
     {#if before === tab.key}{@render ghost()}{/if}
     <div
       class="tab"
@@ -156,6 +162,9 @@ function onkeydown(e: KeyboardEvent) {
 
     flex: 1;
     min-height: 40px;
+    /* Room above the first, and never cut through the last. */
+    padding-block: 2px;
+    scroll-padding-block: 2px;
     overflow: hidden auto;
     scrollbar-gutter: auto;
     outline: none;

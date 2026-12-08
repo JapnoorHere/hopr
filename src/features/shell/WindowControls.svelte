@@ -75,14 +75,15 @@ $effect(() => {
   .controls {
     display: flex;
     flex-shrink: 0;
+    gap: 2px;
     align-items: center;
   }
   .wc {
     position: relative;
     display: grid;
     place-items: center;
-    width: 40px;
-    height: 40px;
+    width: 38px;
+    height: 38px;
     color: var(--text-muted);
     border-radius: 50%;
     transition:

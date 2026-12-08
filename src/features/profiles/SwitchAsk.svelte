@@ -1,6 +1,7 @@
 <script lang="ts">
 /** Before switching with terminals open: keep them and open a second window, or close them. */
 import { sessions } from "$features/terminal/session.svelte";
+import { vault } from "$features/vault/vault.svelte";
 import type { Profile } from "$lib/ipc";
 import { appear } from "$lib/motion";
 import { profileName, profiles } from "./profiles.svelte";
@@ -18,11 +19,14 @@ let {
 } = $props();
 
 const NAMED = 3;
+/** Locked, what runs isn't named: the screen is for anyone passing by. */
 const names = $derived(sessions.list.map((s) => s.label));
 const list = $derived(
-  names.length <= NAMED
-    ? names.join(", ")
-    : `${names.slice(0, NAMED).join(", ")} and ${names.length - NAMED} more`,
+  !vault.open
+    ? `${names.length} terminal${names.length === 1 ? "" : "s"} still running`
+    : names.length <= NAMED
+      ? names.join(", ")
+      : `${names.slice(0, NAMED).join(", ")} and ${names.length - NAMED} more`,
 );
 
 async function apart() {
@@ -34,7 +38,7 @@ async function apart() {
   <p>Switching this window to {profileName(profile)} closes <b>{list}</b>.</p>
   <div class="actions">
     <button type="button" class="btn-ghost" onclick={ondone}>Cancel</button>
-    <button type="button" class="btn-secondary" onclick={onconfirm}>Close them and switch</button>
+    <button type="button" class="btn-secondary" onclick={onconfirm}>Close {names.length === 1 ? "it" : "them"} and switch</button>
     <button type="button" class="btn-primary" onclick={apart}>Open in a new window</button>
   </div>
 </div></div>

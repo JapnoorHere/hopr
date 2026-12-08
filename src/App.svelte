@@ -508,6 +508,10 @@ function onkeydown(e: KeyboardEvent) {
     display: flex;
     background: var(--bg);
   }
+  /* Behind another page it keeps its place, and costs nothing to lay out or recolour. */
+  .home[inert] {
+    content-visibility: hidden;
+  }
   .app-root {
     position: relative;
     display: flex;
@@ -564,7 +568,7 @@ function onkeydown(e: KeyboardEvent) {
   }
   .controls {
     position: absolute;
-    top: calc(8px + (var(--head) - 40px) / 2);
+    top: calc(8px + (var(--head) - 38px) / 2);
     right: 16px;
     /* Over the profile chooser too: the window can always be closed. */
     z-index: 61;

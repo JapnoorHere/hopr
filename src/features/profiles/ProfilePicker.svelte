@@ -7,7 +7,7 @@
 
 import { fade } from "svelte/transition";
 import { sessions } from "$features/terminal/session.svelte";
-import { Plus, X } from "$lib/icons";
+import { ArrowLeft, Plus } from "$lib/icons";
 import HoprMark from "$lib/icons/HoprMark.svelte";
 import type { Profile } from "$lib/ipc";
 import { appear, stagger } from "$lib/motion";
@@ -35,6 +35,7 @@ async function pick(p: Profile) {
     confirming = p;
     return;
   }
+  confirming = null;
   const r = await profiles.open(p.id);
   if (!r.ok) toast.error(r.error.message);
 }
@@ -75,7 +76,7 @@ $effect(() => {
 
 <div class="picker" data-tauri-drag-region role="dialog" aria-modal="true" aria-label="Choose a profile" transition:fade={{ duration: motion(180) }}>
   {#if dismissible}
-    <button type="button" class="dismiss" aria-label="Close" title="Close (Esc)" onclick={close}><X size={18} /></button>
+    <button type="button" class="btn-ghost back" title="Back (Esc)" onclick={close}><ArrowLeft size={18} />Back</button>
   {/if}
 
   <div class="inner">
@@ -134,8 +135,6 @@ $effect(() => {
 
 <style>
   .picker {
-    --wc: 126px;
-
     position: absolute;
     inset: 0;
     z-index: 60;
@@ -144,20 +143,11 @@ $effect(() => {
     overflow: auto;
     background: var(--bg);
   }
-  .dismiss {
+  /* In line with the window's buttons, on the other side. */
+  .back {
     position: absolute;
-    top: 14px;
-    right: calc(var(--wc, 0px) + 14px);
-    display: grid;
-    place-items: center;
-    width: 36px;
-    height: 36px;
-    color: var(--text-muted);
-    border-radius: 50%;
-  }
-  .dismiss:hover {
-    color: var(--text);
-    background: var(--surface-3);
+    top: 19px;
+    left: 16px;
   }
   .inner {
     position: relative;
@@ -172,7 +162,7 @@ $effect(() => {
     flex-wrap: wrap;
     justify-content: center;
     gap: 18px;
-    max-width: 880px;
+    max-width: 930px;
     margin-top: 36px;
   }
   .add {
@@ -180,7 +170,7 @@ $effect(() => {
     flex-direction: column;
     gap: 16px;
     align-items: center;
-    width: 184px;
+    width: 168px;
     height: 188px;
     padding-top: 28px;
     font-size: 14px;

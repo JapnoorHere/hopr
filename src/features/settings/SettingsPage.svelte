@@ -151,6 +151,7 @@ onDestroy(() => {
 
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions (Ctrl+F and Esc for the search box inside) -->
 <section class="settings" aria-label={t("settings.title")} {onkeydown} in:appear={{ duration: 160 }}>
+  <div class="halves">
   <nav aria-label="Settings sections">
     <h1>{t("settings.title")}</h1>
     <label class="search">
@@ -195,6 +196,7 @@ onDestroy(() => {
       </div>
     </div>
   </div>
+  </div>
 </section>
 
 <style>
@@ -202,17 +204,20 @@ onDestroy(() => {
     position: absolute;
     inset: 0;
     z-index: 26;
-    display: grid;
-    grid-template-columns: 256px minmax(0, 1fr);
     background: var(--bg);
     container: settings-page / inline-size;
+  }
+  .halves {
+    display: grid;
+    grid-template-columns: 256px minmax(0, 1fr);
+    height: 100%;
   }
   nav {
     display: flex;
     flex-direction: column;
     gap: 14px;
     min-height: 0;
-    padding: 18px 12px 12px 20px;
+    padding: 15px 12px 12px 20px;
     overflow-y: auto;
   }
   h1 {
@@ -282,20 +287,26 @@ onDestroy(() => {
     min-width: 0;
     min-height: 0;
   }
+  /* In line with the window's own buttons. */
   .close {
     position: absolute;
-    top: 14px;
+    top: 0;
     right: calc(var(--wc, 0px) + 12px);
     z-index: 3;
+    display: flex;
+    align-items: center;
+    height: var(--head);
   }
+  /* It scrolls below the window's buttons, not behind them. */
   .content {
-    height: 100%;
+    height: calc(100% - var(--head));
+    margin-top: var(--head);
     overflow-y: auto;
     scrollbar-gutter: stable;
   }
   .measure {
     max-width: 760px;
-    padding: calc(var(--head) + 8px) 28px 72px;
+    padding: 4px 28px 72px;
     margin: 0 auto;
     container: settings / inline-size;
   }
@@ -325,15 +336,15 @@ onDestroy(() => {
     color: var(--text-muted);
     text-align: center;
   }
-  @media (max-width: 820px) {
-    .settings {
+  @container settings-page (max-width: 740px) {
+    .halves {
       grid-template-rows: auto minmax(0, 1fr);
       grid-template-columns: minmax(0, 1fr);
     }
     nav {
       flex-direction: row;
       align-items: center;
-      padding: 12px calc(var(--wc, 0px) + 60px) 10px 18px;
+      padding: 8px calc(var(--wc, 0px) + 60px) 8px 18px;
       overflow: visible;
       border-right: 0;
     }
@@ -350,9 +361,9 @@ onDestroy(() => {
     .main {
       position: static;
     }
-    .close {
-      top: 14px;
-      right: calc(var(--wc, 0px) + 12px);
+    .content {
+      height: 100%;
+      margin-top: 0;
     }
     .measure {
       padding: 10px 18px 40px;

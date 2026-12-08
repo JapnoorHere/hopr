@@ -49,8 +49,10 @@ let {
       transform var(--dur) var(--ease-out);
   }
   .card:hover .window {
-    box-shadow: 0 0 0 1px var(--border-control);
     transform: translateY(-2px);
+  }
+  .card:not(.selected):hover .window {
+    box-shadow: 0 0 0 1px var(--border-control);
   }
   .card:active .window {
     transform: scale(0.98);

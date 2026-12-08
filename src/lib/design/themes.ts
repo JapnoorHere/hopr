@@ -247,7 +247,7 @@ export function themeTokens(spec: ThemeSpec): Tokens {
   const fInk = inkFor(fL0, fC, fH);
   const fL = readable(fL0, fC, fH, oklchToHex(fInk.l, fInk.c, fH), min.onAccent, fInk === ink);
   // What is selected is a wash of the brightest colour.
-  const wash = { l: dark ? 0.37 : 0.905, c: Math.min(dark ? 0.095 : 0.065, fC * 0.6) };
+  const wash = { l: dark ? 0.335 : 0.905, c: Math.min(dark ? 0.062 : 0.065, fC * 0.55) };
   const washHex = oklchToHex(wash.l, wash.c, fH);
   const [, dC, dH] = hexToOklch(spec.ansi.red);
   const soft = { l: dark ? 0.3 : 0.945, c: Math.min(dC, dark ? 0.06 : 0.025) };

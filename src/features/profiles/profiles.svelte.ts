@@ -47,6 +47,12 @@ class ProfilesStore {
 
   active = $derived(this.list.find((p) => p.id === this.current) ?? null);
 
+  /** Show the picker over what is open. */
+  pick() {
+    this.fromMenu = true;
+    this.picking = true;
+  }
+
   /** Before anything reads browser storage: which profile is open, and should we ask. */
   async load() {
     if (!inTauri) return;

@@ -84,6 +84,8 @@ let { label, help, stacked = false, sub = false, whole = false, children }: Prop
       flex-basis: 60%;
     }
     .control {
+      flex-shrink: 1;
+      min-width: 0;
       max-width: 100%;
     }
   }

@@ -81,7 +81,7 @@ let { title, about, wide = false, actions, children }: Props = $props();
     flex-shrink: 0;
     align-items: center;
     gap: 8px;
-    height: calc(var(--head) + 4px);
+    height: var(--head);
     padding: 0 calc(var(--wc, 0px) + 12px) 0 28px;
   }
   h1 {
@@ -99,7 +99,7 @@ let { title, about, wide = false, actions, children }: Props = $props();
   .measure {
     width: min(880px, calc(100% - 56px));
     margin-inline: auto;
-    padding: 6px 0 36px;
+    padding: 10px 0 36px;
   }
   .wide .body {
     overflow: visible;
@@ -107,7 +107,7 @@ let { title, about, wide = false, actions, children }: Props = $props();
   .wide .measure {
     width: auto;
     height: 100%;
-    padding: 0 20px 16px 28px;
+    padding: 4px 20px 16px 28px;
   }
   @media (max-width: 760px) {
     header {

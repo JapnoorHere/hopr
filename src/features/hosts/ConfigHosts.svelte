@@ -123,6 +123,7 @@ const folded = $derived(hostlist.folded.has(ID) && !query.trim());
   }
   .actions {
     display: flex;
+    gap: 4px;
     opacity: 0;
     transition: opacity var(--dur-fast) var(--ease-out);
   }

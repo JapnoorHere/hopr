@@ -245,7 +245,7 @@ async function exportHosts(format: ExportFormat, ids: string[]) {
             You had {workspaces.offer.tabs.length} terminal{workspaces.offer.tabs.length === 1 ? "" : "s"} open last time.
           </span>
           <button type="button" class="btn-ghost btn-sm" onclick={() => workspaces.dismissOffer()}>Not now</button>
-          <button type="button" class="btn-secondary btn-sm" title="Ctrl+Shift+R" onclick={() => workspaces.restoreLast()}>Open them again</button>
+          <button type="button" class="btn-secondary btn-sm" title="Ctrl+Shift+R" onclick={() => workspaces.restoreLast()}>Open {workspaces.offer.tabs.length === 1 ? "it" : "them"} again</button>
         </div>
       {/if}
 

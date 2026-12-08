@@ -13,7 +13,12 @@ import Row from "./ui/Row.svelte";
 import Switch from "./ui/Switch.svelte";
 
 const cur = $derived(appearance.current);
-const shade = $derived({ dark: isDark(appearance.spec), black: cur.black, safe: cur.safe });
+// One value each, so picking another theme doesn't work out every preview again.
+const dark = $derived(isDark(appearance.spec));
+const black = $derived(cur.black);
+const safe = $derived(cur.safe);
+const shade = $derived({ dark, black, safe });
+const previews = $derived(FAMILIES.map((f) => ({ ...f, spec: familySpec(f, shade) })));
 /** A theme card can be the chosen one (not while the profile follows Hopr's: that card is). */
 const chosen = $derived(appearance.editsApp || appearance.own);
 
@@ -39,8 +44,8 @@ function startOwn() {
 </script>
 
 {#snippet cards(known: boolean)}
-  {#each FAMILIES.filter((f) => "known" in f === known) as f (f.id)}
-    <ThemeCard theme={familySpec(f, shade)} note={f.feel} selected={chosen && cur.theme === f.id} onpick={() => appearance.update({ theme: f.id })} />
+  {#each previews.filter((f) => "known" in f === known) as f (f.id)}
+    <ThemeCard theme={f.spec} note={f.feel} selected={chosen && cur.theme === f.id} onpick={() => appearance.update({ theme: f.id })} />
   {/each}
 {/snippet}
 
@@ -56,7 +61,7 @@ function startOwn() {
     {/if}
     {@render cards(false)}
     {#if cur.custom}
-      <ThemeCard theme={customSpec(cur.custom, shade)} selected={chosen && cur.theme === "custom"} onpick={startOwn} />
+      <ThemeCard theme={customSpec(cur.custom, shade)} note="Made by you" selected={chosen && cur.theme === "custom"} onpick={startOwn} />
     {:else}
       <button type="button" role="radio" aria-checked="false" class="new" onclick={startOwn}>
         <span class="box"><PaintBrush size={22} /></span>
@@ -88,6 +93,7 @@ function startOwn() {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
     gap: 14px 16px;
+    align-items: start;
   }
   h3 {
     grid-column: 1 / -1;

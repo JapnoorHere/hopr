@@ -100,8 +100,7 @@ function close() {
         class="menu-item"
         onclick={() => {
           close();
-          profiles.fromMenu = true;
-          profiles.picking = true;
+          profiles.pick();
         }}
       >
         <span class="ico"><SquaresFour size={20} /></span> Show profile picker
@@ -131,8 +130,9 @@ function close() {
     align-items: center;
     gap: 12px;
     width: 100%;
-    height: 52px;
+    height: 48px;
     padding: 0 12px 0 10px;
+    margin-top: 4px;
     border-radius: var(--round);
   }
   .chip.folded {

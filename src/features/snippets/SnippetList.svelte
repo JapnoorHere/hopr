@@ -178,6 +178,9 @@ function onkeydown(e: KeyboardEvent) {
     text-align: left;
     border-radius: var(--radius);
   }
+  .row + :global(.row) {
+    margin-top: 2px;
+  }
   .row:hover,
   .fresh:hover {
     background: var(--surface-2);

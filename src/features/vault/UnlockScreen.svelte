@@ -1,5 +1,7 @@
 <script lang="ts">
 import { untrack } from "svelte";
+import ProfileAvatar from "$features/profiles/ProfileAvatar.svelte";
+import { profileName, profiles } from "$features/profiles/profiles.svelte";
 import { sessions } from "$features/terminal/session.svelte";
 import { takeFocus } from "$lib/focus";
 import { LockSimple, LockSimpleOpen, ScanSmiley, TerminalWindow } from "$lib/icons";
@@ -27,6 +29,8 @@ let form = $state<HTMLFormElement>();
 
 /** Windows Hello is on and this computer has the key it guards. */
 const hello = $derived(!!vault.status?.hello && vault.status.remembered);
+/** With several profiles: the one this password is for. */
+const whose = $derived(isMainWindow && profiles.list.length > 1 ? profiles.active : null);
 const running = $derived(sessions.list.filter((s) => s.state.kind === "ready").length);
 
 async function askHello() {
@@ -109,7 +113,15 @@ function switchMode(m: typeof mode) {
   out:appear={{ y: 0, scale: 1.03, duration: 280 }}
 >
   <div class="m-auto flex w-full max-w-[448px] flex-col gap-7 px-6">
-    <span class="text-accent"><HoprMark size={52} animated /></span>
+    {#if whose}
+      <div class="flex items-center gap-4">
+        <ProfileAvatar profile={whose} size={52} />
+        <span class="min-w-0 flex-1 truncate text-lg font-medium text-fg">{profileName(whose)}</span>
+        <button type="button" class="btn-secondary btn-sm" onclick={() => profiles.pick()}>Switch profile</button>
+      </div>
+    {:else}
+      <span class="text-accent"><HoprMark size={52} animated /></span>
+    {/if}
 
     {#if mode === "password"}
       <form class="flex flex-col gap-5" onsubmit={unlock} novalidate bind:this={form}>

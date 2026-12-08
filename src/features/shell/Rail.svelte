@@ -165,6 +165,7 @@ const news = $derived(updates.available ? `Hopr ${updates.available.version} is 
   class:peek={shown}
   class:floats={narrow}
   class:over
+  class:ontop={layout.current.tabsOnTop}
   aria-label={t("rail.primary")}
   bind:this={nav}
   onpointerenter={auto ? show : undefined}
@@ -248,6 +249,11 @@ const news = $derived(updates.available ? `Hopr ${updates.available.version} is 
   .right .top {
     height: calc(var(--head) + 52px);
     padding-top: 52px;
+  }
+  /* The name in line with the tabs. */
+  .ontop:not(.right) .top {
+    height: 52px;
+    padding-top: 0;
   }
   .folded .top {
     justify-content: center;
@@ -495,7 +501,7 @@ const news = $derived(updates.available ? `Hopr ${updates.available.version} is 
       padding-top: 2px;
     }
     .gap {
-      height: 2px;
+      height: 4px;
     }
   }
   /* The smallest windows: everything still fits, with Settings and Lock always in sight. */
@@ -519,7 +525,7 @@ const news = $derived(updates.available ? `Hopr ${updates.available.version} is 
       display: none;
     }
     .folded .gap {
-      height: 0;
+      height: 2px;
     }
     .rail {
       padding-bottom: 8px;

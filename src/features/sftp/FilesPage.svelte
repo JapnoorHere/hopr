@@ -444,8 +444,16 @@ const summary = $derived(
     flex-shrink: 0;
   }
   @container pane (max-width: 420px) {
-    .word {
+    .word,
+    .picked .count,
+    .picked .btn-ghost > :global(svg) {
       display: none;
+    }
+    .picked {
+      justify-content: space-between;
+    }
+    .picked .btn-ghost {
+      padding-inline: 12px;
     }
     .place {
       width: 134px;

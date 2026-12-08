@@ -331,6 +331,10 @@ function context(e: MouseEvent, at: FileRow | null) {
     color: var(--text-muted);
     cursor: default;
     user-select: none;
+    /* The clear edge keeps chosen rows apart. */
+    /* biome-ignore lint/complexity/noImportantStyles: the fills below would reset it */
+    background-clip: padding-box !important;
+    border-block: 1px solid transparent;
     border-radius: 10px;
   }
   .all .row {

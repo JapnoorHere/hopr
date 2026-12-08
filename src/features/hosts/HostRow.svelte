@@ -245,6 +245,7 @@ const about = $derived(
     position: absolute;
     right: 8px;
     display: flex;
+    gap: 2px;
     align-items: center;
     opacity: 0;
     pointer-events: none;

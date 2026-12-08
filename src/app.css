@@ -376,7 +376,8 @@
     /* The clear edge keeps the fills of two neighbours apart. */
     border-block: 1px solid transparent;
     border-radius: var(--radius);
-    background-clip: padding-box;
+    /* biome-ignore lint/complexity/noImportantStyles: every fill set on a line would reset it */
+    background-clip: padding-box !important;
     transition: background var(--dur-instant) var(--ease-out);
   }
   .line::before {

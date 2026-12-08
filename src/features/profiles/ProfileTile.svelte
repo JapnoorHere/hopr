@@ -1,6 +1,7 @@
 <script lang="ts">
 /** One profile, drawn in its own theme: who, how much is in it, when it was last open. */
 
+import { appearance } from "$lib/design/appearance.svelte";
 import { lookSpec, themeStyle } from "$lib/design/themes";
 import { AppWindow, DotsThree, PencilSimple, PushPin, Trash } from "$lib/icons";
 import type { Profile } from "$lib/ipc";
@@ -35,11 +36,13 @@ let {
 }: Props = $props();
 
 const open = $derived(p.id === profiles.current);
+/** Not at a start: nothing is open yet, whatever was used last. */
+const shows = $derived(!option || profiles.fromMenu);
 const always = $derived(profiles.always === p.id);
 const facts = $derived(
   [
-    p.hosts == null ? "" : p.hosts === 1 ? "1 server" : `${p.hosts} servers`,
-    open && !option ? "Open now" : p.lastUsed ? ago(new Date(p.lastUsed * 1000).toISOString()) : "",
+    p.hosts ? `${p.hosts} server${p.hosts === 1 ? "" : "s"}` : p.hosts === 0 ? "No servers" : "",
+    open && shows ? "Open now" : p.lastUsed ? ago(new Date(p.lastUsed * 1000).toISOString()) : "",
   ].filter(Boolean),
 );
 </script>
@@ -53,17 +56,18 @@ const facts = $derived(
     class:opening={profiles.switching === p.id}
     data-tile
     data-id={p.id}
-    style={themeStyle(lookSpec(p.look))}
+    style={themeStyle(p.look ? lookSpec(p.look) : appearance.appSpec)}
     title={key ? `Open (${key})` : undefined}
     onclick={onpick}
   >
     <ProfileAvatar profile={p} size={56} />
-    <span class="name">{profileName(p)}</span>
-    <span class="meta">{profiles.switching === p.id ? "Opening…" : facts.join(" · ") || "New"}</span>
+    <span class="name" title={profileName(p)}>{profileName(p)}</span>
+    {#if profiles.switching === p.id}<span class="meta">Opening…</span>
+    {:else}{#each facts.length ? facts : ["New"] as fact (fact)}<span class="meta" class:now={fact === "Open now"}>{fact}</span>{/each}{/if}
     {#if always}<span class="always"><PushPin size={16} weight="fill" /> Always opens</span>{/if}
   </button>
   <div class="more" class:shown={menuOpen}>
-    <Menu label="{profileName(p)} options" floating width="210px" open={menuOpen} onopenchange={onmenu}>
+    <Menu label="{profileName(p)} options" floating width="250px" open={menuOpen} onopenchange={onmenu}>
       {#snippet trigger(props)}
         <button type="button" aria-label="Options for {profileName(p)}" {...props}><DotsThree size={18} /></button>
       {/snippet}
@@ -82,11 +86,11 @@ const facts = $derived(
   .tile {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 2px;
     align-items: center;
-    width: 184px;
+    width: 168px;
     height: 188px;
-    padding: 28px 14px 12px;
+    padding: 24px 12px 12px;
     overflow: hidden;
     color: var(--text);
     background: var(--bg);
@@ -122,16 +126,27 @@ const facts = $derived(
     max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
-    white-space: nowrap;
   }
+  /* A long name takes a second line. */
   .name {
+    display: -webkit-box;
     margin-top: 12px;
     font-size: 16px;
     font-weight: 500;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
   }
   .meta {
+    white-space: nowrap;
     font-size: 14px;
     color: var(--text-muted);
+  }
+  .now {
+    font-weight: 500;
+    color: var(--accent);
   }
   .always {
     display: flex;
