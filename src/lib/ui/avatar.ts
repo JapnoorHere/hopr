@@ -18,5 +18,6 @@ const HUES = [85, 255, 300, 155, 205, 340, 55, 125];
 export function hueOf(seed: string): number {
   let n = 0;
   for (const c of seed) n = (n * 31 + (c.codePointAt(0) ?? 0)) >>> 0;
-  return HUES[(n ^ (n >>> 7)) % HUES.length] as number;
+  // `^` gives a signed number: without `>>> 0` half of all seeds would have no hue.
+  return HUES[((n ^ (n >>> 7)) >>> 0) % HUES.length] as number;
 }

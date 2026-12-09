@@ -21,4 +21,10 @@ describe("hue", () => {
     expect(hueOf("group-1")).toBe(hueOf("group-1"));
     expect(new Set(["a", "b", "c", "d", "e", "f"].map(hueOf)).size).toBeGreaterThan(3);
   });
+
+  it("is there for every place, and uses all the colours", () => {
+    const hues = Array.from({ length: 500 }, (_, i) => hueOf(`0983b701-af98-${i * 7919}`));
+    expect(hues.every((h) => Number.isFinite(h))).toBe(true);
+    expect(new Set(hues).size).toBe(8);
+  });
 });

@@ -152,6 +152,12 @@ for (const h of hosts) {
 await ev("__hopr.refreshLibrary()");
 await shot("02-hosts");
 
+/** Folders of this computer don't belong in a picture. */
+const hideFolders = () =>
+  ev(
+    `(() => { const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); while (w.nextNode()) w.currentNode.data = w.currentNode.data.replace(/[A-Z]:\\/Users\\/\\S*?(?=shop-api|$)/g, "~/"); })()`,
+  );
+
 /** A neutral prompt in the sample project, then a clean screen. */
 async function setUp() {
   await type(`function prompt { "PS ~/shop-api> " }; Set-Location '${PROJECT}'; Clear-Host\r`);
@@ -211,6 +217,7 @@ for (const [id, name] of [
   ["settings", "10-settings"],
 ]) {
   await ev(`__hopr.drawer(${JSON.stringify(id)})`);
+  await hideFolders();
   await shot(name);
 }
 await ev("__hopr.drawer(null)");
