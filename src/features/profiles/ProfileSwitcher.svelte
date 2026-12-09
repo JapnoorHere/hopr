@@ -32,6 +32,8 @@ async function pick(p: Profile) {
     confirming = p;
     return;
   }
+  // The menu would float over "Opening …".
+  open = false;
   const r = await profiles.open(p.id);
   if (!r.ok) toast.error(r.error.message);
 }

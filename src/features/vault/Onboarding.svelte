@@ -6,6 +6,7 @@
 
 import { Importing, outcome, sourceName } from "$features/hosts/importing.svelte";
 import { library } from "$features/hosts/library.svelte";
+import ProfileAvatar from "$features/profiles/ProfileAvatar.svelte";
 import { profileName, profiles } from "$features/profiles/profiles.svelte";
 import ThemeCard from "$features/settings/ThemeCard.svelte";
 import { appearance } from "$lib/design/appearance.svelte";
@@ -23,7 +24,11 @@ const STEPS = ["vault", "look", "servers"] as const;
 // The vault is there already when Hopr reloaded between the steps.
 let at = $state(vault.status?.exists ? 1 : 0);
 const step = $derived(STEPS[at]);
-const extra = $derived(profiles.list.length > 1);
+/** Another profile than the first one: say whose this is, with the way back to the others. */
+const extra = $derived(profiles.list.length > 1 ? profiles.active : undefined);
+/** Two rows, so that Continue stays in sight. */
+const LOOKS = ["hopr", "ember", "moss", "tide", "plum", "blush", "catppuccin", "tokyo-night"];
+const looks = FAMILIES.filter((f) => LOOKS.includes(f.id));
 
 const im = new Importing();
 /** Programs with sessions to bring, and what came of each. */
@@ -55,8 +60,15 @@ function addOne() {
     {#key step}
       <div class="step" in:appear={{ y: 10, duration: 260 }}>
         {#if step === "vault"}
-          <span class="mark"><HoprMark size={52} animated /></span>
-          <h1>{extra ? `Set up ${profileName(profiles.active)}` : "Welcome to Hopr"}</h1>
+          {#if extra}
+            <div class="whose">
+              <ProfileAvatar profile={extra} size={52} />
+              <button type="button" class="btn-secondary btn-sm" onclick={() => profiles.pick()}>Switch profile</button>
+            </div>
+          {:else}
+            <span class="mark"><HoprMark size={52} animated /></span>
+          {/if}
+          <h1>{extra ? `Set up ${profileName(extra)}` : "Welcome to Hopr"}</h1>
           <p>Your servers, passwords and keys live in a vault on this computer. One password opens it, and only you know it.</p>
           <div class="form">
             <VaultForm ondone={() => (at = 1)} other={{ label: "Just give me a terminal", run: () => vault.startGuest() }} />
@@ -65,7 +77,7 @@ function addOne() {
           <h1>Pick a look</h1>
           <p>Hopr and its terminals change as you click. There are more in Settings.</p>
           <div class="themes" role="radiogroup" aria-label="Theme">
-            {#each FAMILIES as f (f.id)}
+            {#each looks as f (f.id)}
               <ThemeCard theme={familySpec(f, { dark: isDark(appearance.spec) })} note={f.feel} selected={appearance.current.theme === f.id} onpick={() => appearance.update({ theme: f.id })} />
             {/each}
           </div>
@@ -123,6 +135,12 @@ function addOne() {
   .mark {
     margin-bottom: 24px;
     color: var(--accent);
+  }
+  .whose {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 24px;
   }
   h1 {
     font-size: 32px;
