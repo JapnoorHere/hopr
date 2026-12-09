@@ -1,4 +1,5 @@
 <script lang="ts">
+import Leave from "$lib/ui/Leave.svelte";
 import { toast } from "$lib/ui/toast.svelte";
 import "@xterm/xterm/css/xterm.css";
 import { Terminal } from "@xterm/xterm";
@@ -7,7 +8,7 @@ import { wrap } from "$features/vault/vault.svelte";
 import { appearance } from "$lib/design/appearance.svelte";
 import { terminalTheme } from "$lib/design/palettes";
 import { terminalColors } from "$lib/design/themes";
-import { DownloadSimple, MagnifyingGlass, Pause, Play, X } from "$lib/icons";
+import { DownloadSimple, MagnifyingGlass, Pause, Play } from "$lib/icons";
 import { commands, type ExportAs } from "$lib/ipc";
 import { sink, springIn } from "$lib/motion";
 import IconButton from "$lib/ui/IconButton.svelte";
@@ -341,6 +342,7 @@ $effect(() => {
   out:sink={{ y: 10, scale: 0.97, duration: 160 }}
 >
   <header>
+    <Leave label="Back" onclick={close} />
     <h1>{cast?.header.title ?? name}</h1>
     <form onsubmit={search}>
       <MagnifyingGlass size={18} />
@@ -354,7 +356,6 @@ $effect(() => {
       <button type="button" role="menuitem" class="menu-item" onclick={() => exportAs("text")}>Text</button>
       <button type="button" role="menuitem" class="menu-item" onclick={() => exportAs("cast")}>Recording (asciicast)</button>
     </Menu>
-    <IconButton label="Close replay" shortcut="Esc" tip="bottom-end" onclick={close}><X size={18} /></IconButton>
   </header>
   {#if error}<p class="note bad" role="alert">{error}</p>{/if}
   {#if notice}<p class="note" role="status">{notice}</p>{/if}
@@ -403,7 +404,7 @@ $effect(() => {
   }
   header {
     min-height: calc(var(--head) + 4px);
-    padding: 0 calc(var(--wc, 0px) + 12px) 0 28px;
+    padding: 0 calc(var(--wc, 0px) + 12px) 0 16px;
   }
   /* The player's own bar floats under the picture. */
   footer {

@@ -7,10 +7,11 @@
 
 import type { Snippet } from "svelte";
 import { sessions } from "$features/terminal/session.svelte";
-import { ArrowsOutSimple, SidebarSimple, X } from "$lib/icons";
+import { ArrowsOutSimple, SidebarSimple } from "$lib/icons";
 import { appear } from "$lib/motion";
 import Drawer from "$lib/ui/Drawer.svelte";
 import IconButton from "$lib/ui/IconButton.svelte";
+import Leave from "$lib/ui/Leave.svelte";
 import { shell } from "./shell.state.svelte";
 
 interface Props {
@@ -29,15 +30,13 @@ let { title, about, wide = false, actions, children }: Props = $props();
 
 {#if shell.wide}
   <section class="page" class:wide aria-label={title} in:appear={{ duration: 160, y: 8 }}>
-    <header data-tauri-drag-region>
+    <header class:back={sessions.active} data-tauri-drag-region>
+      {#if sessions.active}<Leave label="Back to the terminal" onclick={() => shell.close()} />{/if}
       <h1 title={about} data-tauri-drag-region>{title}</h1>
       <span class="flex-1 self-stretch" data-tauri-drag-region></span>
       {#if actions}{@render actions()}{/if}
       {#if sessions.active}
-        <span class="ml-1 flex">
-          <IconButton label="Show beside the terminal" tip="bottom" onclick={() => (shell.wide = false)}><SidebarSimple size={19} mirrored /></IconButton>
-          <IconButton label="Back to the terminal" shortcut="Esc" tip="bottom" onclick={() => shell.close()}><X size={19} /></IconButton>
-        </span>
+        <IconButton label="Show beside the terminal" tip="bottom" onclick={() => (shell.wide = false)}><SidebarSimple size={19} mirrored /></IconButton>
       {/if}
     </header>
     <div class="body"><div class="measure">{@render children()}</div></div>
@@ -83,6 +82,9 @@ let { title, about, wide = false, actions, children }: Props = $props();
     gap: 8px;
     height: var(--head);
     padding: 0 calc(var(--wc, 0px) + 12px) 0 28px;
+  }
+  header.back {
+    padding-left: 16px;
   }
   h1 {
     min-width: 0;

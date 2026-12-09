@@ -1,9 +1,8 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
-import { X } from "$lib/icons";
 import { appear, sink, springIn } from "$lib/motion";
 import { readText, removeKey, writeText } from "$lib/storage";
-import IconButton from "./IconButton.svelte";
+import Leave from "./Leave.svelte";
 
 interface Props {
   title: string;
@@ -12,7 +11,7 @@ interface Props {
   width?: string;
   /** What the remembered width belongs to, when the title changes with the content. */
   widthKey?: string;
-  /** Extra buttons before Close. */
+  /** Buttons at the right of the title. */
   tools?: Snippet;
   /** Stays at the bottom while the content scrolls (Save, Cancel). */
   footer?: Snippet;
@@ -101,11 +100,9 @@ function resetWidth() {
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div class="grip" title="Drag to resize · double-click to reset" onpointerdown={startResize} ondblclick={resetWidth}></div>
   <header data-tauri-drag-region>
+    <Leave panel label="Close panel" onclick={onclose} />
     <h2 class="min-w-0 flex-1 truncate" data-tauri-drag-region>{title}</h2>
     {@render tools?.()}
-    <IconButton label="Close" shortcut="Esc" size={36} tip="bottom-end" onclick={onclose}>
-      <X size={18} />
-    </IconButton>
   </header>
   <div class="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-6 pb-6" in:appear={{ delay: 70, y: 6, duration: 220 }}>
     {@render children()}
@@ -130,9 +127,10 @@ function resetWidth() {
     align-items: center;
     gap: 2px;
     height: var(--head);
-    padding: 0 calc(var(--wc, 0px) + 10px) 0 24px;
+    padding: 0 calc(var(--wc, 0px) + 10px) 0 14px;
   }
   h2 {
+    margin-left: 6px;
     font-size: 18px;
   }
   .foot {

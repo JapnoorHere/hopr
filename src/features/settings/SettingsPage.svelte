@@ -9,7 +9,7 @@ let last: SectionId = "general";
  * shows every setting that matches, from all of them. A change applies at once.
  */
 import { takeFocus } from "$lib/focus";
-import { MagnifyingGlass, X } from "$lib/icons";
+import { MagnifyingGlass } from "$lib/icons";
 import { type Component, onDestroy, tick } from "svelte";
 import ProfilesSettings from "$features/profiles/ProfilesSettings.svelte";
 import { shell } from "$features/shell/shell.state.svelte";
@@ -18,7 +18,7 @@ import { appearance } from "$lib/design/appearance.svelte";
 import { PageFinder } from "$lib/find-in-page";
 import { t } from "$lib/i18n/i18n.svelte";
 import { appear } from "$lib/motion";
-import IconButton from "$lib/ui/IconButton.svelte";
+import Leave from "$lib/ui/Leave.svelte";
 import AboutSettings from "./AboutSettings.svelte";
 import AppearanceSettings from "./AppearanceSettings.svelte";
 import BackupSettings from "./BackupSettings.svelte";
@@ -153,7 +153,10 @@ onDestroy(() => {
 <section class="settings" aria-label={t("settings.title")} {onkeydown} in:appear={{ duration: 160 }}>
   <div class="halves">
   <nav aria-label="Settings sections">
-    <h1>{t("settings.title")}</h1>
+    <div class="name">
+      <Leave label="Back" onclick={() => shell.close()} />
+      <h1>{t("settings.title")}</h1>
+    </div>
     <label class="search">
       <MagnifyingGlass size={18} />
       <input class="input" type="search" {@attach takeFocus} bind:this={box} bind:value={query} placeholder="Search settings" aria-label="Search settings" spellcheck="false" onkeydown={onSearchKey} />
@@ -176,9 +179,6 @@ onDestroy(() => {
   </nav>
 
   <div class="main">
-    <div class="close">
-      <IconButton label="Close settings" shortcut="Esc" tip="bottom-end" onclick={() => shell.close()}><X size={18} /></IconButton>
-    </div>
     <div class="content" bind:this={content}>
       <div class="measure">
         {#if q && matching.length}
@@ -217,11 +217,19 @@ onDestroy(() => {
     flex-direction: column;
     gap: 14px;
     min-height: 0;
-    padding: 15px 12px 12px 20px;
+    padding: 0 12px 12px 20px;
     overflow-y: auto;
   }
+  /* In line with the window's own buttons. */
+  .name {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 6px;
+    height: var(--head);
+    margin: 0 0 -10px -4px;
+  }
   h1 {
-    padding: 0 8px;
     font-size: 20px;
     color: var(--text);
   }
@@ -287,16 +295,6 @@ onDestroy(() => {
     min-width: 0;
     min-height: 0;
   }
-  /* In line with the window's own buttons. */
-  .close {
-    position: absolute;
-    top: 0;
-    right: calc(var(--wc, 0px) + 12px);
-    z-index: 3;
-    display: flex;
-    align-items: center;
-    height: var(--head);
-  }
   /* It scrolls below the window's buttons, not behind them. */
   .content {
     height: calc(100% - var(--head));
@@ -344,9 +342,13 @@ onDestroy(() => {
     nav {
       flex-direction: row;
       align-items: center;
-      padding: 8px calc(var(--wc, 0px) + 60px) 8px 18px;
+      padding: 8px calc(var(--wc, 0px) + 12px) 8px 18px;
       overflow: visible;
       border-right: 0;
+    }
+    .name {
+      height: auto;
+      margin: 0 0 0 -6px;
     }
     .search {
       flex: 1;

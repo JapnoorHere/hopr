@@ -4,12 +4,11 @@
 import { library } from "$features/hosts/library.svelte";
 import CommandText from "$features/snippets/CommandText.svelte";
 import { secretsIn } from "$features/snippets/template";
-import { X } from "$lib/icons";
 import { appear } from "$lib/motion";
 import ConfirmBar from "$lib/ui/ConfirmBar.svelte";
 import FieldError from "$lib/ui/FieldError.svelte";
-import IconButton from "$lib/ui/IconButton.svelte";
 import Kbd from "$lib/ui/Kbd.svelte";
+import Leave from "$lib/ui/Leave.svelte";
 import { grouprun } from "./grouprun.svelte";
 import HostPicks from "./HostPicks.svelte";
 import Results from "./Results.svelte";
@@ -63,11 +62,11 @@ const some = (names: string[]) =>
 
 <section class="runner" aria-label="Run on servers" in:appear={{ duration: 160 }}>
   <header>
+    <Leave label="Back" onclick={() => (grouprun.open = false)} />
     <div>
       <h1 class="text-xl text-fg">Run on servers</h1>
       <p class="text-sm text-muted">One command on many servers, and what each of them answered.</p>
     </div>
-    <IconButton label="Close run on servers" shortcut="Esc" tip="bottom-end" onclick={() => (grouprun.open = false)}><X size={18} /></IconButton>
   </header>
   <div class="body">
     <HostPicks invalid={!!errors.hosts && !count} />
@@ -127,9 +126,9 @@ const some = (names: string[]) =>
     display: flex;
     flex-shrink: 0;
     align-items: center;
-    justify-content: space-between;
+    gap: 10px;
     min-height: calc(var(--head) + 4px);
-    padding: 10px calc(var(--wc, 0px) + 12px) 12px 28px;
+    padding: 10px calc(var(--wc, 0px) + 12px) 12px 16px;
   }
   .body {
     display: grid;

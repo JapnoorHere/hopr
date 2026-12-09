@@ -53,6 +53,9 @@ export const BracketsCurly = /* @__PURE__ */ icon(
 export const Broadcast = /* @__PURE__ */ icon(
   "<path d='M16.247 7.761a6 6 0 0 1 0 8.478'/><path d='M19.075 4.933a10 10 0 0 1 0 14.134'/><path d='M4.925 19.067a10 10 0 0 1 0-14.134'/><path d='M7.753 16.239a6 6 0 0 1 0-8.478'/><circle cx='12' cy='12' r='2'/>",
 );
+export const CaretDoubleRight = /* @__PURE__ */ icon(
+  "<path d='m6 17 5-5-5-5'/><path d='m13 17 5-5-5-5'/>",
+);
 export const CaretDown = /* @__PURE__ */ icon("<path d='m6 9 6 6 6-6'/>");
 export const CaretUpDown = /* @__PURE__ */ icon(
   "<path d='m7 15 5 5 5-5'/><path d='m7 9 5-5 5 5'/>",
