@@ -217,6 +217,7 @@ for (const [id, name] of [
   ["settings", "10-settings"],
 ]) {
   await ev(`__hopr.drawer(${JSON.stringify(id)})`);
+  await sleep(1000);
   await hideFolders();
   await shot(name);
 }
