@@ -17,7 +17,9 @@
   --radius-xl: 28px;
   --round: 999px;
   /* The page on its frame. */
-  --shadow-sheet: 0 1px 2px rgb(0 0 0 / 0.3), 0 0 0 1px var(--border);
+  /* Only decoration, so it stays faint in high contrast too: the page is told apart by its tone. */
+  --shadow-sheet:
+    0 1px 2px rgb(0 0 0 / 0.3), 0 0 0 1px oklch(from var(--border) l c h / min(alpha, 0.07));
   /* What floats: menus, dialogs, toasts, the big search box. */
   --shadow-pop:
     0 0 0 1px rgb(255 255 255 / 0.09), inset 0 1px 0 rgb(255 255 255 / 0.07),
@@ -105,7 +107,8 @@
 }
 
 :root[data-scheme="light"] {
-  --shadow-sheet: 0 1px 2px rgb(26 43 74 / 0.05), 0 0 0 1px var(--border);
+  --shadow-sheet:
+    0 1px 2px rgb(26 43 74 / 0.05), 0 0 0 1px oklch(from var(--border) l c h / min(alpha, 0.07));
   --shadow-pop:
     0 0 0 1px rgb(26 43 74 / 0.08), 0 2px 6px rgb(26 43 74 / 0.05),
     0 18px 44px -10px rgb(26 43 74 / 0.2);
