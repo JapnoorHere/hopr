@@ -328,6 +328,16 @@ const terminalFullscreen = $derived(
 
     margin: 8px 0 8px 8px;
   }
+  /* Folded, the menu has room for the close button only: the others go on the sheet, clear of
+     its edge. */
+  .right:not(.top):has(:global(nav.rail.folded)) {
+    & .sheet {
+      --wc: 88px;
+    }
+    & .controls :global(.close) {
+      margin-left: 22px;
+    }
+  }
   .top .sheet {
     --wc: 0px;
 

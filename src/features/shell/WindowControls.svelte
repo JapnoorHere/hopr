@@ -21,6 +21,8 @@ $effect(() => {
   };
   const ro = new ResizeObserver(place);
   ro.observe(el);
+  // The button moves when the group gets wider or narrower.
+  if (el.parentElement) ro.observe(el.parentElement);
   window.addEventListener("resize", place);
   const unfollow = follow(events.snapHoverEvent(win), (e) => (over = e.over));
   return () => {

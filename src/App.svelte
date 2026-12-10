@@ -557,6 +557,16 @@ function onkeydown(e: KeyboardEvent) {
 
     margin: 8px 0 8px 8px;
   }
+  /* Folded, the menu has room for the close button only: the others go on the sheet, clear of
+     its edge. */
+  .rail-right:not(.bare, .rail-hides):has(:global(nav.rail.folded)) {
+    & .sheet {
+      --wc: 84px;
+    }
+    & .controls :global(.close) {
+      margin-left: 22px;
+    }
+  }
   .rail-hides .sheet {
     margin-inline: 8px;
   }
