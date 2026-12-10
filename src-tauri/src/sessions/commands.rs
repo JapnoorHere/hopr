@@ -50,6 +50,7 @@ pub async fn session_open(
             shell_id,
             cwd,
             integrate,
+            spaced,
         } => {
             let shells = tokio::task::spawn_blocking(hopr_term::detect_shells)
                 .await
@@ -59,7 +60,11 @@ pub async fn session_open(
                 .find(|s| s.id == shell_id)
                 .ok_or_else(|| AppError::invalid("That shell is no longer available"))?;
             local_name = Some(shell.name.clone());
-            let start = hopr_term::LocalStart { cwd, integrate };
+            let start = hopr_term::LocalStart {
+                cwd,
+                integrate,
+                spaced,
+            };
             let (handle, shell_pid) =
                 hopr_term::spawn_local(id.clone(), shell, &start, cols, rows, tx, flow.clone())?;
             pid = shell_pid;

@@ -220,6 +220,8 @@ pub enum ConnectTarget {
         cwd: Option<String>,
         /// Have the shell report its folder and commands.
         integrate: bool,
+        /// Leave a line empty between one command and the next.
+        spaced: bool,
     },
 }
 

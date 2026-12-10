@@ -179,6 +179,8 @@ pub struct LocalStart {
     pub cwd: Option<String>,
     /// Have the shell report its folder and commands (see [`integration`]).
     pub integrate: bool,
+    /// Leave a line empty between one command and the next (needs `integrate`).
+    pub spaced: bool,
 }
 
 /// A folder a shell reported ("C:/x", "/c/x" from Git Bash) as one this system can open.
@@ -220,6 +222,9 @@ pub fn spawn_local(
         cmd.args(&extra.args);
         for (key, value) in &extra.env {
             cmd.env(key, value);
+        }
+        if start.spaced {
+            cmd.env("HOPR_GAP", "1");
         }
     }
     if shell.id.starts_with("wsl:") {

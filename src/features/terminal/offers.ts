@@ -1,4 +1,4 @@
-/** What the command box offers while you type, and how it hands a line to the shell. */
+/** The list of commands at the cursor: what it offers, and how a line is replaced. */
 import type { Known } from "./ghost";
 
 export interface Offer {
@@ -39,8 +39,8 @@ export function offers(text: string, known: Known, most = MOST): Offer[] {
   return [...starts, ...holds].slice(0, most);
 }
 
-/** The keys that empty a line someone began in the terminal itself, before another is sent. */
-export function clearKeys(shell: string | null): string {
-  // PowerShell: Esc. Everything readline-like: to the end, then cut back to the start.
-  return shell && /^(pwsh|powershell|cmd)/.test(shell) ? "\x1b" : "\x05\x15";
+/** The keys that empty a line with `before` characters left of the cursor and `after` right of
+ *  it. Every shell knows Backspace and Delete, unlike its own shortcuts for this. */
+export function clearKeys(before: number, after: number): string {
+  return "\x7f".repeat(before) + "\x1b[3~".repeat(after);
 }

@@ -171,6 +171,10 @@ function drag(e: PointerEvent, d: Divider) {
       box-shadow var(--dur-slow) var(--ease-out),
       filter var(--dur-slow) var(--ease-out);
   }
+  /* The panes you aren't in step back, unless they get your typing too. */
+  .pane.resting:not(:has(:global([data-broadcasting]))) :global(.xterm) {
+    opacity: 0.72;
+  }
   .pane.lifted .card {
     opacity: 0.45;
   }

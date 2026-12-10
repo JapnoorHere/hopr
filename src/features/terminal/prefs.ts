@@ -27,8 +27,8 @@ export interface TerminalPrefs {
   snippetKeys: boolean;
   /** The rest of a command as dim text while you type it. */
   suggest: boolean;
-  /** The box to write commands in, under terminals whose shell reports its prompt. */
-  commandBox: boolean;
+  /** Links, addresses, paths and errors stand out in output the program left plain. */
+  colorOutput: boolean;
   /** After a known error, offer the command that helps. */
   quickFixes: boolean;
   /** Ask before a command that is hard to take back runs on a production host. */
@@ -62,14 +62,15 @@ export interface TerminalPrefs {
   confirmClose: boolean;
   /** Lift text colours to at least this contrast; 0 picks by theme, 1 leaves them alone. */
   minContrast: 0 | 1 | 3 | 4.5 | 7;
-  /** Command blocks (needs shell integration): separators, exit chips, pinned command. */
+  /** Around commands (needs shell integration): only a line, or how each one ended, its
+   *  actions and the pinned command. */
   blocks: "off" | "separators" | "full";
 }
 
 export const DEFAULT_PREFS: TerminalPrefs = {
   fontFamily: FONTS[0],
-  fontSize: 14,
-  lineHeight: 1.35,
+  fontSize: 15,
+  lineHeight: 1.45,
   cursorStyle: "bar",
   cursorBlink: true,
   cursorGlide: true,
@@ -77,7 +78,7 @@ export const DEFAULT_PREFS: TerminalPrefs = {
   copyOnSelect: false,
   snippetKeys: true,
   suggest: true,
-  commandBox: true,
+  colorOutput: true,
   quickFixes: true,
   guardProduction: true,
   historySearch: false,
@@ -123,7 +124,7 @@ export function parsePrefs(raw: unknown): TerminalPrefs {
     copyOnSelect: bool(r.copyOnSelect, d.copyOnSelect),
     snippetKeys: bool(r.snippetKeys, d.snippetKeys),
     suggest: bool(r.suggest, d.suggest),
-    commandBox: bool(r.commandBox, d.commandBox),
+    colorOutput: bool(r.colorOutput, d.colorOutput),
     quickFixes: bool(r.quickFixes, d.quickFixes),
     guardProduction: bool(r.guardProduction, d.guardProduction),
     historySearch: bool(r.historySearch, d.historySearch),
@@ -143,6 +144,18 @@ export function parsePrefs(raw: unknown): TerminalPrefs {
     blocks: oneOf(r.blocks, ["off", "separators", "full"] as const, d.blocks),
     bgLift: Math.round(clamp(r.bgLift, 0, 100, d.bgLift)),
   };
+}
+
+/** Saved preferences of an older look, without what was only its default. */
+export function movedPrefs(saved: Record<string, unknown>, look: number): Record<string, unknown> {
+  const p = { ...saved };
+  if (look < 2 && p.fontFamily === "Commit Mono") {
+    delete p.fontFamily;
+    if (p.lineHeight === 1.2) delete p.lineHeight;
+  }
+  if (p.fontSize === 14) delete p.fontSize;
+  if (p.lineHeight === 1.35) delete p.lineHeight;
+  return p;
 }
 
 /** OSC 52 payload `c;<base64>` → text to copy, or null for queries/invalid data. */

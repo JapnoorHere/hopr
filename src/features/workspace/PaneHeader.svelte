@@ -4,6 +4,7 @@
 
 import { broadcast } from "$features/broadcast/broadcast.svelte";
 import { closing } from "$features/terminal/closing.svelte";
+import RunTags from "$features/terminal/RunTags.svelte";
 import StateMark from "$features/terminal/StateMark.svelte";
 import { sessions, type Tab } from "$features/terminal/session.svelte";
 import { describeState } from "$features/terminal/state";
@@ -40,6 +41,7 @@ const zoomed = $derived(tab.zoomed === session.key);
     <span class="truncate text-faint">{session.label}</span>
   {/if}
   {#if session.environment === "prod"}<span class="tag prod">Production</span>{/if}
+  <RunTags {session} />
   <span class="flex-1"></span>
   {#if zoomed}<span class="tabular shrink-0 text-faint">{all.indexOf(session) + 1} of {all.length}</span>{/if}
   {#if broadcast.offers(session.key)}

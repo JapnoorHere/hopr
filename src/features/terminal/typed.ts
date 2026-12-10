@@ -16,7 +16,8 @@ export class TypedLine {
   /** Take in what goes to the shell. */
   add(data: string) {
     if (ENDS.has(data.at(-1) ?? "")) this.clear();
-    else if (RUBOUT.has(data)) this.#text = [...this.#text].slice(0, -1).join("");
+    else if ([...data].every((c) => RUBOUT.has(c)))
+      this.#text = [...this.#text].slice(0, -data.length).join("");
     else if ([...data].some(isControl)) this.#known = false;
     else this.#text += data;
   }

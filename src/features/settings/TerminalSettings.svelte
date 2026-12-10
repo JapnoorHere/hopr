@@ -63,6 +63,7 @@ function restoreText(on: boolean) {
   <Slider label="Line height" value={p.lineHeight} min={1} max={2} step={0.05} shown={p.lineHeight.toFixed(2)} onchange={(lineHeight) => set({ lineHeight })} />
   <Slider label="Background" help="Lifts a very dark background towards charcoal, or deepens a light one." value={p.bgLift} min={0} max={100} step={5} shown={p.bgLift ? `+${p.bgLift}%` : "Theme"} onchange={(bgLift) => set({ bgLift })} />
   <Choice label="Minimum contrast" help="Text too faint to read, like grey timestamps, gets lighter or darker." value={p.minContrast} options={MIN_CONTRASTS.map((value) => ({ value, label: CONTRAST_NAMES[value] }))} onchange={(minContrast) => set({ minContrast })} />
+  <Switch label="Colour plain output" help="Links, addresses, paths, errors and warnings stand out where a program left them without colour." checked={p.colorOutput} onchange={(colorOutput) => set({ colorOutput })} />
 </Group>
 
 <Group title="Cursor">
@@ -75,7 +76,7 @@ function restoreText(on: boolean) {
 
 <Group title="Sessions">
   <Switch label="Know the folder and commands of local shells" help="New splits open in the same folder and commands show their result. Your shell's own files aren't changed." checked={p.shellIntegration} onchange={(shellIntegration) => set({ shellIntegration })} />
-  <Choice label="Between commands" help="Lines, results and the command you scrolled into." value={p.blocks} options={[{ value: "full", label: "Lines, results, pinned command" }, { value: "separators", label: "Only lines" }, { value: "off", label: "Nothing" }]} onchange={(blocks) => set({ blocks })} />
+  <Choice label="Around commands" help="How each one ended, buttons to copy or run it again, and the command you scrolled into." value={p.blocks} options={[{ value: "full", label: "Results and buttons" }, { value: "separators", label: "Only lines" }, { value: "off", label: "Nothing" }]} onchange={(blocks) => set({ blocks })} />
   <Switch label="Ask before closing a terminal that is busy" checked={p.confirmClose} onchange={(confirmClose) => set({ confirmClose })} />
   <Switch label="Bring terminals back with their text" help="After a restart. The last 1,000 lines are kept on this computer, encrypted with your vault." checked={p.restoreText} onchange={restoreText} />
   <Row label="Lines to scroll back" whole>
@@ -84,8 +85,7 @@ function restoreText(on: boolean) {
 </Group>
 
 <Group title="While you type">
-  <Switch label="Command box" help="A box under the terminal to write commands in, with the ones you ran before. Needs a shell that reports its prompt. It steps aside for full-screen programs." checked={p.commandBox} onchange={(commandBox) => set({ commandBox })} />
-  <Switch label="Suggest the rest of a command" help="From your history, your saved commands and folders you worked in. → takes it, Ctrl+→ takes one word. Needs a shell that reports its prompt." checked={p.suggest} onchange={(suggest) => set({ suggest })} />
+  <Switch label="Suggest the rest of a command" help="From your history, your saved commands and folders you worked in. → takes it, Ctrl+→ takes one word, Ctrl+Space lists more. Needs a shell that reports its prompt." checked={p.suggest} onchange={(suggest) => set({ suggest })} />
   <Switch label="Offer a fix after an error" help="A busy port, a branch the server doesn't know, a missing right. It is typed for you, never run." checked={p.quickFixes} onchange={(quickFixes) => set({ quickFixes })} />
   <Switch label="Ask before dangerous commands on production" help="Such as rm -r, DROP TABLE or reboot. It catches slips; a script can still do anything." checked={p.guardProduction} onchange={(guardProduction) => set({ guardProduction })} />
   <Switch label=";; opens the saved commands" help="Typed on an empty line." checked={p.snippetKeys} onchange={(snippetKeys) => set({ snippetKeys })} />

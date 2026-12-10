@@ -68,9 +68,23 @@ export interface TerminalSink {
   viewportY(): number;
   /** Scroll so buffer line `line` is at the top. */
   scrollToLine(line: number): void;
+  /** A shell waits for a command. */
+  waiting(): boolean;
+  /** Put a command on the line in place of what is there, and run it. False: nothing waits. */
+  place(command: string, run: boolean): boolean;
 }
 
-/** The menu for one command block (its exit chip was clicked). */
+/** A finished command, and where it is in the pane. */
+export interface BlockAt {
+  command: string;
+  /** Its prompt's buffer line. */
+  line: number;
+  output: () => string;
+  /** From the top of the terminal, in pixels. */
+  top: number;
+}
+
+/** The menu for one command block. */
 export interface BlockMenu {
   command: string;
   output: string;
@@ -157,12 +171,21 @@ export class TerminalSession {
   title = $state<string | null>(null);
   /** The command running now, when the shell reports commands. */
   running = $state<string | null>(null);
+  /** When it started. */
+  runningSince = 0;
   /** A full-screen program (vim, htop) has the terminal. */
   fullScreen = $state(false);
   /** Turning shell integration on was tried or offered on this connection. */
   integrationTried = false;
   /** The shell sends shell-integration marks (OSC 133). */
   integrated = $state(false);
+  /** A shell was opened inside this one (`sudo su`) and hasn't reported a prompt itself.
+   *  `hook`: Hopr knows how to have it do so. */
+  nested = $state.raw<{ command: string; hook: boolean } | null>(null);
+  /** Its prompt is root's. */
+  root = $state(false);
+  /** The finished command under the pointer. */
+  block = $state.raw<BlockAt | null>(null);
   /** A Windows console is on the other side (see `conpty.ts`). */
   windowsConsole = false;
   /** Recording file name while recording. */
@@ -248,6 +271,7 @@ export class TerminalSession {
           shellId: t.shellId,
           cwd: t.cwd ?? (shellOptions.of(t.shellId).cwd || null),
           integrate: prefs.current.shellIntegration,
+          spaced: prefs.current.blocks === "full",
         };
       case "quick":
         return {
@@ -390,6 +414,15 @@ export class TerminalSession {
     }
   }
 
+  /** A shell waits for a command. */
+  get waiting(): boolean {
+    return this.state.kind === "ready" && (this.#sink?.waiting() ?? false);
+  }
+
+  place(command: string, run: boolean): boolean {
+    return this.waiting && (this.#sink?.place(command, run) ?? false);
+  }
+
   jumpPrompt(dir: -1 | 1) {
     this.#sink?.jumpPrompt(dir);
   }
@@ -452,6 +485,10 @@ export class TerminalSession {
     if (state.kind === "reconnecting") {
       this.integrated = false;
       this.integrationTried = false;
+      this.nested = null;
+      this.root = false;
+      this.running = null;
+      this.block = null;
       this.#startRan = false;
     }
     if (state.kind === "ready" && this.target.kind === "host" && !this.#startRan) {

@@ -8,6 +8,7 @@ import { CommandBlocks, type Entry } from "./blocks";
 import type { Rows } from "./fast-search";
 import { findFix } from "./fixes";
 import type { Typing } from "./ghosttext";
+import { opensShell, shellPrompt } from "./nested";
 import { prefs } from "./prefs.svelte";
 import { CommandTracker, type Mark, parse133, parse633, parseOsc7, parseOsc9 } from "./shellint";
 import type { TerminalSession } from "./terminal-session.svelte";
@@ -23,11 +24,26 @@ export interface ShellIntegration {
   commandRows(): (() => Rows | null) | null;
   /** What is typed at the prompt so far; null when no prompt is waiting. */
   typing(): Typing | null;
+  /** What is right of the cursor on the line being typed. */
+  after(): string;
+  /** Whether a buffer line is a prompt with what was typed there, not output. */
+  isPrompt(line: number): boolean;
   /** The whole line at the cursor. `exact`: without its prompt. */
   line(): { text: string; exact: boolean };
   /** What the user typed, so commands can be read back when the shell sends no marks. */
   typed(s: string): void;
+  /** A shell waits for a command: at a prompt it reported, or one that is plain to see. */
+  waiting(): boolean;
+  /** The connection was made again: its shell is a new one. */
+  reset(): void;
+  /** Draw the blocks again (a setting or the theme changed). */
+  redraw(): void;
 }
+
+/** This long without output, and what is on the cursor's line may be a prompt. */
+const QUIET_MS = 300;
+/** A prompt with its command, in terminals whose shell says nothing. */
+const PROMPT_LINE = /^(\(.+?\) )?(\[?[\w.-]+@[\w.-]+[^$#%❯➜]*[$#%❯➜](\s|$)|[$❯➜] |PS [A-Z]:\\)/;
 
 export function attachShellIntegration(
   t: Terminal,
@@ -118,8 +134,58 @@ export function attachShellIntegration(
     session.write(encoder.encode((dx > 0 ? "\x1b[C" : "\x1b[D").repeat(Math.abs(dx))));
   });
   const tracker = new CommandTracker(() => (inputAt ? readFrom(inputAt) : ""));
+  /** The cursor's line up to the cursor; "" when there is more after it. */
+  const beforeCursor = (): string => {
+    const buf = t.buffer.active;
+    const line = buf.getLine(buf.baseY + buf.cursorY);
+    if (!line || line.translateToString(true, buf.cursorX)) return "";
+    return line.translateToString(false, 0, buf.cursorX);
+  };
+  /** The running command is a shell of its own: what was known about the outer one waits. */
+  const shellOpened = () => {
+    const hook = opensShell(tracker.command)?.hook ?? false;
+    const done = tracker.opened();
+    if (!done) return;
+    if (current) {
+      blocks.finish(current, done);
+      // The new shell's prompt is on the last line already: it isn't output.
+      current.endsAtStart = true;
+    }
+    current = null;
+    outAt = null;
+    inputAt = null;
+    session.running = null;
+    session.integrated = false;
+    session.nested = { command: done.command, hook };
+    session.commandFinished(done, true);
+  };
+  /** No news from the shell: see whether a prompt waits at the cursor. */
+  const look = () => {
+    if (t.buffer.active.type === "alternate" || (tracker.integrated && !tracker.running)) return;
+    const opener = tracker.running ? opensShell(tracker.command) : null;
+    const found = shellPrompt(beforeCursor(), !!opener || !!session.nested);
+    if (!found) return;
+    session.root = found.root;
+    if (tracker.running) shellOpened();
+  };
+  let last = 0;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const settle = () => {
+    timer = undefined;
+    const left = last + QUIET_MS - Date.now();
+    if (left > 0) timer = setTimeout(settle, left);
+    else look();
+  };
+  t.onWriteParsed(() => {
+    last = Date.now();
+    if (timer === undefined) timer = setTimeout(settle, QUIET_MS);
+  });
   const onMark = (m: Mark | null): boolean => {
     if (!m) return true;
+    // The shell that was just opened reports its own prompt.
+    if ((m.kind === "prompt" || m.kind === "input") && tracker.running) {
+      if (opensShell(tracker.command)) shellOpened();
+    }
     if (m.kind === "prompt" && !tracker.running) {
       const marker = t.registerMarker(0);
       current = marker ? blocks.prompt(marker) : null;
@@ -128,16 +194,21 @@ export function attachShellIntegration(
       // Shells that send only B still get a prompt mark.
       if (!current && inputAt) current = blocks.prompt(inputAt.marker);
       if (current) blocks.read(current);
+      session.root = shellPrompt(beforeCursor(), true)?.root ?? false;
+      blocks.redraw();
     } else if (m.kind === "cwd") {
       session.cwd = m.path;
     }
     const done = tracker.mark(m);
     session.integrated = tracker.integrated;
+    if (tracker.integrated) session.nested = null;
     if (m.kind === "exec") {
       session.running = tracker.command;
+      session.runningSince = Date.now();
       session.fix = null;
       inputAt = null;
       outAt = t.registerMarker(0) ?? null;
+      blocks.redraw();
       if (current) {
         blocks.read(current);
         current.out = outAt;
@@ -176,6 +247,8 @@ export function attachShellIntegration(
   // Without shell integration, commands are read back from what was typed: from the
   // first key after a prompt to Enter (approximate: no exit code, no full-screen apps).
   let typedAt: Spot | null = null;
+  /** It was a prompt, not a program's question. */
+  let typedAtPrompt = false;
   const forgetTyped = () => {
     typedAt?.marker.dispose();
     typedAt = null;
@@ -191,6 +264,7 @@ export function attachShellIntegration(
     } else if (s.includes("\r") || s === "\x03" || s === "\x04") {
       forgetTyped(); // pasted lines, Ctrl+C, Ctrl+D
     } else if (!typedAt && s.charCodeAt(0) >= 0x20) {
+      typedAtPrompt = !!shellPrompt(beforeCursor(), true);
       typedAt = spot();
     }
   };
@@ -224,5 +298,27 @@ export function attachShellIntegration(
         : { text: screenLine(), exact: false };
     },
     typed: watchTyped,
+    waiting: () => {
+      if (tracker.running || t.buffer.active.type === "alternate") return false;
+      if (tracker.integrated) return !!inputAt;
+      return typedAt ? typedAtPrompt : !!shellPrompt(beforeCursor(), true);
+    },
+    after: () => {
+      const buf = t.buffer.active;
+      const line = buf.getLine(buf.baseY + buf.cursorY);
+      return line?.translateToString(true, buf.cursorX).trimEnd() ?? "";
+    },
+    isPrompt: (line) =>
+      blocks.isPrompt(line) ||
+      PROMPT_LINE.test(t.buffer.active.getLine(line)?.translateToString(true) ?? ""),
+    reset: () => {
+      tracker.reset();
+      inputAt = null;
+      current = null;
+      outAt = null;
+      forgetTyped();
+      blocks.redraw();
+    },
+    redraw: () => blocks.redraw(),
   };
 }

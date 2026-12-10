@@ -741,7 +741,9 @@ shellId: string;
 /**  Folder to start in (the home folder if it is gone). */
 cwd: string | null; 
 /**  Have the shell report its folder and commands. */
-integrate: boolean };
+integrate: boolean; 
+/**  Leave a line empty between one command and the next. */
+spaced: boolean };
 
 /**  One connection, from ready to closed (connection history, §9.19). */
 export type ConnectionRecord = {

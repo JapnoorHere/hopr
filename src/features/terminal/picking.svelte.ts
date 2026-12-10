@@ -26,7 +26,7 @@ export class Picking {
   }
 
   /** Where the cursor is in the pane. */
-  #spot(): Place | null {
+  spot = (): Place | null => {
     const t = this.#term();
     const host = this.#host();
     const screen = host?.querySelector<HTMLElement>(".xterm-screen");
@@ -43,12 +43,12 @@ export class Picking {
       },
       box: { width: box.width, height: box.height },
     };
-  }
+  };
 
   /** Open a list at the cursor, after the key that asked is done with: the browser would put
    *  the focus back into the terminal otherwise. */
   #ask(list: "snippets" | "history"): boolean {
-    const place = this.#spot();
+    const place = this.spot();
     if (!place) return false;
     setTimeout(() => {
       this.open = { list, place };

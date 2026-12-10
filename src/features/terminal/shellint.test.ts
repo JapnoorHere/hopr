@@ -88,6 +88,28 @@ describe("CommandTracker", () => {
   });
 });
 
+describe("a shell in a shell", () => {
+  it("ends the command that opened it, and starts over", () => {
+    let now = 0;
+    const t = new CommandTracker(
+      () => "sudo su",
+      () => now,
+    );
+    expect(t.opened()).toBeNull();
+    t.mark({ kind: "prompt" });
+    t.mark({ kind: "input" });
+    t.mark({ kind: "exec" });
+    now = 5000;
+    expect(t.opened()).toEqual({ command: "sudo su", exit: null, cwd: null, durationMs: 0 });
+    expect(t.running).toBe(false);
+    expect(t.integrated).toBe(false);
+    // Left with Ctrl+D: the outer shell's result for it isn't another command.
+    expect(t.mark({ kind: "done", exit: 0 })).toBeNull();
+    t.mark({ kind: "prompt" });
+    expect(t.integrated).toBe(true);
+  });
+});
+
 describe("snippets", () => {
   it("are single lines with every mark", () => {
     for (const [shell, s] of Object.entries(SNIPPETS)) {
@@ -96,6 +118,7 @@ describe("snippets", () => {
       expect(s, shell).toContain("133;C");
       expect(s, shell).toContain("]7;file://");
     }
-    expect(SNIPPETS.bash).toContain("$" + "{PROMPT_COMMAND:+;$PROMPT_COMMAND}");
+    // The person's own PROMPT_COMMAND still runs.
+    expect(SNIPPETS.bash).toContain("$" + "{PROMPT_COMMAND[*]-}");
   });
 });

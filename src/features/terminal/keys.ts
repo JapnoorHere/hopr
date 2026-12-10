@@ -6,12 +6,15 @@ import { attachKittyKeys, encodeKey } from "./kittykeys";
 import type { MarkMode } from "./markmode.svelte";
 import { smartKey } from "./paste";
 import { prefs } from "./prefs.svelte";
+import type { Suggesting } from "./suggesting.svelte";
 import type { TerminalSession } from "./terminal-session.svelte";
 
 interface Deps {
   session: TerminalSession;
   marking: MarkMode;
   assist: () => Assist | null;
+  /** The list of past and saved commands. */
+  suggesting: Suggesting;
   copy: () => boolean;
   paste: () => void;
   /** Open the command history at the cursor. False when it can't be shown. */
@@ -27,6 +30,8 @@ export function attachKeys(t: Terminal, d: Deps) {
 
   /** Hopr's own keys. True when one was used. */
   const ours = (e: KeyboardEvent): boolean => {
+    if (ctrl(e, " ") && !e.repeat && d.suggesting.toggle()) return true;
+    if (d.suggesting.key(e)) return true;
     // Jump between commands (with shell integration).
     if (ctrl(e, "ArrowUp", "ArrowDown") && d.session.hasPrompts) {
       d.session.jumpPrompt(e.key === "ArrowUp" ? -1 : 1);

@@ -202,7 +202,7 @@ await send("Input.insertText", { text: "hopr" });
 await evaluate("document.activeElement?.form?.requestSubmit()");
 await waitFor(`__hopr.state()?.kind === "ready"`, 20000);
 const hasKeys = await waitFor(
-  `!!document.activeElement?.closest(".xterm, .dock") && !document.querySelector("[data-connecting]")`,
+  `!!document.activeElement?.closest(".xterm") && !document.querySelector("[data-connecting]")`,
   5000,
 );
 check("after a typed password the keyboard is in the terminal", hasKeys >= 0);

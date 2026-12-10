@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { promptKind, typedLine } from "./remoteint";
+import { nestedKey, promptKind, typedLine } from "./remoteint";
 
 describe("typedLine", () => {
   it("stays out of history and wipes the rows it took", () => {
@@ -7,6 +7,16 @@ describe("typedLine", () => {
     expect(line.startsWith(" ")).toBe(true);
     const rows = Number(/ (\d+)\r$/.exec(line)?.[1]);
     expect(rows).toBe(Math.ceil((10 + line.length - 1) / 80));
+  });
+});
+
+describe("nestedKey", () => {
+  it("tells commands apart without holding them", () => {
+    const key = nestedKey("host-1", "docker exec -e PASS=hunter2 web bash");
+    expect(key.startsWith("host-1>")).toBe(true);
+    expect(key).not.toContain("hunter2");
+    expect(key).not.toBe(nestedKey("host-1", "sudo su"));
+    expect(nestedKey("host-1", "sudo su")).toBe(nestedKey("host-1", "sudo su"));
   });
 });
 

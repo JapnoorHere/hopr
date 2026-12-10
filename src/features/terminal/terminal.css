@@ -80,57 +80,66 @@
     opacity: 0.12;
   }
 }
-/* Command blocks: a hairline between commands and an exit chip on each prompt line. */
-.hopr-sep {
+/* Around commands (blocklayer.ts): over the text, so every fill is thin. */
+.hopr-blocks {
+  position: absolute;
+  z-index: 4;
   pointer-events: none;
+}
+.hopr-block {
+  position: absolute;
+  right: -4px;
+  left: -10px;
+  border-radius: 10px;
+  transition: background 120ms var(--ease-out);
+}
+.hopr-block.hot {
+  background: color-mix(in oklab, var(--text) 4%, transparent);
+}
+.hopr-block.bad {
+  background: color-mix(in oklab, var(--danger) 9%, transparent);
+}
+.hopr-block.bad.hot {
+  background: color-mix(in oklab, var(--danger) 13%, transparent);
+}
+.hopr-block small {
+  position: absolute;
+  top: 0;
+  right: 12px;
+  height: var(--ch);
+  font: 500 14px var(--font-ui);
+  line-height: var(--ch);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+.hopr-block.bad small {
+  color: var(--danger);
+}
+.hopr-block.plain,
+.hopr-block.line {
+  border-radius: 0;
+}
+.hopr-block.line,
+.hopr-now.line {
   border-top: 1px solid color-mix(in oklab, var(--text-faint) 28%, transparent);
 }
-.hopr-chip {
-  font: 500 14px var(--font-ui);
-  text-align: center;
-  color: var(--success);
-  background: color-mix(in oklab, var(--success) 15%, transparent);
+/* The prompt that waits for you. */
+.hopr-now {
+  position: absolute;
+  left: -11px;
+  width: 3px;
+  background: var(--accent);
   border-radius: 99px;
-  cursor: pointer;
-  pointer-events: auto;
-  animation: chip-in 320ms var(--ease-bounce) backwards;
-  transition: background var(--dur-fast) var(--ease-out);
 }
-.hopr-chip:not([data-exit="0"]) {
-  color: var(--danger);
-  background: color-mix(in oklab, var(--danger) 15%, transparent);
+.at-root .hopr-now {
+  background: var(--danger);
 }
-.hopr-chip[data-exit=""] {
-  color: var(--text-muted);
-  background: color-mix(in oklab, var(--text-faint) 15%, transparent);
-}
-.hopr-chip:hover {
-  background: color-mix(in oklab, currentcolor 26%, transparent);
-}
-@keyframes chip-in {
-  from {
-    opacity: 0;
-    transform: scale(0.8);
-  }
-}
-/* In the margin, clear of the text. */
-.hopr-exit {
-  margin-left: -8px;
-  pointer-events: none;
-  border-left: 2px solid var(--success);
-  animation: exit-in var(--dur-slow) var(--ease-out) backwards;
-}
-@keyframes exit-in {
-  from {
-    opacity: 0;
-    transform: scaleY(0.4);
-  }
-}
-.hopr-exit:not([data-exit="0"]) {
-  border-left-color: var(--danger);
-}
-.hopr-exit[data-exit=""] {
-  border-left-color: var(--text-faint);
+.hopr-now.plain {
+  right: -4px;
+  left: -10px;
+  width: auto;
+  background: none;
+  border-radius: 0;
 }
 
 /* A suggestion after the cursor (ghosttext.ts): there, but clearly not typed. */

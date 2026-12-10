@@ -1,17 +1,18 @@
 //! Shell integration for local shells: the shell reports its folder, each prompt and each
 //! command's exit code (OSC 7, 9;9, 133 and 633), so Hopr can open splits in the same folder
 //! and mark commands. Nothing is written to the user's startup files: it is passed in when
-//! the shell starts, after their own profile has run.
+//! the shell starts, after their own profile has run. With `HOPR_GAP` set, a prompt after
+//! output leaves a line empty above it. The same lines are typed on servers (`shellint.ts`).
 
 /// PowerShell: wraps the prompt the user's profile set up. `$?` and `$LASTEXITCODE` are put
 /// back before that prompt runs, so prompts that show them (oh-my-posh, starship) still work.
-const PWSH: &str = r#"if (-not $global:__hp) { $global:__hp=$function:prompt; function global:prompt { $ok=$?; $lc=$global:LASTEXITCODE; $x = if ($ok) { 0 } elseif ($lc) { $lc } else { 1 }; $q=[char]27; $b=[char]7; if (-not $ok) { Write-Error 'hopr' -ErrorAction Ignore }; $p = & $global:__hp; $global:LASTEXITCODE=$lc; $o = $q+']133;D;'+$x+$b; if ($PWD.Provider.Name -eq 'FileSystem') { $o += $q+']9;9;'+$PWD.ProviderPath+$b }; $o+$q+']133;A'+$b+$p+$q+']133;B'+$b }; if (Test-Path Function:PSConsoleHostReadLine) { $global:__hr=$function:PSConsoleHostReadLine; function global:PSConsoleHostReadLine { $l = & $global:__hr; $q=[char]27; $b=[char]7; $e = $l -replace '\\','\\' -replace ';','\x3b' -replace [char]10,'\x0a'; [Console]::Write($q+']633;E;'+$e+$b+$q+']133;C'+$b); $l } } }"#;
+const PWSH: &str = r#"if (-not $global:__hp) { $global:__hp=$function:prompt; function global:prompt { $ok=$?; $lc=$global:LASTEXITCODE; $x = if ($ok) { 0 } elseif ($lc) { $lc } else { 1 }; $q=[char]27; $b=[char]7; if (-not $ok) { Write-Error 'hopr' -ErrorAction Ignore }; $p = & $global:__hp; $global:LASTEXITCODE=$lc; $o = $q+']133;D;'+$x+$b; if ($PWD.Provider.Name -eq 'FileSystem') { $o += $q+']9;9;'+$PWD.ProviderPath+$b }; if ($env:HOPR_GAP -and $global:__hr1) { $o += [Environment]::NewLine }; $global:__hr1=$false; [Console]::Write($o); $q+']133;A'+$b+$p+$q+']133;B'+$b }; if (Test-Path Function:PSConsoleHostReadLine) { $global:__hr=$function:PSConsoleHostReadLine; function global:PSConsoleHostReadLine { $l = & $global:__hr; $global:__hr1 = "$l".Trim() -and "$l" -notmatch '^\s*(clear|cls|reset)\b'; $q=[char]27; $b=[char]7; $e = $l -replace '\\','\\' -replace ';','\x3b' -replace [char]10,'\x0a'; [Console]::Write($q+']633;E;'+$e+$b+$q+']133;C'+$b); $l } } }"#;
 
 /// bash: run once from PROMPT_COMMAND, after the user's own startup files.
-const BASH: &str = r#"__hopr_p(){ local e=$?; printf '\e]133;D;%s\a\e]7;file://%s%s\a' "$e" "$HOSTNAME" "$PWD"; return $e; }; PROMPT_COMMAND="__hopr_p"; unset HOPR_INIT; PS1="\[\e]133;A\a\]$PS1\[\e]133;B\a\]"; trap '[[ $BASH_COMMAND != __hopr_p* ]] && printf "\e]133;C\a"' DEBUG; __hopr_p"#;
+const BASH: &str = r#"unset HOPR_INIT; typeset -f __hopr_p >/dev/null || { __hopr_s(){ __hopr_e=$?; __hopr_i=; return $__hopr_e; }; __hopr_p(){ printf '\e[22m\e]133;D;%s\a\e]7;file://%s%s\a' "$__hopr_e" "$HOSTNAME" "$PWD"; [[ -n ${HOPR_GAP-} && -n ${__hopr_r-} ]] && printf '\n'; __hopr_r=; __hopr_i=1; return $__hopr_e; }; __hopr_c="$(IFS=$'\n'; printf %s "${PROMPT_COMMAND[*]-}")"; __hopr_c="${__hopr_c//'eval "$HOPR_INIT"'/}"; unset PROMPT_COMMAND; PROMPT_COMMAND=$'__hopr_s\n'"$__hopr_c"$'\n__hopr_p'; [[ $PS1 == '\[\033]0;'*'\007\]\n'* || $PS1 == '\n'* ]] && HOPR_GAP=; __hopr_a=$'\e]133;A\a' __hopr_b=$'\e]133;B\a\e[1m'; [[ $PS1 == *__hopr_a* ]] || PS1='\[${__hopr_a-}\]'"$PS1"'\[${__hopr_b-}\]'; PS0='\e]133;C\a\e[22m'"${PS0-}"; trap '[[ -n ${__hopr_i-} && -z ${COMP_LINE-} && $BASH_COMMAND != __hopr_* ]] && { __hopr_i=; [[ $BASH_COMMAND == clear* || $BASH_COMMAND == reset* ]] || __hopr_r=1; printf "\e]133;C\a\e[22m"; }' DEBUG; }; __hopr_s; __hopr_p"#;
 
 /// fish: sourced after config.fish.
-const FISH: &str = r"function __hopr_p --on-event fish_prompt; printf '\e]133;D;%s\a\e]7;file://%s%s\a\e]133;A\a' $status (hostname) $PWD; end; function __hopr_x --on-event fish_preexec; printf '\e]133;C\a'; end";
+const FISH: &str = r#"function __hopr_p --on-event fish_prompt; set -l s $status; printf '\e]133;D;%s\a\e]7;file://%s%s\a' $s (hostname) $PWD; test -n "$HOPR_GAP" -a -n "$__hopr_r"; and echo; set -g __hopr_r; printf '\e]133;A\a'; end; function __hopr_x --on-event fish_preexec; string match -qr '^(clear|reset)' -- $argv[1]; or set -g __hopr_r 1; printf '\e]133;C\a'; end"#;
 
 /// Extra arguments and environment that turn integration on for a shell.
 #[derive(Debug, Default, PartialEq, Eq)]

@@ -1,8 +1,9 @@
 /**
- * Command blocks on an xterm: a hairline above each prompt, a mark beside each finished
- * command, a chip with how it ended, and the command pinned while its output scrolls by.
+ * Command blocks on an xterm: which rows belong to which command, how it ended, the command
+ * pinned while its output scrolls by, and the one under the pointer. `BlockLayer` draws them.
  */
 import type { IDecoration, IMarker, Terminal } from "@xterm/xterm";
+import { BlockLayer, failed, type Shape, STOPPED } from "./blocklayer";
 import { readLines } from "./buffer";
 import type { Rows } from "./fast-search";
 import { prefs } from "./prefs.svelte";
@@ -15,6 +16,8 @@ const MAX = 500;
 const SETTLE_MS = 250;
 /** How long after a resize new output still belongs to it. */
 const REPAINT_MS = 1500;
+/** Pixels the pinned command takes at the top. */
+const STICKY = 44;
 
 /** A finished command. */
 export interface Done {
@@ -36,21 +39,42 @@ export interface Entry {
   done: Done | null;
   /** The line above it: every prompt but the first has one. */
   line: boolean;
-  decorations: IDecoration[];
+  /** Beside the scrollbar, for one that failed. */
+  mark: IDecoration | null;
 }
 
-const took = (ms: number) =>
-  ms >= 60_000 ? `${Math.round(ms / 60_000)}m` : `${(ms / 1000).toFixed(1)}s`;
+const took = (ms: number) => {
+  const s = ms / 1000;
+  if (s < 1) return "";
+  if (s < 60) return `${s.toFixed(1)} s`;
+  if (s < 3600) return `${Math.floor(s / 60)} min ${Math.floor(s % 60)} s`;
+  return `${Math.floor(s / 3600)} h ${Math.floor((s % 3600) / 60)} min`;
+};
+
+/** How a command ended, for the right of its line: nothing when it was quick and fine. */
+export function ending({ exit, durationMs }: Done): string {
+  const how = exit === STOPPED ? "Stopped" : failed(exit) ? `Exit ${exit}` : "";
+  return [how, took(durationMs)].filter(Boolean).join(" · ");
+}
 
 export class CommandBlocks {
   readonly #t: Terminal;
   readonly #session: TerminalSession;
+  readonly #layer: BlockLayer;
   #entries: Entry[] = [];
+  /** The one under the pointer. */
+  #hot: Entry | null = null;
 
   /** `moved` hears how many rows the prompt being typed at went down (negative: up). */
   constructor(t: Terminal, session: TerminalSession, moved: (rows: number) => void) {
     this.#t = t;
     this.#session = session;
+    this.#layer = new BlockLayer(
+      t,
+      (top, bottom) => this.#shapes(top, bottom),
+      () => prefs.current.blocks,
+    );
+    this.#watchPointer();
     // Output scrolls the buffer once per line: work out the pinned command once per frame.
     let frame = 0;
     t.onScroll(() => {
@@ -89,17 +113,42 @@ export class CommandBlocks {
       endsAtStart: true,
       done: null,
       line: this.#entries.length > 0,
-      decorations: [],
+      mark: null,
     };
     this.#entries.push(e);
     if (this.#entries.length > MAX) this.#entries.shift()?.prompt.dispose();
-    this.#dress(e);
+    this.redraw();
     return e;
+  }
+
+  /** Whether a buffer line belongs to a prompt: it, and the command typed there. */
+  isPrompt(line: number): boolean {
+    const e = this.#last((x) => !x.prompt.isDisposed && x.prompt.line <= line);
+    if (!e) return false;
+    if (e.out && !e.out.isDisposed) return line < Math.max(e.out.line, e.prompt.line + 1);
+    return e.done ? line === e.prompt.line : true;
+  }
+
+  redraw() {
+    this.#layer.update();
   }
 
   /** Remember how the row of a prompt reads now. */
   read(e: Entry) {
-    if (!e.prompt.isDisposed) e.text = needle(this.#row(e.prompt.line));
+    if (e.prompt.isDisposed) return;
+    // Some prompts begin with an empty line (Git Bash): the command starts below it.
+    const buf = this.#t.buffer.active;
+    const cursor = buf.baseY + buf.cursorY;
+    let line = e.prompt.line;
+    while (line < cursor && !this.#row(line)) line++;
+    if (line !== e.prompt.line) {
+      const marker = this.#t.registerMarker(line - cursor);
+      if (marker) {
+        e.prompt.dispose();
+        e.prompt = marker;
+      }
+    }
+    e.text = needle(this.#row(e.prompt.line));
   }
 
   /** What was run at `e` ended. */
@@ -108,7 +157,8 @@ export class CommandBlocks {
     e.end = this.#t.registerMarker(0) ?? null;
     e.endsAtStart = this.#t.buffer.active.cursorX === 0;
     if (done.command) this.#session.lastOutput = () => this.#output(e);
-    this.#dress(e);
+    this.#flag(e);
+    this.redraw();
   }
 
   get prompts(): IMarker[] {
@@ -141,72 +191,144 @@ export class CommandBlocks {
       : readLines(this.#t, e.out.line, e.end.line - (e.endsAtStart ? 1 : 0));
   }
 
-  #menu(e: Entry, at: MouseEvent) {
-    if (!e.done) return;
-    this.#session.blockMenu = {
-      command: e.done.command,
-      output: this.#output(e),
-      x: at.clientX,
-      y: at.clientY,
-    };
-  }
-
-  #add(e: Entry, x: number, width: number, layer: "top" | "bottom", failed = false) {
-    const d = this.#t.registerDecoration({
-      marker: e.prompt,
-      x,
-      width,
-      layer,
-      // Failed commands show beside the scrollbar, to find them again.
-      overviewRulerOptions: failed
-        ? { color: this.#t.options.theme?.red ?? "", position: "right" }
-        : undefined,
+  /** Failed commands show beside the scrollbar, to find them again. */
+  #flag(e: Entry) {
+    e.mark?.dispose();
+    e.mark = null;
+    if (!failed(e.done?.exit) || e.prompt.isDisposed) return;
+    const color = this.#t.options.theme?.red ?? "";
+    e.mark =
+      this.#t.registerDecoration({
+        marker: e.prompt,
+        width: 1,
+        overviewRulerOptions: { color, position: "right" },
+      }) ?? null;
+    e.mark?.onRender((el) => {
+      el.style.display = "none";
     });
-    if (d) e.decorations.push(d);
-    return d;
   }
 
-  /** Draw what belongs to `e` (again). */
-  #dress(e: Entry) {
-    for (const d of e.decorations.splice(0)) d.dispose();
-    if (e.prompt.isDisposed) return;
+  /** The last row of a finished command (its prompt's row when it printed nothing). */
+  #end(e: Entry): number {
+    const end = e.end && !e.end.isDisposed ? e.end.line - (e.endsAtStart ? 1 : 0) : e.prompt.line;
+    return Math.max(e.prompt.line, end);
+  }
+
+  /** The commands between two buffer lines, for the layer. */
+  #shapes(top: number, bottom: number): Shape[] {
     const t = this.#t;
-    const { blocks } = prefs.current;
-    if (e.line && blocks !== "off") {
-      this.#add(e, 0, t.cols, "bottom")?.onRender((el) => {
-        el.classList.add("hopr-sep");
-        // As wide as the terminal is now, not as it was when the line was added.
-        el.style.width = "100%";
-      });
+    const buf = t.buffer.active;
+    const out: Shape[] = [];
+    for (let i = this.#entries.length - 1; i >= 0; i--) {
+      const e = this.#entries[i];
+      if (!e || e.prompt.isDisposed || e.prompt.line > bottom) continue;
+      const from = e.prompt.line;
+      if (e.done) {
+        const to = this.#end(e);
+        if (to >= top) {
+          const label = e.done.command ? ending(e.done) : "";
+          // Never over the command itself, or a prompt at the right.
+          const covers = this.#row(from).trimEnd().length > t.cols - label.length - 2;
+          out.push({
+            from,
+            to,
+            exit: e.done.exit,
+            label: covers ? "" : label,
+            line: e.line,
+            hot: e === this.#hot,
+          });
+        } else if (from < top) break;
+      } else if (i === this.#entries.length - 1 && this.#session.running === null && e.text) {
+        const to = buf.baseY + buf.cursorY;
+        out.push({
+          from,
+          to: Math.max(from, to),
+          exit: undefined,
+          label: "",
+          line: e.line,
+          hot: false,
+        });
+      }
     }
-    const done = e.done;
-    if (!done) return;
-    const { exit, command, durationMs } = done;
-    const ended = exit === null ? "Finished" : `Exit code ${exit}`;
-    this.#add(e, 0, 1, "top", exit !== null && exit !== 0)?.onRender((el) => {
-      el.classList.add("hopr-exit");
-      el.dataset.exit = String(exit ?? "");
-      el.title = ended;
+    return out.reverse();
+  }
+
+  /** Which finished command the pointer is on. Never in the way of a selection. */
+  #watchPointer() {
+    const t = this.#t;
+    const root = t.element;
+    if (!root) return;
+    let y: number | null = null;
+    let pressed = false;
+    let frame = 0;
+    const find = () => {
+      frame = 0;
+      const screen = this.#layer.screen;
+      const buf = t.buffer.active;
+      // It may have left by way of the buttons, which this element doesn't hear about.
+      const here = root.matches(":hover") || !!document.querySelector(".block-bar:hover");
+      if (!here) y = null;
+      const quiet =
+        y !== null &&
+        !pressed &&
+        prefs.current.blocks === "full" &&
+        buf.type === "normal" &&
+        t.modes.mouseTrackingMode === "none" &&
+        !t.hasSelection();
+      let next: Entry | undefined;
+      let top = 0;
+      if (quiet && screen && y !== null) {
+        const box = screen.getBoundingClientRect();
+        const h = box.height / t.rows;
+        const line = buf.viewportY + Math.floor((y - box.top) / h);
+        next = this.#last((e) => !e.prompt.isDisposed && e.prompt.line <= line);
+        if (!next?.done?.command || this.#end(next) < line) next = undefined;
+        // With its command pinned above, the buttons go below that.
+        if (next)
+          top = Math.max(this.#session.sticky ? STICKY : 0, (next.prompt.line - buf.viewportY) * h);
+      }
+      const was = this.#session.block;
+      if (this.#hot !== (next ?? null)) {
+        this.#hot = next ?? null;
+        this.redraw();
+      }
+      if (!next?.done) {
+        if (was) this.#session.block = null;
+        return;
+      }
+      const e = next;
+      const { line } = e.prompt;
+      if (was?.top === top && was.line === line) return;
+      this.#session.block = {
+        command: next.done.command,
+        line,
+        output: () => this.#output(e),
+        top,
+      };
+    };
+    const look = () => {
+      if (!frame) frame = requestAnimationFrame(find);
+    };
+    root.addEventListener("mousemove", (e) => {
+      y = e.clientY;
+      pressed = e.buttons !== 0;
+      look();
     });
-    if (blocks !== "full" || !command) return;
-    const time = durationMs >= 1000 ? ` ${took(durationMs)}` : "";
-    const label = exit === null ? `done${time}` : exit === 0 ? `✓${time}` : `exit ${exit}${time}`;
-    const width = label.length + 2;
-    this.#add(e, Math.max(0, t.cols - width - 1), width, "top")?.onRender((el) => {
-      // Stays at the right edge when the terminal is resized, and never over the command.
-      el.style.left = "auto";
-      el.style.right = "8px";
-      const covers = this.#row(e.prompt.line).trimEnd().length > t.cols - width - 1;
-      el.style.visibility = covers ? "hidden" : "";
-      if (el.dataset.ready) return;
-      el.dataset.ready = "1";
-      el.classList.add("hopr-chip");
-      el.dataset.exit = String(exit ?? "");
-      el.textContent = label;
-      el.title = `${command} · click for actions`;
-      el.addEventListener("mousedown", (ev) => ev.stopPropagation());
-      el.addEventListener("click", (ev) => this.#menu(e, ev));
+    root.addEventListener("mousedown", () => {
+      pressed = true;
+      look();
     });
+    // Leaving for the buttons themselves keeps them.
+    root.addEventListener("mouseleave", (e) => {
+      if (e.relatedTarget instanceof Element && e.relatedTarget.closest(".block-bar")) return;
+      y = null;
+      look();
+    });
+    t.onScroll(look);
+    t.onWriteParsed(() => {
+      if (this.#session.block) look();
+    });
+    t.onSelectionChange(look);
   }
 
   /** Scrolled back into the output of a command: pin that command at the top of the pane. */
@@ -242,7 +364,6 @@ export class CommandBlocks {
       const was = e.prompt.line;
       const line = lines[i] ?? null;
       if (line === was) return;
-      for (const d of e.decorations.splice(0)) d.dispose();
       const marker = line === null ? null : at(line);
       const outBy = e.out && !e.out.isDisposed ? e.out.line - was : null;
       if (marker && line !== null && !e.done) moved(line - was);
@@ -255,8 +376,9 @@ export class CommandBlocks {
         e.end = at(next ?? cursor);
         e.endsAtStart = true;
       }
-      this.#dress(e);
+      this.#flag(e);
     });
     this.#entries = this.#entries.filter((e) => !e.prompt.isDisposed);
+    this.redraw();
   }
 }

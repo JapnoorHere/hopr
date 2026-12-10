@@ -197,7 +197,7 @@ export function installDebugHooks() {
         };
       },
       exitMarks: () =>
-        [...document.querySelectorAll<HTMLElement>(".hopr-exit")].map((e) => e.dataset.exit ?? ""),
+        [...document.querySelectorAll<HTMLElement>(".hopr-block")].map((e) => e.dataset.exit ?? ""),
       jumpPrompt: (dir: -1 | 1) => sessions.active?.jumpPrompt(dir),
       toggleRecording: () => sessions.active?.toggleRecording() ?? "no session",
       history: async (tab: HistoryTab, query = "") => {

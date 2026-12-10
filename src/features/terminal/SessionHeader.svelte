@@ -23,6 +23,7 @@ import IconButton from "$lib/ui/IconButton.svelte";
 import Menu from "$lib/ui/Menu.svelte";
 import { toast } from "$lib/ui/toast.svelte";
 import { closing } from "./closing.svelte";
+import RunTags from "./RunTags.svelte";
 import SessionAvatar from "./SessionAvatar.svelte";
 import SplitMenu from "./SplitMenu.svelte";
 import { sessions, type Tab } from "./session.svelte";
@@ -75,6 +76,7 @@ async function record() {
   {:else if where && where !== name}
     <button type="button" class="where" title="Copy the address" onclick={copy}>{where}</button>
   {/if}
+  <RunTags session={s} />
   {#if s.recording}<button type="button" class="tag prod" title="Stop recording" onclick={record}><Record size={18} />Recording</button>{/if}
   <span class="flex-1 self-stretch" data-tauri-drag-region></span>
   <div class="tools">

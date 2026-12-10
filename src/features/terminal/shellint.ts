@@ -114,6 +114,24 @@ export class CommandTracker {
     return this.#phase === "running";
   }
 
+  /** The running command turned out to be another shell: it counts as done, and what comes next
+   *  is that shell's. */
+  opened(): Finished | null {
+    if (this.#phase !== "running") return null;
+    this.#phase = "idle";
+    this.integrated = false;
+    return { command: this.#command, exit: null, cwd: this.cwd, durationMs: 0 };
+  }
+
+  /** A new connection: nothing is known about its shell yet. */
+  reset() {
+    this.#phase = "idle";
+    this.#cmdline = null;
+    this.#command = "";
+    this.integrated = false;
+    this.cwd = null;
+  }
+
   mark(m: Mark): Finished | null {
     switch (m.kind) {
       case "cwd":
@@ -151,15 +169,25 @@ export class CommandTracker {
   }
 }
 
-// `${` would be a template substitution, so bash's parameter expansion is spliced in.
-const D = "$";
+// `${` would be a template substitution: `§` stands for its dollar sign.
+const raw = (line: string) => line.replaceAll("§", "$");
 
-/** Shell integration snippets: one line each, so they can be typed into a session. */
+/**
+ * Shell integration snippets: one line each, so they can be typed into a session. With
+ * `HOPR_GAP` set, a prompt after output leaves a line empty above it. What is typed is bold
+ * (from the end of the prompt to the start of the output). bash's own PROMPT_COMMAND keeps
+ * working: it runs between `__hopr_s`, which remembers how the command ended, and `__hopr_p`.
+ * Its marks are variables in PS1: a shell inside this one may get that prompt, not the marks.
+ */
 export const SNIPPETS = {
-  bash: String.raw`__hopr_p(){ local e=$?; printf '\e]133;D;%s\a\e]7;file://%s%s\a' "$e" "$HOSTNAME" "$PWD"; }; PROMPT_COMMAND="__hopr_p${D}{PROMPT_COMMAND:+;$PROMPT_COMMAND}"; PS1="\[\e]133;A\a\]$PS1\[\e]133;B\a\]"; trap '[[ $BASH_COMMAND != __hopr_p* ]] && printf "\e]133;C\a"' DEBUG`,
-  zsh: String.raw`__hopr_pre(){ local e=$?; printf '\e]133;D;%s\a\e]7;file://%s%s\a' "$e" "$HOST" "$PWD"; }; __hopr_exec(){ printf '\e]133;C\a'; }; autoload -Uz add-zsh-hook; add-zsh-hook precmd __hopr_pre; add-zsh-hook preexec __hopr_exec; PS1=$'%{\e]133;A\a%}'"$PS1"$'%{\e]133;B\a%}'`,
-  fish: String.raw`function __hopr_p --on-event fish_prompt; printf '\e]133;D;%s\a\e]7;file://%s%s\a\e]133;A\a' $status (hostname) $PWD; end; function __hopr_x --on-event fish_preexec; printf '\e]133;C\a'; end`,
-  pwsh: String.raw`if (-not $global:__hp) { $global:__hp=$function:prompt; function global:prompt { $x = if ($?) { 0 } elseif ($LASTEXITCODE) { $LASTEXITCODE } else { 1 }; $q=[char]27; $b=[char]7; $p = & $global:__hp; "$q]133;D;$x$b$q]7;file://localhost/$($PWD.ProviderPath -replace '\\','/')$b$q]133;A$b$p$q]133;B$b" }; if (Test-Path Function:PSConsoleHostReadLine) { $global:__hr=$function:PSConsoleHostReadLine; function global:PSConsoleHostReadLine { $l = & $global:__hr; $q=[char]27; $b=[char]7; [Console]::Write("$q]633;E;$($l -replace '\\','\\' -replace ';','\x3b' -replace "\n",'\x0a')$b$q]133;C$b"); $l } } }`,
+  bash: raw(
+    String.raw`typeset -f __hopr_p >/dev/null || { __hopr_s(){ __hopr_e=$?; __hopr_i=; return $__hopr_e; }; __hopr_p(){ printf '\e[22m\e]133;D;%s\a\e]7;file://%s%s\a' "$__hopr_e" "$HOSTNAME" "$PWD"; [[ -n §{HOPR_GAP-} && -n §{__hopr_r-} ]] && printf '\n'; __hopr_r=; __hopr_i=1; return $__hopr_e; }; __hopr_c="$(IFS=$'\n'; printf %s "§{PROMPT_COMMAND[*]-}")"; unset PROMPT_COMMAND; PROMPT_COMMAND=$'__hopr_s\n'"$__hopr_c"$'\n__hopr_p'; [[ $PS1 == '\[\033]0;'*'\007\]\n'* || $PS1 == '\n'* ]] && HOPR_GAP=; __hopr_a=$'\e]133;A\a' __hopr_b=$'\e]133;B\a\e[1m'; [[ $PS1 == *__hopr_a* ]] || PS1='\[§{__hopr_a-}\]'"$PS1"'\[§{__hopr_b-}\]'; PS0='\e]133;C\a\e[22m'"§{PS0-}"; trap '[[ -n §{__hopr_i-} && -z §{COMP_LINE-} && $BASH_COMMAND != __hopr_* ]] && { __hopr_i=; [[ $BASH_COMMAND == clear* || $BASH_COMMAND == reset* ]] || __hopr_r=1; printf "\e]133;C\a\e[22m"; }' DEBUG; }`,
+  ),
+  zsh: raw(
+    String.raw`typeset -f __hopr_pre >/dev/null || { __hopr_pre(){ local e=$?; printf '\e[22m\e]133;D;%s\a\e]7;file://%s%s\a' "$e" "$HOST" "$PWD"; [[ -n §{HOPR_GAP-} && -n §{__hopr_r-} ]] && printf '\n'; __hopr_r=; }; __hopr_exec(){ [[ $1 == clear* || $1 == reset* ]] || __hopr_r=1; printf '\e]133;C\a\e[22m'; }; autoload -Uz add-zsh-hook; add-zsh-hook precmd __hopr_pre; add-zsh-hook preexec __hopr_exec; PS1=$'%{\e]133;A\a%}'"$PS1"$'%{\e]133;B\a\e[1m%}'; }`,
+  ),
+  fish: String.raw`function __hopr_p --on-event fish_prompt; set -l s $status; printf '\e]133;D;%s\a\e]7;file://%s%s\a' $s (hostname) $PWD; test -n "$HOPR_GAP" -a -n "$__hopr_r"; and echo; set -g __hopr_r; printf '\e]133;A\a'; end; function __hopr_x --on-event fish_preexec; string match -qr '^(clear|reset)' -- $argv[1]; or set -g __hopr_r 1; printf '\e]133;C\a'; end`,
+  pwsh: String.raw`if (-not $global:__hp) { $global:__hp=$function:prompt; function global:prompt { $x = if ($?) { 0 } elseif ($LASTEXITCODE) { $LASTEXITCODE } else { 1 }; $q=[char]27; $b=[char]7; $p = & $global:__hp; [Console]::Write("$q]133;D;$x$b$q]7;file://localhost/$($PWD.ProviderPath -replace '\\','/')$b"); if ($env:HOPR_GAP -and $global:__hr1) { [Console]::Write([Environment]::NewLine) }; $global:__hr1=$false; "$q]133;A$b$p$q]133;B$b" }; if (Test-Path Function:PSConsoleHostReadLine) { $global:__hr=$function:PSConsoleHostReadLine; function global:PSConsoleHostReadLine { $l = & $global:__hr; $global:__hr1 = "$l".Trim() -and "$l" -notmatch '^\s*(clear|cls|reset)\b'; $q=[char]27; $b=[char]7; [Console]::Write("$q]633;E;$($l -replace '\\','\\' -replace ';','\x3b' -replace "\n",'\x0a')$b$q]133;C$b"); $l } } }`,
 } as const;
 
 export type ShellKind = keyof typeof SNIPPETS;

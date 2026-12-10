@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { clearKeys, offers } from "./commandbox";
 import type { Known, Past } from "./ghost";
+import { clearKeys, offers } from "./offers";
 
 const past = (command: string, exit: number | null = 0): Past => ({ command, cwd: null, exit });
 const known: Known = {
@@ -34,8 +34,8 @@ describe("offers", () => {
 });
 
 describe("clearKeys", () => {
-  it("depends on the shell", () => {
-    expect(clearKeys("pwsh")).toBe("\x1b");
-    expect(clearKeys(null)).toBe("\x05\x15");
+  it("rubs out both sides of the cursor", () => {
+    expect(clearKeys(0, 0)).toBe("");
+    expect(clearKeys(2, 1)).toBe("\x7f\x7f\x1b[3~");
   });
 });

@@ -23,7 +23,6 @@ import { toast } from "$lib/ui/toast.svelte";
 import { Assist } from "./assist.svelte";
 import { beep } from "./bell";
 import { lastLines } from "./buffer";
-import CommandBox from "./CommandBox.svelte";
 import { sessionSpec } from "./colors";
 import { watchWindowsConsole } from "./conpty";
 import DangerAsk from "./DangerAsk.svelte";
@@ -37,6 +36,8 @@ import LatestButton from "./LatestButton.svelte";
 import LinkTip from "./LinkTip.svelte";
 import { followLink, Links } from "./links.svelte";
 import { MarkMode } from "./markmode.svelte";
+import { clearKeys } from "./offers";
+import { OutputColors } from "./outputcolors";
 import PasteAsk from "./PasteAsk.svelte";
 import { Pasting } from "./pasting.svelte";
 import { Picking } from "./picking.svelte";
@@ -44,6 +45,8 @@ import type { TerminalPrefs } from "./prefs";
 import { prefs } from "./prefs.svelte";
 import SearchBar from "./SearchBar.svelte";
 import SelectionBar from "./SelectionBar.svelte";
+import SuggestList from "./SuggestList.svelte";
+import { Suggesting } from "./suggesting.svelte";
 import TerminalDrop from "./TerminalDrop.svelte";
 import TerminalMenu from "./TerminalMenu.svelte";
 import type { TerminalSession } from "./terminal-session.svelte";
@@ -76,23 +79,6 @@ let lastQuery = "";
 /** Most matches highlighted at once (the count still covers the whole scrollback). */
 const HIGHLIGHT_LIMIT = 2000;
 let shellMarks = $state.raw<ShellIntegration | null>(null);
-let box = $state<ReturnType<typeof CommandBox>>();
-let room = $state({ width: 0, height: 0 });
-/** Below this the terminal needs the room more than the command box. */
-const BOX_ROOM = { width: 380, height: 300 };
-/** The command box is there: the shell reports its prompt, and there is room. */
-const boxed = $derived(
-  prefs.current.commandBox &&
-    session.integrated &&
-    session.state.kind === "ready" &&
-    room.width >= BOX_ROOM.width &&
-    room.height >= BOX_ROOM.height,
-);
-/** The keyboard goes where commands are written now. */
-function focusLine() {
-  if (box && session.running === null) box.focus();
-  else term?.focus();
-}
 let assist = $state.raw<Assist | null>(null);
 let flash = $state(false);
 let mark = $state.raw<MarkMode | null>(null);
@@ -113,6 +99,36 @@ const picking = new Picking(
   () => host,
   () => session,
 );
+/** Put a command on the line instead of what is typed there, and run it if asked. False: no
+ *  shell waits for one. */
+function place(command: string, run: boolean): boolean {
+  const [t, shell] = [term, shellMarks];
+  if (!t || !shell?.waiting()) return false;
+  const typing = shell.typing();
+  // Several lines are being typed: they can't be put aside.
+  if (!typing && session.integrated) return false;
+  const typed = typing?.text ?? "";
+  const after = shell.after();
+  const lines = command.includes("\n");
+  if (!lines && !after && command.startsWith(typed)) {
+    if (command.length > typed.length) t.input(command.slice(typed.length));
+  } else {
+    const keys = clearKeys([...typed].length, [...after].length);
+    if (keys) t.input(keys);
+    if (lines) t.paste(command);
+    else t.input(command);
+  }
+  const go = () => setTimeout(() => term?.input("\r"), 60);
+  if (run && !assist?.asks(command, go)) go();
+  return true;
+}
+const suggesting = new Suggesting({
+  term: () => term,
+  shell: () => shellMarks,
+  session: () => session,
+  spot: picking.spot,
+  take: (command) => place(command, false),
+});
 const onZoomWheel = wheelZoom(
   () => prefs.current.wheelZoom,
   (step) => prefs.zoom(step),
@@ -238,6 +254,7 @@ $effect(() => {
       session,
       marking,
       assist: () => assist,
+      suggesting,
       copy: copySelection,
       paste: () => void pasting.fromClipboard(),
       history: picking.history,
@@ -283,10 +300,7 @@ $effect(() => {
         const text = t.getSelection();
         if (text) void navigator.clipboard.writeText(text);
       },
-      paste: () => {
-        if (box?.focused()) void navigator.clipboard.readText().then((s) => box?.insert(s));
-        else void pasting.fromClipboard();
-      },
+      paste: () => void pasting.fromClipboard(),
       selectAll: () => t.selectAll(),
       cursor: () => ({
         col: t.buffer.active.cursorX,
@@ -314,10 +328,15 @@ $effect(() => {
       hasPrompts: shell.hasPrompts,
       viewportY: () => t.buffer.active.viewportY,
       scrollToLine: (line) => t.scrollToLine(line),
+      waiting: shell.waiting,
+      place,
     });
+    t.onWriteParsed(() => suggesting.follow());
+    t.buffer.onBufferChange(() => suggesting.close());
+    // Clicked elsewhere, or in the text: the list was for the line before that.
+    t.textarea?.addEventListener("blur", () => setTimeout(suggesting.close));
+    host.addEventListener("mousedown", suggesting.close, true);
 
-    /** The keyboard went to the command box: to the shell that is still this terminal. */
-    let atBox = false;
     const send = (s: string) => {
       const bytes = encoder.encode(s);
       session.write(bytes);
@@ -325,18 +344,6 @@ $effect(() => {
       shell.typed(s);
     };
     t.onData((s) => {
-      if (s === "\x1b[O") {
-        // Where the keyboard went is known a moment later.
-        setTimeout(() => {
-          atBox = box?.focused() ?? false;
-          if (!atBox) send(s);
-        });
-        return;
-      }
-      if (s === "\x1b[I" && atBox) {
-        atBox = false;
-        return;
-      }
       if (helper.holds(s)) return;
       // Typed at a prompt, `;;` picks a snippet; the second one is sent only if you don't.
       if (picking.typed(s)) return;
@@ -419,6 +426,33 @@ $effect(() => {
   void prefs.current.suggest;
   assist?.refresh();
 });
+$effect(() => {
+  void prefs.current.blocks;
+  shellMarks?.redraw();
+});
+// Dropped, or another connection: whatever comes next is a new shell.
+$effect(() => {
+  if (session.state.kind !== "ready") untrack(() => shellMarks?.reset());
+});
+
+// Quiet colours for output that has none.
+$effect(() => {
+  const [t, shell] = [term, shellMarks];
+  if (!t || !shell || !prefs.current.colorOutput) return;
+  const { ansi } = terminalColors(spec, prefs.current.bgLift);
+  const colors = {
+    link: ansi.blue,
+    address: ansi.cyan,
+    path: ansi.blue,
+    error: ansi.red,
+    warning: ansi.yellow,
+    good: ansi.green,
+  };
+  const paint = new OutputColors(t, () => colors, shell.isPrompt);
+  return () => {
+    if (term) paint.dispose();
+  };
+});
 
 // Pictures (Sixel, iTerm2): the decoder is loaded apart, so it costs nothing at start.
 $effect(() => {
@@ -444,6 +478,8 @@ $effect(() => {
   const t = term;
   const p = prefs.current;
   const theme = xtermTheme(p);
+  // As root the cursor itself warns.
+  if (session.root) theme.cursor = theme.red;
   void appearance.current.motion;
   if (!t) return;
   if (p.cursorGlide && motionLevel() === "full") {
@@ -461,8 +497,7 @@ $effect(() => {
 
 $effect(() => {
   // Again when a page that covered it closes.
-  void box;
-  if (active && term && !searching && !chrome.page) untrack(focusLine);
+  if (active && term && !searching && !chrome.page) term.focus();
 });
 // Connected: take the keyboard back from the questions on the way (password, server key), but
 // never from a box someone types in elsewhere.
@@ -470,7 +505,7 @@ const ready = $derived(session.state.kind === "ready");
 $effect(() => {
   if (!ready || !active || !term || chrome.page) return;
   const at = document.activeElement;
-  if (!at || at === document.body || at.closest("[data-connecting]")) untrack(focusLine);
+  if (!at || at === document.body || at.closest("[data-connecting]")) term.focus();
 });
 
 // Highlights worked out from this terminal's own colours, so every theme reads well.
@@ -496,12 +531,11 @@ function saveSnippet(text: string) {
 function closeSearch() {
   searching = false;
   search?.clearDecorations();
-  focusLine();
+  term?.focus();
 }
 </script>
 
-<div class="flex h-full w-full flex-col" bind:clientWidth={room.width} bind:clientHeight={room.height}>
-<div class="relative min-h-0 w-full flex-1" class:flash>
+<div class="relative h-full w-full" class:flash class:at-root={session.root}>
   <div class="h-full w-full" bind:this={host} onpastecapture={pasting.guard}></div>
   <TerminalDrop {session} paste={(text) => term?.paste(text)} />
   {#if links.at}<LinkTip {...links.at} />{/if}
@@ -532,6 +566,7 @@ function closeSearch() {
       oncancel={() => picking.command(null)}
     />
   {/if}
+  <SuggestList {suggesting} />
   {#if mark?.on}
     <p class="mark" role="status">
       <b>Selecting</b> <Kbd keys="Arrows" /> move <Kbd keys="Shift" /> extend <Kbd keys="Enter" /> copy <Kbd keys="Esc" /> stop
@@ -552,10 +587,6 @@ function closeSearch() {
     <FixBar {session} ondone={() => term?.focus()} />
   {/if}
   <PasteAsk {pasting} {session} />
-</div>
-{#if boxed && term && shellMarks && assist}
-  <CommandBox bind:this={box} {session} {term} {assist} shell={shellMarks} onhistory={() => { term?.focus(); picking.history(); }} />
-{/if}
 </div>
 
 <style>

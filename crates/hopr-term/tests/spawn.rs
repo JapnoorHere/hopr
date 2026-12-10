@@ -34,6 +34,7 @@ async fn local_shell_echoes_a_command() {
         &LocalStart {
             cwd: None,
             integrate: true,
+            spaced: true,
         },
         100,
         30,

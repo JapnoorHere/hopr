@@ -12,6 +12,7 @@ import { appear, rise, sink } from "$lib/motion";
 import { motion, motionLevel } from "$lib/platform";
 import { toast } from "$lib/ui/toast.svelte";
 import AuthPromptCard from "./AuthPromptCard.svelte";
+import BlockBar from "./BlockBar.svelte";
 import ConnectCard from "./ConnectCard.svelte";
 import ConnectFailed from "./ConnectFailed.svelte";
 import ConnectStage from "./ConnectStage.svelte";
@@ -40,6 +41,11 @@ let pane = $state<HTMLDivElement>();
 // Esc cancels a connection in progress, in the focused pane, unless you're typing elsewhere
 // (a drawer's search box, a dialog); those keep Esc for themselves.
 function onWindowKey(e: KeyboardEvent) {
+  if (e.key === "Escape" && session.blockMenu) {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    return closeMenu();
+  }
   if (e.key !== "Escape" || !active || !busy) return;
   const t = e.target;
   if (t instanceof Node && t !== document.body && !pane?.contains(t)) return;
@@ -87,18 +93,29 @@ $effect(() => {
   );
 });
 
-// Command block actions (terminal revamp T4), from an exit chip or the pinned header.
+// What to do with a command that ran, from the buttons on it.
+/** The pointer left the buttons. Taking them away counts as leaving too, and that comes in the
+ *  middle of an update: act after it. */
+function leaveBlock(e: MouseEvent) {
+  // Back over the text: the terminal follows the pointer itself.
+  if (e.relatedTarget instanceof Element && e.relatedTarget.closest(".xterm")) return;
+  setTimeout(() => (session.block = null));
+}
+function closeMenu() {
+  session.blockMenu = null;
+  pane?.querySelector<HTMLElement>(".xterm-helper-textarea")?.focus();
+}
 async function copyText(text: string, what: string) {
   await navigator.clipboard.writeText(text);
   toast.success(`${what} copied`);
-  session.blockMenu = null;
+  if (session.blockMenu) closeMenu();
 }
 function rerun(command: string) {
+  closeMenu();
   // On production it is typed, and yours to run.
   const prod = session.environment === "prod";
-  session.write(new TextEncoder().encode(prod ? command : `${command}\r`));
-  if (prod) toast.info("This is production: press Enter to run it");
-  session.blockMenu = null;
+  if (!session.place(command, !prod)) toast.info("Something is still running here");
+  else if (prod) toast.info("This is production: press Enter to run it");
 }
 function saveSnippet(command: string) {
   snippets.newFrom(command);
@@ -155,11 +172,10 @@ $effect(() => {
 <div
   bind:this={pane}
   style:background
-  class="relative h-full w-full pt-3 pb-2 pl-3.5"
+  class="relative h-full w-full pt-4 pb-3 pl-5"
   class:revealing
   class:ended={ended}
   class:beam-border={broadcast.includes(session.key)}
-  class:prod={session.environment === "prod"}
   class:broadcasting={broadcast.includes(session.key)}
   data-broadcasting={broadcast.includes(session.key) ? "" : undefined}
 >
@@ -167,7 +183,7 @@ $effect(() => {
     {@const Terminal = terminalEngine.view}
     <Terminal {session} {active} {shown} />
   {/if}
-  {#if session.target.kind === "host"}<IntegrateOffer {session} />{/if}
+  <IntegrateOffer {session} />
   {#if waiting}
     <p class="absolute top-4 left-5 text-sm text-muted" role="status" in:fade={{ duration: motion(160) }}>
       Waiting for the {session.target.kind === "local" ? "shell" : "server's shell"}…
@@ -191,9 +207,20 @@ $effect(() => {
       {/if}
     </button>
   {/if}
+  {#if session.block && !session.blockMenu}
+    {@const b = session.block}
+    <BlockBar
+      block={b}
+      onleave={leaveBlock}
+      oncopy={() => copyText([b.command, b.output()].filter(Boolean).join("\n"), "Command and output")}
+      onagain={() => rerun(b.command)}
+      onsave={() => saveSnippet(b.command)}
+      onmore={(e) => (session.blockMenu = { command: b.command, output: b.output(), x: e.clientX - 200, y: e.clientY })}
+    />
+  {/if}
   {#if session.blockMenu}
     {@const bm = session.blockMenu}
-    <button type="button" class="menu-scrim" aria-label="Close menu" onclick={() => (session.blockMenu = null)}></button>
+    <button type="button" class="menu-scrim" aria-label="Close menu" onclick={closeMenu}></button>
     <div
       class="block-menu"
       role="menu"
@@ -250,12 +277,9 @@ $effect(() => {
 </div>
 
 <style>
-  /* Production, and typing into several at once, show as a line along the edge. */
+  /* Typing into several at once shows as a line along the edge. */
   .broadcasting {
     box-shadow: inset 3px 0 0 var(--accent);
-  }
-  .prod {
-    box-shadow: inset 3px 0 0 var(--danger);
   }
   /* A finished session fades back so it doesn't read as live; scrollback stays readable. */
   .relative :global(.xterm) {

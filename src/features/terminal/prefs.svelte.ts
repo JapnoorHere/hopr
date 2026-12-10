@@ -1,23 +1,22 @@
 /** Reactive terminal preferences, saved per device. */
 import { readJson, readText, writeJson, writeText } from "$lib/storage";
-import { FONT_SIZE, parsePrefs, type TerminalPrefs } from "./prefs";
+import { DEFAULT_PREFS, FONT_SIZE, movedPrefs, parsePrefs, type TerminalPrefs } from "./prefs";
 
 const KEY = "hopr.terminal";
-/** Set once the new look's font has had its turn. */
+/** Which look the saved preferences were moved to. */
 const LOOK_KEY = "hopr.terminal.look";
 
-/** Someone who never chose a font gets the new one, once; a font they chose stays. */
+/** People who never chose a font or size get the ones of the new look, once. */
 function moveToNewLook() {
-  if (readText(LOOK_KEY) === "2") return;
-  writeText(LOOK_KEY, "2");
+  const look = Number(readText(LOOK_KEY)) || 1;
+  if (look >= 3) return;
+  writeText(LOOK_KEY, "3");
   const saved = readJson<Record<string, unknown> | null>(
     KEY,
     (v) => v as Record<string, unknown> | null,
     null,
   );
-  if (!saved || (saved.fontFamily !== undefined && saved.fontFamily !== "Commit Mono")) return;
-  const { fontFamily: _font, lineHeight, ...kept } = saved;
-  writeJson(KEY, lineHeight === undefined || lineHeight === 1.2 ? kept : { ...kept, lineHeight });
+  if (saved) writeJson(KEY, movedPrefs(saved, look));
 }
 moveToNewLook();
 
@@ -35,7 +34,7 @@ class PrefsStore {
   }
 
   zoom(step: number) {
-    const size = step === 0 ? 14 : this.current.fontSize + step;
+    const size = step === 0 ? DEFAULT_PREFS.fontSize : this.current.fontSize + step;
     this.update({ fontSize: Math.min(FONT_SIZE.max, Math.max(FONT_SIZE.min, size)) });
   }
 }

@@ -24,7 +24,7 @@ const SHELLS = /^(ba|z|da|k|fi)?sh$/;
 const SQL_CLIENTS = /^(psql|mysql|mariadb|sqlite3|sqlcmd|clickhouse-client|cockroach)$/;
 
 /** Split into words, keeping quoted parts together, and into commands at `;`, `&&`, `|`. */
-function commandsOf(line: string): string[][] {
+export function commandsOf(line: string): string[][] {
   const out: string[][] = [[]];
   let word = "";
   let quoted = false;

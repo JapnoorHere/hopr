@@ -7,7 +7,7 @@ A fast SSH client for Windows, built with Tauri 2, Rust and Svelte 5. Servers, t
 ## What it does
 
 - **Servers:** groups, tags, favourites, production marks, jump servers, import from `~/.ssh/config` and other clients.
-- **Terminal:** splits, tabs or a side list, a command box with history and saved commands, a question before dangerous commands on production, recordings you can replay.
+- **Terminal:** splits, tabs or a side list, results and buttons on every command, past and saved commands at the cursor (Ctrl+Space), quiet colours for plain output, a question before dangerous commands on production, recordings you can replay.
 - **Files:** browse, edit in place, move between this computer and a server, compare two folders.
 - **Tunnels, saved commands, run on many servers at once.**
 - **Vault:** passwords and keys are encrypted on this computer with your master password.

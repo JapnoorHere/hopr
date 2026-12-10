@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_PREFS, decodeOsc52, parsePrefs } from "./prefs";
+import { DEFAULT_PREFS, decodeOsc52, movedPrefs, parsePrefs } from "./prefs";
 
 describe("terminal prefs", () => {
   it("fills defaults and clamps values", () => {
@@ -22,5 +22,16 @@ describe("terminal prefs", () => {
     expect(decodeOsc52(`c;${btoa("héllo".replace("é", "e"))}`)).toBe("hello");
     expect(decodeOsc52("c;?")).toBeNull();
     expect(decodeOsc52("c;%%%")).toBeNull();
+  });
+});
+
+describe("movedPrefs", () => {
+  it("lets go of old defaults and keeps choices", () => {
+    expect(movedPrefs({ fontFamily: "Commit Mono", lineHeight: 1.2, fontSize: 14 }, 1)).toEqual({});
+    expect(movedPrefs({ fontSize: 14, lineHeight: 1.35, suggest: false }, 2)).toEqual({
+      suggest: false,
+    });
+    const chosen = { fontFamily: "Commit Mono", fontSize: 16, lineHeight: 1.2 };
+    expect(movedPrefs(chosen, 2)).toEqual(chosen);
   });
 });
