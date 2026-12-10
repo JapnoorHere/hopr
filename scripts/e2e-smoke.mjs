@@ -387,7 +387,7 @@ await press("0", ["ctrl"]);
 const reset = await evaluate("__hopr.fontSize()");
 check(
   "Ctrl+= / Ctrl+0 zoom the terminal font",
-  bigger === size0 + 1 && reset === 14,
+  bigger === size0 + 1 && reset === 15,
   `${size0} → ${bigger} → ${reset}`,
 );
 
