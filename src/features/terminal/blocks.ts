@@ -7,7 +7,7 @@ import { BlockLayer, failed, type Shape, STOPPED } from "./blocklayer";
 import { readLines } from "./buffer";
 import type { Rows } from "./fast-search";
 import { prefs } from "./prefs.svelte";
-import { needle, reanchor } from "./reanchor";
+import { needle, reanchor, shows } from "./reanchor";
 import type { TerminalSession } from "./terminal-session.svelte";
 
 /** Prompts kept (older ones are dropped with their scrollback anyway). */
@@ -31,6 +31,8 @@ export interface Entry {
   prompt: IMarker;
   /** What its row says, to find it again after a resize. */
   text: string;
+  /** Output without a line end stands before it. */
+  midRow: boolean;
   /** Where the output starts, and the line after its end. */
   out: IMarker | null;
   end: IMarker | null;
@@ -65,8 +67,19 @@ export class CommandBlocks {
   /** The one under the pointer. */
   #hot: Entry | null = null;
 
-  /** `moved` hears how many rows the prompt being typed at went down (negative: up). */
-  constructor(t: Terminal, session: TerminalSession, moved: (rows: number) => void) {
+  /** Look again, a little later, where the rows of the commands are. */
+  #settle = () => {};
+  /** Output belongs to a resize until then. */
+  #until = 0;
+
+  /** `moved` hears how many rows the prompt being typed at went down (negative: up), and
+   *  `settled` that every mark is where its text is. */
+  constructor(
+    t: Terminal,
+    session: TerminalSession,
+    moved: (rows: number) => void,
+    settled: () => void,
+  ) {
     this.#t = t;
     this.#session = session;
     this.#layer = new BlockLayer(
@@ -85,17 +98,20 @@ export class CommandBlocks {
         });
     });
     let timer: ReturnType<typeof setTimeout> | undefined;
-    let until = 0;
-    const settle = () => {
+    this.#settle = () => {
       clearTimeout(timer);
-      timer = setTimeout(() => this.#repair(moved), SETTLE_MS);
+      timer = setTimeout(() => {
+        timer = undefined;
+        this.#repair(moved);
+        settled();
+      }, SETTLE_MS);
     };
     t.onResize(() => {
-      until = Date.now() + REPAINT_MS;
-      settle();
+      this.#until = Date.now() + REPAINT_MS;
+      this.#settle();
     });
     t.onWriteParsed(() => {
-      if (Date.now() < until) settle();
+      if (Date.now() < this.#until || timer !== undefined) this.#settle();
     });
   }
 
@@ -103,10 +119,40 @@ export class CommandBlocks {
     return this.#t.buffer.active.getLine(line)?.translateToString(true) ?? "";
   }
 
+  /** Whether the row of a command still shows it: programs clear and draw over rows without a
+   *  word. Rows that scrolled off the screen don't change any more. */
+  #intact(e: Entry): boolean {
+    const { line } = e.prompt;
+    if (e.prompt.isDisposed) return false;
+    if (line < this.#t.buffer.active.baseY) return true;
+    return shows(this.#row(line), e.text, this.#t.cols);
+  }
+
+  /** Let go of the commands that don't pass, with everything drawn for them. */
+  #keep(fits: (e: Entry) => boolean) {
+    const gone = this.#entries.filter((e) => !fits(e));
+    if (!gone.length) return;
+    this.#entries = this.#entries.filter(fits);
+    for (const e of gone) {
+      e.mark?.dispose();
+      e.prompt.dispose();
+      if (this.#hot === e) {
+        this.#hot = null;
+        this.#session.block = null;
+      }
+    }
+    this.#pin();
+  }
+
   /** A new prompt starts at `marker`. */
   prompt(marker: IMarker): Entry {
+    // Prompts only go down: whatever is here or further down is from before the screen was
+    // cleared. After a resize a console may draw its rows elsewhere first (see `#repair`).
+    if (Date.now() >= this.#until)
+      this.#keep((e) => !e.prompt.isDisposed && e.prompt.line < marker.line);
     const e: Entry = {
       prompt: marker,
+      midRow: this.#t.buffer.active.cursorX > 0,
       text: "",
       out: null,
       end: null,
@@ -133,13 +179,15 @@ export class CommandBlocks {
     this.#layer.update();
   }
 
-  /** Remember how the row of a prompt reads now. */
-  read(e: Entry) {
+  /** Remember how the row of a prompt reads now, or that it reads `text` with more after it. */
+  read(e: Entry, text?: string) {
     if (e.prompt.isDisposed) return;
     // Some prompts begin with an empty line (Git Bash): the command starts below it.
     const buf = this.#t.buffer.active;
     const cursor = buf.baseY + buf.cursorY;
     let line = e.prompt.line;
+    if (e.midRow && line < cursor) line++;
+    e.midRow = false;
     while (line < cursor && !this.#row(line)) line++;
     if (line !== e.prompt.line) {
       const marker = this.#t.registerMarker(line - cursor);
@@ -148,12 +196,13 @@ export class CommandBlocks {
         e.prompt = marker;
       }
     }
-    e.text = needle(this.#row(e.prompt.line));
+    e.text = needle(text ?? this.#row(e.prompt.line));
   }
 
   /** What was run at `e` ended. */
   finish(e: Entry, done: Done) {
-    e.done = done;
+    // Nothing ran (Enter on an empty line, Ctrl+C): the result is an older command's.
+    e.done = done.command ? done : { ...done, exit: null };
     e.end = this.#t.registerMarker(0) ?? null;
     e.endsAtStart = this.#t.buffer.active.cursorX === 0;
     if (done.command) this.#session.lastOutput = () => this.#output(e);
@@ -219,12 +268,23 @@ export class CommandBlocks {
     const t = this.#t;
     const buf = t.buffer.active;
     const out: Shape[] = [];
+    // Where the next one begins: a command never reaches into it.
+    let next = Number.POSITIVE_INFINITY;
     for (let i = this.#entries.length - 1; i >= 0; i--) {
       const e = this.#entries[i];
-      if (!e || e.prompt.isDisposed || e.prompt.line > bottom) continue;
+      if (!e || e.prompt.isDisposed) continue;
       const from = e.prompt.line;
+      if (!this.#intact(e)) {
+        if (e.text) this.#settle();
+        continue;
+      }
+      const limit = next - 1;
+      next = Math.min(next, from);
+      if (from > bottom) continue;
       if (e.done) {
-        const to = this.#end(e);
+        let to = Math.max(from, Math.min(this.#end(e), limit));
+        // Blank rows at the end aren't part of it, unless more was cut off than fits here.
+        while (to > from && to <= bottom && !this.#row(to)) to--;
         if (to >= top) {
           const label = e.done.command ? ending(e.done) : "";
           // Never over the command itself, or a prompt at the right.
@@ -281,7 +341,7 @@ export class CommandBlocks {
         const box = screen.getBoundingClientRect();
         const h = box.height / t.rows;
         const line = buf.viewportY + Math.floor((y - box.top) / h);
-        next = this.#last((e) => !e.prompt.isDisposed && e.prompt.line <= line);
+        next = this.#last((e) => e.prompt.line <= line && this.#intact(e));
         if (!next?.done?.command || this.#end(next) < line) next = undefined;
         // With its command pinned above, the buttons go below that.
         if (next)
@@ -378,7 +438,8 @@ export class CommandBlocks {
       }
       this.#flag(e);
     });
-    this.#entries = this.#entries.filter((e) => !e.prompt.isDisposed);
+    const last = this.#entries.at(-1);
+    this.#keep((e) => !e.prompt.isDisposed && (e.text ? this.#intact(e) : e === last));
     this.redraw();
   }
 }

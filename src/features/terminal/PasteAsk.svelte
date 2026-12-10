@@ -8,6 +8,14 @@ import type { TerminalSession } from "./terminal-session.svelte";
 let { pasting, session }: { pasting: Pasting; session: TerminalSession } = $props();
 const prod = $derived(session.environment === "prod");
 
+/** The prompt is in the upper half: the question goes below it. */
+const below = $derived.by(() => {
+  void pasting.text;
+  void pasting.offered;
+  const c = session.cursor;
+  return !!c && c.row < c.rows / 2;
+});
+
 /** The first lines about to be pasted, so you can see what would run. */
 function preview(text: string): string {
   const lines = text.trimEnd().split(/\r\n|\r|\n/);
@@ -20,13 +28,13 @@ function preview(text: string): string {
 
 {#if pasting.text}
   {@const { text, lines } = pasting.text}
-  <AskStrip label="Confirm paste" yes="Paste" no="Cancel" onanswer={pasting.answer}>
+  <AskStrip {below} label="Confirm paste" yes="Paste" no="Cancel" onanswer={pasting.answer}>
     Paste {lines} line{lines === 1 ? "" : "s"}{prod ? " into a production server" : ""}? <span class="text-muted">Each line runs as a command.</span>
     {#if prod && danger(text)}<span class="text-danger">One of them {danger(text)}.</span>{/if}
     <pre class="lines">{preview(text)}</pre>
   </AskStrip>
 {:else if pasting.offered !== null}
-  <AskStrip label="Allow clipboard write" unasked yes="Allow" no="Deny" onanswer={pasting.answerOffer}>
+  <AskStrip {below} label="Allow clipboard write" unasked yes="Allow" no="Deny" onanswer={pasting.answerOffer}>
     <span class="block truncate">
       The server wants to copy {pasting.offered.length} characters to your clipboard.
       <span class="text-muted">“{pasting.offered.slice(0, 40)}{pasting.offered.length > 40 ? "…" : ""}”</span>

@@ -1,5 +1,5 @@
 <script lang="ts">
-/** A question across the top of a terminal (paste several lines? let the server copy?). */
+/** A question across a terminal, at the end where the prompt isn't (paste several lines? let the server copy?). */
 
 import type { Snippet } from "svelte";
 import { takeFocus } from "$lib/focus";
@@ -8,13 +8,14 @@ interface Props {
   label: string;
   /** Not asked for by the person at the keys (a server did it): Enter must not say yes. */
   unasked?: boolean;
+  below?: boolean;
   yes: string;
   no: string;
   onanswer: (ok: boolean) => void;
   children: Snippet;
 }
 
-let { label, unasked = false, yes, no, onanswer, children }: Props = $props();
+let { label, unasked = false, below = false, yes, no, onanswer, children }: Props = $props();
 
 function onkeydown(e: KeyboardEvent) {
   if (e.key !== "Escape") return;
@@ -24,7 +25,7 @@ function onkeydown(e: KeyboardEvent) {
 </script>
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<div class="strip" role="alertdialog" tabindex="-1" aria-label={label} {onkeydown}>
+<div class="strip" class:below role="alertdialog" tabindex="-1" aria-label={label} {onkeydown}>
   <div class="words">{@render children()}</div>
   <span class="answers"><button type="button" class="btn-ghost" onclick={() => onanswer(false)}>{no}</button>
   <button type="button" class="btn-primary" {@attach !unasked && takeFocus} onclick={() => onanswer(true)}>{yes}</button></span>
@@ -47,6 +48,10 @@ function onkeydown(e: KeyboardEvent) {
 
     border-radius: 28px;
     box-shadow: var(--shadow-pop);
+  }
+  .strip.below {
+    top: auto;
+    bottom: 12px;
   }
   .words {
     flex: 1 1 200px;

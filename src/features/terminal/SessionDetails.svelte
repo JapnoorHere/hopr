@@ -12,7 +12,14 @@ import { ENCODINGS } from "./encoding";
 import { describeState } from "./state";
 import type { TerminalSession } from "./terminal-session.svelte";
 
-let { session: s }: { session: TerminalSession } = $props();
+let { session }: { session: TerminalSession | undefined } = $props();
+// While the panel slides away the session may be closed: the last one stays in it.
+// svelte-ignore state_referenced_locally
+let last = session as TerminalSession;
+const s = $derived.by(() => {
+  if (session) last = session;
+  return last;
+});
 
 const host = $derived(s.target.kind === "host" ? library.host(s.target.hostId) : undefined);
 const group = $derived(library.groups.find((g) => g.id === host?.groupId)?.name);

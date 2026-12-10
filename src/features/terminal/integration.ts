@@ -38,6 +38,8 @@ export interface ShellIntegration {
   reset(): void;
   /** Draw the blocks again (a setting or the theme changed). */
   redraw(): void;
+  /** The screen was cleared from outside the shell: find the prompt again. */
+  cleared(): void;
 }
 
 /** This long without output, and what is on the cursor's line may be a prompt. */
@@ -51,7 +53,8 @@ export function attachShellIntegration(
   session: TerminalSession,
 ): ShellIntegration {
   // Shell integration (OSC 133/633/7): commands with exit codes, cwd, prompt marks.
-  type Spot = { marker: IMarker; col: number };
+  /** `prompt`: what its row says left of it. */
+  type Spot = { marker: IMarker; col: number; prompt: string };
   let inputAt: Spot | null = null;
   /** The prompt being typed at, or whose command runs. */
   let current: Entry | null = null;
@@ -59,7 +62,47 @@ export function attachShellIntegration(
   let outAt: IMarker | null = null;
   const spot = (): Spot | null => {
     const marker = t.registerMarker(0);
-    return marker ? { marker, col: t.buffer.active.cursorX } : null;
+    const buf = t.buffer.active;
+    const col = buf.cursorX;
+    const prompt = buf.getLine(buf.baseY + buf.cursorY)?.translateToString(false, 0, col) ?? "";
+    return marker ? { marker, col, prompt } : null;
+  };
+  /** The prompt still reads the same there. */
+  const inPlace = (at: Spot, line = at.marker.isDisposed ? -1 : at.marker.line) =>
+    t.buffer.active.getLine(line)?.translateToString(false, 0, at.col) === at.prompt;
+  /** How far up from the cursor the line being typed can begin. */
+  const REACH = 20;
+  /** Where the line being typed begins. Clearing the screen (Ctrl+L, Hopr's own Clear) moves the
+   *  prompt or drops its mark, and the shell says nothing: then it is found by how it reads. */
+  const input = (): Spot | null => {
+    const at = inputAt;
+    if (!at?.prompt.trim()) return at;
+    const buf = t.buffer.active;
+    if (buf.type === "alternate" || inPlace(at)) return at;
+    const cursor = buf.baseY + buf.cursorY;
+    for (let line = cursor; line >= Math.max(0, cursor - REACH); line--) {
+      if (!inPlace(at, line)) continue;
+      const marker = t.registerMarker(line - cursor);
+      if (!marker) return at;
+      at.marker.dispose();
+      inputAt = { ...at, marker };
+      return inputAt;
+    }
+    return at;
+  };
+  /** The prompt that waits has its mark again, if clearing the screen took it. */
+  const heal = () => {
+    if (!tracker.integrated || tracker.running) return;
+    const at = input();
+    if (!at || at.marker.isDisposed) return;
+    if (current && !current.prompt.isDisposed) return;
+    const buf = t.buffer.active;
+    const marker = t.registerMarker(at.marker.line - buf.baseY - buf.cursorY);
+    if (!marker) return;
+    current = blocks.prompt(marker);
+    current.midRow = false;
+    blocks.read(current, at.prompt);
+    blocks.redraw();
   };
   /** Text from a spot to the cursor: what was typed at the prompt. */
   const readFrom = (s: Spot): string => {
@@ -106,13 +149,18 @@ export function attachShellIntegration(
       text += buf.getLine(i)?.translateToString(!buf.getLine(i + 1)?.isWrapped) ?? "";
     return text;
   };
-  const blocks = new CommandBlocks(t, session, (rows) => {
-    // The line being typed moved along with its prompt.
-    if (!inputAt || inputAt.marker.isDisposed) return;
-    const buf = t.buffer.active;
-    const marker = t.registerMarker(inputAt.marker.line + rows - buf.baseY - buf.cursorY);
-    inputAt = marker ? { marker, col: inputAt.col } : null;
-  });
+  const blocks = new CommandBlocks(
+    t,
+    session,
+    (rows) => {
+      // The line being typed moved along with its prompt.
+      if (!inputAt || inputAt.marker.isDisposed || inPlace(inputAt)) return;
+      const buf = t.buffer.active;
+      const marker = t.registerMarker(inputAt.marker.line + rows - buf.baseY - buf.cursorY);
+      inputAt = marker ? { ...inputAt, marker } : null;
+    },
+    () => heal(),
+  );
 
   // Click on the line being typed to move the cursor there (arrow keys are sent). Only
   // at a prompt that shell integration recognised, never in full-screen programs.
@@ -133,7 +181,10 @@ export function attachShellIntegration(
     if (dx === 0) return;
     session.write(encoder.encode((dx > 0 ? "\x1b[C" : "\x1b[D").repeat(Math.abs(dx))));
   });
-  const tracker = new CommandTracker(() => (inputAt ? readFrom(inputAt) : ""));
+  const tracker = new CommandTracker(() => {
+    const at = input();
+    return at ? readFrom(at) : "";
+  });
   /** The cursor's line up to the cursor; "" when there is more after it. */
   const beforeCursor = (): string => {
     const buf = t.buffer.active;
@@ -161,7 +212,8 @@ export function attachShellIntegration(
   };
   /** No news from the shell: see whether a prompt waits at the cursor. */
   const look = () => {
-    if (t.buffer.active.type === "alternate" || (tracker.integrated && !tracker.running)) return;
+    if (t.buffer.active.type === "alternate") return;
+    if (tracker.integrated && !tracker.running) return heal();
     const opener = tracker.running ? opensShell(tracker.command) : null;
     const found = shellPrompt(beforeCursor(), !!opener || !!session.nested);
     if (!found) return;
@@ -191,8 +243,14 @@ export function attachShellIntegration(
       current = marker ? blocks.prompt(marker) : null;
     } else if (m.kind === "input" && !tracker.running) {
       inputAt = spot();
-      // Shells that send only B still get a prompt mark.
-      if (!current && inputAt) current = blocks.prompt(inputAt.marker);
+      // Shells that send only B still get a prompt mark, and so does a prompt that was announced
+      // before the screen was cleared and drawn after it (Ctrl+L in PowerShell).
+      const lost =
+        !current ||
+        current.prompt.isDisposed ||
+        (!!inputAt && current.prompt.line > inputAt.marker.line);
+      const marker = lost ? t.registerMarker(0) : null;
+      if (marker) current = blocks.prompt(marker);
       if (current) blocks.read(current);
       session.root = shellPrompt(beforeCursor(), true)?.root ?? false;
       blocks.redraw();
@@ -290,11 +348,11 @@ export function attachShellIntegration(
     hasPrompts: () => blocks.prompts.length > 0,
     // Without shell integration: from the first key typed. A password shows nothing, so
     // nothing is guessed for it.
-    typing: () => typing(tracker.integrated ? inputAt : typedAt),
+    typing: () => typing(tracker.integrated ? input() : typedAt),
     line: () => {
-      const at = typing(inputAt);
-      return at && inputAt
-        ? { text: readFrom(inputAt), exact: true }
+      const from = input();
+      return from && typing(from)
+        ? { text: readFrom(from), exact: true }
         : { text: screenLine(), exact: false };
     },
     typed: watchTyped,
@@ -320,5 +378,6 @@ export function attachShellIntegration(
       blocks.redraw();
     },
     redraw: () => blocks.redraw(),
+    cleared: heal,
   };
 }

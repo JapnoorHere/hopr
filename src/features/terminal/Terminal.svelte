@@ -314,6 +314,7 @@ $effect(() => {
         search?.clearDecorations();
         t.clearSelection();
         t.clear();
+        shell.cleared();
       },
       serialize: () => serializer.serialize({ scrollback: 5000 }),
       keepable: () =>

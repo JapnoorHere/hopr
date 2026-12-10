@@ -32,7 +32,14 @@ import HostStatus from "./HostStatus.svelte";
 import { hostlist } from "./hostlist.svelte";
 import { library } from "./library.svelte";
 
-let { host: h }: { host: Host } = $props();
+let { host }: { host: Host | undefined } = $props();
+// While the panel slides away there may be no host any more: the last one stays in it.
+// svelte-ignore state_referenced_locally
+let last = host as Host;
+const h = $derived.by(() => {
+  if (host) last = host;
+  return last;
+});
 let menu = $state(false);
 let sessions = $state<ConnectionRecord[]>([]);
 

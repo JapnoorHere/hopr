@@ -1266,6 +1266,24 @@ check(
   exactRows[0]?.cwd ?? "none",
 );
 
+// Clearing takes the marks of what was on the screen with it: Windows blanks the rows without a
+// word, so their red used to stay. An empty line after a failure isn't a failure.
+await typeLine("cmd /c exit 4");
+await waitFor(`__hopr.exitMarks().includes("4")`, 15000);
+await typeLine("");
+await settle(800);
+const reds = () => evaluate(`document.querySelectorAll(".hopr-block.bad").length`);
+const redBefore = await reds();
+await typeLine("clear");
+await settle(1200);
+const redAfter = await reds();
+const nowAt = await evaluate(`document.querySelectorAll(".hopr-now").length`);
+check(
+  "clear in PowerShell leaves no marks behind, only the prompt's",
+  redBefore === 2 && redAfter === 0 && nowAt === 1,
+  `red before ${redBefore}, after ${redAfter}, prompts ${nowAt}`,
+);
+
 // Prompt jumping: scroll up to an earlier prompt and back down.
 await typeLine('1..120 | % { "filler $_" }');
 await settle(800);
