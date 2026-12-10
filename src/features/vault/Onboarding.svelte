@@ -1,6 +1,6 @@
 <script lang="ts">
 /**
- * First run of a profile, in three short steps: a vault, a look, your servers. Or none of
+ * First run of a profile, in short steps: a vault, a look (the first profile's only: all profiles share it), your servers. Or none of
  * them: "Just give me a terminal" starts a shell, and the vault waits until it is needed.
  */
 
@@ -20,12 +20,14 @@ import FieldError from "$lib/ui/FieldError.svelte";
 import VaultForm from "./VaultForm.svelte";
 import { vault } from "./vault.svelte";
 
-const STEPS = ["vault", "look", "servers"] as const;
 // The vault is there already when Hopr reloaded between the steps.
 let at = $state(vault.status?.exists ? 1 : 0);
-const step = $derived(STEPS[at]);
 /** Another profile than the first one: say whose this is, with the way back to the others. */
 const extra = $derived(profiles.list.length > 1 ? profiles.active : undefined);
+const steps = $derived(
+  extra ? (["vault", "servers"] as const) : (["vault", "look", "servers"] as const),
+);
+const step = $derived(steps[at]);
 /** Two rows, so that Continue stays in sight. */
 const LOOKS = ["hopr", "ember", "moss", "tide", "plum", "blush", "catppuccin", "tokyo-night"];
 const looks = FAMILIES.filter((f) => LOOKS.includes(f.id));
@@ -81,7 +83,7 @@ function addOne() {
               <ThemeCard theme={familySpec(f, { dark: isDark(appearance.spec) })} note={f.feel} selected={appearance.current.theme === f.id} onpick={() => appearance.update({ theme: f.id })} />
             {/each}
           </div>
-          <footer><button type="button" class="btn-primary" onclick={() => (at = 2)}>Continue</button></footer>
+          <footer><button type="button" class="btn-primary" onclick={() => at++}>Continue</button></footer>
         {:else}
           <h1>Bring your servers</h1>
           <p>{im.found === null ? "Looking on this computer…" : found.length ? "Hopr found these on this computer. Passwords stay where they are; Hopr asks when you first connect." : "Add the first one now, or later from Home."}</p>
@@ -107,7 +109,7 @@ function addOne() {
       </div>
     {/key}
     <ol aria-label="Setup steps">
-      {#each STEPS as s, i (s)}<li class:on={i === at} aria-current={i === at ? "step" : undefined}><span class="sr-only">Step {i + 1} of {STEPS.length}</span></li>{/each}
+      {#each steps as s, i (s)}<li class:on={i === at} aria-current={i === at ? "step" : undefined}><span class="sr-only">Step {i + 1} of {steps.length}</span></li>{/each}
     </ol>
   </div>
 </div>

@@ -19,21 +19,16 @@ pub const REGISTRY: &str = "profiles.json";
 pub const DEFAULT_ID: &str = "default";
 const NAME_MAX: usize = 40;
 
-/// A profile's colours, so the picker can draw it in its own theme before it is opened.
-#[derive(Serialize, Deserialize, Clone, Type, Debug, PartialEq)]
-pub struct ProfileLook {
-    pub bg: String,
-    pub text: String,
-    pub accent: String,
-}
-
 #[derive(Serialize, Deserialize, Clone, Type, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct Profile {
     pub id: String,
     /// What the person called it. Empty for the original data until they name it.
     pub name: String,
-    /// #rrggbb, the avatar colour.
+    /// The avatar's colour in an older Hopr, which drops profiles without one. Not used any more:
+    /// every avatar has the theme's colour.
+    #[serde(default = "old_color")]
+    #[specta(skip)]
     pub color: String,
     /// Unix seconds.
     #[specta(type = u32)]
@@ -45,7 +40,6 @@ pub struct Profile {
     /// Hosts saved in it, counted while it was open.
     #[serde(default)]
     pub hosts: Option<u32>,
-    pub look: Option<ProfileLook>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -103,15 +97,18 @@ fn io(e: std::io::Error) -> AppError {
     AppError::new(ErrorCode::Storage, format!("Profiles: {e}"))
 }
 
+fn old_color() -> String {
+    "#7aa2f7".to_owned()
+}
+
 fn original(created_at: u64) -> Profile {
     Profile {
         id: DEFAULT_ID.to_owned(),
         name: String::new(),
-        color: "#7aa2f7".to_owned(),
+        color: old_color(),
         created_at,
         last_used: None,
         hosts: None,
-        look: None,
     }
 }
 
@@ -137,8 +134,10 @@ impl Registry {
 
     /// Drop anything malformed and make sure the original data is always listed.
     fn repaired(mut self) -> Self {
-        self.profiles
-            .retain(|p| valid_id(&p.id) && valid_color(&p.color));
+        self.profiles.retain(|p| valid_id(&p.id));
+        for p in self.profiles.iter_mut().filter(|p| !valid_color(&p.color)) {
+            p.color = old_color();
+        }
         let mut seen = std::collections::HashSet::new();
         self.profiles.retain(|p| seen.insert(p.id.clone()));
         if !self.profiles.iter().any(|p| p.id == DEFAULT_ID) {
@@ -187,45 +186,28 @@ impl Registry {
         Ok(name.to_owned())
     }
 
-    pub fn create(&mut self, name: &str, color: &str) -> Result<Profile, AppError> {
+    pub fn create(&mut self, name: &str) -> Result<Profile, AppError> {
         let name = self.check_name(name, None)?;
-        if !valid_color(color) {
-            return Err(AppError::invalid("Pick a colour"));
-        }
         let p = Profile {
             id: uuid::Uuid::new_v4().hyphenated().to_string(),
             name,
-            color: color.to_owned(),
+            color: old_color(),
             created_at: now(),
             last_used: None,
             hosts: None,
-            look: None,
         };
         self.profiles.push(p.clone());
         Ok(p)
     }
 
-    pub fn update(
-        &mut self,
-        id: &str,
-        name: Option<&str>,
-        color: Option<&str>,
-    ) -> Result<Profile, AppError> {
-        let name = name.map(|n| self.check_name(n, Some(id))).transpose()?;
-        if color.is_some_and(|c| !valid_color(c)) {
-            return Err(AppError::invalid("Pick a colour"));
-        }
+    pub fn rename(&mut self, id: &str, name: &str) -> Result<Profile, AppError> {
+        let name = self.check_name(name, Some(id))?;
         let p = self
             .profiles
             .iter_mut()
             .find(|p| p.id == id)
             .ok_or_else(|| AppError::invalid("That profile no longer exists"))?;
-        if let Some(n) = name {
-            p.name = n;
-        }
-        if let Some(c) = color {
-            p.color = c.to_owned();
-        }
+        p.name = name;
         Ok(p.clone())
     }
 
@@ -420,41 +402,17 @@ pub fn profiles_get(state: S<'_>) -> ProfilesView {
 /// A new, empty profile (its vault is set up the first time it opens).
 #[tauri::command]
 #[specta::specta]
-pub fn profile_create(state: S<'_>, name: String, color: String) -> Result<Profile, AppError> {
-    let p = state.edit(|r| r.create(&name, &color))?;
+pub fn profile_create(state: S<'_>, name: String) -> Result<Profile, AppError> {
+    let p = state.edit(|r| r.create(&name))?;
     std::fs::create_dir_all(dir(&state.root, &p.id)).map_err(io)?;
     Ok(p)
 }
 
-/// Rename a profile or change its colour.
+/// Rename a profile.
 #[tauri::command]
 #[specta::specta]
-pub fn profile_update(
-    state: S<'_>,
-    id: String,
-    name: Option<String>,
-    color: Option<String>,
-) -> Result<Profile, AppError> {
-    state.edit(|r| r.update(&id, name.as_deref(), color.as_deref()))
-}
-
-/// Remember the open profile's theme colours for the picker.
-#[tauri::command]
-#[specta::specta]
-pub fn profile_set_look(state: S<'_>, look: ProfileLook) -> Result<(), AppError> {
-    if ![&look.bg, &look.text, &look.accent]
-        .iter()
-        .all(|c| valid_color(c))
-    {
-        return Err(AppError::invalid("Colours must be #rrggbb"));
-    }
-    let current = state.current();
-    state.edit(|r| {
-        if let Some(p) = r.profiles.iter_mut().find(|p| p.id == current) {
-            p.look = Some(look);
-        }
-        Ok(())
-    })
+pub fn profile_rename(state: S<'_>, id: String, name: String) -> Result<Profile, AppError> {
+    state.edit(|r| r.rename(&id, &name))
 }
 
 /// How many hosts the open profile has, for the picker.
@@ -646,20 +604,19 @@ mod tests {
     #[test]
     fn names_are_required_unique_and_short() {
         let mut reg = Registry::fresh();
-        assert!(reg.create("", "#112233").is_err());
-        let a = reg.create("  Side projects ", "#112233").unwrap();
+        assert!(reg.create("").is_err());
+        let a = reg.create("  Side projects ").unwrap();
         assert_eq!(a.name, "Side projects");
-        assert!(reg.create("side PROJECTS", "#112233").is_err());
-        assert!(reg.create(&"x".repeat(41), "#112233").is_err());
-        assert!(reg.create("Ok", "red").is_err());
+        assert!(reg.create("side PROJECTS").is_err());
+        assert!(reg.create(&"x".repeat(41)).is_err());
         // Renaming to its own name is fine.
-        assert!(reg.update(&a.id, Some("Side projects"), None).is_ok());
+        assert!(reg.rename(&a.id, "Side projects").is_ok());
     }
 
     #[test]
     fn ids_are_safe_folder_names() {
         let mut reg = Registry::fresh();
-        let p = reg.create("A", "#112233").unwrap();
+        let p = reg.create("A").unwrap();
         assert!(valid_id(&p.id));
         assert!(!valid_id("../evil"));
         assert!(!valid_id("C:\\x"));
@@ -671,7 +628,7 @@ mod tests {
     fn the_open_and_the_only_profile_cannot_be_deleted() {
         let mut reg = Registry::fresh();
         assert!(reg.remove(DEFAULT_ID, "other").is_err());
-        let p = reg.create("B", "#112233").unwrap();
+        let p = reg.create("B").unwrap();
         assert!(reg.remove(&p.id, &p.id).is_err());
         reg.last = p.id.clone();
         reg.remove(&p.id, DEFAULT_ID).unwrap();
@@ -698,7 +655,7 @@ mod tests {
     fn a_switch_skips_the_picker_once() {
         let root = temp();
         let mut reg = Registry::fresh();
-        let p = reg.create("C", "#112233").unwrap();
+        let p = reg.create("C").unwrap();
         reg.last = p.id.clone();
         reg.skip_ask_once = true;
         save(&root, &reg).unwrap();
@@ -713,7 +670,7 @@ mod tests {
     fn a_profile_open_in_its_own_window_is_left_alone() {
         let root = temp();
         let mut reg = Registry::fresh();
-        let p = reg.create("Work", "#112233").unwrap();
+        let p = reg.create("Work").unwrap();
         reg.last = p.id.clone();
         reg.ask_at_start = false;
         save(&root, &reg).unwrap();
@@ -725,9 +682,8 @@ mod tests {
         assert!(first.ask_now.load(Ordering::Relaxed));
         assert!(first.elsewhere(&p.id));
         // What one copy saves, the other keeps when it saves too.
-        side.edit(|r| r.update(&p.id, Some("Office"), None))
-            .unwrap();
-        first.edit(|r| r.create("Home lab", "#112233")).unwrap();
+        side.edit(|r| r.rename(&p.id, "Office")).unwrap();
+        first.edit(|r| r.create("Home lab")).unwrap();
         let saved = load(&root);
         assert_eq!(saved.get(&p.id).unwrap().name, "Office");
         assert_eq!(saved.profiles.len(), 3);
@@ -739,7 +695,7 @@ mod tests {
     fn one_profile_can_open_at_every_start() {
         let root = temp();
         let mut reg = Registry::fresh();
-        let p = reg.create("Work", "#112233").unwrap();
+        let p = reg.create("Work").unwrap();
         reg.ask_at_start = false;
         reg.always = Some(p.id.clone());
         save(&root, &reg).unwrap();
@@ -775,5 +731,18 @@ mod tests {
         delete_data(&root, DEFAULT_ID).unwrap();
         assert!(!root.join("hopr.db").exists());
         assert!(other.exists());
+    }
+
+    #[test]
+    fn profiles_of_an_older_hopr_stay_and_keep_a_colour_for_it() {
+        let saved = r##"{"profiles":[
+            {"id":"default","name":"","color":"#bb9af7","createdAt":1,"look":{"bg":"#000000","text":"#ffffff","accent":"#ff0000"}},
+            {"id":"6f1c9a52-6a0e-4a3b-9c55-0d5b1f1f7a10","name":"Work","color":"red","createdAt":2,"look":null},
+            {"id":"6f1c9a52-6a0e-4a3b-9c55-0d5b1f1f7a11","name":"Lab","createdAt":3}
+        ],"last":"default"}"##;
+        let reg = serde_json::from_str::<Registry>(saved).unwrap().repaired();
+        let colors: Vec<_> = reg.profiles.iter().map(|p| p.color.as_str()).collect();
+        assert_eq!(colors, ["#bb9af7", "#7aa2f7", "#7aa2f7"]);
+        assert!(serde_json::to_string(&reg).unwrap().contains(r#""color""#));
     }
 }

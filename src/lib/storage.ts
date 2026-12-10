@@ -3,8 +3,8 @@
  * data, a full quota), so every read falls back and every write is best-effort: a setting
  * that can't be saved still applies for this run.
  *
- * Keys that belong to a profile (its theme, layout, recents) go through `scoped(key)`;
- * device-wide ones (fonts, shortcuts, language, panel widths) use the plain key. The original
+ * Keys that belong to a profile (its layout, recents) go through `scoped(key)`;
+ * device-wide ones (the theme, fonts, shortcuts, language, panel widths) use the plain key. The original
  * profile keeps the plain keys, so nothing saved before profiles existed is lost.
  */
 

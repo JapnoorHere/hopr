@@ -5,12 +5,14 @@
  */
 import { wrap } from "$features/vault/vault.svelte";
 import { appearance } from "$lib/design/appearance.svelte";
-import { inkOn, type ThemeSpec } from "$lib/design/themes";
 import { commands, inTauri, type Profile } from "$lib/ipc";
 import { motion } from "$lib/platform";
 import { SWITCHED_KEY, safeSessionStorage, setStorageScope, writeJson } from "$lib/storage";
 import { toast } from "$lib/ui/toast.svelte";
 import { isMainWindow } from "$lib/window";
+import { initials, profileName } from "./initials";
+
+export { profileName } from "./initials";
 
 /** What the "Opening" screen shows; drawn by public/start.js on both sides of the reload. */
 interface Opening {
@@ -73,14 +75,14 @@ class ProfilesStore {
     this.always = v.always;
   }
 
-  async create(name: string, color: string) {
-    const r = wrap(await commands.profileCreate(name, color));
+  async create(name: string) {
+    const r = wrap(await commands.profileCreate(name));
     if (r.ok) await this.refresh();
     return r;
   }
 
-  async update(id: string, patch: { name?: string; color?: string }) {
-    const r = wrap(await commands.profileUpdate(id, patch.name ?? null, patch.color ?? null));
+  async rename(id: string, name: string) {
+    const r = wrap(await commands.profileRename(id, name));
     if (r.ok) await this.refresh();
     return r;
   }
@@ -134,13 +136,12 @@ class ProfilesStore {
 
   #opening(id: string): Opening {
     const p = this.list.find((x) => x.id === id);
-    const { bg, text, accent } = p?.look ?? appearance.appSpec;
-    const color = p?.color ?? accent;
+    const { bg, text, accent } = appearance.spec;
     return {
       name: profileName(p),
-      initial: p ? initial(p) : "?",
-      color,
-      ink: inkOn(color),
+      initial: p ? initials(p, this.list) : "?",
+      color: appearance.tokens.primary,
+      ink: appearance.tokens["primary-fg"],
       bg,
       text,
       accent,
@@ -155,27 +156,6 @@ class ProfilesStore {
     if (!r.ok) toast.error(r.error.message);
     return r.ok;
   }
-
-  /** Keep the open profile's colours in the registry, so the picker can draw it. */
-  #lastLook = "";
-  syncLook(spec: ThemeSpec) {
-    if (!inTauri) return;
-    const look = { bg: spec.bg, text: spec.text, accent: spec.accent };
-    const key = JSON.stringify(look);
-    if (key === this.#lastLook) return;
-    this.#lastLook = key;
-    void commands.profileSetLook(look).then(() => this.refresh());
-  }
 }
 
 export const profiles = new ProfilesStore();
-
-/** What to show for a profile's name (the original data starts unnamed: "Personal"). */
-export function profileName(p: Profile | null | undefined): string {
-  return p?.name || "Personal";
-}
-
-/** The avatar letter. */
-export function initial(p: Profile): string {
-  return (profileName(p).trim()[0] ?? "?").toUpperCase();
-}

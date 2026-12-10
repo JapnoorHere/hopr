@@ -63,12 +63,12 @@ export const DEFAULT_APPEARANCE: Appearance = {
   motion: "system",
 };
 
-const STORAGE_KEY = "hopr.appearance";
-/** Hopr's own look (device-wide): the profile picker, the quick terminal, and every profile
- * that doesn't have its own. */
+/** Hopr's look (device-wide): one for every profile, the profile picker and the quick terminal. */
 const APP_KEY = "hopr.appearance.app";
-/** Per profile: "1" when it has its own look, "0" when it follows Hopr's. */
-const OWN_KEY = "hopr.appearance.own";
+/** Where each profile kept a look of its own, before Hopr had one for all of them. */
+const OLD_KEY = "hopr.appearance";
+/** Per profile: a theme its owner made there was looked for. */
+const MOVED_KEY = "hopr.appearance.moved";
 
 function isDensity(v: unknown): v is Density {
   return typeof v === "string" && Object.hasOwn(DENSITIES, v);
@@ -176,44 +176,21 @@ export function applyAppearance(a: Appearance, root: HTMLElement = document.docu
 }
 
 /** Hopr's look. The first time, it starts as the original profile's, so nothing changes. */
-export function loadAppAppearance(storage = safeStorage()): Appearance {
-  if (readText(APP_KEY, storage) !== null) {
-    return readJson(APP_KEY, parseAppearance, { ...DEFAULT_APPEARANCE }, storage);
-  }
-  const first = readJson(STORAGE_KEY, parseAppearance, { ...DEFAULT_APPEARANCE }, storage);
-  writeJson(APP_KEY, first, storage);
-  return first;
-}
-
-export function saveAppAppearance(a: Appearance, storage = safeStorage()) {
-  writeJson(APP_KEY, a, storage);
-}
-
-/**
- * Whether the open profile has its own look. Decided once for profiles from before Hopr had
- * an app look: one whose saved look differs from Hopr's keeps it.
- */
-export function profileHasOwn(storage = safeStorage()): boolean {
-  const flag = readText(scoped(OWN_KEY), storage);
-  if (flag !== null) return flag === "1";
-  const key = scoped(STORAGE_KEY);
-  const own =
-    key !== STORAGE_KEY &&
-    readText(key, storage) !== null &&
-    JSON.stringify(loadAppearance(storage)) !== JSON.stringify(loadAppAppearance(storage));
-  setProfileOwn(own, storage);
-  return own;
-}
-
-export function setProfileOwn(own: boolean, storage = safeStorage()) {
-  writeText(scoped(OWN_KEY), own ? "1" : "0", storage);
-}
-
-/** The open profile's own appearance (a profile-scoped key). */
 export function loadAppearance(storage = safeStorage()): Appearance {
-  return readJson(scoped(STORAGE_KEY), parseAppearance, { ...DEFAULT_APPEARANCE }, storage);
+  const fresh = { ...DEFAULT_APPEARANCE };
+  const saved = readText(APP_KEY, storage) !== null;
+  const look = readJson(saved ? APP_KEY : OLD_KEY, parseAppearance, fresh, storage);
+  // A theme made in one profile is offered to all of them, once, unless there is one already.
+  const key = scoped(MOVED_KEY);
+  const looked = readText(key, storage) !== null;
+  const made = looked ? null : readJson(scoped(OLD_KEY), parseAppearance, fresh, storage).custom;
+  const moves = !look.custom && !!made;
+  if (moves) look.custom = made;
+  if (!saved || moves) saveAppearance(look, storage);
+  if (!looked) writeText(key, "1", storage);
+  return look;
 }
 
 export function saveAppearance(a: Appearance, storage = safeStorage()) {
-  writeJson(scoped(STORAGE_KEY), a, storage);
+  writeJson(APP_KEY, a, storage);
 }

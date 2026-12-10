@@ -4,7 +4,27 @@
 
 use std::path::{Path, PathBuf};
 
+use tauri::window::Color;
 use tauri::{AppHandle, Manager, Runtime, WebviewWindowBuilder};
+
+/// The Hopr theme's window (`surface-1`) in light and dark: what shows until the page is drawn.
+const LIGHT: Color = Color(0xef, 0xf4, 0xfc, 0xff);
+const DARK: Color = Color(0x0e, 0x11, 0x16, 0xff);
+
+/// Whether Windows is set to light for apps.
+#[cfg(windows)]
+fn system_light() -> bool {
+    use winreg::RegKey;
+    use winreg::enums::HKEY_CURRENT_USER;
+    RegKey::predef(HKEY_CURRENT_USER)
+        .open_subkey(r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize")
+        .and_then(|k| k.get_value::<u32, _>("AppsUseLightTheme"))
+        .is_ok_and(|v| v == 1)
+}
+#[cfg(not(windows))]
+fn system_light() -> bool {
+    false
+}
 
 /// WebView2's own defaults (no mini menu, no SmartScreen on local pages), plus a 32 MiB
 /// limit on the HTTP cache: Hopr's pages ship inside the app, so a big cache buys nothing.
@@ -35,7 +55,9 @@ pub fn apply<'a, R: Runtime, M: Manager<R>>(
     b: WebviewWindowBuilder<'a, R, M>,
     app: &AppHandle<R>,
 ) -> WebviewWindowBuilder<'a, R, M> {
-    let b = b.additional_browser_args(BROWSER_ARGS);
+    let b = b
+        .additional_browser_args(BROWSER_ARGS)
+        .background_color(if system_light() { LIGHT } else { DARK });
     match data_dir(app) {
         Some(dir) => b.data_directory(dir),
         None => b,

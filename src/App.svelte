@@ -132,17 +132,8 @@ $effect(() => {
 $effect(() => {
   if (vault.unlocked) void historyPrefs.load();
 });
-// The profile picker draws each profile in its own theme: keep this one's colours saved.
-$effect(() => {
-  if (isMainWindow) profiles.syncLook(appearance.profileSpec);
-});
 $effect(() => {
   if (isMainWindow && library.loaded) profiles.countHosts(library.hosts.length);
-});
-// The profile picker is outside any profile: it shows Hopr's own look.
-$effect(() => {
-  const picking = profiles.picking;
-  untrack(() => appearance.setAppOnly(picking));
 });
 // Sync on unlock and every few minutes; stop when locked (main window only).
 $effect(() => {

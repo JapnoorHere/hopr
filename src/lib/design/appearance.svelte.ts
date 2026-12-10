@@ -1,16 +1,11 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { setThemedWindowIcon } from "$lib/icons/window-icon";
 import { inTauri } from "$lib/ipc";
 import {
   type Appearance,
   activeSpec,
   applyAppearance,
-  loadAppAppearance,
   loadAppearance,
-  profileHasOwn,
-  saveAppAppearance,
   saveAppearance,
-  setProfileOwn,
   systemPrefersDark,
 } from "./theme";
 import { terminalSpec, themeTokens } from "./themes";
@@ -23,26 +18,9 @@ const differs = (a: Appearance, b: Appearance) =>
   a.safe !== b.safe ||
   a.contrast !== b.contrast;
 
-/** Whose look Settings is changing: Hopr's, or the open profile's. */
-export type LookTarget = "app" | "profile";
-
-/**
- * How this window looks. Hopr has its own look (the app theme); each profile follows it unless
- * it has its own. The profile picker and the quick terminal always show Hopr's.
- */
+/** How Hopr looks: one look for every window and every profile. */
 class AppearanceStore {
-  /** What this window shows. */
   current = $state<Appearance>(loadAppearance());
-  /** Hopr's look. */
-  app = $state<Appearance>(loadAppearance());
-  /** The open profile's look: its own, or Hopr's when it follows it. */
-  profile = $state<Appearance>(loadAppearance());
-  /** The open profile has its own look. */
-  own = $state(false);
-  /** This window shows Hopr's look whatever the profile (quick terminal, profile picker). */
-  appOnly = $state(false);
-  /** Whose look Settings is changing (the window previews it). */
-  editing = $state<LookTarget>("app");
   /** The system is in dark mode (for looks that follow it). */
   systemDark = $state(systemPrefersDark());
   /** The theme in use, and its tokens: computed, so readers never wait on the DOM. */
@@ -50,18 +28,10 @@ class AppearanceStore {
   tokens = $derived(themeTokens(this.spec));
   /** The colours of terminals that don't have their own. */
   terminal = $derived(terminalSpec(this.current.terminal, this.spec));
-  /** Hopr's theme (the "Same as Hopr" card shows it). */
-  appSpec = $derived(activeSpec(this.app, this.systemDark));
-  /** The open profile's theme (its picker tile shows it). */
-  profileSpec = $derived(activeSpec(this.profile, this.systemDark));
-  /** Changes go to Hopr's look (else to this profile's own). */
-  editsApp = $derived(this.appOnly || this.editing === "app");
 
-  init(appOnly = false) {
-    this.appOnly = appOnly;
+  init() {
     // Read again: the open profile's storage scope is set by now.
     this.reload();
-    this.resetEditing();
     globalThis.addEventListener?.(
       "pointerdown",
       (e) => {
@@ -83,51 +53,14 @@ class AppearanceStore {
     }
   }
 
-  /** Read the saved looks and apply (at start, and when another window changed them). */
+  /** Read the saved look and apply it (at start, and when another window changed it). */
   reload() {
-    this.own = profileHasOwn();
-    this.app = loadAppAppearance();
-    this.profile = this.own ? loadAppearance() : this.app;
-    this.#show(this.editsApp ? this.app : this.profile);
-  }
-
-  /** Show Hopr's look in this window (the profile picker is up), or the profile's again. */
-  setAppOnly(on: boolean) {
-    if (on === this.appOnly) return;
-    this.appOnly = on;
-    this.reload();
-  }
-
-  /** Change (and preview) Hopr's look or the profile's. */
-  setEditing(target: LookTarget) {
-    this.editing = target;
-    this.#show(this.editsApp ? this.app : this.profile);
-  }
-
-  /** Back to the profile's own look being the one shown (Settings closed). */
-  resetEditing() {
-    this.setEditing(this.own ? "profile" : "app");
-  }
-
-  /** The profile follows Hopr's look again ("Same as Hopr"). */
-  followApp() {
-    setProfileOwn(false);
-    this.reload();
+    this.#show(loadAppearance());
   }
 
   update(patch: Partial<Appearance>) {
     const next = { ...this.current, ...patch };
-    if (this.editsApp) {
-      saveAppAppearance(next);
-      this.app = next;
-      if (!this.own) this.profile = next;
-    } else {
-      // Picking a look for the profile gives it its own.
-      saveAppearance(next);
-      if (!this.own) setProfileOwn(true);
-      this.own = true;
-      this.profile = next;
-    }
+    saveAppearance(next);
     this.#show(next);
   }
 
@@ -155,7 +88,6 @@ class AppearanceStore {
       apply();
     }
     void this.#windowTheme();
-    void setThemedWindowIcon(this.spec);
   }
 
   /** Where the pointer last pressed, and when: a theme picked there spreads from it. */

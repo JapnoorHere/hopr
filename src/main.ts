@@ -23,10 +23,9 @@ const SHOWN_KEY = "hopr.shown";
 
 watchProblems();
 
-// Which profile is open decides whose theme and saved layout load, so it comes first.
+// Which profile is open decides whose saved layout loads, so it comes first.
 await profiles.load().catch(() => undefined);
-// The quick terminal and the start-up profile picker show Hopr's own look.
-appearance.init(isQuickWindow || profiles.picking);
+appearance.init();
 void initSessionEvents();
 setOnSaved((r) => memory.add(r));
 // Another Hopr window (quick terminal, main, torn-off tabs) changed a setting: follow it here.

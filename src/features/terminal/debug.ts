@@ -160,7 +160,7 @@ export function installDebugHooks() {
       paletteOpen: () => palette.open,
       showPalette: () => palette.show(),
       /** Profiles (screenshots and tests): make one, open the picker, list them. */
-      createProfile: async (name: string) => (await profiles.create(name, "#7dd3c0")).ok,
+      createProfile: async (name: string) => (await profiles.create(name)).ok,
       showProfiles: () => {
         profiles.fromMenu = true;
         profiles.picking = true;

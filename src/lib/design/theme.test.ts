@@ -4,14 +4,10 @@ import {
   activeSpec,
   applyAppearance,
   DEFAULT_APPEARANCE,
-  loadAppAppearance,
   loadAppearance,
   parseAppearance,
-  profileHasOwn,
   resolveMotion,
-  saveAppAppearance,
   saveAppearance,
-  setProfileOwn,
 } from "./theme";
 import { family, familySpec } from "./themes";
 
@@ -88,29 +84,38 @@ describe("storage round trip", () => {
     expect(loadAppearance(s)).toEqual(a);
   });
 
-  it("starts Hopr's look from the original profile's, so nothing changes", () => {
+  const custom = { hue: 20, strength: 0.5, accent: "#b04a00" };
+
+  it("starts from the original profile's look, so nothing changes", () => {
     const s = memoryStorage();
     const a = { ...DEFAULT_APPEARANCE, theme: "plum", density: "compact", motion: "off" } as const;
-    setStorageScope("default");
-    saveAppearance(a, s);
-    expect(loadAppAppearance(s)).toEqual(a);
-    // The original profile follows Hopr's look.
-    expect(profileHasOwn(s)).toBe(false);
+    s.setItem("hopr.appearance", JSON.stringify(a));
+    expect(loadAppearance(s)).toEqual(a);
   });
 
-  it("keeps a profile's own look when it differs from Hopr's", () => {
+  it("is one look for every profile, whatever they had of their own", () => {
     const s = memoryStorage();
-    saveAppAppearance({ ...DEFAULT_APPEARANCE }, s);
+    saveAppearance({ ...DEFAULT_APPEARANCE, theme: "moss" }, s);
+    s.setItem("hopr.appearance@work", JSON.stringify({ ...DEFAULT_APPEARANCE, theme: "plum" }));
+    s.setItem("hopr.appearance.own@work", "1");
     setStorageScope("work");
-    saveAppearance({ ...DEFAULT_APPEARANCE, theme: "plum" }, s);
-    expect(profileHasOwn(s)).toBe(true);
-    setStorageScope("same");
+    expect(loadAppearance(s).theme).toBe("moss");
+    setStorageScope("default");
+  });
+
+  it("offers a theme made in one profile to all, once", () => {
+    const s = memoryStorage();
     saveAppearance({ ...DEFAULT_APPEARANCE }, s);
-    expect(profileHasOwn(s)).toBe(false);
-    setStorageScope("fresh");
-    expect(profileHasOwn(s)).toBe(false);
-    setProfileOwn(true, s);
-    expect(profileHasOwn(s)).toBe(true);
+    s.setItem(
+      "hopr.appearance@work",
+      JSON.stringify({ ...DEFAULT_APPEARANCE, theme: "custom", custom }),
+    );
+    setStorageScope("work");
+    const got = loadAppearance(s);
+    expect(got.theme).toBe("hopr");
+    expect(got.custom).toMatchObject({ accent: custom.accent });
+    saveAppearance({ ...got, custom: null }, s);
+    expect(loadAppearance(s).custom).toBeNull();
     setStorageScope("default");
   });
 

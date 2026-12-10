@@ -181,6 +181,8 @@ pub struct LocalStart {
     pub integrate: bool,
     /// Leave a line empty between one command and the next (needs `integrate`).
     pub spaced: bool,
+    /// The terminal is light: programs choose their colours by it when they start.
+    pub light: bool,
 }
 
 /// A folder a shell reported ("C:/x", "/c/x" from Git Bash) as one this system can open.
@@ -215,6 +217,9 @@ pub fn spawn_local(
     cmd.args(&shell.args);
     cmd.env("TERM", "xterm-256color");
     cmd.env("COLORTERM", "truecolor");
+    // Windows' console layer answers no question about the background colour, so it is said here:
+    // text and background as numbers of the 16 colours.
+    cmd.env("COLORFGBG", if start.light { "0;15" } else { "15;0" });
     cmd.env("TERM_PROGRAM", "Hopr");
     cmd.env("TERM_PROGRAM_VERSION", env!("CARGO_PKG_VERSION"));
     if start.integrate {

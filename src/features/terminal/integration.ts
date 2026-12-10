@@ -38,6 +38,8 @@ export interface ShellIntegration {
   reset(): void;
   /** Draw the blocks again (a setting or the theme changed). */
   redraw(): void;
+  /** The theme changed: marks that were given a colour get the new one. */
+  recolor(): void;
   /** The screen was cleared from outside the shell: find the prompt again. */
   cleared(): void;
 }
@@ -378,6 +380,7 @@ export function attachShellIntegration(
       blocks.redraw();
     },
     redraw: () => blocks.redraw(),
+    recolor: () => blocks.recolor(),
     cleared: heal,
   };
 }

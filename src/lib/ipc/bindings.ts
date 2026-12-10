@@ -12,11 +12,9 @@ export const commands = {
 	/**  Every profile, the open one, and whether to show the picker now. */
 	profilesGet: () => __TAURI_INVOKE<ProfilesView>("profiles_get"),
 	/**  A new, empty profile (its vault is set up the first time it opens). */
-	profileCreate: (name: string, color: string) => typedError<Profile, AppError>(__TAURI_INVOKE("profile_create", { name, color })),
-	/**  Rename a profile or change its colour. */
-	profileUpdate: (id: string, name: string | null, color: string | null) => typedError<Profile, AppError>(__TAURI_INVOKE("profile_update", { id, name, color })),
-	/**  Remember the open profile's theme colours for the picker. */
-	profileSetLook: (look: ProfileLook) => typedError<null, AppError>(__TAURI_INVOKE("profile_set_look", { look })),
+	profileCreate: (name: string) => typedError<Profile, AppError>(__TAURI_INVOKE("profile_create", { name })),
+	/**  Rename a profile. */
+	profileRename: (id: string, name: string) => typedError<Profile, AppError>(__TAURI_INVOKE("profile_rename", { id, name })),
 	/**  How many hosts the open profile has, for the picker. */
 	profileSetHosts: (hosts: number) => typedError<null, AppError>(__TAURI_INVOKE("profile_set_hosts", { hosts })),
 	/**  What opens at a start: the picker (`ask`), always the same profile, or the last one. */
@@ -743,7 +741,9 @@ cwd: string | null;
 /**  Have the shell report its folder and commands. */
 integrate: boolean; 
 /**  Leave a line empty between one command and the next. */
-spaced: boolean };
+spaced: boolean; 
+/**  The terminal's colours are light. */
+light: boolean };
 
 /**  One connection, from ready to closed (connection history, §9.19). */
 export type ConnectionRecord = {
@@ -1395,22 +1395,12 @@ export type Profile = {
 	id: string,
 	/**  What the person called it. Empty for the original data until they name it. */
 	name: string,
-	/**  #rrggbb, the avatar colour. */
-	color: string,
 	/**  Unix seconds. */
 	createdAt: number,
 	/**  When it was last open, in Unix seconds. */
 	lastUsed?: number | null,
 	/**  Hosts saved in it, counted while it was open. */
 	hosts?: number | null,
-	look: ProfileLook | null,
-};
-
-/**  A profile's colours, so the picker can draw it in its own theme before it is opened. */
-export type ProfileLook = {
-	bg: string,
-	text: string,
-	accent: string,
 };
 
 /**  What the UI sees. */

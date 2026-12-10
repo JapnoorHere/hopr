@@ -51,6 +51,7 @@ pub async fn session_open(
             cwd,
             integrate,
             spaced,
+            light,
         } => {
             let shells = tokio::task::spawn_blocking(hopr_term::detect_shells)
                 .await
@@ -64,6 +65,7 @@ pub async fn session_open(
                 cwd,
                 integrate,
                 spaced,
+                light,
             };
             let (handle, shell_pid) =
                 hopr_term::spawn_local(id.clone(), shell, &start, cols, rows, tx, flow.clone())?;

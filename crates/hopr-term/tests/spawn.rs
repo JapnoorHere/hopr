@@ -35,6 +35,7 @@ async fn local_shell_echoes_a_command() {
             cwd: None,
             integrate: true,
             spaced: true,
+            light: false,
         },
         100,
         30,

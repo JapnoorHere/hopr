@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
-  <!-- Hopr app icon (48px and up): an arc that hops and lands on a cursor. White on one flat blue.
+  <!-- Hopr app icon (48px and up): an arc that hops and lands on a cursor. White on the blue of the Hopr theme.
        Master for scripts/icons.mjs; the small cut is hopr-icon-small.svg and the in-app mark is
        src/lib/icons/HoprMark.svelte. -->
-  <rect x="32" y="32" width="960" height="960" rx="224" fill="#0b57d0" />
+  <rect x="32" y="32" width="960" height="960" rx="224" fill="#1f5eff" />
   <g transform="translate(92 86) scale(0.82)">
     <path d="M190 760 C 270 290, 640 200, 744 632" fill="none" stroke="#ffffff" stroke-width="92" stroke-linecap="round" />
     <rect x="628" y="714" width="240" height="92" rx="46" fill="#ffffff" />

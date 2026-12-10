@@ -14,7 +14,6 @@ import { type Component, onDestroy, tick } from "svelte";
 import ProfilesSettings from "$features/profiles/ProfilesSettings.svelte";
 import { shell } from "$features/shell/shell.state.svelte";
 import SecuritySettings from "$features/vault/SecuritySettings.svelte";
-import { appearance } from "$lib/design/appearance.svelte";
 import { PageFinder } from "$lib/find-in-page";
 import { t } from "$lib/i18n/i18n.svelte";
 import { appear } from "$lib/motion";
@@ -142,11 +141,7 @@ function onNavKey(e: KeyboardEvent) {
   (e.currentTarget as HTMLElement).querySelector<HTMLElement>(`[data-id="${next.id}"]`)?.focus();
 }
 
-onDestroy(() => {
-  finder.clear();
-  // Settings may have been previewing Hopr's theme: show the profile's again.
-  appearance.resetEditing();
-});
+onDestroy(() => finder.clear());
 </script>
 
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions (Ctrl+F and Esc for the search box inside) -->

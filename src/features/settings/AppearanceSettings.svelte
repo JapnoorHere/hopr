@@ -1,11 +1,10 @@
 <script lang="ts">
-/** The look: whose theme, which one, spacing and motion. */
+/** The look: the theme, spacing and motion. One for every profile. */
 import { appearance } from "$lib/design/appearance.svelte";
 import { DENSITIES, type Density, MOTIONS } from "$lib/design/theme";
 import { t } from "$lib/i18n/i18n.svelte";
 import Segmented from "$lib/ui/Segmented.svelte";
 import ThemePicker from "./ThemePicker.svelte";
-import ThemeScope from "./ThemeScope.svelte";
 import Group from "./ui/Group.svelte";
 import Row from "./ui/Row.svelte";
 
@@ -18,7 +17,6 @@ const motions = $derived(MOTIONS.map((m) => ({ id: m, label: t(`motion.${m}`) })
 let there = $state(false);
 </script>
 
-<Group plain><ThemeScope /></Group>
 <ThemePicker />
 <Group title="Spacing and motion">
   <Row label={t("settings.density")} help="How much room lists and buttons take.">

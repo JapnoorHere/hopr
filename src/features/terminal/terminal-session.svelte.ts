@@ -5,6 +5,7 @@
  */
 import { Channel } from "@tauri-apps/api/core";
 import { historyPrefs } from "$features/history/prefs.svelte";
+import { isDark } from "$lib/design/themes";
 import {
   type CommandRecord,
   type ConnectTarget,
@@ -16,6 +17,7 @@ import {
   type RawBytes,
   type SessionState,
 } from "$lib/ipc";
+import { sessionSpec } from "./colors";
 import { type Transcoder, transcoder } from "./encoding";
 import type { Fix } from "./fixes";
 import { hostOptions } from "./hostoptions";
@@ -272,6 +274,7 @@ export class TerminalSession {
           cwd: t.cwd ?? (shellOptions.of(t.shellId).cwd || null),
           integrate: prefs.current.shellIntegration,
           spaced: prefs.current.blocks === "full",
+          light: !isDark(sessionSpec(t)),
         };
       case "quick":
         return {

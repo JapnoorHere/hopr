@@ -222,6 +222,8 @@ pub enum ConnectTarget {
         integrate: bool,
         /// Leave a line empty between one command and the next.
         spaced: bool,
+        /// The terminal's colours are light.
+        light: bool,
     },
 }
 

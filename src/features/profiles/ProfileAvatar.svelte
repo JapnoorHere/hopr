@@ -1,22 +1,22 @@
 <script lang="ts">
-import { inkOn } from "$lib/design/themes";
 import type { Profile } from "$lib/ipc";
-import { initial } from "./profiles.svelte";
+import { initials } from "./initials";
+import { profiles } from "./profiles.svelte";
 
-/** A profile's round avatar: its initial on its colour. */
+/** A profile's round avatar: its initials on the theme's main colour, like Hopr's logo. */
 let { profile, size = 28 }: { profile: Profile; size?: number } = $props();
+
+const text = $derived(initials(profile, profiles.list));
 </script>
 
 <span
   class="avatar"
   style:width="{size}px"
   style:height="{size}px"
-  style:font-size="{Math.round(size * 0.44)}px"
-  style:background={profile.color}
-  style:color={inkOn(profile.color)}
+  style:font-size="{Math.round(size * (text.length > 1 ? 0.38 : 0.44))}px"
   aria-hidden="true"
 >
-  {initial(profile)}
+  {text}
 </span>
 
 <style>
@@ -26,8 +26,9 @@ let { profile, size = 28 }: { profile: Profile; size?: number } = $props();
     place-items: center;
     font-weight: 600;
     line-height: 1;
+    color: var(--primary-fg);
+    background: var(--primary);
     border-radius: 999px;
-    box-shadow: inset 0 0 0 1px var(--border);
     user-select: none;
   }
 </style>

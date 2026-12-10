@@ -1,15 +1,13 @@
 <script lang="ts">
 /**
- * Create or edit a profile: a name the person chooses and an avatar colour. Deleting is
+ * Create or edit a profile: a name the person chooses. Deleting is
  * separate (ProfileDeleteDialog), so Enter here only ever saves.
  */
 
-import { PROFILE_COLORS } from "$lib/design/themes";
 import { takeFocus } from "$lib/focus";
 import { X } from "$lib/icons";
 import type { Profile } from "$lib/ipc";
 import { sink, springIn } from "$lib/motion";
-import ColorSwatches from "$lib/ui/ColorSwatches.svelte";
 import FieldError from "$lib/ui/FieldError.svelte";
 import Modal from "$lib/ui/Modal.svelte";
 import { toast } from "$lib/ui/toast.svelte";
@@ -20,12 +18,6 @@ let { profile = null, onclose }: { profile?: Profile | null; onclose: () => void
 
 // svelte-ignore state_referenced_locally
 let name = $state(profile?.name ?? "");
-// svelte-ignore state_referenced_locally
-let color = $state<string>(
-  profile?.color ??
-    PROFILE_COLORS[profiles.list.length % PROFILE_COLORS.length] ??
-    PROFILE_COLORS[0],
-);
 let error = $state<string | null>(null);
 let busy = $state(false);
 
@@ -33,16 +25,14 @@ const preview = $derived<Profile>({
   id: profile?.id ?? "new",
   // Unnamed default profile: shown as "Personal", like everywhere else. A new one: "?".
   name: name.trim() || (profile && !profile.name ? "" : "?"),
-  color,
   createdAt: 0,
-  look: null,
 });
 
 async function submit(open: boolean) {
   error = null;
   busy = true;
   if (profile) {
-    const r = await profiles.update(profile.id, { name, color });
+    const r = await profiles.rename(profile.id, name);
     busy = false;
     if (!r.ok) {
       error = r.error.message;
@@ -52,7 +42,7 @@ async function submit(open: boolean) {
     onclose();
     return;
   }
-  const r = await profiles.create(name, color);
+  const r = await profiles.create(name);
   if (!r.ok) {
     busy = false;
     error = r.error.message;
@@ -84,7 +74,7 @@ async function submit(open: boolean) {
       <div class="min-w-0 flex-1">
         <h2 class="text-[22px] leading-tight text-fg">{profile ? "Edit profile" : "New profile"}</h2>
         <p class="text-sm text-muted">
-          {profile ? "Change its name or colour." : "Its own servers, keys, history and password."}
+          {profile ? "Change its name." : "Its own servers, keys, history and password."}
         </p>
       </div>
       <button type="button" class="close" aria-label="Close" onclick={onclose}><X size={18} /></button>
@@ -104,13 +94,6 @@ async function submit(open: boolean) {
       />
     </label>
     {#if error}<div class="mt-1.5"><FieldError message={error} /></div>{/if}
-
-    <div class="mt-4">
-      <span class="text-sm text-muted">Colour</span>
-      <div class="mt-1.5">
-        <ColorSwatches colors={PROFILE_COLORS} value={color} onchange={(c) => (color = c)} />
-      </div>
-    </div>
 
 
     <footer class="mt-6 flex justify-end gap-2">

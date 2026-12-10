@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
   <!-- Hopr favicon: the small cut of the app icon (src-tauri/icons/source/hopr-icon-small.svg). -->
-  <rect x="16" y="16" width="992" height="992" rx="220" fill="#0b57d0" />
+  <rect x="16" y="16" width="992" height="992" rx="220" fill="#1f5eff" />
   <path d="M200 770 C 270 250, 680 180, 760 600" fill="none" stroke="#ffffff" stroke-width="120" stroke-linecap="round" />
   <rect x="590" y="690" width="290" height="120" rx="60" fill="#ffffff" />
 </svg>

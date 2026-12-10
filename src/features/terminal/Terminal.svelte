@@ -23,6 +23,7 @@ import { toast } from "$lib/ui/toast.svelte";
 import { Assist } from "./assist.svelte";
 import { beep } from "./bell";
 import { lastLines } from "./buffer";
+import { attachColorNews, type ColorNews } from "./colornews";
 import { sessionSpec } from "./colors";
 import { watchWindowsConsole } from "./conpty";
 import DangerAsk from "./DangerAsk.svelte";
@@ -88,6 +89,8 @@ let menu = $state<{ x: number; y: number; hasSelection: boolean; link: string | 
 );
 /** The gliding cursor layer, while it is on (terminal revamp T3). */
 let glide: GlideCursor | null = null;
+/** Tells programs that ask when the colours change. */
+let news = $state.raw<ColorNews | null>(null);
 const encoder = new TextEncoder();
 const links = new Links(() => host);
 const pasting = new Pasting(
@@ -290,6 +293,9 @@ $effect(() => {
 
     const shell = attachShellIntegration(t, host, session);
     shellMarks = shell;
+    news = attachColorNews(t, (text) => {
+      if (session.state.kind === "ready") session.write(encoder.encode(text));
+    });
     const helper = new Assist(t, shell, session);
     assist = helper;
     session.attach({
@@ -316,7 +322,7 @@ $effect(() => {
         t.clear();
         shell.cleared();
       },
-      serialize: () => serializer.serialize({ scrollback: 5000 }),
+      serialize: () => serializer.serialize({ scrollback: 5000 }) + (news?.carry() ?? ""),
       keepable: () =>
         serializer.serialize({ scrollback: 1000, excludeAltBuffer: true, excludeModes: true }),
       picture: () => {
@@ -406,6 +412,8 @@ $effect(() => {
     search?.dispose();
     instance?.dispose();
     gpu = null;
+    news?.dispose();
+    news = null;
     term = null;
     fitter = null;
     search = null;
@@ -494,6 +502,10 @@ $effect(() => {
     t.options.theme = theme;
     t.options.cursorBlink = p.cursorBlink;
   }
+  // Now that a program that asks back gets the new ones.
+  const { red: _, cursor: __, ...rest } = theme;
+  news?.colors(JSON.stringify([rest, theme.red]), isDark(spec));
+  shellMarks?.recolor();
 });
 
 $effect(() => {

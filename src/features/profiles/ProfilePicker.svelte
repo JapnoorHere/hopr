@@ -1,8 +1,7 @@
 <script lang="ts">
 /**
  * "Choose a profile": shown when Hopr opens (like a browser's profile picker) and from the
- * switcher. Each tile is drawn in that profile's own theme on the plain background. Picking the open profile carries
- * on; another one opens in place.
+ * switcher. Picking the open profile carries on; another one opens in place.
  */
 
 import { fade } from "svelte/transition";

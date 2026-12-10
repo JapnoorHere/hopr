@@ -257,6 +257,15 @@ export class CommandBlocks {
     });
   }
 
+  #red = "";
+  /** The theme changed: the marks beside the scrollbar keep the colour they were made with. */
+  recolor() {
+    const red = this.#t.options.theme?.red ?? "";
+    if (red === this.#red) return;
+    this.#red = red;
+    for (const e of this.#entries) if (e.mark) this.#flag(e);
+  }
+
   /** The last row of a finished command (its prompt's row when it printed nothing). */
   #end(e: Entry): number {
     const end = e.end && !e.end.isDisposed ? e.end.line - (e.endsAtStart ? 1 : 0) : e.prompt.line;
