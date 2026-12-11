@@ -56,9 +56,14 @@ import { toast } from "./toast.svelte";
     pointer-events: none;
     transition: bottom var(--dur) var(--ease-out);
   }
-  /* The editor's Save buttons are in the same corner. */
-  :global(body:has([data-savebar])) .toaster {
-    margin-bottom: 56px;
+  /* Save buttons, a transfer or a new version are in the same corner: messages go above. */
+  :global(body:has([data-foot])) .toaster {
+    margin-bottom: 60px;
+  }
+  /* A question before a dangerous command is there too: nothing may cover what it says. */
+  :global(body:has([data-ask])) .toaster {
+    top: calc(var(--head) + 12px);
+    bottom: auto;
   }
   /* Light on dark in light themes, and the other way round: it is about now, not the page. */
   .toast {

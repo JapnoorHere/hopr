@@ -21,7 +21,7 @@ function onkeydown(e: KeyboardEvent) {
 </script>
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<div class="ask" role="alertdialog" tabindex="-1" aria-label="Run this on production?" {onkeydown} in:springIn={{ y: 8, scale: 0.98 }}>
+<div class="ask" data-ask role="alertdialog" tabindex="-1" aria-label="Run this on production?" {onkeydown} in:springIn={{ y: 8, scale: 0.98 }}>
   <span class="icon"><WarningOctagon size={24} weight="fill" /></span>
   <div class="body">
     <p class="title">This {held.what}</p>

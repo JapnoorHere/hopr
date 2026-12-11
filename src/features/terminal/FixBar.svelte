@@ -23,7 +23,7 @@ function dismiss() {
 </script>
 
 {#if fix}
-  <div class="fix" class:above role="status" in:rise={{ y: 8 }} out:sink={{ y: 6, duration: 120 }}>
+  <div class="fix" class:above data-foot={above ? undefined : ""} role="status" in:rise={{ y: 8 }} out:sink={{ y: 6, duration: 120 }}>
     <span class="icon"><Lightbulb size={18} weight="fill" /></span>
     <span class="why">{fix.why}</span>
     <button type="button" class="use" title="Put it on the line" onclick={use}>

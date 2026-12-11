@@ -53,7 +53,7 @@ const SIGN = { mine: "+", theirs: "−", same: " ", gap: "" };
     display: flex;
     gap: 8px;
     align-items: center;
-    padding: 12px 16px;
+    padding: 20px 28px;
   }
   h2 {
     flex: 1;

@@ -15,14 +15,14 @@ const now = $derived(transfers.active.find((t) => t.status === "running") ?? tra
 </script>
 
 {#if transfers.shown}
-  <div class="strip" class:floating transition:expand={{ duration: 180 }}>
+  <div class="strip" data-foot={floating || transfers.open ? undefined : ""} class:floating transition:expand={{ duration: 180 }}>
     {#if transfers.open}
       <div class="list" transition:expand={{ duration: 180 }}><TransferList /></div>
     {:else}
       <div class="now">
         {#if now}
           {#if now.direction === "upload"}<ArrowUp size={18} class="shrink-0 text-accent" />{:else}<ArrowDown size={18} class="shrink-0 text-accent" />{/if}
-          <span class="name">{now.name}{#if sum.count > 1}<span class="text-muted"> and {sum.count - 1} more</span>{/if}</span>
+          <span class="name">{now.name}{#if sum.count > 1}<span class="text-muted">{" "}and {sum.count - 1} more</span>{/if}</span>
           <span class="track" role="progressbar" aria-label="Transfers" aria-valuenow={sum.percent} aria-valuemin="0" aria-valuemax="100">
             <span class="fill" class:paused={sum.paused} style:transform="scaleX({sum.percent / 100})"></span>
           </span>

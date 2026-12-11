@@ -25,7 +25,7 @@ function onkeydown(e: KeyboardEvent) {
 </script>
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<div class="strip" class:below role="alertdialog" tabindex="-1" aria-label={label} {onkeydown}>
+<div class="strip" class:below data-ask={below ? "" : undefined} role="alertdialog" tabindex="-1" aria-label={label} {onkeydown}>
   <div class="words">{@render children()}</div>
   <span class="answers"><button type="button" class="btn-ghost" onclick={() => onanswer(false)}>{no}</button>
   <button type="button" class="btn-primary" {@attach !unasked && takeFocus} onclick={() => onanswer(true)}>{yes}</button></span>

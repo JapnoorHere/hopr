@@ -16,7 +16,7 @@ function news() {
 }
 </script>
 
-<div class="update" role="status" aria-label="Update available" in:rise={{ y: 8 }}>
+<div class="update" data-foot role="status" aria-label="Update available" in:rise={{ y: 8 }}>
   <span class="text">
     {#if updates.phase === "downloading"}Downloading Hopr {version}…
     {:else if updates.phase === "installing"}Installing. Hopr restarts by itself.
