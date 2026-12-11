@@ -466,6 +466,26 @@ const summary = $derived(
       width: 134px;
     }
   }
+  /* Two lists in the smallest window: the menus are icons only. */
+  @container pane (max-width: 340px) {
+    .bar:not(.picked) .btn-ghost {
+      gap: 0;
+      padding-inline: 10px;
+    }
+    .bar:not(.picked) .btn-ghost > :global(svg + svg),
+    .bar:not(.picked) .btn-ghost > .word + :global(svg) {
+      display: none;
+    }
+    .place {
+      width: 112px;
+    }
+  }
+  @media (max-width: 760px) {
+    .host {
+      min-width: 100px;
+      max-width: 136px;
+    }
+  }
   .foot {
     flex-shrink: 0;
     height: 36px;

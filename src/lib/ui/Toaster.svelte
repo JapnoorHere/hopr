@@ -56,6 +56,10 @@ import { toast } from "./toast.svelte";
     pointer-events: none;
     transition: bottom var(--dur) var(--ease-out);
   }
+  /* The editor's Save buttons are in the same corner. */
+  :global(body:has([data-savebar])) .toaster {
+    margin-bottom: 56px;
+  }
   /* Light on dark in light themes, and the other way round: it is about now, not the page. */
   .toast {
     position: relative;

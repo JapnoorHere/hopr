@@ -238,7 +238,7 @@ function onkeydown(e: KeyboardEvent) {
         </p>
       {/if}
       {#if error}<p class="test" data-state="failed" role="alert"><WarningCircle size={18} weight="fill" />{error}</p>{/if}
-      <div class="flex items-center gap-2">
+      <div data-savebar class="flex items-center gap-2">
         <button type="button" class="btn-ghost" disabled={busy || test?.state === "running"} onclick={runTest}>
           <PlugsConnected size={18} />Test
         </button>

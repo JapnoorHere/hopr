@@ -117,6 +117,10 @@ let { title, about, wide = false, actions, children }: Props = $props();
     header {
       padding-left: 18px;
     }
+    /* The pickers beside it give way first. */
+    h1 {
+      flex-shrink: 0;
+    }
     .measure {
       width: calc(100% - 36px);
     }

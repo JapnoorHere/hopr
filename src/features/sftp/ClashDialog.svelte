@@ -99,7 +99,7 @@ const answer = (p: ConflictPolicy) => onanswer(Object.fromEntries(clashes.map((c
     flex-direction: column;
     gap: 18px;
     width: min(600px, calc(100vw - 32px));
-    max-height: min(560px, calc(100vh - 48px));
+    max-height: min(560px, var(--room));
     padding: 28px;
     background: var(--surface-3);
     border-radius: var(--radius-xl);

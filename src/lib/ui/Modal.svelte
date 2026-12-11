@@ -88,6 +88,8 @@ function trapTab(e: KeyboardEvent) {
 
 <style>
   .scrim {
+    /* The most height a dialog may take. */
+    --room: calc(100vh - 48px);
     position: fixed;
     inset: 0;
     display: grid;
@@ -98,5 +100,13 @@ function trapTab(e: KeyboardEvent) {
   .scrim.top {
     place-items: start center;
     padding-top: 11vh;
+  }
+  /* In a narrow window a dialog reaches the window's buttons: it stays below them. */
+  @media (max-width: 1100px) {
+    .scrim:not(.top) {
+      --room: calc(100vh - 76px);
+      padding-top: 56px;
+      padding-bottom: 20px;
+    }
   }
 </style>

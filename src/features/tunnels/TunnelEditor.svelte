@@ -224,7 +224,7 @@ async function save(e: SubmitEvent) {
     flex-direction: column;
     gap: 18px;
     width: min(580px, calc(100vw - 32px));
-    max-height: calc(100vh - 48px);
+    max-height: var(--room);
     padding: 28px;
     overflow-y: auto;
     font-size: 14px;

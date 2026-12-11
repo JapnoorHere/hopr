@@ -201,7 +201,7 @@ function indeterminate(node: HTMLInputElement, on: boolean) {
     display: flex;
     flex-direction: column;
     width: min(760px, calc(100vw - 32px));
-    max-height: min(700px, calc(100vh - 32px));
+    max-height: min(700px, var(--room));
     overflow: hidden;
     background: var(--surface-3);
     border-radius: var(--radius-xl);

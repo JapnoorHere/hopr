@@ -42,7 +42,7 @@ const SIGN = { mine: "+", theirs: "−", same: " ", gap: "" };
     display: flex;
     flex-direction: column;
     width: min(820px, calc(100vw - 48px));
-    max-height: min(640px, calc(100vh - 64px));
+    max-height: min(640px, var(--room));
     overflow: hidden;
     background: var(--surface-3);
     border-radius: var(--radius-xl);
