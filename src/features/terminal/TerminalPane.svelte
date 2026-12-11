@@ -1,5 +1,5 @@
 <script lang="ts">
-import { untrack } from "svelte";
+import { onDestroy, untrack } from "svelte";
 import { fade } from "svelte/transition";
 import { broadcast } from "$features/broadcast/broadcast.svelte";
 import { configs } from "$features/hosts/configs.svelte";
@@ -11,20 +11,15 @@ import { terminalBackground } from "$lib/design/themes";
 import { appear, rise, sink } from "$lib/motion";
 import { motion, motionLevel } from "$lib/platform";
 import { toast } from "$lib/ui/toast.svelte";
-import AuthPromptCard from "./AuthPromptCard.svelte";
 import BlockBar from "./BlockBar.svelte";
-import ConnectCard from "./ConnectCard.svelte";
-import ConnectFailed from "./ConnectFailed.svelte";
-import ConnectStage from "./ConnectStage.svelte";
 import { sessionSpec } from "./colors";
 import { advance, type Progress, START } from "./connect";
-import { terminalEngine } from "./engine";
-import HostKeyCard from "./HostKeyCard.svelte";
+import { connectPage, terminalEngine } from "./engine";
 import IntegrateOffer from "./IntegrateOffer.svelte";
 import { prefs } from "./prefs.svelte";
 import SessionStrip from "./SessionStrip.svelte";
 import { sessions } from "./session.svelte";
-import { isBusy } from "./state";
+import { asks, isBusy } from "./state";
 import { type TerminalSession } from "./terminal-session.svelte";
 
 let {
@@ -55,35 +50,46 @@ function onWindowKey(e: KeyboardEvent) {
 }
 // Where the connection is on its route; a new attempt (hop 1 again) starts over.
 let progress = $state<Progress>(START);
-// The card stays a moment after connecting to show the finished route, then the terminal
-// is revealed. Connections faster than the card's entrance skip both.
+// The page comes after a moment, so that fast connections never flash it, and at once for a
+// question or a failure. Then it stays until the terminal opens out of it.
+let paged = $state(false);
 let celebrating = $state(false);
-let revealing = $state(false);
-// When the card (the busy states) has been on screen without a break.
-let cardSince = 0;
-$effect(() => {
+let pagedAt = 0;
+let soon: ReturnType<typeof setTimeout> | undefined;
+function showPage() {
+  clearTimeout(soon);
+  soon = undefined;
+  if (paged) return;
+  paged = true;
+  pagedAt = performance.now();
+}
+// Before the page is drawn: it must never see a state without its progress.
+$effect.pre(() => {
   const s = phase;
   untrack(() => {
     const restart = s.kind === "connecting" && s.hop === 1;
     progress = advance(restart ? START : progress, s);
-    const overlaid = isBusy(s);
-    if (overlaid && !cardSince) cardSince = performance.now();
-    if (s.kind === "ready") {
-      // Only a card that was really seen gets its finish; it enters after 300 ms.
-      const shown = cardSince > 0 && performance.now() - cardSince > 650;
-      cardSince = 0;
-      if (shown && motionLevel() === "full") {
-        celebrating = true;
-        setTimeout(() => {
-          celebrating = false;
-          revealing = true;
-          setTimeout(() => (revealing = false), 450);
-        }, 520);
-      }
-    } else if (!overlaid) cardSince = 0;
+    if (asks(s) || s.kind === "failed") return showPage();
+    if (isBusy(s)) {
+      if (!paged) soon ??= setTimeout(showPage, 300);
+      return;
+    }
+    // Only a page that was really seen gets its finish.
+    if (
+      s.kind === "ready" &&
+      paged &&
+      performance.now() - pagedAt > 350 &&
+      motionLevel() === "full"
+    ) {
+      celebrating = true;
+      setTimeout(() => (celebrating = false), 620);
+    }
+    clearTimeout(soon);
+    soon = undefined;
+    paged = false;
   });
 });
-const names = $derived(session.hops);
+onDestroy(() => clearTimeout(soon));
 // The terminal's background (maybe lifted, maybe its shell's own) also fills the space around it.
 const background = $derived(terminalBackground(sessionSpec(session.target), prefs.current.bgLift));
 $effect(() => {
@@ -173,7 +179,6 @@ $effect(() => {
   bind:this={pane}
   style:background
   class="relative h-full w-full pt-4 pb-3 pl-5"
-  class:revealing
   class:ended={ended}
   data-broadcasting={broadcast.includes(session.key) ? "" : undefined}
 >
@@ -242,35 +247,13 @@ $effect(() => {
     </span>
   {/if}
 
-  {#if busy || celebrating}
-    <!-- Very fast connections are through before this page shows. -->
-    <ConnectStage {session} {progress} delay={300}>
-      <ConnectCard {progress} {names} label={session.label} address={session.address} oncancel={() => sessions.close(session)} />
-    </ConnectStage>
+  {#if paged || celebrating}
+    {#if connectPage.view}
+      {@const ConnectPage = connectPage.view}
+      <ConnectPage {session} {progress} {shown} onedit={editConnection} oncopy={(text) => copyText(text, "Details")} />
+    {/if}
   {:else if phase.kind === "reconnecting" || ended}
     <SessionStrip {session} {active} />
-  {:else if phase.kind === "verifying_host_key"}
-    <ConnectStage {session} {progress} asking>
-      <HostKeyCard front={sessions.active === session} prompt={phase.prompt} production={session.environment === "prod"} onanswer={(d) => session.answerHostKey(d)} />
-    </ConnectStage>
-  {:else if phase.kind === "prompting"}
-    <ConnectStage {session} {progress} asking>
-      {#key phase.prompt}
-        <AuthPromptCard front={sessions.active === session} prompt={phase.prompt} onanswer={(r, remember) => session.answerPrompt(r, remember)} />
-      {/key}
-    </ConnectStage>
-  {:else if phase.kind === "failed"}
-    <ConnectStage {session} {progress}>
-      <ConnectFailed
-        error={phase.error}
-        where={session.address ?? session.label}
-        local={session.target.kind === "local"}
-        onclose={() => sessions.close(session)}
-        onedit={editConnection}
-        onretry={() => sessions.retry(session)}
-        oncopy={(text) => copyText(text, "Details")}
-      />
-    </ConnectStage>
   {/if}
 </div>
 
@@ -347,14 +330,5 @@ $effect(() => {
     box-shadow: var(--shadow-pop);
     translate: -50% -50%;
     pointer-events: none;
-  }
-  /* After connecting, the terminal fades in, once. */
-  .revealing :global(.xterm) {
-    animation: hopr-reveal 200ms var(--ease-out) 1;
-  }
-  @keyframes hopr-reveal {
-    from {
-      opacity: 0.35;
-    }
   }
 </style>

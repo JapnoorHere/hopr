@@ -29,7 +29,9 @@ onDestroy(() => clearInterval(tick));
 </script>
 
 <div role="status" aria-live="polite">
-  <h2>{progress.stage === "ready" ? "Connected" : `Connecting to ${label}`}</h2>
+  {#key progress.stage === "ready"}
+    <h2>{progress.stage === "ready" ? "Connected" : `Connecting to ${label}`}</h2>
+  {/key}
   {#if address}<p class="say tabular">{address}</p>{/if}
   <span class="sr-only">{now}</span>
 </div>
@@ -38,14 +40,11 @@ onDestroy(() => clearInterval(tick));
   {#each STEPS as s (s.label)}
     {@const part = stepState(progress, s.stages)}
     <li data-part={part}>
-      <span class="at">
-        {#if part === "done"}<span in:pop><Check size={18} /></span>
-        {:else if part === "broken"}<Warning size={18} />
-        {:else if part === "active"}<span class="spin"></span>
-        {:else}<span class="dot"></span>{/if}
-      </span>
-      {s.label}
-      {#if part === "active" && progress.stage === "login" && progress.method}<span class="text-muted" in:appear>{now.replace("Logging in ", "")}</span>{/if}
+      <span class="dot"></span>
+      <span class="flex-1 whitespace-nowrap">{s.label}</span>
+      {#if part === "active" && progress.stage === "login" && progress.method}<span class="truncate text-muted" in:appear>{now.replace("Logging in ", "")}</span>{/if}
+      {#if part === "done"}<span in:pop><Check size={18} /></span>
+      {:else if part === "broken"}<Warning size={18} />{/if}
     </li>
   {/each}
 </ol>
@@ -63,62 +62,71 @@ onDestroy(() => clearInterval(tick));
 
 <style>
   ol {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
+    width: 100%;
+    padding: 8px 20px;
+    background: var(--surface-2);
+    border-radius: var(--radius-lg);
   }
   li {
     display: flex;
     gap: 12px;
     align-items: center;
-    color: var(--text-faint);
+    min-height: 40px;
+    color: var(--text-muted);
     transition: color var(--dur) var(--ease-out);
   }
+  li[data-part="active"],
   li[data-part="done"] {
-    color: var(--text-muted);
-  }
-  li[data-part="active"] {
-    font-weight: 400;
     color: var(--text);
-  }
-  li[data-part="active"] .text-muted {
-    font-weight: 400;
   }
   li[data-part="broken"] {
     color: var(--danger);
   }
-  .at {
-    display: grid;
-    place-items: center;
-    width: 20px;
-    height: 20px;
-  }
-  [data-part="done"] .at {
+  li :global(svg) {
     color: var(--success);
   }
+  li[data-part="broken"] :global(svg) {
+    color: var(--danger);
+  }
   .dot {
+    flex-shrink: 0;
     width: 8px;
     height: 8px;
-    background: var(--border-control);
+    background: color-mix(in oklab, var(--border-control) 60%, transparent);
     border-radius: 50%;
+    transition: background-color var(--dur) var(--ease-out);
   }
-  .spin {
-    width: 16px;
-    height: 16px;
-    border: 2px solid var(--surface-4);
-    border-top-color: var(--text);
-    border-radius: 50%;
-    animation: step-spin 800ms linear infinite;
+  [data-part="active"] .dot {
+    background: var(--text);
+    animation: pulse 1s ease-in-out infinite alternate;
+  }
+  :global([data-still]) .dot {
+    animation-play-state: paused;
+  }
+  [data-part="done"] .dot {
+    background: var(--live);
+  }
+  [data-part="broken"] .dot {
+    background: var(--danger);
   }
   .wait {
     min-height: 22px;
+    margin-bottom: -8px;
   }
-  @keyframes step-spin {
-    to {
-      rotate: 1turn;
+  @container stage (max-height: 460px) {
+    ol {
+      padding-block: 4px;
+    }
+    li {
+      min-height: 32px;
+    }
+    .wait:empty {
+      display: none;
     }
   }
-  :global(:root:not([data-motion="full"])) .spin {
-    animation-duration: 2.4s;
+  @keyframes pulse {
+    to {
+      opacity: 0.25;
+    }
   }
 </style>

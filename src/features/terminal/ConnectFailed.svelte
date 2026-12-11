@@ -1,7 +1,6 @@
 <script lang="ts">
 /** It didn't work: why, what to try, and the ways on. */
 import type { AppError } from "$lib/ipc";
-import { shake } from "$lib/motion";
 import { nextStep } from "./state";
 
 interface Props {
@@ -15,13 +14,9 @@ interface Props {
 }
 
 let { error, where, local, onclose, onedit, onretry, oncopy }: Props = $props();
-
-function shaken(node: HTMLElement) {
-  requestAnimationFrame(() => shake(node, 8));
-}
 </script>
 
-<div class="failed" role="alert" use:shaken>
+<div class="failed" role="alert">
   <h2>{error.message}</h2>
   <p class="say tabular">{where}</p>
   {#if nextStep(error.code)}<p class="say">{nextStep(error.code)}</p>{/if}

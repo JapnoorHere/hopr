@@ -71,3 +71,8 @@ export function isBusy(state: SessionState): boolean {
     state.kind === "opening_shell"
   );
 }
+
+/** Hopr needs an answer before it can go on. */
+export function asks(state: SessionState): boolean {
+  return state.kind === "verifying_host_key" || state.kind === "prompting";
+}

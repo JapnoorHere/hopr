@@ -264,8 +264,9 @@
       background var(--dur-fast) var(--ease-out),
       border-color var(--dur-fast) var(--ease-out);
   }
-  /* A dark dialog is nearly as light as a field: there the fields are sunk instead. */
-  :root[data-scheme="dark"] [role="dialog"] {
+  /* A dark dialog is nearly as light as a field: there the fields are sunk instead. A question on
+     the way to a server lies on the page itself. */
+  :root[data-scheme="dark"] [role="dialog"]:not([data-connecting] *) {
     --surface-2: var(--bg);
   }
   .input:hover:not(:disabled, :focus) {

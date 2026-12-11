@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 import type { SessionState } from "$lib/ipc";
-import { advance, linkState, nodeState, START, stageLabel, stepState } from "./connect";
+import {
+  advance,
+  linkState,
+  nodeState,
+  pathPart,
+  START,
+  stageLabel,
+  stepState,
+  stopsOf,
+} from "./connect";
 
 const run = (states: SessionState[]) => states.reduce(advance, START);
 
@@ -84,4 +93,43 @@ it("says when the server has to wake up first", () => {
   expect(stageLabel(p, ["nas"])).toBe("Waking nas");
   p = advance(p, { kind: "handshaking", hop: 1, total: 1, rttMs: 4 });
   expect(stageLabel(p, ["nas"])).toBe("Securing the connection to nas");
+});
+
+describe("the line to the server", () => {
+  const two: SessionState[] = [
+    { kind: "connecting", hop: 1, total: 2 },
+    { kind: "handshaking", hop: 1, total: 2, rttMs: 9 },
+    { kind: "authenticating", method: "agent" },
+    { kind: "connecting", hop: 2, total: 2 },
+    { kind: "handshaking", hop: 2, total: 2, rttMs: 9 },
+    { kind: "authenticating", method: "publickey" },
+    { kind: "opening_shell" },
+    { kind: "ready" },
+  ];
+
+  it("only ever moves forward, and is all covered at the end only", () => {
+    const parts = two.map((_, i) => pathPart(run(two.slice(0, i + 1))));
+    expect(parts).toEqual([...parts].sort((a, b) => a - b));
+    expect(parts.filter((x) => x === 1)).toHaveLength(1);
+    expect(parts.at(-1)).toBe(1);
+  });
+
+  it("has one stop for each server on the way", () => {
+    expect(stopsOf(START)).toEqual([]);
+    expect(stopsOf(run(two.slice(0, 3)))).toEqual([{ at: 0.5, passed: false }]);
+    expect(stopsOf(run(two.slice(0, 4)))).toEqual([{ at: 0.5, passed: true }]);
+    expect(pathPart(run(two.slice(0, 3)))).toBeLessThan(0.5);
+    expect(pathPart(run(two.slice(0, 4)))).toBeGreaterThan(0.5);
+  });
+
+  it("isn't covered for a shell that never started", () => {
+    const error = { code: "internal", message: "No", detail: null, retryable: true } as const;
+    expect(pathPart(run([{ kind: "ready" }, { kind: "failed", error }]))).toBeLessThan(0.2);
+  });
+
+  it("stays where it broke", () => {
+    const at = run(two.slice(0, 3));
+    const error = { code: "auth_failed", message: "No", detail: null, retryable: false } as const;
+    expect(pathPart(advance(at, { kind: "failed", error }))).toBe(pathPart(at));
+  });
 });

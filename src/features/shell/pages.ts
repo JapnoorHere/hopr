@@ -1,5 +1,5 @@
 /** Everything that isn't on screen at start: loaded when first opened, or while idle. */
-import { terminalEngine } from "$features/terminal/engine";
+import { connectPage, terminalEngine } from "$features/terminal/engine";
 import { fetchWhenIdle, Lazy } from "$lib/lazy.svelte";
 
 export const settingsPage = new Lazy(() => import("$features/settings/SettingsPage.svelte"));
@@ -20,7 +20,8 @@ export const pages = {
   replay: new Lazy(() => import("$features/history/Replay.svelte")),
 };
 
-export const fetchPages = () => fetchWhenIdle([terminalEngine, ...Object.values(pages)]);
+export const fetchPages = () =>
+  fetchWhenIdle([terminalEngine, connectPage, ...Object.values(pages)]);
 
 /** Only seen before there is a vault. */
 export const onboardingPage = new Lazy(() => import("$features/vault/Onboarding.svelte"));

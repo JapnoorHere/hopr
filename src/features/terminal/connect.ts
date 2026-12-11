@@ -78,7 +78,8 @@ export function advance(p: Progress, state: SessionState): Progress {
     case "ready":
       return { ...p, hop: p.total, stage: "ready", failed: false };
     case "failed":
-      return { ...p, failed: true };
+      // A shell on this computer counts as open until it turns out that it can't start.
+      return { ...p, stage: p.stage === "ready" ? "reach" : p.stage, failed: true };
     default:
       return p;
   }
@@ -150,9 +151,17 @@ export function stepState(p: Progress, stages: Stage[]): Part {
   return ORDER.indexOf(stages[0] ?? "ready") < at ? "done" : "idle";
 }
 
-/** How much of the ring is drawn, 0 to 1: over all hops, never quite full before the end. */
-export function ringPart(p: Progress): number {
+/** How much of the way is covered, 0 to 1: over all hops, never quite all before the end. */
+export function pathPart(p: Progress): number {
   if (p.stage === "ready") return 1;
   const steps = ORDER.length - 1;
   return (p.hop - 1 + (ORDER.indexOf(p.stage) + 0.6) / steps) / Math.max(1, p.total);
+}
+
+/** The servers on the way, as places on the line (0 to 1) between this computer and the last. */
+export function stopsOf(p: Progress): { at: number; passed: boolean }[] {
+  return Array.from({ length: Math.max(1, p.total) - 1 }, (_, i) => ({
+    at: (i + 1) / p.total,
+    passed: nodeState(p, i + 1) === "done",
+  }));
 }

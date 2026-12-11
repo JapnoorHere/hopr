@@ -44,6 +44,7 @@ The reference is a 31 s recording of a website. Only its feel, colours, type and
 - Server pictures are round instead of rounded squares.
 - Large page titles are lighter and tighter. Nothing moves to another place.
 - A server's processor, memory and disk are three cards that fill, where there were three bars.
+- Connecting shows this computer, the server and the line between them (`ConnectPath`). The server fills as real steps finish, and the terminal opens out of it. A changed key and a failure turn it red.
 - Bars above file lists are 38 px high. The bar for several chosen servers wraps when it is narrow.
 - Dialogs all have 28 px inside and a 22 px title.
 
