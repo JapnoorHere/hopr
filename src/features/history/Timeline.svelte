@@ -17,7 +17,9 @@ let { pos, duration, ticks, onseek }: Props = $props();
 const share = (t: number) => (duration > 0 ? (t / duration) * 100 : 0);
 </script>
 
-<div class="line" style:--done="{share(pos)}%">
+<div class="ruler" class:end={duration > 0 && pos >= duration} style:--done="{share(pos)}%">
+  <span class="ticks" aria-hidden="true"></span>
+  <span class="ticks past" aria-hidden="true"></span>
   <input type="range" min="0" max={duration} step="any" value={pos} oninput={(e) => onseek(Number(e.currentTarget.value))} aria-label="Position" />
   {#each ticks as t (t.at + t.command)}
     <button type="button" tabindex="-1" class="tick" class:bad={!!t.exit} style:left="{share(t.at)}%" aria-label="Go to {t.command}" onclick={() => onseek(t.at)}>
@@ -27,7 +29,7 @@ const share = (t: number) => (duration > 0 ? (t / duration) * 100 : 0);
 </div>
 
 <style>
-  .line {
+  .ruler {
     position: relative;
     flex: 1;
     min-width: 160px;
@@ -41,15 +43,30 @@ const share = (t: number) => (duration > 0 ? (t / duration) * 100 : 0);
     height: 100%;
     margin: 0;
   }
+  /* A ruler: the marks that were passed are dark. */
+  .ticks {
+    position: absolute;
+    inset: 12px 0;
+    background: repeating-linear-gradient(90deg, var(--border-control) 0 1px, transparent 1px 9px);
+    opacity: 0.45;
+    pointer-events: none;
+  }
+  .past {
+    background: repeating-linear-gradient(90deg, var(--text) 0 1px, transparent 1px 9px);
+    opacity: 1;
+    clip-path: inset(0 calc(100% - var(--done)) 0 0);
+  }
+  input::-webkit-slider-runnable-track {
+    background: none;
+  }
+  /* A clear ring on its way, dark once it has arrived. */
   input::-webkit-slider-thumb {
-    position: relative;
-    z-index: 2;
-    width: 14px;
-    height: 14px;
-    appearance: none;
-    background: var(--accent);
-    border: 2px solid var(--surface-1);
-    border-radius: 50%;
+    background: var(--surface-2);
+    border: 1.5px solid var(--inverse);
+    box-shadow: 0 0 0 3px var(--surface-2);
+  }
+  .end input::-webkit-slider-thumb {
+    background: var(--inverse);
   }
   .tick {
     position: absolute;
@@ -62,7 +79,7 @@ const share = (t: number) => (duration > 0 ? (t / duration) * 100 : 0);
     position: absolute;
     inset: 3px 5px;
     content: "";
-    background: var(--success);
+    background: var(--live);
     border-radius: 1px;
     transition: scale var(--dur-fast) var(--ease-out);
   }

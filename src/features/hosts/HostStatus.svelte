@@ -28,7 +28,7 @@ const title = $derived(state === "checking" ? "Checking…" : reachTitle(host, p
     height: 14px;
   }
   .status[data-reach="reachable"] circle {
-    fill: var(--success);
+    fill: var(--live);
   }
   .status[data-reach="unreachable"] circle {
     fill: none;
@@ -40,7 +40,7 @@ const title = $derived(state === "checking" ? "Checking…" : reachTitle(host, p
     width: 10px;
     height: 10px;
     border: 1.5px solid var(--border-control);
-    border-top-color: var(--accent);
+    border-top-color: var(--text);
     border-radius: 999px;
     animation: status-spin 800ms linear infinite;
   }

@@ -234,7 +234,7 @@ function indeterminate(node: HTMLInputElement, on: boolean) {
     color: var(--text-faint);
   }
   ol .on {
-    font-weight: 500;
+    font-weight: 400;
     color: var(--text);
   }
   ol .past {
@@ -255,13 +255,15 @@ function indeterminate(node: HTMLInputElement, on: boolean) {
   .sources {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-    gap: 10px;
+    grid-auto-rows: 1fr;
+    gap: 8px;
   }
   .source {
     display: flex;
     align-items: center;
     gap: 12px;
     width: 100%;
+    height: 100%;
     min-height: 72px;
     padding: 12px 18px;
     color: var(--text-muted);
@@ -292,7 +294,7 @@ function indeterminate(node: HTMLInputElement, on: boolean) {
   }
   .name,
   .strong {
-    font-weight: 500;
+    font-weight: 400;
     color: var(--text);
   }
   .here .name {
@@ -328,7 +330,7 @@ function indeterminate(node: HTMLInputElement, on: boolean) {
     z-index: 1;
     padding: 8px 12px;
     font-size: 14px;
-    font-weight: 500;
+    font-weight: 400;
     color: var(--text-muted);
     text-align: left;
     background: var(--surface-3);
@@ -340,7 +342,7 @@ function indeterminate(node: HTMLInputElement, on: boolean) {
     color: var(--text-muted);
     text-overflow: ellipsis;
     white-space: nowrap;
-    border-top: 1px solid var(--border);
+    border-top: 1px solid var(--row-line);
   }
   .tick {
     width: 36px;

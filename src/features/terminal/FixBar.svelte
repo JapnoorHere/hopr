@@ -72,7 +72,7 @@ function dismiss() {
     height: 36px;
     padding: 0 10px 0 14px;
     background: var(--surface-2);
-    border-radius: 18px;
+    border-radius: var(--radius-lg);
   }
   .use:hover {
     background: var(--surface-4);

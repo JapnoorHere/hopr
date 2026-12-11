@@ -131,7 +131,7 @@ const count = (hosts: Host[]) => hosts.filter((h) => picked.has(h.id)).length;
     top: 0;
     z-index: 1;
     font-size: 14px;
-    font-weight: 500;
+    font-weight: 400;
     color: var(--text-muted);
     background: var(--bg);
   }
@@ -154,7 +154,7 @@ const count = (hosts: Host[]) => hosts.filter((h) => picked.has(h.id)).length;
     background: var(--surface-2);
   }
   input[type="checkbox"] {
-    accent-color: var(--accent);
+    accent-color: var(--inverse);
   }
   .list p {
     padding: 24px 12px;
@@ -169,7 +169,7 @@ const count = (hosts: Host[]) => hosts.filter((h) => picked.has(h.id)).length;
     padding: 0 12px;
     font-size: 14px;
     color: var(--text-muted);
-    border-top: 1px solid var(--border);
+    border-top: 1px solid var(--row-line);
   }
   footer button {
     color: var(--accent);

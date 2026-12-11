@@ -46,6 +46,6 @@ function focus(node: HTMLInputElement) {
     background: var(--bg);
     border: 0;
     border-radius: var(--round);
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--text);
   }
 </style>

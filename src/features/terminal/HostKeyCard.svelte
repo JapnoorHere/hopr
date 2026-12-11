@@ -130,7 +130,7 @@ async function copy() {
     margin-inline: auto;
   }
   .say b {
-    font-weight: 500;
+    font-weight: 400;
     color: var(--text);
   }
   .fp {
@@ -139,7 +139,7 @@ async function copy() {
     gap: 6px;
     padding: 14px 18px;
     background: var(--surface-2);
-    border-radius: 18px;
+    border-radius: var(--radius-lg);
   }
   .fp.now {
     background: var(--danger-soft);

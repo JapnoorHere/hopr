@@ -84,7 +84,7 @@ function nudge(e: KeyboardEvent, column: Column) {
   .head {
     flex-shrink: 0;
     height: 36px;
-    border-bottom: 1px solid var(--border);
+    border-bottom: 1px solid var(--row-line);
   }
   .cell {
     position: relative;

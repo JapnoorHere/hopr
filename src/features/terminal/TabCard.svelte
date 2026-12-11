@@ -44,9 +44,9 @@ const lasted = $derived.by(() => {
 
 <div class="card" role="tooltip" bind:offsetHeight={height} style:left="{at.x}px" style:top="{at.y}px" style:width="{WIDTH}px" in:appear={{ y: -3, duration: 120 }}>
   <p class="title">{label}</p>
-  {#if where}<p class="line">{where}</p>{/if}
-  {#if s?.cwd}<p class="line mono">{s.cwd}</p>{/if}
-  {#if running}<p class="line">Running <span class="mono">{running}</span></p>{/if}
+  {#if where}<p class="fact">{where}</p>{/if}
+  {#if s?.cwd}<p class="fact mono">{s.cwd}</p>{/if}
+  {#if running}<p class="fact">Running <span class="mono">{running}</span></p>{/if}
   {#if info}
     <p class="state">
       <StateDot tone={info.tone} label="" />
@@ -70,11 +70,11 @@ const lasted = $derived.by(() => {
     box-shadow: var(--shadow-pop);
   }
   .title {
-    font-weight: 500;
+    font-weight: 400;
     color: var(--text);
     overflow-wrap: anywhere;
   }
-  .line {
+  .fact {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;

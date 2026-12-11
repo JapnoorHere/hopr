@@ -47,7 +47,7 @@ const focus = (node: HTMLElement) => node.focus();
       {:else}
         <button type="button" class="btn-ghost" onclick={close} use:focus>Cancel</button>
       {/if}
-      <button type="submit" class="btn-danger" disabled={!ready}>Delete</button>
+      <button type="submit" class="btn-danger solid" disabled={!ready}>Delete</button>
     </footer>
   </form>
 </Modal>

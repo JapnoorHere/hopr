@@ -84,7 +84,7 @@ async function choose(id: string) {
 
 <style>
   li + li {
-    border-top: 1px solid var(--border);
+    border-top: 1px solid var(--row-line);
   }
   .head {
     display: flex;
@@ -102,7 +102,7 @@ async function choose(id: string) {
     flex-shrink: 0;
     padding: 1px 6px;
     font-size: 14px;
-    font-weight: 500;
+    font-weight: 400;
     color: var(--tonal-fg);
     background: var(--tonal);
     border-radius: 8px;

@@ -163,7 +163,7 @@ function summary(w: Workspace, ws: SavedWorkspace): string {
     color: var(--text-muted);
   }
   li + li {
-    border-top: 1px solid var(--border);
+    border-top: 1px solid var(--row-line);
   }
   .pictures {
     display: flex;

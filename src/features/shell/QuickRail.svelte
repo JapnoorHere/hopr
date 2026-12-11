@@ -124,7 +124,7 @@ function fold() {
     align-items: center;
     gap: 9px;
     font-size: 19px;
-    font-weight: 600;
+    font-weight: 500;
     letter-spacing: -0.03em;
   }
   .folded .logo {
@@ -177,7 +177,7 @@ function fold() {
     transform: scale(0.92);
   }
   .item.active {
-    font-weight: 500;
+    font-weight: 400;
     color: var(--tonal-fg);
     background: var(--tonal);
   }

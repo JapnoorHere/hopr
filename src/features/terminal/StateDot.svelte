@@ -25,7 +25,7 @@ let { tone, label }: { tone: Tone; label: string } = $props();
   }
   .state[data-tone="live"]::before {
     content: "";
-    background: var(--success);
+    background: var(--live);
   }
   /* Ended: an empty ring. */
   .state[data-tone="idle"]::before {
@@ -37,7 +37,7 @@ let { tone, label }: { tone: Tone; label: string } = $props();
     width: 11px;
     height: 11px;
     border: 1.5px solid var(--border-control);
-    border-top-color: var(--accent);
+    border-top-color: var(--text);
     animation: state-spin 800ms linear infinite;
   }
   .state[data-tone="warn"] {

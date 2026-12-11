@@ -193,7 +193,7 @@ function onkeydown(e: KeyboardEvent) {
   .tab.active {
     --under: var(--tonal);
 
-    font-weight: 500;
+    font-weight: 400;
     color: var(--tonal-fg);
     background: var(--tonal);
   }
@@ -233,7 +233,7 @@ function onkeydown(e: KeyboardEvent) {
   .rec {
     flex-shrink: 0;
     font-size: 14px;
-    font-weight: 500;
+    font-weight: 400;
     color: var(--text-muted);
   }
   .active .side {

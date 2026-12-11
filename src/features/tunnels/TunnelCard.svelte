@@ -46,7 +46,8 @@ function duplicate() {
 }
 </script>
 
-<li class="card" class:on={s.state === "running"} data-tunnel={t.label || at} data-state={s.state}>
+<li class="card" class:lit={s.state === "running"} class:on={s.state === "running"} data-tunnel={t.label || at} data-state={s.state}>
+  <span class="fill mesh" aria-hidden="true"></span>
   <span class="mark" title={t.kind === "local" ? "Reaches something" : t.kind === "remote" ? "Shares something" : "Browses through"}>
     {#if t.kind === "local"}<Desktop size={20} />{:else if t.kind === "remote"}<ShareNetwork size={20} />{:else}<Globe size={20} />{/if}
   </span>
@@ -65,7 +66,7 @@ function duplicate() {
       {#if s.state === "starting"}<span class="shimmer-text">Connecting…</span>
       {:else if s.state === "reconnecting"}<span class="wait">Connection lost. Trying again…</span>{#if s.error}<span>{` ${s.error}`}</span>{/if}
       {:else if s.state === "failed"}<span class="bad">{s.error}</span>
-      {:else if s.state === "running"}<span class="ok">On</span> · <span class="tabular">{s.active} connection{s.active === 1 ? "" : "s"} · ↑ {rate(s.upRate)} · ↓ {rate(s.downRate)}</span>
+      {:else if s.state === "running"}<span class="ok">On</span> <span class="tabular">{s.active} connection{s.active === 1 ? "" : "s"} · ↑ {rate(s.upRate)} · ↓ {rate(s.downRate)}</span>
       {:else}Off{t.autoStart ? " · starts when Hopr opens" : ""}{/if}
     </p>
   </div>
@@ -98,27 +99,49 @@ function duplicate() {
 
 <style>
   .card {
+    position: relative;
+    isolation: isolate;
     display: flex;
     gap: 16px;
     align-items: center;
-    min-height: 76px;
-    padding: 14px 8px 14px 12px;
-    border-bottom: 1px solid var(--border);
+    min-height: 84px;
+    padding: 16px 14px 16px 18px;
+    overflow: hidden;
+    background: var(--surface-2);
+    border-radius: var(--radius-lg);
+  }
+  /* Grey while it is off. Running, the fill comes in from the left, and the words turn with it. */
+  .fill {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    transform: translateX(-101%);
+    transition: transform var(--dur-story) var(--ease-in-out);
+  }
+  .lit .fill {
+    transform: none;
+  }
+  .lit {
+    --text: var(--mesh-fg);
+    --text-muted: color-mix(in oklab, var(--mesh-fg) 82%, transparent);
+    --surface-4: color-mix(in oklab, var(--mesh-fg) 12%, transparent);
+
+    color: var(--text);
   }
   .mark {
     display: grid;
     flex-shrink: 0;
     width: 40px;
     height: 40px;
-    color: var(--text-muted);
-    background: var(--surface-2);
-    border-radius: 12px;
+    color: var(--text);
+    background: var(--bg);
+    border-radius: 50%;
     transition: color var(--dur) var(--ease-out), background var(--dur) var(--ease-out);
     place-items: center;
   }
   .on .mark {
-    color: var(--success);
-    background: color-mix(in oklab, var(--success) 14%, transparent);
+    color: var(--inverse-fg);
+    background: var(--inverse);
   }
   .text {
     flex: 1;
@@ -128,7 +151,7 @@ function duplicate() {
   }
   .label {
     overflow: hidden;
-    font-weight: 500;
+    font-weight: 400;
     color: var(--text);
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -139,7 +162,7 @@ function duplicate() {
   .route b,
   .route i {
     font-style: normal;
-    font-weight: 500;
+    font-weight: 400;
     color: var(--text);
   }
   .route:not(.lead) b,
@@ -155,7 +178,11 @@ function duplicate() {
     font-size: 14px;
   }
   .ok {
-    color: var(--success);
+    padding: 1px 10px;
+    margin-right: 6px;
+    color: var(--badge-fg);
+    background: var(--badge);
+    border-radius: var(--round);
   }
   .wait {
     color: var(--warning);
@@ -170,7 +197,7 @@ function duplicate() {
   }
   .spark polyline {
     fill: none;
-    stroke: var(--accent);
+    stroke: var(--mesh-fg);
     stroke-width: 1.3;
     stroke-linejoin: round;
   }
@@ -185,15 +212,15 @@ function duplicate() {
   }
   .more {
     display: grid;
-    width: 30px;
+    width: 36px;
     height: 36px;
     color: var(--text-muted);
-    border-radius: var(--radius-sm);
+    border-radius: var(--round);
     place-items: center;
   }
   .more:hover {
     color: var(--text);
-    background: var(--surface-3);
+    background: var(--surface-4);
   }
   @container tunnels (max-width: 560px) {
     .spark,

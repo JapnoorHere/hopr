@@ -279,7 +279,7 @@ function onkeydown(e: KeyboardEvent) {
     height: 13px;
     margin: 2px 1px;
     border: 1.5px solid var(--border-control);
-    border-top-color: var(--accent);
+    border-top-color: var(--text);
     border-radius: 999px;
     animation: test-spin 800ms linear infinite;
   }

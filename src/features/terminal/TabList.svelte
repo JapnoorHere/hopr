@@ -28,7 +28,7 @@ let open = $state(false);
       onclick={() => (shell.leavePage(), sessions.activate(tab.key))}
     >
       {#if info}<StateDot tone={info.tone} label={info.label} />{:else}<ListBullets size={18} class="text-muted" />{/if}
-      <span class="min-w-0 flex-1 truncate" class:font-semibold={tab.key === sessions.activeKey}>{sessions.nameOf(tab)}</span>
+      <span class="min-w-0 flex-1 truncate" class:font-medium={tab.key === sessions.activeKey}>{sessions.nameOf(tab)}</span>
     </button>
   {/each}
 </Menu>

@@ -80,7 +80,7 @@ const zoomed = $derived(tab.zoomed === session.key);
   }
   .pane-head.focused .name {
     color: var(--text);
-    font-weight: 500;
+    font-weight: 400;
   }
   .gets {
     display: flex;

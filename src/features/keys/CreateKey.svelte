@@ -112,7 +112,7 @@ async function create(e: SubmitEvent) {
     gap: 6px;
   }
   label > span {
-    font-weight: 500;
+    font-weight: 400;
     color: var(--text);
   }
   em {
@@ -148,7 +148,7 @@ async function create(e: SubmitEvent) {
   }
   .type input {
     margin-top: 3px;
-    accent-color: var(--accent);
+    accent-color: var(--inverse);
   }
   .type > span {
     font-weight: 400;
@@ -157,7 +157,7 @@ async function create(e: SubmitEvent) {
   }
   .type b {
     display: block;
-    font-weight: 500;
+    font-weight: 400;
     color: var(--text);
   }
   footer {

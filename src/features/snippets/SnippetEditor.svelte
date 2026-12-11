@@ -221,7 +221,7 @@ $effect(() => {
     border-color: var(--border);
   }
   .title:focus {
-    border-color: var(--accent);
+    border-color: var(--text);
     outline: none;
   }
   .title[aria-invalid="true"] {
@@ -247,7 +247,7 @@ $effect(() => {
   }
   .name {
     flex: 1;
-    font-weight: 500;
+    font-weight: 400;
     color: var(--text);
   }
   .name em {
@@ -276,8 +276,8 @@ $effect(() => {
     border-radius: var(--radius);
   }
   .code:focus-within {
-    border-color: var(--accent);
-    box-shadow: 0 0 0 1px var(--accent);
+    border-color: var(--text);
+    box-shadow: 0 0 0 1px var(--text);
   }
   .code.invalid {
     border-color: var(--danger);
@@ -319,7 +319,7 @@ $effect(() => {
     background: color-mix(in oklab, var(--accent) 35%, transparent);
   }
   p b {
-    font-weight: 500;
+    font-weight: 400;
     color: var(--text);
   }
   .warn {
@@ -342,7 +342,7 @@ $effect(() => {
     justify-content: flex-end;
     padding: 12px 0;
     background: var(--bg);
-    border-top: 1px solid var(--border);
+    border-top: 1px solid var(--row-line);
   }
   .hint {
     margin-right: auto;

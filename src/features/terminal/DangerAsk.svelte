@@ -58,14 +58,14 @@ function onkeydown(e: KeyboardEvent) {
   }
   .title {
     font-size: 18px;
-    font-weight: 500;
+    font-weight: 400;
   }
   .sub {
     margin-top: 2px;
     color: var(--text-muted);
   }
   .sub b {
-    font-weight: 500;
+    font-weight: 400;
     color: var(--text);
   }
   code {

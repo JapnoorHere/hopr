@@ -63,7 +63,7 @@ async function apart() {
     min-width: 0;
   }
   b {
-    font-weight: 500;
+    font-weight: 400;
     color: var(--text);
   }
   .actions {

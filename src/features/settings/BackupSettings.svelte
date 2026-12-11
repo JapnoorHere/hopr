@@ -185,7 +185,7 @@ function size(bytes: number): string {
 
 <style>
   [role="listitem"] + [role="listitem"] {
-    border-top: 1px solid var(--border);
+    border-top: 1px solid var(--row-line);
   }
   .ask {
     display: flex;
@@ -197,7 +197,7 @@ function size(bytes: number): string {
     color: var(--text-muted);
   }
   b {
-    font-weight: 500;
+    font-weight: 400;
     color: var(--text);
   }
   .ask div {
@@ -225,7 +225,7 @@ function size(bytes: number): string {
     color: var(--text-muted);
   }
   label:focus-within {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--text);
     outline-offset: 2px;
   }
 </style>

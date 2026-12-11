@@ -29,7 +29,7 @@ let { tone, label, inline = false }: { tone: Tone; label: string; inline?: boole
     height: 9px;
     right: -3px;
     bottom: -3px;
-    background: var(--success);
+    background: var(--live);
   }
   /* Ended: an empty ring. */
   .mark[data-tone="idle"] {
@@ -41,7 +41,7 @@ let { tone, label, inline = false }: { tone: Tone; label: string; inline?: boole
   }
   .mark[data-tone="busy"] {
     border: 2px solid var(--border-control);
-    border-top-color: var(--accent);
+    border-top-color: var(--text);
     animation: mark-spin 800ms linear infinite;
   }
   .mark[data-tone="warn"] {
@@ -57,7 +57,7 @@ let { tone, label, inline = false }: { tone: Tone; label: string; inline?: boole
     box-shadow: none;
   }
   .mark.inline[data-tone="live"] {
-    background: var(--success);
+    background: var(--live);
   }
   @keyframes mark-spin {
     to {

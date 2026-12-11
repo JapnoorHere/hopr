@@ -60,7 +60,7 @@ function parts(command: string): [string, string, string] {
     z-index: 9;
     padding: 6px;
     background: var(--surface-3);
-    border-radius: 18px;
+    border-radius: var(--radius-lg);
     box-shadow: var(--shadow-pop);
   }
   li {

@@ -385,6 +385,10 @@ const summary = $derived(
   .panes:not(.beside) .bar {
     padding-inline: 0;
   }
+  /* Side by side, the two bars are equally tall. */
+  .bar :global(.input) {
+    min-height: 38px;
+  }
   .bar + .bar {
     padding-bottom: 8px;
   }
@@ -402,7 +406,7 @@ const summary = $derived(
     flex: 1;
     overflow: hidden;
     font-size: 14px;
-    font-weight: 500;
+    font-weight: 400;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
@@ -418,7 +422,7 @@ const summary = $derived(
     border-radius: 999px;
   }
   .filter:focus-within {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--text);
     outline-offset: -1px;
   }
   .filter input {
@@ -468,7 +472,7 @@ const summary = $derived(
     color: var(--text-muted);
   }
   .foot b {
-    font-weight: 500;
+    font-weight: 400;
     color: var(--accent);
   }
   .ghost {
@@ -492,7 +496,7 @@ const summary = $derived(
   }
   .ghost.on {
     color: var(--accent-fg, var(--bg));
-    background: var(--accent);
+    background: var(--live);
     border-color: transparent;
   }
 </style>

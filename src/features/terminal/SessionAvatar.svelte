@@ -18,7 +18,6 @@ const info = $derived(describeState(s.state));
 
 <Avatar
   name={host?.label ?? s.label}
-  seed={s.target.kind === "local" ? null : (host?.groupId ?? host?.id ?? s.label)}
   {size}
   icon={s.target.kind === "local" ? here : undefined}
   {mark}

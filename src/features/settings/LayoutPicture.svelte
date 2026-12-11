@@ -32,7 +32,7 @@ let { layout }: { layout: Layout<number> } = $props();
     flex-direction: column;
   }
   i {
-    background: color-mix(in oklab, var(--accent) 26%, var(--surface-3));
+    background: color-mix(in oklab, var(--text-faint) 40%, var(--surface-3));
     border-radius: 2px;
   }
 </style>

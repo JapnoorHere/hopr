@@ -63,7 +63,7 @@ let { label, options, value, onchange, compact = false }: Props = $props();
     height: 34px;
     padding: 0 12px;
     font-size: 15px;
-    font-weight: 500;
+    font-weight: 400;
     white-space: nowrap;
     color: var(--text-muted);
     border-radius: var(--round);

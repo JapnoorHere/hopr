@@ -139,7 +139,7 @@ $effect(() => {
     padding: 10px 10px 10px 14px;
   }
   .examples li + li {
-    border-top: 1px solid var(--border);
+    border-top: 1px solid var(--row-line);
   }
   .examples div {
     flex: 1;
@@ -147,7 +147,7 @@ $effect(() => {
   }
   .examples b {
     display: block;
-    font-weight: 500;
+    font-weight: 400;
     color: var(--text);
   }
   .examples code {

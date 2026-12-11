@@ -74,6 +74,8 @@ let { title, about, wide = false, actions, children }: Props = $props();
     display: flex;
     flex-direction: column;
     background: var(--bg);
+    /* The sheet clips it already, but not always while a list inside is scrolling. */
+    border-radius: inherit;
   }
   header {
     display: flex;

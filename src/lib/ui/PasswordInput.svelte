@@ -114,19 +114,19 @@ function readCaps(e: KeyboardEvent) {
     display: flex;
     align-items: center;
     min-width: 0;
-    background: var(--bg);
-    border: 1px solid var(--border-control);
-    border-radius: 12px;
+    background: var(--surface-2);
+    border: 1px solid var(--field-line);
+    border-radius: 14px;
     transition:
       border-color var(--dur-fast) var(--ease-out),
       box-shadow var(--dur-fast) var(--ease-out);
   }
-  .box:hover {
-    border-color: var(--text-muted);
+  .box:hover:not(:focus-within) {
+    border-color: var(--border-control);
   }
   .box:focus-within {
-    border-color: var(--accent);
-    box-shadow: 0 0 0 1px var(--accent);
+    background: var(--bg);
+    border-color: var(--text);
   }
   .box:has(input[aria-invalid="true"]) {
     border-color: var(--danger);
@@ -184,7 +184,7 @@ function readCaps(e: KeyboardEvent) {
   }
   .match.ok {
     color: var(--accent-fg);
-    background: var(--success);
+    background: var(--live);
   }
   .match .dot {
     width: 6px;
@@ -207,7 +207,7 @@ function readCaps(e: KeyboardEvent) {
     color: var(--text);
   }
   .eye:focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--text);
     outline-offset: -2px;
   }
   .caps {
@@ -241,7 +241,7 @@ function readCaps(e: KeyboardEvent) {
     background: var(--danger);
   }
   .bars span.on:is([data-score="3"][data-max="3"], [data-score="4"][data-max="4"]) {
-    background: var(--success);
+    background: var(--live);
   }
   .label {
     font-size: 14px;

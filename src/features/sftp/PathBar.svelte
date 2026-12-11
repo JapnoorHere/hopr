@@ -139,7 +139,7 @@ const lit = $derived(filedrag.over ?? (fileDrop.over ? dropAt(fileDrop.x, fileDr
     background: var(--surface-4);
   }
   .crumb.here {
-    font-weight: 500;
+    font-weight: 400;
     color: var(--text);
   }
   .crumb.lit {

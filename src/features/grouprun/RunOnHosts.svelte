@@ -120,6 +120,7 @@ const some = (names: string[]) =>
     display: flex;
     flex-direction: column;
     background: var(--bg);
+    border-radius: inherit;
     container: runner / inline-size;
   }
   header {
@@ -155,8 +156,8 @@ const some = (names: string[]) =>
     border-radius: var(--radius-lg);
   }
   .editor:focus-within {
-    border-color: var(--accent);
-    box-shadow: 0 0 0 1px var(--accent);
+    border-color: var(--text);
+    box-shadow: 0 0 0 1px var(--text);
   }
   .editor.invalid {
     border-color: var(--danger);

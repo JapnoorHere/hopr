@@ -109,7 +109,7 @@ async function turnOff() {
       <ol>
         <li>
           <h3>Choose a shared folder</h3>
-          <div class="line">
+          <div class="together">
             <input class="input font-mono" bind:value={folder} placeholder={"C:\\Users\\you\\OneDrive\\Hopr"} aria-label="Sync folder" spellcheck="false" aria-invalid={!!errors.folder} oninput={() => (errors.folder = undefined)} />
             <button type="button" class="btn-secondary" onclick={choose}>Choose…</button>
           </div>
@@ -149,7 +149,7 @@ async function turnOff() {
   }
   .state p {
     font-size: 14px;
-    font-weight: 500;
+    font-weight: 400;
     color: var(--text);
   }
   .good {
@@ -164,7 +164,7 @@ async function turnOff() {
   .note {
     padding: 12px 0;
     font-size: 14px;
-    border-top: 1px solid var(--border);
+    border-top: 1px solid var(--row-line);
   }
   .note:not(.bad, .warn) {
     color: var(--text-muted);
@@ -204,7 +204,7 @@ async function turnOff() {
     width: 32px;
     height: 32px;
     font-size: 14px;
-    font-weight: 500;
+    font-weight: 400;
     color: var(--tonal-fg);
     content: counter(step);
     background: var(--tonal);
@@ -222,14 +222,14 @@ async function turnOff() {
   }
   h3 {
     font-size: 16px;
-    font-weight: 500;
+    font-weight: 400;
     color: var(--text);
   }
-  .line {
+  .together {
     display: flex;
     gap: 8px;
   }
-  .line input {
+  .together input {
     font-size: 14px;
   }
   form > button {

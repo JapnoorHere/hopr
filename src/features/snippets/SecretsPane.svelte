@@ -80,6 +80,9 @@ async function add(e: SubmitEvent) {
     gap: 8px;
     align-items: flex-start;
   }
+  form > button {
+    min-height: 44px;
+  }
   .cell {
     flex: 1 1 180px;
     min-width: 0;
@@ -98,7 +101,7 @@ async function add(e: SubmitEvent) {
     flex: 1;
   }
   li + li {
-    border-top: 1px solid var(--border);
+    border-top: 1px solid var(--row-line);
   }
   code {
     flex: 1;

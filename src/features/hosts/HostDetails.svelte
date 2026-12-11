@@ -106,7 +106,7 @@ function allSessions() {
   {/snippet}
 
   <div class="who">
-    <Avatar name={h.label} seed={h.groupId ?? h.id} size={52} />
+    <Avatar name={h.label} size={52} />
     <div class="min-w-0">
       <h2>{h.label}</h2>
       <p class="state"><HostStatus host={h} />{says}</p>
@@ -232,7 +232,7 @@ function allSessions() {
     gap: 12px 14px;
     align-items: baseline;
     padding: 20px 0;
-    border-block: 1px solid var(--border);
+    border-block: 1px solid var(--row-line);
   }
   dt {
     color: var(--text-muted);
@@ -313,7 +313,7 @@ function allSessions() {
     border-radius: 999px;
   }
   .on.live {
-    background: var(--success);
+    background: var(--live);
     border-color: var(--success);
   }
   .none {

@@ -141,11 +141,11 @@ const answer = (p: ConflictPolicy) => onanswer(Object.fromEntries(clashes.map((c
     align-items: center;
   }
   .what {
-    font-weight: 500;
+    font-weight: 400;
     color: var(--text);
   }
   .note {
-    font-weight: 500;
+    font-weight: 400;
     color: var(--accent);
   }
   .all {
@@ -169,7 +169,7 @@ const answer = (p: ConflictPolicy) => onanswer(Object.fromEntries(clashes.map((c
     padding: 8px 10px;
   }
   li + li {
-    border-top: 1px solid var(--border);
+    border-top: 1px solid var(--row-line);
   }
   .name,
   .facts {

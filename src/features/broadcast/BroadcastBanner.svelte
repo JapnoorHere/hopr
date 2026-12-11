@@ -91,7 +91,7 @@ $effect(() => {
     white-space: nowrap;
   }
   b {
-    font-weight: 500;
+    font-weight: 400;
   }
   em {
     font-style: normal;
@@ -99,7 +99,7 @@ $effect(() => {
   }
   .menu-item input {
     pointer-events: none;
-    accent-color: var(--accent);
+    accent-color: var(--inverse);
   }
   .menu-item span {
     flex: 1;

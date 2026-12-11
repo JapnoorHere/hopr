@@ -261,7 +261,7 @@ const hostText = $derived(acting ? "" : text);
     padding: 0 12px 0 16px;
     margin-left: -10px;
     overflow: hidden;
-    font-weight: 500;
+    font-weight: 400;
     color: var(--tonal-fg);
     white-space: nowrap;
     background: var(--tonal);
@@ -276,7 +276,7 @@ const hostText = $derived(acting ? "" : text);
   .head {
     padding: 14px 14px 6px;
     font-size: 14px;
-    font-weight: 500;
+    font-weight: 400;
     color: var(--text-muted);
   }
   .row {
@@ -298,9 +298,9 @@ const hostText = $derived(acting ? "" : text);
     white-space: nowrap;
   }
   .hit {
-    color: var(--tonal-fg);
-    background: var(--tonal);
-    border-radius: 3px;
+    color: var(--badge-fg);
+    background: var(--badge);
+    border-radius: 4px;
   }
   .detail {
     min-width: 0;
@@ -354,12 +354,12 @@ const hostText = $derived(acting ? "" : text);
     padding: 12px 24px 14px;
     font-size: 14px;
     color: var(--text-muted);
-    border-top: 1px solid var(--border);
+    border-top: 1px solid var(--row-line);
   }
   footer kbd {
     margin-right: 5px;
     font-family: inherit;
-    font-weight: 500;
+    font-weight: 400;
     color: var(--text);
   }
   .push {

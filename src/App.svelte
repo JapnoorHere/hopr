@@ -79,6 +79,22 @@ function withoutVault() {
   const home = sessions.selectedTab;
   if (home?.isHome) void sessions.closeTab(home);
 }
+// The group run and a playing recording lie over everything. Going to another page or terminal
+// from the menu leaves them, or that place would open unseen behind them.
+let placed = { page: shell.drawer, tab: sessions.activeKey, covered: false };
+$effect(() => {
+  const now = {
+    page: shell.drawer,
+    tab: sessions.activeKey,
+    covered: grouprun.open || !!history.replaying,
+  };
+  const moved = (now.page && now.page !== placed.page) || now.tab !== placed.tab;
+  if (moved && placed.covered) {
+    grouprun.open = false;
+    history.replaying = null;
+  }
+  placed = now;
+});
 /** The terminal in front, when one is. */
 const front = $derived(sessions.activeTab);
 const onTop = $derived(layout.current.tabsOnTop);
@@ -90,7 +106,6 @@ const about = $derived(
 const sidePanel = $derived(
   !needsVault &&
     (library.editing !== null ||
-      !!library.deploying ||
       (!!viewed && !shell.drawer) ||
       !!about ||
       (shell.drawer !== null && !shell.page)),
@@ -498,6 +513,7 @@ function onkeydown(e: KeyboardEvent) {
     z-index: 1;
     display: flex;
     background: var(--bg);
+    border-radius: inherit;
   }
   /* Behind another page it keeps its place, and costs nothing to lay out or recolour. */
   .home[inert] {
@@ -529,10 +545,11 @@ function onkeydown(e: KeyboardEvent) {
     margin: 8px 8px 8px 0;
     overflow: hidden;
     background: var(--bg);
-    border-radius: var(--radius);
+    border-radius: var(--radius-sheet);
     box-shadow: var(--shadow-sheet);
   }
   main {
+    border-radius: inherit;
     position: relative;
     display: flex;
     flex: 1;

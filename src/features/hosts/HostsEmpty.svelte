@@ -4,6 +4,7 @@ import { shell } from "$features/shell/shell.state.svelte";
 import type { Tab } from "$features/terminal/session.svelte";
 import { parseTarget } from "$features/terminal/target";
 import HoprMark from "$lib/icons/HoprMark.svelte";
+import Title from "$lib/ui/Title.svelte";
 import { hostlist } from "./hostlist.svelte";
 import { library } from "./library.svelte";
 
@@ -28,7 +29,7 @@ function addAsHost() {
     <div class="row"><button type="button" class="btn-primary" onclick={() => library.refresh()}>Try again</button></div>
   {:else if kind === "none"}
     <HoprMark size={48} animated />
-    <h2>No servers yet</h2>
+    <Title level={2} text="No servers yet" />
     <p>Add your first one, or bring them from another app. To connect once without saving, type user@address above.</p>
     <div class="row">
       <button type="button" class="btn-primary" onclick={() => library.newHost()}>Add a server</button>

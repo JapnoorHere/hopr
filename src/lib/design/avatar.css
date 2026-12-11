@@ -1,29 +1,23 @@
-/* A name's picture: its initials on a quiet colour of its own. The hue comes from the place it
- * is used (a server's group), the rest from the scheme. */
+/* A name's picture: its initials in a thin ring. It turns dark for the one you are on. */
 .avatar {
-  --av-back: oklch(0.4 0.08 var(--av-hue));
-  --av-ink: oklch(0.95 0.045 var(--av-hue));
-
   position: relative;
   display: grid;
   flex-shrink: 0;
   place-items: center;
   width: var(--av-size);
   height: var(--av-size);
-  font-size: calc(var(--av-size) * 0.4);
-  font-weight: 600;
+  font-size: calc(var(--av-size) * 0.38);
   line-height: 1;
-  letter-spacing: -0.01em;
-  color: var(--av-ink);
-  background: var(--av-back);
-  border-radius: 32%;
-  transition: transform var(--dur) var(--ease-spring);
+  color: var(--text);
+  background: var(--bg);
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+  transition:
+    color var(--dur-fast) var(--ease-out),
+    background var(--dur-fast) var(--ease-out);
 }
-:root[data-scheme="light"] .avatar {
-  --av-back: oklch(0.9 0.07 var(--av-hue));
-  --av-ink: oklch(0.36 0.11 var(--av-hue));
-}
-:root .avatar.plain {
-  --av-back: var(--surface-4);
-  --av-ink: var(--text-muted);
+:is([aria-current="true"], [aria-current="page"], [aria-selected="true"], .active) > .avatar {
+  color: var(--inverse-fg);
+  background: var(--inverse);
+  box-shadow: none;
 }

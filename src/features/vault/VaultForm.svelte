@@ -125,7 +125,7 @@ function done() {
   }
   .field span {
     font-size: 14px;
-    font-weight: 500;
+    font-weight: 400;
     color: var(--text);
   }
   h2 {

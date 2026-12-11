@@ -75,12 +75,12 @@ const focus = (node: HTMLElement) => node.focus();
     display: flex;
     gap: 6px;
     align-items: center;
-    padding: 14px 16px 14px 24px;
+    padding: 18px 16px 12px 24px;
   }
   h2 {
     overflow: hidden;
-    font-size: 16px;
-    font-weight: 500;
+    font-size: 18px;
+    font-weight: 400;
     color: var(--text);
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -119,6 +119,6 @@ const focus = (node: HTMLElement) => node.focus();
   }
   .cut {
     padding: 8px 16px;
-    border-top: 1px solid var(--border);
+    border-top: 1px solid var(--row-line);
   }
 </style>

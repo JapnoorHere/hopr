@@ -150,7 +150,7 @@ function onkeydown(e: KeyboardEvent) {
     padding: 0 6px;
     margin-top: 4px;
     font-size: 14px;
-    font-weight: 500;
+    font-weight: 400;
     color: var(--text-muted);
     border-radius: var(--radius-sm);
   }
@@ -198,7 +198,7 @@ function onkeydown(e: KeyboardEvent) {
   }
   .name {
     font-size: 14px;
-    font-weight: 500;
+    font-weight: 400;
     color: var(--text);
   }
   code {

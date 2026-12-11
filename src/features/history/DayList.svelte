@@ -38,7 +38,7 @@ let { items, at, key, label, row }: Props = $props();
     z-index: 1;
     padding: 4px 0 6px;
     font-size: 14px;
-    font-weight: 500;
+    font-weight: 400;
     color: var(--text-muted);
     background: var(--page-bg, var(--bg));
   }
@@ -53,7 +53,7 @@ let { items, at, key, label, row }: Props = $props();
     contain-intrinsic-size: auto 58px;
   }
   li + li {
-    border-top: 1px solid var(--border);
+    border-top: 1px solid var(--row-line);
   }
   /* What you can do with a line shows when you are on it. */
   li :global(.acts > *) {

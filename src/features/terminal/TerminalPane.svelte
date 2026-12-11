@@ -175,8 +175,6 @@ $effect(() => {
   class="relative h-full w-full pt-4 pb-3 pl-5"
   class:revealing
   class:ended={ended}
-  class:beam-border={broadcast.includes(session.key)}
-  class:broadcasting={broadcast.includes(session.key)}
   data-broadcasting={broadcast.includes(session.key) ? "" : undefined}
 >
   {#if terminalEngine.view}
@@ -277,10 +275,6 @@ $effect(() => {
 </div>
 
 <style>
-  /* Typing into several at once shows as a line along the edge. */
-  .broadcasting {
-    box-shadow: inset 3px 0 0 var(--accent);
-  }
   /* A finished session fades back so it doesn't read as live; scrollback stays readable. */
   .relative :global(.xterm) {
     transition: opacity 300ms var(--ease-out);
@@ -300,7 +294,7 @@ $effect(() => {
     padding: 9px 16px;
     text-align: left;
     background: var(--surface-3);
-    border-radius: 18px;
+    border-radius: var(--radius-lg);
     box-shadow: var(--shadow-pop);
   }
   .sticky .exit {
@@ -324,7 +318,7 @@ $effect(() => {
     width: 230px;
     padding: 8px;
     background: var(--surface-3);
-    border-radius: 18px;
+    border-radius: var(--radius-lg);
     box-shadow: var(--shadow-pop);
   }
   .block-menu button {
@@ -346,10 +340,10 @@ $effect(() => {
     z-index: 6;
     padding: 6px 14px;
     font-size: 15px;
-    font-weight: 500;
+    font-weight: 400;
     color: var(--text);
     background: var(--surface-3);
-    border-radius: 18px;
+    border-radius: var(--radius-lg);
     box-shadow: var(--shadow-pop);
     translate: -50% -50%;
     pointer-events: none;

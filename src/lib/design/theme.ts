@@ -171,6 +171,7 @@ export function applyAppearance(a: Appearance, root: HTMLElement = document.docu
   const tokens = themeTokens(activeSpec(a, systemPrefersDark()));
   for (const k of TOKENS) root.style.setProperty(`--${k}`, tokens[k]);
   root.dataset.scheme = tokens.scheme;
+  root.dataset.contrast = a.contrast;
   root.style.setProperty("--density", String(DENSITIES[a.density]));
   root.dataset.motion = resolveMotion(a.motion, systemPrefersReduced());
 }

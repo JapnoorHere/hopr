@@ -67,7 +67,7 @@ import { toast } from "./toast.svelte";
     color: var(--inverse-fg);
     pointer-events: auto;
     background: var(--inverse);
-    border-radius: 18px;
+    border-radius: var(--radius-lg);
     box-shadow: var(--shadow-pop);
   }
   .words {
@@ -82,7 +82,7 @@ import { toast } from "./toast.svelte";
     flex-shrink: 0;
     height: 36px;
     padding: 0 14px;
-    font-weight: 500;
+    font-weight: 400;
     background: color-mix(in oklab, var(--inverse-fg) 14%, transparent);
     border-radius: var(--round);
   }

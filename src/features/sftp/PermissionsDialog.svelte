@@ -146,7 +146,7 @@ function onsubmit(e: SubmitEvent) {
   }
   .preset.on {
     background: color-mix(in oklab, var(--accent) 18%, transparent);
-    border-color: var(--accent);
+    border-color: var(--text);
   }
   table {
     width: 100%;
@@ -155,7 +155,7 @@ function onsubmit(e: SubmitEvent) {
   th {
     padding: 6px 0;
     font-size: 14px;
-    font-weight: 500;
+    font-weight: 400;
     text-align: center;
   }
   tbody th {
@@ -171,10 +171,10 @@ function onsubmit(e: SubmitEvent) {
   }
   td {
     text-align: center;
-    border-top: 1px solid var(--border);
+    border-top: 1px solid var(--row-line);
   }
   tbody th {
-    border-top: 1px solid var(--border);
+    border-top: 1px solid var(--row-line);
   }
   td label {
     display: grid;

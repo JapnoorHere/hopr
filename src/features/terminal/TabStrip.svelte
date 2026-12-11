@@ -289,7 +289,7 @@ function grow(_: HTMLElement, { out = false } = {}): TransitionConfig {
   .tab.active {
     --under: var(--tonal);
 
-    font-weight: 500;
+    font-weight: 400;
     color: var(--tonal-fg);
     background: var(--tonal);
   }

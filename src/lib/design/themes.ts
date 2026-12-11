@@ -25,6 +25,8 @@ export const TOKENS = [
   "text",
   "text-muted",
   "text-faint",
+  // Large words that step back: the first line of a two-line title, idle numbers.
+  "text-quiet",
   "accent",
   "accent-fg",
   // What is selected: a wash of the accent, and the text on it.
@@ -36,6 +38,18 @@ export const TOKENS = [
   // Small notes over everything (tips, toasts): the other way round from the page.
   "inverse",
   "inverse-fg",
+  // Something is running or healthy: dots, lines, switches. Never words.
+  "live",
+  // The soft fill of what is active: a corner, the body, a light spot, the far corner.
+  "mesh-1",
+  "mesh-2",
+  "mesh-3",
+  "mesh-4",
+  "mesh-fg",
+  "glow",
+  // The small label on something that just worked.
+  "badge",
+  "badge-fg",
   "success",
   "warning",
   "danger",
@@ -47,6 +61,9 @@ export type Tokens = Record<Token, string>;
 
 export type Contrast = "normal" | "high";
 
+/** Four soft colours: a corner, the body, a light spot, the far corner. */
+export type Mesh = readonly [string, string, string, string];
+
 /** Everything needed to colour the window or a terminal. */
 export interface ThemeSpec {
   id: string;
@@ -57,6 +74,12 @@ export interface ThemeSpec {
   accent: string;
   /** The main buttons, when not the accent. */
   fill?: string;
+  /** The soft fill of what is active; worked out from the main colour when there is none. */
+  mesh?: Mesh;
+  /** The small label on something that worked, when not the light corner of the fill. */
+  badge?: string;
+  /** Selected things are plain grey, so that colour only means "running". */
+  calm?: boolean;
   ansi: Ansi16;
   /** Chroma and hue of the surfaces around the page (the page itself can be plain white). */
   tint?: readonly [number, number];
@@ -101,7 +124,13 @@ const DARK_TINT = 0.034;
 /** A family in light or dark. */
 export function familySpec(f: Family, { dark, black = false, safe = false }: Shade): ThemeSpec {
   const [aL, aC, aH] = hexToOklch(f.accent);
-  const about = { id: `${f.id}-${dark ? "dark" : "light"}`, name: f.name };
+  const about = {
+    id: `${f.id}-${dark ? "dark" : "light"}`,
+    name: f.name,
+    mesh: f.mesh?.[dark ? "dark" : "light"],
+    badge: f.badge,
+    calm: f.calm,
+  };
   if (!dark) {
     const c = f.light * LIGHT_TINT;
     return {
@@ -111,13 +140,13 @@ export function familySpec(f: Family, { dark, black = false, safe = false }: Sha
       accent: oklchToHex(Math.min(aL, 0.56), aC, aH),
       fill: f.fill,
       ansi: safe ? ANSI.lightSafe : (f.paper?.ansi ?? ANSI.light),
-      tint: tintOf(f.paper, c, f.hue),
+      tint: f.calm ? [c, f.hue] : tintOf(f.paper, c, f.hue),
     };
   }
   const c = f.dark * DARK_TINT;
   // A dark fill would vanish on a dark page: the accent takes its place.
-  const fill = f.fill && hexToOklch(f.fill)[0] > 0.5 ? f.fill : undefined;
-  const tint = tintOf(f.night, c, f.hue);
+  const fill = f.nightFill ?? (f.fill && hexToOklch(f.fill)[0] > 0.5 ? f.fill : undefined);
+  const tint: [number, number] = f.calm ? [c, 145] : tintOf(f.night, c, f.hue);
   return {
     ...about,
     bg: black ? "#000000" : (f.night?.bg ?? oklchToHex(0.223, c, f.hue)),
@@ -201,11 +230,31 @@ function readable(L: number, C: number, H: number, against: string, min: number,
 
 /** The lightness of the frame, a quiet fill, what floats, and what is highlighted. */
 function layers(L: number, dark: boolean): [number, number, number, number] {
-  if (!dark) return [L - 0.035, L - 0.021, L, L - 0.056];
+  if (!dark) return [L - 0.037, L - 0.037, L, L - 0.078];
   // On (almost) black there is nothing darker, so the frame is the lighter one.
   return L < 0.16
     ? [L + 0.165 - L * 0.6, L + 0.17, L + 0.2, L + 0.255]
-    : [L - 0.036, L + 0.026, L + 0.04, L + 0.07];
+    : [L - (L < 0.2 ? 0.05 : 0.036), L + 0.036, L + 0.05, L + 0.082];
+}
+
+/** The soft fill for a theme that doesn't name one: its main colour, light enough (or, in the
+ *  dark, deep enough) for the words on it. The lit corner leans towards yellow. */
+function meshOf(c: number, h: number, dark: boolean): Mesh {
+  const k = Math.min(c, 0.15);
+  const lean = h > 110 && h < 290 ? h - 34 : h + 34;
+  return dark
+    ? [
+        oklchToHex(0.44, k * 0.55, lean),
+        oklchToHex(0.38, k * 0.6, h),
+        oklchToHex(0.45, k * 0.6, h),
+        oklchToHex(0.31, k * 0.45, h),
+      ]
+    : [
+        oklchToHex(0.92, k * 0.75, lean),
+        oklchToHex(0.85, k * 0.8, h),
+        oklchToHex(0.93, k * 0.4, h),
+        oklchToHex(0.76, k, h),
+      ];
 }
 
 /** Every design token for a theme, as CSS colours. */
@@ -246,9 +295,15 @@ export function themeTokens(spec: ThemeSpec): Tokens {
   const [fL0, fC, fH] = spec.fill ? hexToOklch(spec.fill) : [aL, aC, aH];
   const fInk = inkFor(fL0, fC, fH);
   const fL = readable(fL0, fC, fH, oklchToHex(fInk.l, fInk.c, fH), min.onAccent, fInk === ink);
-  // What is selected is a wash of the brightest colour.
-  const wash = { l: dark ? 0.335 : 0.905, c: Math.min(dark ? 0.062 : 0.065, fC * 0.55) };
-  const washHex = oklchToHex(wash.l, wash.c, fH);
+  // What is selected is a wash of the brightest colour, or plain grey.
+  const wash = spec.calm
+    ? { l: surfaceL[3], c: C, h: H }
+    : { l: dark ? 0.335 : 0.905, c: Math.min(dark ? 0.062 : 0.065, fC * 0.55), h: fH };
+  const washHex = oklchToHex(wash.l, wash.c, wash.h);
+  const mesh = (spec.mesh ?? meshOf(fC, fH, dark)).map(hexToOklch);
+  const m = (i: number) => lch(...(mesh[i] as [number, number, number]));
+  const badge = hexToOklch(spec.badge ?? meshOf(fC, fH, false)[0]);
+  const [gL, gC, gH] = hexToOklch(spec.ansi.green);
   const [, dC, dH] = hexToOklch(spec.ansi.red);
   const soft = { l: dark ? 0.3 : 0.945, c: Math.min(dC, dark ? 0.06 : 0.025) };
   const [rL, rC] = hexToOklch(spec.ansi.red);
@@ -265,16 +320,36 @@ export function themeTokens(spec: ThemeSpec): Tokens {
     // Edges you need to see to use something: fields, boxes, switches.
     "border-control": legible(L, Math.min(tC, 0.02), tH, min.control),
     text: lch(tL, tC, tH),
-    "text-muted": legible(L + (tL - L) * 0.76, tC, tH, min.muted),
-    "text-faint": legible(L + (tL - L) * 0.6, tC, tH, min.faint),
+    "text-muted": legible(L + (tL - L) * 0.68, tC, tH, min.muted),
+    "text-faint": legible(L + (tL - L) * 0.5, tC, tH, min.faint),
+    "text-quiet": lch(
+      readable(L + (tL - L) * 0.45, tC, tH, spec.bg, high ? 7 : 3.05, dark),
+      tC,
+      tH,
+    ),
     accent: lch(aL, aC, aH),
     "accent-fg": over(aL, aC, aH),
-    tonal: lch(wash.l, wash.c, fH),
-    "tonal-fg": legible(dark ? 0.9 : 0.36, aC * (dark ? 0.5 : 0.85), aH, min.text, washHex),
+    tonal: lch(wash.l, wash.c, wash.h),
+    "tonal-fg": spec.calm
+      ? lch(tL, tC, tH)
+      : legible(dark ? 0.9 : 0.36, aC * (dark ? 0.5 : 0.85), aH, min.text, washHex),
     primary: lch(fL, fC, fH),
     "primary-fg": lch(fInk.l, fInk.c, fH),
     inverse: lch(dark ? Math.max(tL, 0.95) : Math.min(tL, 0.18), Math.min(tC, 0.006), tH),
     "inverse-fg": lch(dark ? 0.18 : 0.99, 0, 0),
+    live: spec.calm
+      ? dark
+        ? lch(aL, aC, aH)
+        : m(3)
+      : lch(dark ? Math.max(gL, 0.78) : 0.7, Math.min(gC, 0.16), gH),
+    "mesh-1": m(0),
+    "mesh-2": m(1),
+    "mesh-3": m(2),
+    "mesh-4": m(3),
+    "mesh-fg": dark ? "oklch(0.98 0 0)" : "oklch(0.18 0 0)",
+    glow: m(dark ? 1 : 2),
+    badge: lch(...badge),
+    "badge-fg": "oklch(0.18 0 0)",
     success: status(spec.ansi.green),
     warning: status(spec.ansi.yellow),
     danger: lch(

@@ -85,7 +85,7 @@ async function forget(k: KnownHost) {
     contain-intrinsic-size: auto 62px;
   }
   li + li {
-    border-top: 1px solid var(--border);
+    border-top: 1px solid var(--row-line);
   }
   .mark {
     color: var(--success);

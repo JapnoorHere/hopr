@@ -11,6 +11,8 @@ import HoprMark from "$lib/icons/HoprMark.svelte";
 import type { Profile } from "$lib/ipc";
 import { appear, stagger } from "$lib/motion";
 import { motion } from "$lib/platform";
+import Glow from "$lib/ui/Glow.svelte";
+import Title from "$lib/ui/Title.svelte";
 import { toast } from "$lib/ui/toast.svelte";
 import ProfileDeleteDialog from "./ProfileDeleteDialog.svelte";
 import ProfileDialog from "./ProfileDialog.svelte";
@@ -78,16 +80,17 @@ $effect(() => {
     <button type="button" class="btn-ghost back" title="Back (Esc)" onclick={close}><ArrowLeft size={18} />Back</button>
   {/if}
 
+  <Glow />
   <div class="inner">
     <span class="text-accent" in:appear={{ y: 6 }}><HoprMark size={44} animated /></span>
-    <h1 class="mt-5 text-[32px] leading-tight text-fg" in:appear={{ y: 8, delay: 40 }}>Choose a profile</h1>
-    <p class="mt-2 text-base text-muted" in:appear={{ y: 8, delay: 80 }}>
+    <div class="mt-5"><Title text="Choose a profile" /></div>
+    <p class="mt-2 text-base text-muted" in:appear={{ y: 8, delay: 200, duration: 420 }}>
       Each profile keeps its own servers, keys, history and password.
     </p>
 
     <div class="tiles" bind:this={grid} role="listbox" aria-label="Profiles">
       {#each profiles.list as p, i (p.id)}
-        <div in:appear={{ y: 10, delay: 120 + stagger(i), duration: 260 }}>
+        <div in:appear={{ y: 10, delay: 260 + stagger(i, 90), duration: 420 }}>
           <ProfileTile
             profile={p}
             option
@@ -100,7 +103,7 @@ $effect(() => {
           />
         </div>
       {/each}
-      <div in:appear={{ y: 10, delay: 120 + stagger(profiles.list.length), duration: 260 }}>
+      <div in:appear={{ y: 10, delay: 260 + stagger(profiles.list.length, 90), duration: 420 }}>
         <button type="button" class="add" data-tile onclick={() => (editing = "new")}>
           <span class="plus"><Plus size={26} /></span>
           Add profile
@@ -137,6 +140,7 @@ $effect(() => {
     position: absolute;
     inset: 0;
     z-index: 60;
+    isolation: isolate;
     display: grid;
     place-items: center;
     overflow: auto;
@@ -160,7 +164,7 @@ $effect(() => {
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
-    gap: 18px;
+    gap: 8px;
     max-width: 930px;
     margin-top: 36px;
   }
@@ -174,7 +178,7 @@ $effect(() => {
     padding-top: 28px;
     font-size: 14px;
     color: var(--text-muted);
-    border: 1px dashed var(--border-control);
+    border: 1px dashed var(--border-strong);
     border-radius: var(--radius-xl);
     transition:
       color var(--dur-fast) var(--ease-out),
@@ -184,12 +188,17 @@ $effect(() => {
     color: var(--text);
     background: var(--surface-2);
   }
+  .add:is(:hover, :focus-visible) .plus {
+    color: var(--inverse-fg);
+    background: var(--inverse);
+  }
   .plus {
     display: grid;
     width: 56px;
     height: 56px;
     background: var(--surface-2);
     border-radius: 999px;
+    transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
     place-items: center;
   }
 </style>

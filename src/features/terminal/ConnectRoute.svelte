@@ -48,7 +48,7 @@ let { progress, names }: { progress: Progress; names: string[] } = $props();
     color: var(--success);
   }
   [data-part="active"] {
-    font-weight: 500;
+    font-weight: 400;
     color: var(--text);
   }
   [data-part="broken"],

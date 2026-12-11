@@ -113,7 +113,7 @@ const hidden = $derived(fixed.length + tags.length + lost.length - shown.length)
     height: 34px;
     padding: 0 13px;
     font-size: 14px;
-    font-weight: 500;
+    font-weight: 400;
     color: var(--text-muted);
     white-space: nowrap;
     border-radius: var(--round);
@@ -139,7 +139,7 @@ const hidden = $derived(fixed.length + tags.length + lost.length - shown.length)
   .on {
     width: 8px;
     height: 8px;
-    background: var(--success);
+    background: var(--live);
     border-radius: 999px;
   }
   .clear {

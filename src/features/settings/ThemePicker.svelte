@@ -113,6 +113,6 @@ function startOwn() {
   .name {
     display: block;
     padding: 8px 4px 0;
-    font-weight: 500;
+    font-weight: 400;
   }
 </style>

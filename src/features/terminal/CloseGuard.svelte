@@ -27,7 +27,7 @@ function answer(go: boolean) {
         </h2>
         <p class="mt-2 text-muted">
           {#if one}
-            <b class="font-medium text-fg">{one.program}</b> is still running and will be stopped.
+            <b class="font-normal text-fg">{one.program}</b> is still running and will be stopped.
           {:else}
             These are still running and will be stopped:
           {/if}

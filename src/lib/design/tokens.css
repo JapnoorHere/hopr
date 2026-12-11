@@ -1,6 +1,7 @@
 /*
  * Hopr design tokens. The ONLY place raw colors live (enforced by scripts/check-tokens.mjs).
- * A quiet frame holds one page; lines are thin, shadows soft, and there are no gradients.
+ * A quiet frame holds one page. Few lines, hardly any shadow. Grey is idle; the soft fill (.mesh)
+ * is only for what is active.
  * Theme colours come from themes.ts (set on the root at start-up); Hopr dark here is the first paint.
  */
 @import "./fonts.css";
@@ -12,21 +13,23 @@
   --head: 60px;
   /* Corners: small things, cards and menus, dialogs. Buttons and search boxes are fully round. */
   --radius-sm: 10px;
-  --radius: 14px;
+  --radius: 16px;
   --radius-lg: 20px;
-  --radius-xl: 28px;
+  --radius-xl: 26px;
   --round: 999px;
-  /* The page on its frame. */
-  /* Only decoration, so it stays faint in high contrast too: the page is told apart by its tone. */
-  --shadow-sheet:
-    0 1px 2px rgb(0 0 0 / 0.3), 0 0 0 1px oklch(from var(--border) l c h / min(alpha, 0.07));
+  --radius-sheet: 24px;
+  /* The page is told from its frame by its tone alone. */
+  --shadow-sheet: none;
   /* What floats: menus, dialogs, toasts, the big search box. */
-  --shadow-pop:
-    0 0 0 1px rgb(255 255 255 / 0.09), inset 0 1px 0 rgb(255 255 255 / 0.07),
-    0 18px 44px -8px rgb(0 0 0 / 0.8);
-  --shadow-btn: inset 0 1px 0 rgb(255 255 255 / 0.3), 0 1px 2px rgb(0 0 0 / 0.5);
-  --shadow-knob: 0 1px 3px rgb(0 0 0 / 0.4);
+  --shadow-pop: 0 0 0 1px rgb(255 255 255 / 0.07), 0 24px 60px -16px rgb(0 0 0 / 0.7);
+  --shadow-knob: 0 1px 3px rgb(0 0 0 / 0.3);
+  --knob: var(--text-muted);
   /* The arrow of a drop-down list. */
+  /* The top of a fill that rises (a mask, so its colour is of no matter). */
+  --wave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 12' preserveAspectRatio='none'%3E%3Cpath d='M0 7C27 7 27 1 80 5S133 12 160 7V12H0Z'/%3E%3C/svg%3E");
+  /* Few lines: a field is told by its fill, a row by its place. High contrast draws them. */
+  --field-line: transparent;
+  --row-line: transparent;
   --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a9afb7' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   /* Behind dialogs. Dimming alone: blurring the whole window costs frames. */
   --scrim: rgb(0 0 0 / 0.62);
@@ -34,111 +37,72 @@
 
   /* Motion: one scale for the whole app (see the motion plan). Exits run ~30% shorter. */
   --dur-instant: 80ms;
-  --dur-fast: 120ms;
-  --dur: 160ms;
-  --dur-slow: 220ms;
-  --dur-spring: 380ms;
-  --dur-story: 600ms;
-  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --dur-fast: 150ms;
+  --dur: 220ms;
+  --dur-slow: 330ms;
+  --dur-spring: 420ms;
+  --dur-story: 700ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in: cubic-bezier(0.4, 0, 1, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
-  /* Springs (stiffness 260 / damping 26: 1.4% overshoot; 380 / 20: 15%), sampled for linear(). */
-  --ease-spring: linear(
-    0,
-    0.05,
-    0.166,
-    0.309,
-    0.454,
-    0.587,
-    0.701,
-    0.793,
-    0.865,
-    0.918,
-    0.956,
-    0.982,
-    0.998,
-    1.008,
-    1.012,
-    1.014,
-    1.013,
-    1.012,
-    1.01,
-    1.008,
-    1.006,
-    1.004,
-    1.003,
-    1.002,
-    1
-  );
-  --ease-bounce: linear(
-    0,
-    0.113,
-    0.362,
-    0.64,
-    0.877,
-    1.041,
-    1.129,
-    1.153,
-    1.136,
-    1.097,
-    1.055,
-    1.019,
-    0.994,
-    0.98,
-    0.977,
-    0.979,
-    0.985,
-    0.992,
-    0.997,
-    1.001,
-    1.003,
-    1.004,
-    1.003,
-    1.002,
-    1
-  );
+  /* Things that slide to a new place start and end softly. Nothing bounces. */
+  --ease-spring: cubic-bezier(0.5, 0, 0.15, 1);
+  --ease-bounce: var(--ease-out);
 
   /* The main button under the pointer. */
-  --primary-over: color-mix(in oklab, var(--primary) 88%, var(--text));
+  --primary-over: color-mix(in oklab, var(--primary) 78%, white);
+  --primary-over-fg: var(--primary-fg);
 
-  --font-ui: "Google Sans Variable", system-ui, sans-serif;
+  --font-ui: "Outfit Variable", "Google Sans Variable", system-ui, sans-serif;
   --font-mono: "Google Sans Code Variable", ui-monospace, monospace;
   --font-label: var(--font-ui);
 }
 
+:root[data-contrast="high"] {
+  --field-line: var(--border-control);
+  --row-line: var(--border);
+}
 :root[data-scheme="light"] {
-  --shadow-sheet:
-    0 1px 2px rgb(26 43 74 / 0.05), 0 0 0 1px oklch(from var(--border) l c h / min(alpha, 0.07));
-  --shadow-pop:
-    0 0 0 1px rgb(26 43 74 / 0.08), 0 2px 6px rgb(26 43 74 / 0.05),
-    0 18px 44px -10px rgb(26 43 74 / 0.2);
-  --shadow-btn:
-    inset 0 1px 0 rgb(255 255 255 / 0.25), 0 1px 2px rgb(0 0 0 / 0.14),
-    0 6px 14px -6px color-mix(in oklab, var(--primary) 55%, transparent);
-  --shadow-knob: 0 1px 3px rgb(0 0 0 / 0.25);
+  --primary-over: var(--badge);
+  --primary-over-fg: var(--badge-fg);
+  --shadow-pop: 0 0 0 1px rgb(18 18 18 / 0.05), 0 24px 60px -18px rgb(18 18 18 / 0.2);
+  --shadow-knob: 0 1px 3px rgb(18 18 18 / 0.14);
+  --knob: var(--bg);
   --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235b6168' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-  --scrim: rgb(13 23 41 / 0.4);
-  --shadow-drawer: 0 18px 44px -10px rgb(26 43 74 / 0.25);
+  --scrim: rgb(18 18 18 / 0.28);
+  --shadow-drawer: 0 24px 60px -18px rgb(18 18 18 / 0.22);
 }
 
 :root {
-  --bg: oklch(0.2219 0.0042 264.4831);
-  --surface-1: oklch(0.1859 0.0027 255);
-  --surface-2: oklch(0.2479 0.0027 255);
-  --surface-3: oklch(0.2619 0.0027 255);
-  --surface-4: oklch(0.2919 0.0027 255);
+  --bg: oklch(0.1822 0 89.8756);
+  --surface-1: oklch(0.1322 0.0051 107);
+  --surface-2: oklch(0.2182 0.0051 107);
+  --surface-3: oklch(0.2322 0.0051 107);
+  --surface-4: oklch(0.2642 0.0051 107);
   --border: oklch(1 0 0 / 0.1);
   --border-strong: oklch(1 0 0 / 0.18);
-  --border-control: oklch(0.5619 0.0029 264.5416);
-  --text: oklch(0.9399 0.0029 264.5416);
-  --text-muted: oklch(0.7676 0.0029 264.5416);
-  --text-faint: oklch(0.6627 0.0029 264.5416);
-  --accent: oklch(0.817 0.092 258.6844);
-  --accent-fg: oklch(0.2 0.0138 258.6844);
-  --tonal: oklch(0.36 0.0506 258.6844);
-  --tonal-fg: oklch(0.9 0.046 258.6844);
-  --primary: oklch(0.95 0.0029 264.5416);
-  --primary-fg: oklch(0.18 0 0);
+  --border-control: oklch(0.5372 0.004 106.4739);
+  --text: oklch(0.9633 0.004 106.4739);
+  --text-muted: oklch(0.7759 0.004 106.4739);
+  --text-faint: oklch(0.6509 0.004 106.4739);
+  --text-quiet: oklch(0.5337 0.004 106.4739);
+  --accent: oklch(0.8458 0.1255 147.691);
+  --accent-fg: oklch(0.2 0.0188 147.691);
+  --tonal: oklch(0.2642 0.0051 107);
+  --tonal-fg: oklch(0.9633 0.004 106.4739);
+  --primary: oklch(0.9201 0.1525 112.6607);
+  --primary-fg: oklch(0.2 0.0188 112.6607);
+  --inverse: oklch(0.9633 0.004 106.4739);
+  --inverse-fg: oklch(0.18 0 0);
+  --live: oklch(0.8458 0.1255 147.691);
+  --mesh-1: oklch(0.4369 0.0683 128.8102);
+  --mesh-2: oklch(0.4022 0.0669 156.2936);
+  --mesh-3: oklch(0.4769 0.0881 153.6109);
+  --mesh-4: oklch(0.3116 0.0403 158.4091);
+  --mesh-fg: oklch(0.98 0 0);
+  --glow: oklch(0.4022 0.0669 156.2936);
+  --badge: oklch(0.9201 0.1525 112.6607);
+  --badge-fg: oklch(0.18 0 0);
   --success: oklch(0.7862 0.1281 152.5428);
   --warning: oklch(0.8462 0.1115 82.943);
   --danger: oklch(0.7386 0.1608 16.7019);

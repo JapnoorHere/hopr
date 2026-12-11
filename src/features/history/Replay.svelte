@@ -393,6 +393,7 @@ $effect(() => {
     font-size: 14px;
     color: var(--text-muted);
     background: var(--bg);
+    border-radius: inherit;
     outline: none;
   }
   header,
@@ -468,7 +469,7 @@ $effect(() => {
   }
   .making progress {
     flex: 1;
-    accent-color: var(--accent);
+    accent-color: var(--inverse);
   }
   .time {
     min-width: 84px;

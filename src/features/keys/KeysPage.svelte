@@ -8,6 +8,7 @@ import { shell } from "$features/shell/shell.state.svelte";
 import { Plus } from "$lib/icons";
 import { flash } from "$lib/motion";
 import Segmented from "$lib/ui/Segmented.svelte";
+import Title from "$lib/ui/Title.svelte";
 import { toast } from "$lib/ui/toast.svelte";
 import CreateKey from "./CreateKey.svelte";
 import ImportKey from "./ImportKey.svelte";
@@ -69,7 +70,7 @@ function cancel() {
       </ul>
     {:else}
       <div class="none">
-        <h2>Stop typing passwords</h2>
+        <Title level={2} text="Stop typing passwords" />
         <p>
           Create a key, then install it on a server. Hopr keeps the private half in your vault; the server only gets the
           public half.
@@ -109,11 +110,6 @@ function cancel() {
     margin: 0 auto;
     line-height: 1.5;
     text-align: center;
-  }
-  .none h2 {
-    font-size: 22px;
-    font-weight: 400;
-    color: var(--text);
   }
   .none button {
     margin-top: 6px;

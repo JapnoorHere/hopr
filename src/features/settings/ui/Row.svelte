@@ -35,7 +35,7 @@ let { label, help, stacked = false, sub = false, whole = false, children }: Prop
     padding: var(--row-pad, 12px) 0;
   }
   .set-row:not(:first-child) {
-    border-top: 1px solid var(--border);
+    border-top: 1px solid var(--row-line);
   }
   .text {
     flex: 1;
@@ -46,7 +46,7 @@ let { label, help, stacked = false, sub = false, whole = false, children }: Prop
     display: block;
   }
   .name {
-    font-weight: 500;
+    font-weight: 400;
     color: var(--text);
   }
   .help {

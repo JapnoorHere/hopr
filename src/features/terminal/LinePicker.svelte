@@ -182,6 +182,6 @@ function onkeydown(e: KeyboardEvent) {
     padding: 8px 18px;
     font-size: 14px;
     color: var(--text-muted);
-    border-top: 1px solid var(--border);
+    border-top: 1px solid var(--row-line);
   }
 </style>

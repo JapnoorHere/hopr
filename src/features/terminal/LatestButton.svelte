@@ -73,7 +73,7 @@ $effect(() => {
     height: 36px;
     padding: 0 16px 0 12px;
     font-size: 14px;
-    font-weight: 500;
+    font-weight: 400;
     color: var(--text);
     background: var(--surface-3);
     border-radius: 999px;

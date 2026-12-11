@@ -10,7 +10,9 @@ import { commands } from "$lib/ipc";
 import { appear, pop } from "$lib/motion";
 import FieldError from "$lib/ui/FieldError.svelte";
 import { type FieldErrors, focusFirstInvalid } from "$lib/ui/form";
+import Glow from "$lib/ui/Glow.svelte";
 import PasswordInput from "$lib/ui/PasswordInput.svelte";
+import Title from "$lib/ui/Title.svelte";
 import { isMainWindow } from "$lib/window";
 import { isMasterPasswordTooShort, MIN_MASTER_PASSWORD, strengthMeter } from "./strength";
 import { vault } from "./vault.svelte";
@@ -105,18 +107,19 @@ function switchMode(m: typeof mode) {
 </script>
 
 <div
-  class="absolute inset-0 z-50 flex bg-bg"
+  class="absolute inset-0 isolate z-50 flex bg-bg"
   role="dialog"
   aria-modal="true"
   aria-label="Unlock Hopr"
   in:appear={{ y: 0, scale: 0.985, duration: 260 }}
   out:appear={{ y: 0, scale: 1.03, duration: 280 }}
 >
+  <Glow />
   <div class="m-auto flex w-full max-w-[448px] flex-col gap-7 px-6">
     {#if whose}
       <div class="flex items-center gap-4">
         <ProfileAvatar profile={whose} size={52} />
-        <span class="min-w-0 flex-1 truncate text-lg font-medium text-fg">{profileName(whose)}</span>
+        <span class="min-w-0 flex-1 truncate text-lg font-normal text-fg">{profileName(whose)}</span>
         <button type="button" class="btn-secondary btn-sm" onclick={() => profiles.pick()}>Switch profile</button>
       </div>
     {:else}
@@ -126,21 +129,21 @@ function switchMode(m: typeof mode) {
     {#if mode === "password"}
       <form class="flex flex-col gap-5" onsubmit={unlock} novalidate bind:this={form}>
         <div>
-          <h1 class="flex items-center gap-3 text-[32px] leading-tight text-fg">
+          <div class="flex items-center gap-3">
             <!-- The lock opens as the screen fades away after unlocking. -->
             {#if vault.unlocked}
               <span class="grid text-success" in:pop><LockSimpleOpen size={26} /></span>
             {:else}
               <LockSimple size={26} class="text-muted" />
             {/if}
-            {reason}
-          </h1>
+            <Title text={reason} />
+          </div>
           {#if running}
             <p class="mt-2 text-base text-muted">{running} session{running === 1 ? " is" : "s are"} still running.</p>
           {/if}
         </div>
         <label class="field">
-          <span class="font-medium text-fg">Master password</span>
+          <span class="font-normal text-fg">Master password</span>
           <PasswordInput
             bind:value={password}
             aria-label="Master password"
@@ -176,11 +179,11 @@ function switchMode(m: typeof mode) {
     {:else}
       <form class="flex flex-col gap-5" onsubmit={recover} novalidate bind:this={form}>
         <div>
-          <h1 class="text-[32px] leading-tight text-fg">Use your recovery key</h1>
+          <Title text="Use your recovery key" />
           <p class="mt-2 text-base text-muted">Enter the recovery key you saved, then choose a new password.</p>
         </div>
         <label class="field">
-          <span class="font-medium text-fg">Recovery key</span>
+          <span class="font-normal text-fg">Recovery key</span>
           <input
             class="input font-mono"
             bind:value={recoveryKey}
@@ -194,7 +197,7 @@ function switchMode(m: typeof mode) {
           <FieldError message={errors.recoveryKey} />
         </label>
         <label class="field">
-          <span class="font-medium text-fg">New master password</span>
+          <span class="font-normal text-fg">New master password</span>
           <PasswordInput
             bind:value={newPassword}
             aria-label="New master password"
@@ -206,7 +209,7 @@ function switchMode(m: typeof mode) {
           <FieldError message={errors.newPassword} />
         </label>
         <label class="field">
-          <span class="font-medium text-fg">Confirm</span>
+          <span class="font-normal text-fg">Confirm</span>
           <PasswordInput
             bind:value={confirm}
             aria-label="Confirm new master password"

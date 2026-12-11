@@ -34,7 +34,7 @@ let {
   .card {
     min-width: 0;
     text-align: left;
-    border-radius: 18px;
+    border-radius: var(--radius-lg);
   }
   .window {
     display: flex;
@@ -58,7 +58,7 @@ let {
     transform: scale(0.98);
   }
   .selected .window {
-    box-shadow: 0 0 0 2px var(--accent);
+    box-shadow: 0 0 0 2px var(--text);
   }
   i {
     display: block;
@@ -130,7 +130,7 @@ let {
     height: 32px;
     padding: 4px 4px 0;
     font-size: 15px;
-    font-weight: 500;
+    font-weight: 400;
     color: var(--text);
   }
 </style>

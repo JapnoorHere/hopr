@@ -88,7 +88,7 @@ function save() {
   th {
     padding: 4px 8px;
     font-size: 14px;
-    font-weight: 500;
+    font-weight: 400;
     color: var(--text-muted);
     text-align: left;
   }
@@ -98,7 +98,7 @@ function save() {
   td {
     padding: 10px 8px;
     vertical-align: top;
-    border-top: 1px solid var(--border);
+    border-top: 1px solid var(--row-line);
   }
   td:first-child {
     color: var(--text-muted);

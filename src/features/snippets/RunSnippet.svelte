@@ -146,7 +146,7 @@ const verb = $derived(
   }
   .blanks span,
   .where > span {
-    font-weight: 500;
+    font-weight: 400;
     color: var(--text);
   }
   pre {

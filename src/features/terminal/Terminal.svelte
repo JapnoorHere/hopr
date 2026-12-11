@@ -620,7 +620,7 @@ function closeSearch() {
     box-shadow: var(--shadow-pop);
   }
   .mark b {
-    font-weight: 500;
+    font-weight: 400;
     color: var(--text);
   }
   .flash {

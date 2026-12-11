@@ -21,7 +21,7 @@ import { ArrowsLeftRight, Play, TerminalWindow, UploadSimple } from "$lib/icons"
     margin-top: 16px;
   }
   .actions :global(svg) {
-    color: var(--accent);
+    color: var(--text-muted);
     transition: transform var(--dur) var(--ease-spring);
   }
   .actions button:hover :global(svg) {

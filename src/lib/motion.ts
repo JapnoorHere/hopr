@@ -4,32 +4,12 @@
  * Animate only transform and opacity: they run off the main thread, so motion stays smooth
  * while a terminal is printing.
  */
-import { cubicIn, cubicOut } from "svelte/easing";
+import { cubicIn, quintOut } from "svelte/easing";
 import type { TransitionConfig } from "svelte/transition";
 import { motionLevel } from "./platform";
 
-const W = Math.sqrt(260);
-const Z = 26 / (2 * Math.sqrt(260));
-const WD = W * Math.sqrt(1 - Z * Z);
-/** Seconds the spring takes to settle; the easing below maps 0..1 onto it. */
-const SETTLE = 0.52;
-
-/** The same spring as --ease-spring (stiffness 260, damping 26): a 1.4% overshoot. */
-export function springEase(t: number): number {
-  if (t >= 1) return 1;
-  const x = t * SETTLE;
-  return 1 - Math.exp(-Z * W * x) * (Math.cos(WD * x) + ((Z * W) / WD) * Math.sin(WD * x));
-}
-
-/** Overshooting ease for success moments (checks, pops), like --ease-bounce. */
-export function bounceEase(t: number): number {
-  if (t >= 1) return 1;
-  const w = Math.sqrt(380);
-  const z = 20 / (2 * Math.sqrt(380));
-  const wd = w * Math.sqrt(1 - z * z);
-  const x = t * 0.64;
-  return 1 - Math.exp(-z * w * x) * (Math.cos(wd * x) + ((z * w) / wd) * Math.sin(wd * x));
-}
+/** The same curve as --ease-out: quick to answer, long to settle, never past its end. */
+const settle = quintOut;
 
 interface MoveOpts {
   delay?: number;
@@ -68,12 +48,12 @@ export function appear(_node: Element, o: MoveOpts = {}): TransitionConfig {
   return {
     delay: o.delay ?? 0,
     duration,
-    easing: cubicOut,
+    easing: settle,
     css: (t, u) => `opacity: ${t}; transform: ${moved(t, u, opts)}`,
   };
 }
 
-/** Settle into place on the spring curve: drawers, cards, popovers, toasts. */
+/** Settle into place: drawers, cards, popovers, toasts. */
 export function springIn(_node: Element, o: MoveOpts = {}): TransitionConfig {
   const duration = o.duration ?? 380;
   const reduced = calm(duration);
@@ -81,8 +61,7 @@ export function springIn(_node: Element, o: MoveOpts = {}): TransitionConfig {
   return {
     delay: o.delay ?? 0,
     duration,
-    easing: springEase,
-    // Opacity follows a plain curve: the spring may overshoot past 1.
+    easing: settle,
     css: (t, u) => `opacity: ${Math.min(1, t * 1.8)}; transform: ${moved(t, u, o)}`,
   };
 }
@@ -122,14 +101,14 @@ export function expand(
   return {
     delay: o.delay ?? 0,
     duration,
-    easing: cubicOut,
+    easing: settle,
     css: (t) =>
       `overflow: hidden; opacity: ${Math.min(1, t * 1.5)}; height: ${t * height}px; ` +
       `padding-top: ${t * pt}px; padding-bottom: ${t * pb}px; margin-top: ${t * mt}px; margin-bottom: ${t * mb}px`,
   };
 }
 
-/** Pop in with a bounce: check marks, badges, counters. */
+/** Come in from a little smaller: check marks, badges, counters. */
 export function pop(
   _node: Element,
   o: { delay?: number; duration?: number } = {},
@@ -140,8 +119,8 @@ export function pop(
   return {
     delay: o.delay ?? 0,
     duration,
-    easing: bounceEase,
-    css: (t) => `opacity: ${Math.min(1, t * 2)}; transform: scale(${0.5 + 0.5 * t})`,
+    easing: settle,
+    css: (t) => `opacity: ${Math.min(1, t * 2)}; transform: scale(${0.7 + 0.3 * t})`,
   };
 }
 

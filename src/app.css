@@ -13,6 +13,8 @@
   --color-control: var(--border-control);
   --color-fg: var(--text);
   --color-muted: var(--text-muted);
+  --color-quiet: var(--text-quiet);
+  --color-live: var(--live);
   --color-faint: var(--text-faint);
   --color-accent: var(--accent);
   --color-accent-fg: var(--accent-fg);
@@ -74,18 +76,18 @@
   h1,
   h2,
   h3 {
-    font-weight: 500;
-    letter-spacing: -0.015em;
+    font-weight: 400;
+    letter-spacing: -0.02em;
   }
 
   :focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--text);
     outline-offset: 2px;
   }
 
   ::selection {
-    color: var(--accent-fg);
-    background: var(--accent);
+    color: var(--badge-fg);
+    background: var(--badge);
   }
 
   button {
@@ -136,8 +138,16 @@
 /* The name of a group on a page: quiet, sentence case, shown as it was typed. */
 @utility section-label {
   font-size: 14px;
-  font-weight: 500;
   line-height: 20px;
+}
+
+/* What is active: a soft fill, lit at one corner and in the middle. Words on it are --mesh-fg. */
+@utility mesh {
+  color: var(--mesh-fg);
+  background:
+    radial-gradient(70% 90% at 0 0, var(--mesh-1), transparent),
+    radial-gradient(55% 65% at 54% 46%, var(--mesh-3), transparent),
+    radial-gradient(80% 95% at 100% 100%, var(--mesh-4), transparent), var(--mesh-2);
 }
 
 /* Shared controls. Components compose these instead of restyling buttons and inputs. */
@@ -154,14 +164,15 @@
     min-height: 38px;
     padding: 6px 18px;
     font-size: 15px;
-    font-weight: 500;
+    font-weight: 400;
     white-space: nowrap;
     border-radius: var(--round);
     transition:
+      color var(--dur-fast) var(--ease-out),
       background var(--dur-fast) var(--ease-out),
       box-shadow var(--dur-fast) var(--ease-out),
       opacity var(--dur-fast) var(--ease-out),
-      transform var(--dur-instant) var(--ease-out);
+      transform var(--dur-fast) var(--ease-out);
   }
   /* An icon in front of the words needs less room on its side. */
   :is(.btn-ghost, .btn-secondary, .btn-primary, .btn-danger):has(> svg:first-child) {
@@ -196,17 +207,16 @@
     box-shadow: inset 0 0 0 1px var(--border-strong);
   }
   .btn-secondary:hover {
-    color: var(--tonal-fg);
-    background: var(--tonal);
+    background: var(--surface-4);
     box-shadow: inset 0 0 0 1px transparent;
   }
   /* The one main thing to do here. */
   .btn-primary {
     color: var(--primary-fg);
     background: var(--primary);
-    box-shadow: var(--shadow-btn);
   }
   .btn-primary:hover {
+    color: var(--primary-over-fg);
     background: var(--primary-over);
   }
   .btn-danger {
@@ -241,24 +251,25 @@
     padding: 8px 14px;
     font-size: 15px;
     color: var(--text);
-    background: var(--bg);
-    border: 1px solid var(--border-control);
-    border-radius: 12px;
+    background: var(--surface-2);
+    border: 1px solid var(--field-line);
+    border-radius: 14px;
+    text-overflow: ellipsis;
     outline: none;
     user-select: text;
     transition:
-      border-color var(--dur-fast) var(--ease-out),
-      box-shadow var(--dur-fast) var(--ease-out);
+      background var(--dur-fast) var(--ease-out),
+      border-color var(--dur-fast) var(--ease-out);
   }
   .input:hover:not(:disabled, :focus) {
-    border-color: var(--text-muted);
+    border-color: var(--border-control);
   }
   .input::placeholder {
     color: var(--text-faint);
   }
   .input:focus {
-    border-color: var(--accent);
-    box-shadow: 0 0 0 1px var(--accent);
+    background: var(--bg);
+    border-color: var(--text);
   }
   /* Set by forms that found a problem with this field (shown by FieldError). */
   .input[aria-invalid="true"] {
@@ -289,8 +300,8 @@
   }
   /* While Hopr's menu (SelectMenu.svelte) is open. */
   select.input[data-menu-open] {
-    border-color: var(--accent);
-    box-shadow: 0 0 0 1px var(--accent);
+    background-color: var(--bg);
+    border-color: var(--text);
   }
   /* A switch takes effect at once; a checkbox is an answer in a form. */
   .switch-row {
@@ -308,7 +319,7 @@
     color: var(--text);
   }
   .check input {
-    accent-color: var(--accent);
+    accent-color: var(--inverse);
   }
 
   /* A quiet card on the page. */
@@ -316,7 +327,7 @@
     display: flex;
     flex-direction: column;
     gap: 14px;
-    padding: 20px;
+    padding: 24px;
     background: var(--surface-2);
     border-radius: var(--radius-lg);
   }
@@ -327,14 +338,13 @@
     flex-shrink: 0;
     align-items: center;
     gap: 5px;
-    padding: 1px 9px;
+    padding: 1px 10px;
     font-size: 14px;
-    font-weight: 500;
     line-height: 22px;
     white-space: nowrap;
     color: var(--text-muted);
     background: var(--surface-2);
-    border-radius: 8px;
+    border-radius: var(--round);
   }
   .tag.prod {
     color: var(--danger);
@@ -343,6 +353,7 @@
 
   /* A round button with only an icon. */
   .round {
+    position: relative;
     display: grid;
     flex-shrink: 0;
     place-items: center;
@@ -353,18 +364,40 @@
     transition:
       background var(--dur-fast) var(--ease-out),
       color var(--dur-fast) var(--ease-out),
-      transform var(--dur-instant) var(--ease-out);
+      transform var(--dur-fast) var(--ease-out);
   }
   .round:hover,
   .round[aria-expanded="true"] {
     color: var(--text);
     background: var(--surface-4);
   }
+  /* A thin ring draws itself around it. */
+  .round::after {
+    position: absolute;
+    inset: 0;
+    content: "";
+    border-radius: inherit;
+    background: var(--text-muted);
+    mask:
+      radial-gradient(closest-side, transparent calc(100% - 1.5px), black calc(100% - 1px)),
+      conic-gradient(black var(--turn), transparent 0);
+    mask-composite: intersect;
+    opacity: 0;
+    pointer-events: none;
+    transition:
+      --turn var(--dur-slow) var(--ease-in-out),
+      opacity var(--dur-fast) var(--ease-out);
+  }
+  .round:hover::after {
+    --turn: 360deg;
+
+    opacity: 0.55;
+  }
   .round:active:not(:disabled) {
     transform: scale(0.93);
   }
 
-  /* One line of a table: a hairline above, a soft rounded fill under the pointer. */
+  /* One line of a table: a soft rounded fill under the pointer. A hairline only in high contrast. */
   .line {
     position: relative;
     display: flex;
@@ -378,14 +411,14 @@
     border-radius: var(--radius);
     /* biome-ignore lint/complexity/noImportantStyles: every fill set on a line would reset it */
     background-clip: padding-box !important;
-    transition: background var(--dur-instant) var(--ease-out);
+    transition: background var(--dur-fast) var(--ease-out);
   }
   .line::before {
     position: absolute;
     inset: -1px 14px auto;
     height: 1px;
     content: "";
-    background: var(--border);
+    background: var(--row-line);
     pointer-events: none;
   }
   .line:first-child::before,
@@ -416,33 +449,6 @@
     animation: hopr-breathe 0.9s var(--ease-in-out) infinite alternate;
   }
 
-  /* Something on the page is live (broadcast targets, reconnecting). */
-  .beam-border {
-    position: relative;
-  }
-  .beam-border::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border: 2px solid var(--accent);
-    border-radius: inherit;
-    pointer-events: none;
-    animation: hopr-breathe 1.1s var(--ease-in-out) infinite alternate;
-  }
-
-  /* One ring that grows out of a status dot and fades (a host that came up, a connect). */
-  .ring-once {
-    position: relative;
-  }
-  .ring-once::after {
-    content: "";
-    position: absolute;
-    inset: -1px;
-    border-radius: 999px;
-    border: 1.5px solid currentColor;
-    opacity: 0;
-    animation: hopr-ring 700ms var(--ease-out) 1;
-  }
 
   /* An SVG stroke that draws itself (check marks, the Hopr mark); set pathLength="1". */
   .draw {
@@ -452,19 +458,14 @@
   }
 }
 
+@property --turn {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
 @keyframes hopr-breathe {
   from {
     opacity: 0.35;
-  }
-}
-@keyframes hopr-ring {
-  from {
-    opacity: 0.7;
-    transform: scale(1);
-  }
-  to {
-    opacity: 0;
-    transform: scale(2.6);
   }
 }
 @keyframes hopr-draw {
@@ -475,10 +476,6 @@
 
 :root[data-motion="reduced"] .skeleton,
 :root[data-motion="reduced"] .shimmer-text,
-:root[data-motion="reduced"] .beam-border::after,
-:root[data-motion="reduced"] .ring-once::after {
-  animation: none;
-}
 :root[data-motion="reduced"] .draw,
 :root[data-motion="off"] .draw {
   animation: none;
@@ -497,14 +494,12 @@
   z-index: -1;
   border-radius: var(--round);
   background: var(--bg);
-  box-shadow:
-    0 0 0 1px var(--border),
-    var(--shadow-knob);
+  box-shadow: var(--shadow-knob);
   pointer-events: none;
   transition:
-    transform var(--dur-spring) var(--ease-spring),
-    width var(--dur) var(--ease-out),
-    height var(--dur) var(--ease-out),
+    transform var(--dur-slow) var(--ease-spring),
+    width var(--dur-slow) var(--ease-spring),
+    height var(--dur-slow) var(--ease-spring),
     opacity var(--dur-fast) var(--ease-out);
 }
 :root[data-scheme="dark"] .seg-pill {
@@ -569,7 +564,7 @@
 
 /*
  * Checkboxes: our own look everywhere (no browser default). A rounded box that fills with
- * the accent when ticked; the check mark pops in on the bounce curve.
+ * ink when ticked, like every handle and knob.
  */
 input[type="checkbox"] {
   appearance: none;
@@ -593,18 +588,18 @@ input[type="checkbox"]::before {
   content: "";
   width: 8px;
   height: 4.5px;
-  border-left: 2px solid var(--accent-fg);
-  border-bottom: 2px solid var(--accent-fg);
+  border-left: 2px solid var(--inverse-fg);
+  border-bottom: 2px solid var(--inverse-fg);
   transform: translate(0, -1px) rotate(-45deg) scale(0);
   transition: transform var(--dur-spring) var(--ease-bounce);
 }
 input[type="checkbox"]:hover:not(:disabled) {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent) 14%, transparent);
+  border-color: var(--text);
+  box-shadow: 0 0 0 4px color-mix(in oklab, var(--text) 7%, transparent);
 }
 input[type="checkbox"]:checked {
-  background: var(--accent);
-  border-color: var(--accent);
+  background: var(--inverse);
+  border-color: var(--inverse);
 }
 input[type="checkbox"]:checked::before {
   transform: translate(0, -1px) rotate(-45deg) scale(1);
@@ -613,7 +608,7 @@ input[type="checkbox"]:active:not(:disabled) {
   transform: scale(0.88);
 }
 input[type="checkbox"]:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--text);
   outline-offset: 2px;
 }
 input[type="checkbox"]:disabled {
@@ -621,15 +616,17 @@ input[type="checkbox"]:disabled {
   opacity: 0.45;
 }
 
-/* On and off: `<input type="checkbox" role="switch">`. The knob slides; the fill says on. */
+/* On and off: `<input type="checkbox" role="switch">`. Grey is off. On, the track turns green and
+ * the knob dark while it slides. */
 input[type="checkbox"][role="switch"] {
   position: relative;
   display: inline-block;
   width: 44px;
   height: 26px;
-  background: var(--border-control);
+  background: var(--surface-4);
   border: 0;
   border-radius: 999px;
+  box-shadow: inset 0 0 0 1px var(--border-strong);
 }
 input[type="checkbox"][role="switch"]::before {
   position: absolute;
@@ -637,18 +634,24 @@ input[type="checkbox"][role="switch"]::before {
   left: 4px;
   width: 18px;
   height: 18px;
-  background: var(--bg);
+  background: var(--knob);
   border: 0;
   border-radius: 999px;
   box-shadow: var(--shadow-knob);
   transform: none;
-  transition: transform var(--dur) var(--ease-out);
+  transition:
+    background var(--dur) var(--ease-out),
+    transform var(--dur) var(--ease-spring);
+}
+input[type="checkbox"][role="switch"]:hover:not(:disabled) {
+  box-shadow: inset 0 0 0 1px var(--text);
 }
 input[type="checkbox"][role="switch"]:checked {
-  background: var(--accent);
+  background: var(--live);
+  box-shadow: none;
 }
 input[type="checkbox"][role="switch"]:checked::before {
-  background: var(--accent-fg);
+  background: var(--badge-fg);
   transform: translateX(18px);
 }
 input[type="checkbox"][role="switch"]:active:not(:disabled) {
@@ -656,8 +659,8 @@ input[type="checkbox"][role="switch"]:active:not(:disabled) {
 }
 
 /*
- * Sliders: a slim track that fills with the accent up to the thumb (--fill is kept in
- * sync by the range-fill handler in main.ts), and a round thumb that grows on hover.
+ * Sliders: a slim track that is dark up to the knob (--fill is kept in sync by the range-fill
+ * handler in main.ts). The knob is dark with a thin ring; while it is moved it is a clear ring.
  */
 input[type="range"] {
   --fill: 50%;
@@ -673,7 +676,7 @@ input[type="range"]::-webkit-slider-runnable-track {
   border-radius: 999px;
   /* Two flat halves: filled up to the thumb. */
   background:
-    linear-gradient(var(--accent) 0 0) 0 / var(--fill) 100% no-repeat,
+    linear-gradient(var(--inverse) 0 0) 0 / var(--fill) 100% no-repeat,
     var(--surface-4);
 }
 input[type="range"]::-webkit-slider-thumb {
@@ -682,20 +685,21 @@ input[type="range"]::-webkit-slider-thumb {
   height: 20px;
   margin-top: -7px;
   border-radius: 999px;
-  background: var(--accent);
-  border: 4px solid var(--bg);
-  box-shadow:
-    0 0 0 1px var(--border-strong),
-    var(--shadow-knob);
+  background: var(--inverse);
+  border: 3px solid var(--bg);
+  box-shadow: 0 0 0 1px var(--border-control);
   transition:
-    transform var(--dur-fast) var(--ease-spring),
+    background var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out),
     box-shadow var(--dur) var(--ease-out);
 }
 input[type="range"]:hover::-webkit-slider-thumb {
   transform: scale(1.1);
 }
 input[type="range"]:active::-webkit-slider-thumb {
-  transform: scale(1.15);
+  background: var(--bg);
+  box-shadow: 0 0 0 1.5px var(--inverse);
+  transform: scale(1.1);
 }
 input[type="range"]:focus-visible {
   outline: none;
@@ -725,6 +729,7 @@ input[type="range"]:focus-visible::-webkit-slider-thumb {
   text-align: left;
   color: var(--text);
   border-radius: 12px;
+  transition: background var(--dur-instant) var(--ease-out);
 }
 .menu-item + .menu-item {
   margin-top: 2px;
@@ -751,7 +756,6 @@ input[type="range"]:focus-visible::-webkit-slider-thumb {
 .menu-head {
   padding: 8px 12px 4px;
   font-size: 14px;
-  font-weight: 500;
   color: var(--text-muted);
 }
 .menu-note {

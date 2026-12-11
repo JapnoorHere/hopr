@@ -135,7 +135,7 @@ function resetWidth() {
   }
   .foot {
     padding: 14px 24px;
-    border-top: 1px solid var(--border);
+    border-top: 1px solid var(--row-line);
   }
   /* A narrow window: over the content instead of squeezing it. */
   @media (max-width: 1000px) {

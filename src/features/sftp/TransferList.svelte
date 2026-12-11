@@ -113,7 +113,7 @@ const summary = $derived(transfers.summary);
   h3 {
     flex: 1;
     font-size: 16px;
-    font-weight: 500;
+    font-weight: 400;
     color: var(--text);
   }
   ul {
@@ -163,7 +163,7 @@ const summary = $derived(transfers.summary);
   .fill {
     display: block;
     height: 100%;
-    background: var(--accent);
+    background: var(--live);
     transform-origin: left;
     transition: transform var(--dur) linear;
   }

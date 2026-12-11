@@ -90,32 +90,34 @@ const facts = $derived(
     padding: 24px 12px 12px;
     overflow: hidden;
     color: var(--text);
-    background: var(--bg);
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius-xl);
+    background: var(--surface-2);
+    border-radius: var(--radius-lg);
     outline: none;
     transition:
-      translate var(--dur) var(--ease-spring),
-      border-color var(--dur-fast) var(--ease-out),
-      box-shadow var(--dur) var(--ease-out);
+      background var(--dur-fast) var(--ease-out),
+      scale var(--dur-fast) var(--ease-out);
   }
   .tile:hover,
   .tile:focus-visible {
-    border-color: var(--accent);
-    box-shadow:
-      0 0 0 1px var(--accent),
-      var(--shadow-pop);
-    translate: 0 -2px;
+    background: var(--surface-4);
+  }
+  .tile:is(:hover, :focus-visible) :global(.avatar) {
+    color: var(--inverse-fg);
+    background: var(--inverse);
+    box-shadow: none;
+  }
+  .tile:focus-visible {
+    box-shadow: 0 0 0 2px var(--text);
   }
   .tile:active {
-    translate: 0;
+    scale: 0.98;
   }
   .tile.opening {
     animation: pulse 900ms var(--ease-in-out) infinite;
   }
   @keyframes pulse {
     50% {
-      box-shadow: 0 0 0 4px color-mix(in oklab, var(--accent) 35%, transparent);
+      box-shadow: 0 0 0 2px var(--live);
     }
   }
   .name,
@@ -129,7 +131,7 @@ const facts = $derived(
     display: -webkit-box;
     margin-top: 12px;
     font-size: 16px;
-    font-weight: 500;
+    font-weight: 400;
     line-height: 1.3;
     overflow-wrap: anywhere;
     -webkit-box-orient: vertical;
@@ -142,7 +144,7 @@ const facts = $derived(
     color: var(--text-muted);
   }
   .now {
-    font-weight: 500;
+    font-weight: 400;
     color: var(--accent);
   }
   .always {
@@ -170,7 +172,6 @@ const facts = $derived(
     width: 34px;
     height: 34px;
     color: var(--text-muted);
-    background: var(--surface-2);
     border-radius: 50%;
     place-items: center;
   }

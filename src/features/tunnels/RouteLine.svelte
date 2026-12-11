@@ -37,7 +37,7 @@ const stops = $derived(
 
 <ol class="route" aria-label="Route">
   {#each stops as s, i (i)}
-    {#if i > 0}<li class="line" aria-hidden="true"></li>{/if}
+    {#if i > 0}<li class="hop" aria-hidden="true"></li>{/if}
     <li class="stop">
       <span class="mark"><s.icon size={20} /></span>
       <span class="where">{s.where}</span>
@@ -85,10 +85,10 @@ const stops = $derived(
     color: var(--text-muted);
   }
   .what {
-    font-weight: 500;
+    font-weight: 400;
     color: var(--text);
   }
-  .line {
+  .hop {
     flex: 1;
     min-width: 12px;
     height: 2px;

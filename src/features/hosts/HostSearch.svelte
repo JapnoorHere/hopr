@@ -95,15 +95,16 @@ function enter() {
     gap: 4px;
     height: 64px;
     padding: 0 11px 0 22px;
-    background: var(--surface-3);
+    background: var(--surface-2);
     border-radius: 32px;
-    box-shadow: var(--shadow-pop);
-    transition: box-shadow var(--dur) var(--ease-out);
+    box-shadow: inset 0 0 0 1px var(--field-line);
+    transition:
+      background var(--dur) var(--ease-out),
+      box-shadow var(--dur) var(--ease-out);
   }
   .search:focus-within {
-    box-shadow:
-      0 0 0 2px var(--accent),
-      0 0 0 6px color-mix(in oklab, var(--accent) 16%, transparent);
+    background: var(--bg);
+    box-shadow: 0 0 0 1px var(--border-control);
   }
   .search :global(.glass) {
     flex-shrink: 0;
@@ -132,13 +133,13 @@ function enter() {
     color: var(--primary-fg);
     background: var(--primary);
     border-radius: 50%;
-    box-shadow: var(--shadow-btn);
     transition:
       background var(--dur) var(--ease-out),
       color var(--dur) var(--ease-out),
       transform var(--dur-instant) var(--ease-out);
   }
   .go:hover {
+    color: var(--primary-over-fg);
     background: var(--primary-over);
   }
   .go:not(:disabled) :global(svg) {
@@ -187,7 +188,7 @@ function enter() {
     white-space: nowrap;
   }
   strong {
-    font-weight: 600;
+    font-weight: 500;
   }
   .key {
     font-size: 14px;

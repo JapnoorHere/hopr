@@ -47,7 +47,7 @@ const live = $derived(new Set(sessions.list.flatMap((s) => s.recording ?? [])));
     padding: 24px 0 0;
   }
   .none b {
-    font-weight: 500;
+    font-weight: 400;
     color: var(--text);
   }
   .ask,

@@ -17,6 +17,8 @@ import HoprMark from "$lib/icons/HoprMark.svelte";
 import type { ForeignSource } from "$lib/ipc";
 import { appear, stagger } from "$lib/motion";
 import FieldError from "$lib/ui/FieldError.svelte";
+import Glow from "$lib/ui/Glow.svelte";
+import Title from "$lib/ui/Title.svelte";
 import VaultForm from "./VaultForm.svelte";
 import { vault } from "./vault.svelte";
 
@@ -58,6 +60,7 @@ function addOne() {
 </script>
 
 <div class="stage">
+  <Glow />
   <div class="column" class:wide={step === "look"}>
     {#key step}
       <div class="step" in:appear={{ y: 10, duration: 260 }}>
@@ -70,13 +73,13 @@ function addOne() {
           {:else}
             <span class="mark"><HoprMark size={52} animated /></span>
           {/if}
-          <h1>{extra ? `Set up ${profileName(extra)}` : "Welcome to Hopr"}</h1>
+          <Title text={extra ? `Set up ${profileName(extra)}` : "Welcome to Hopr"} />
           <p>Your servers, passwords and keys live in a vault on this computer. One password opens it, and only you know it.</p>
           <div class="form">
             <VaultForm ondone={() => (at = 1)} other={{ label: "Just give me a terminal", run: () => vault.startGuest() }} />
           </div>
         {:else if step === "look"}
-          <h1>Pick a look</h1>
+          <Title text="Pick a look" />
           <p>Hopr and its terminals change as you click. There are more in Settings.</p>
           <div class="themes" role="radiogroup" aria-label="Theme">
             {#each looks as f (f.id)}
@@ -85,7 +88,7 @@ function addOne() {
           </div>
           <footer><button type="button" class="btn-primary" onclick={() => at++}>Continue</button></footer>
         {:else}
-          <h1>Bring your servers</h1>
+          <Title text="Bring your servers" />
           <p>{im.found === null ? "Looking on this computer…" : found.length ? "Hopr found these on this computer. Passwords stay where they are; Hopr asks when you first connect." : "Add the first one now, or later from Home."}</p>
           <ul>
             {#each found as f, i (f.source)}
@@ -116,6 +119,8 @@ function addOne() {
 
 <style>
   .stage {
+    position: relative;
+    isolation: isolate;
     display: grid;
     width: 100%;
     height: 100%;
@@ -144,12 +149,7 @@ function addOne() {
     justify-content: space-between;
     margin-bottom: 24px;
   }
-  h1 {
-    font-size: 32px;
-    line-height: 1.2;
-    color: var(--text);
-  }
-  h1 + p {
+  .step > :global(h1 + p) {
     max-width: 56ch;
     margin-top: 10px;
     font-size: 16px;
@@ -188,7 +188,7 @@ function addOne() {
   b {
     display: block;
     font-size: 14px;
-    font-weight: 500;
+    font-weight: 400;
     color: var(--text);
   }
   .ok {
@@ -218,6 +218,6 @@ function addOne() {
   }
   ol li.on {
     width: 20px;
-    background: var(--accent);
+    background: var(--inverse);
   }
 </style>

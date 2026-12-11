@@ -28,7 +28,7 @@
       gap: "22px",
       color: to.text,
       background: to.bg,
-      font: '500 18px "Google Sans Variable", "Segoe UI", system-ui, sans-serif',
+      font: '400 20px "Outfit Variable", "Google Sans Variable", "Segoe UI", system-ui, sans-serif',
       userSelect: "none",
     });
     root.id = "opening";

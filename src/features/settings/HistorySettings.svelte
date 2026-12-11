@@ -95,7 +95,7 @@ async function clear() {
     <button type="button" class="btn-secondary" disabled={!canType} title="Type it into the terminal in front, for this session only" onclick={enableHere}>Enable here</button>
   </Row>
   <Row label="To keep it on" help="Add this line to {STARTUP_FILES[kind]} on the server." stacked>
-    <div class="line">
+    <div class="together">
       <textarea class="input font-mono" rows="2" readonly value={SNIPPETS[kind]} aria-label="Setup command"></textarea>
       <button type="button" class="btn-ghost" onclick={copySnippet}>Copy</button>
     </div>
@@ -108,9 +108,9 @@ async function clear() {
   }
   .ask {
     padding: 12px 0;
-    border-top: 1px solid var(--border);
+    border-top: 1px solid var(--row-line);
   }
-  .line {
+  .together {
     display: flex;
     gap: 8px;
     align-items: flex-start;

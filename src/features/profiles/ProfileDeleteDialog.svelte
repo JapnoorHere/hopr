@@ -91,7 +91,7 @@ async function remove() {
       {#if error}<div class="mt-1.5"><FieldError message={error} /></div>{/if}
       <footer class="mt-6 flex justify-end gap-2">
         <button type="button" class="btn-ghost" onclick={onclose}>Cancel</button>
-        <button type="submit" class="btn-danger" disabled={!armed || busy}>
+        <button type="submit" class="btn-danger solid" disabled={!armed || busy}>
           <Trash size={18} />
           {busy ? "Deleting…" : "Delete profile"}
         </button>

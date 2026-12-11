@@ -1,6 +1,6 @@
 /** The themes and terminal colour sets: the data only (the maths is in themes.ts). */
 import { type Ansi16, ansi } from "./palettes";
-import type { ThemeSpec } from "./themes";
+import type { Mesh, ThemeSpec } from "./themes";
 import { KNOWN } from "./themes.known";
 
 export interface Sheet {
@@ -27,6 +27,13 @@ export interface Family {
   glow?: string;
   /** The main buttons, when they are brighter than the accent. */
   fill?: string;
+  /** The main buttons in dark mode, when not the same. */
+  nightFill?: string;
+  /** The soft fill of what is active, and the small label on what just worked. */
+  mesh?: { light: Mesh; dark: Mesh };
+  badge?: string;
+  /** Selected things are plain grey, so that colour only means "running". */
+  calm?: boolean;
   /** The page in light and in dark, when it isn't white and near-black. */
   paper?: Sheet;
   night?: Sheet;
@@ -39,6 +46,26 @@ const OURS = [
   {
     id: "hopr",
     name: "Hopr",
+    feel: "Calm and airy",
+    hue: 107,
+    light: 0.2,
+    dark: 0.15,
+    accent: "#1b7340",
+    glow: "#92e39d",
+    fill: "#121212",
+    nightFill: "#e6ef6e",
+    mesh: {
+      light: ["#d8f08a", "#8ee2a1", "#c6f2cb", "#5cc981"],
+      dark: ["#46592f", "#265339", "#2f6b45", "#1e3729"],
+    },
+    badge: "#e6ef6e",
+    calm: true,
+    paper: { bg: "#ffffff", text: "#121212" },
+    night: { bg: "#121212", text: "#f3f3f0" },
+  },
+  {
+    id: "azure",
+    name: "Azure",
     feel: "Bright and clear",
     hue: 258,
     light: 0.6,

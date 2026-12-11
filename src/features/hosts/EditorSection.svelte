@@ -28,7 +28,7 @@ let { title, says, open, onopenchange, children }: Props = $props();
 
 <style>
   section {
-    border-top: 1px solid var(--border);
+    border-top: 1px solid var(--row-line);
   }
   .head {
     display: flex;
@@ -52,7 +52,7 @@ let { title, says, open, onopenchange, children }: Props = $props();
     rotate: 90deg;
   }
   .title {
-    font-weight: 500;
+    font-weight: 400;
   }
   .says {
     flex: 1;

@@ -78,7 +78,7 @@ const shown = $derived(
     overflow-y: auto;
   }
   li + li {
-    border-top: 1px solid var(--border);
+    border-top: 1px solid var(--row-line);
   }
   li button {
     display: flex;
@@ -101,7 +101,7 @@ const shown = $derived(
     white-space: nowrap;
   }
   .name {
-    font-weight: 500;
+    font-weight: 400;
     color: var(--text);
   }
   .sub,

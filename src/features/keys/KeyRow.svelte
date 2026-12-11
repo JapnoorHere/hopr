@@ -135,7 +135,7 @@ function show(id: string) {
 
 <style>
   li:not(:first-child) {
-    border-top: 1px solid var(--border);
+    border-top: 1px solid var(--row-line);
   }
   .row {
     display: flex;
@@ -159,7 +159,7 @@ function show(id: string) {
     min-width: 0;
   }
   .label {
-    font-weight: 500;
+    font-weight: 400;
     color: var(--text);
   }
   .meta,
@@ -244,7 +244,7 @@ function show(id: string) {
     opacity: 0;
   }
   .file:focus-within {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--text);
   }
   @container keys (max-width: 620px) {
     .word {

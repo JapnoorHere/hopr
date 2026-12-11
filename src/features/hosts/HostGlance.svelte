@@ -8,6 +8,7 @@ import { ArrowClockwise, Gauge } from "$lib/icons";
 import { commands, type Glance, type Host } from "$lib/ipc";
 import { expand } from "$lib/motion";
 import { type Meter, meters, since } from "./glance";
+import MeterCard from "./MeterCard.svelte";
 
 let { host: h }: { host: Host } = $props();
 
@@ -63,22 +64,12 @@ const shown = $derived<Meter[]>(now ? meters(now, formatSize) : []);
 </div>
 {#if now}
   <div class="meters" class:old={!on} transition:expand={{ duration: 180 }}>
-    {#each shown as m (m.id)}
-      <div class="meter" data-level={m.level}>
-        <span class="name" title={m.name}>{m.name}</span>
-        <span class="value tabular">{m.value}</span>
-        {#if m.part !== null}
-          <span class="track" role="meter" aria-label={m.name} aria-valuemin="0" aria-valuemax="100" aria-valuenow={Math.round(m.part * 100)}>
-            <span class="fill" style:transform="scaleX({m.part})"></span>
-          </span>
-        {/if}
-      </div>
-    {/each}
+    {#each shown as m, i (m.id)}<MeterCard meter={m} index={i} />{/each}
     <p class="facts">{[now.os, now.uptime ? `up ${since(now.uptime)}` : ""].filter(Boolean).join(" · ")}</p>
   </div>
 {:else if on}
   <div class="meters" role="status" aria-label="Asking {h.label}">
-    {#each [0, 1, 2] as n (n)}<span class="skeleton h-3" style:opacity={1 - n * 0.25}></span>{/each}
+    {#each [0, 1] as n (n)}<span class="skeleton wait"></span>{/each}
   </div>
 {/if}
 {#if error}
@@ -103,60 +94,26 @@ const shown = $derived<Meter[]>(now ? meters(now, formatSize) : []);
   .live {
     padding: 1px 10px;
     font-size: 14px;
-    font-weight: 500;
-    color: var(--success);
-    background: color-mix(in oklab, var(--success) 12%, transparent);
+    color: var(--badge-fg);
+    background: var(--badge);
     border-radius: 999px;
   }
   .meters {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-    padding: 18px;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    gap: 8px;
     margin-bottom: 10px;
-    background: var(--surface-2);
+  }
+  .wait {
+    height: 138px;
     border-radius: var(--radius-lg);
+  }
+  .facts {
+    grid-column: 1 / -1;
+    padding: 4px 2px;
   }
   .meters.old {
     opacity: 0.6;
-  }
-  .meter {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 7px 10px;
-  }
-  .name {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .value {
-    color: var(--text-muted);
-  }
-  .track {
-    grid-column: 1 / -1;
-    height: 6px;
-    overflow: hidden;
-    background: var(--surface-4);
-    border-radius: 3px;
-  }
-  .fill {
-    display: block;
-    height: 100%;
-    background: var(--accent);
-    border-radius: 3px;
-    transform-origin: left;
-    transition: transform var(--dur-slow) var(--ease-out);
-  }
-  [data-level="high"] .fill {
-    background: var(--warning);
-  }
-  [data-level="full"] .fill {
-    background: var(--danger);
-  }
-  [data-level="full"] .value {
-    font-weight: 500;
-    color: var(--danger);
   }
   .facts,
   .error {

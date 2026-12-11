@@ -27,7 +27,7 @@ const tone = $derived(
     <circle cx="52" cy="52" r="48" />
     <circle class="arc" cx="52" cy="52" r="48" stroke-dasharray={AROUND} stroke-dashoffset={AROUND * (1 - ringPart(progress))} />
   </svg>
-  <Avatar name={host?.label ?? s.label} seed={s.target.kind === "local" ? null : (host?.groupId ?? host?.id ?? s.label)} size={64} icon={s.target.kind === "local" ? here : undefined} />
+  <Avatar name={host?.label ?? s.label} size={64} icon={s.target.kind === "local" ? here : undefined} />
   {#if tone === "failed"}<span class="mark" in:pop><Warning size={18} /></span>
   {:else if tone === "ready"}<span class="mark" in:pop><Check size={18} /></span>{/if}
 </div>
@@ -52,7 +52,7 @@ const tone = $derived(
     stroke-width: 3.5;
   }
   .arc {
-    stroke: var(--accent);
+    stroke: var(--live);
     stroke-linecap: round;
     transition:
       stroke-dashoffset 600ms var(--ease-out),
@@ -65,7 +65,7 @@ const tone = $derived(
     stroke: var(--danger);
   }
   [data-tone="ready"] .arc {
-    stroke: var(--success);
+    stroke: var(--live);
   }
   .progress :global(.avatar) {
     border-radius: 50%;
@@ -79,7 +79,7 @@ const tone = $derived(
     width: 30px;
     height: 30px;
     color: var(--bg);
-    background: var(--success);
+    background: var(--live);
     border: 3px solid var(--bg);
     border-radius: 50%;
   }

@@ -83,7 +83,7 @@ const away = $derived(tabDrag.tab !== null && tabDrag.target.kind !== "strip");
     align-items: center;
     gap: 9px;
     padding: 7px 8px 7px 14px;
-    font-weight: 500;
+    font-weight: 400;
     color: var(--text);
     pointer-events: none;
     background: var(--surface-3);

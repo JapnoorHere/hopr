@@ -34,7 +34,7 @@ const time = $derived(
 <style>
   .root {
     flex-shrink: 0;
-    font-weight: 600;
+    font-weight: 500;
     color: var(--bg);
     background: var(--danger);
   }
@@ -60,7 +60,7 @@ const time = $derived(
     width: 13px;
     height: 13px;
     border: 2px solid var(--surface-4);
-    border-top-color: var(--accent);
+    border-top-color: var(--text);
     border-radius: 50%;
     animation: run-spin 900ms linear infinite;
   }

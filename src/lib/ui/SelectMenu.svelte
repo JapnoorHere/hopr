@@ -249,7 +249,7 @@ function onKeyDown(e: KeyboardEvent) {
   .group {
     padding: 8px 12px 4px;
     font-size: 14px;
-    font-weight: 500;
+    font-weight: 400;
     color: var(--text-muted);
   }
   .item {
@@ -267,7 +267,7 @@ function onKeyDown(e: KeyboardEvent) {
     background: var(--surface-4);
   }
   .item.chosen {
-    font-weight: 500;
+    font-weight: 400;
   }
   .item:disabled {
     opacity: 0.45;

@@ -142,8 +142,11 @@ async function remove() {
     left: 50%;
     z-index: 20;
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
+    justify-content: center;
     gap: 4px;
+    width: max-content;
     max-width: calc(100% - 24px);
     padding: 8px;
     background: var(--surface-3);
@@ -153,7 +156,7 @@ async function remove() {
   }
   .n {
     padding: 0 12px;
-    font-weight: 500;
+    font-weight: 400;
     white-space: nowrap;
   }
   .tag-list {
@@ -171,7 +174,10 @@ async function remove() {
   }
   @container hosts (max-width: 640px) {
     .bulk > :global(:is(.btn-ghost, .btn-danger, .relative .btn-ghost)) {
-      padding-inline: 10px;
+      padding-inline: 12px;
+    }
+    .bulk :global(:is(.btn-ghost, .btn-primary, .btn-danger) > svg) {
+      display: none;
     }
   }
 </style>

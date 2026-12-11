@@ -5,6 +5,8 @@
  * either side, and can hide until the pointer touches its edge of the window.
  */
 import { type Component, tick } from "svelte";
+import { grouprun } from "$features/grouprun/grouprun.svelte";
+import { history } from "$features/history/history.svelte";
 import { library } from "$features/hosts/library.svelte";
 import { palette } from "$features/palette/palette-state.svelte";
 import ProfileSwitcher from "$features/profiles/ProfileSwitcher.svelte";
@@ -85,6 +87,8 @@ const live = $derived(Object.values(tunnels.status).filter((s) => s.state === "r
 
 function go(id: SectionId) {
   over = false;
+  grouprun.open = false;
+  history.replaying = null;
   if (id !== "hosts") return shell.openPage(id);
   shell.leavePage();
   sessions.showHome();
@@ -264,8 +268,7 @@ const news = $derived(updates.available ? `Hopr ${updates.available.version} is 
     flex: 1;
     align-items: center;
     gap: 9px;
-    font-size: 21px;
-    font-weight: 600;
+    font-size: 22px;
     letter-spacing: -0.03em;
   }
   .logo :global(*) {
@@ -298,16 +301,13 @@ const news = $derived(updates.available ? `Hopr ${updates.available.version} is 
     transition: transform var(--dur) var(--ease-spring);
   }
   .item:hover {
-    background: var(--surface-4);
-  }
-  .item:hover :global(svg) {
-    transform: scale(1.1);
+    background: color-mix(in oklab, var(--tonal) 50%, transparent);
   }
   .item:active :global(svg) {
-    transform: scale(0.92);
+    transform: scale(0.9);
   }
   .item.active {
-    font-weight: 500;
+    font-weight: 400;
     color: var(--tonal-fg);
     background: none;
   }
@@ -324,7 +324,7 @@ const news = $derived(updates.available ? `Hopr ${updates.available.version} is 
     background: var(--tonal);
     border-radius: var(--round);
     transition:
-      transform var(--dur-spring) var(--ease-spring),
+      transform var(--dur-slow) var(--ease-spring),
       height var(--dur) var(--ease-out);
     pointer-events: none;
   }
@@ -374,7 +374,7 @@ const news = $derived(updates.available ? `Hopr ${updates.available.version} is 
   .news {
     width: 8px;
     height: 8px;
-    background: var(--accent);
+    background: var(--live);
     border-radius: 50%;
   }
   .count {
@@ -410,7 +410,7 @@ const news = $derived(updates.available ? `Hopr ${updates.available.version} is 
     gap: 8px;
     padding: 5px 11px;
     font-size: 14px;
-    font-weight: 500;
+    font-weight: 400;
     color: var(--inverse-fg);
     pointer-events: none;
     background: var(--inverse);

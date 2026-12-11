@@ -25,7 +25,7 @@ const SIGN = { mine: "+", theirs: "−", same: " ", gap: "" };
     </header>
     <div class="code">
       {#each lines as l, i (i)}
-        <div class="line {l.kind}"><span class="sign" aria-label={l.kind === "mine" ? "yours" : l.kind === "theirs" ? "server" : undefined}>{SIGN[l.kind]}</span>{l.text || " "}</div>
+        <div class="change {l.kind}"><span class="sign" aria-label={l.kind === "mine" ? "yours" : l.kind === "theirs" ? "server" : undefined}>{SIGN[l.kind]}</span>{l.text || " "}</div>
       {/each}
     </div>
     <footer>
@@ -84,9 +84,9 @@ const SIGN = { mine: "+", theirs: "−", same: " ", gap: "" };
     color: var(--text);
     user-select: text;
     background: var(--bg);
-    border-block: 1px solid var(--border);
+    border-block: 1px solid var(--row-line);
   }
-  .line {
+  .change {
     min-width: max-content;
     padding: 0 14px 0 0;
     white-space: pre;

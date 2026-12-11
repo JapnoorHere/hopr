@@ -113,7 +113,7 @@ const names = (list: GroupRunEvent[]) => list.map((r) => r.label).join(", ");
             </td>
             <td><span class="state {r.state}">{@render icon(r.state)}{STATES[r.state]}{r.exitStatus ? `, exit ${r.exitStatus}` : ""}</span></td>
             <td class="time tabular">{seconds(r.durationMs)}</td>
-            <td class="line" class:why={!!r.error}>{lastLine(r)}</td>
+            <td class="answer" class:why={!!r.error}>{lastLine(r)}</td>
           </tr>
           {#if open[r.hostId]}<tr class="full"><td colspan="4">{@render output(answer(r))}</td></tr>{/if}
         {/each}
@@ -182,7 +182,7 @@ const names = (list: GroupRunEvent[]) => list.map((r) => r.label).join(", ");
   .track i {
     display: block;
     height: 100%;
-    background: var(--accent);
+    background: var(--live);
     transition: transform 240ms var(--ease-out);
     transform-origin: left;
   }
@@ -194,7 +194,7 @@ const names = (list: GroupRunEvent[]) => list.map((r) => r.label).join(", ");
   th {
     padding: 0 8px 6px;
     font-size: 14px;
-    font-weight: 500;
+    font-weight: 400;
     text-align: left;
   }
   th:nth-child(1) {
@@ -211,7 +211,7 @@ const names = (list: GroupRunEvent[]) => list.map((r) => r.label).join(", ");
   td {
     height: 46px;
     padding: 0 8px;
-    border-top: 1px solid var(--border);
+    border-top: 1px solid var(--row-line);
   }
   td:first-child {
     color: var(--text);
@@ -244,14 +244,14 @@ const names = (list: GroupRunEvent[]) => list.map((r) => r.label).join(", ");
   tr.open td button {
     transform: rotate(90deg);
   }
-  .line {
+  .answer {
     overflow: hidden;
     font-family: var(--font-mono);
     font-size: 14px;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .line.why {
+  .answer.why {
     font-family: inherit;
     font-size: 14px;
     color: var(--danger);
@@ -321,7 +321,7 @@ const names = (list: GroupRunEvent[]) => list.map((r) => r.label).join(", ");
   }
   li {
     padding: 10px 0;
-    border-top: 1px solid var(--border);
+    border-top: 1px solid var(--row-line);
   }
   .who {
     display: flex;
@@ -330,7 +330,7 @@ const names = (list: GroupRunEvent[]) => list.map((r) => r.label).join(", ");
     margin-bottom: 6px;
   }
   .who b {
-    font-weight: 500;
+    font-weight: 400;
     color: var(--text);
     white-space: nowrap;
   }

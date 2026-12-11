@@ -78,7 +78,7 @@ onDestroy(() => clearInterval(tick));
     color: var(--text-muted);
   }
   li[data-part="active"] {
-    font-weight: 500;
+    font-weight: 400;
     color: var(--text);
   }
   li[data-part="active"] .text-muted {
@@ -106,7 +106,7 @@ onDestroy(() => clearInterval(tick));
     width: 16px;
     height: 16px;
     border: 2px solid var(--surface-4);
-    border-top-color: var(--accent);
+    border-top-color: var(--text);
     border-radius: 50%;
     animation: step-spin 800ms linear infinite;
   }

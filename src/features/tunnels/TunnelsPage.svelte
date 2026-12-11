@@ -76,6 +76,7 @@ $effect(() => {
   ul {
     display: flex;
     flex-direction: column;
+    gap: 8px;
   }
   .starts {
     display: grid;
@@ -98,7 +99,7 @@ $effect(() => {
   }
   .starts b {
     font-size: 16px;
-    font-weight: 500;
+    font-weight: 400;
     color: var(--text);
   }
 </style>

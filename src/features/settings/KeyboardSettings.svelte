@@ -177,7 +177,7 @@ function resetAll() {
   }
   .keys.rec {
     color: var(--accent);
-    border-color: var(--accent);
+    border-color: var(--text);
   }
   .clash {
     font-size: 14px;

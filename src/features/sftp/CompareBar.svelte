@@ -31,7 +31,7 @@ const unclear = $derived([...result.local.values()].filter((m) => m === "differs
 {#if asking}
   {@const up = asking === "up"}
   <ConfirmBar label="Copy many files" confirmLabel={up ? "Upload" : "Download"} onconfirm={() => copy(up ? "up" : "down", true)} oncancel={() => (asking = null)}>
-    {up ? "Upload" : "Download"} {(up ? result.upload : result.download).length} items to <b class="font-medium text-fg">{up ? files.cwd : local.cwd}</b>? Folders go with everything in them.
+    {up ? "Upload" : "Download"} {(up ? result.upload : result.download).length} items to <b class="font-normal text-fg">{up ? files.cwd : local.cwd}</b>? Folders go with everything in them.
   </ConfirmBar>
 {:else}
 <div class="compare" role="region" aria-label="Comparison" in:expand={{ duration: 180 }}>

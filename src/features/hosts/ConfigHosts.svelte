@@ -109,7 +109,7 @@ const folded = $derived(hostlist.folded.has(ID) && !query.trim());
     flex: 0 1 34%;
     min-width: 0;
     overflow: hidden;
-    font-weight: 500;
+    font-weight: 400;
     text-overflow: ellipsis;
     white-space: nowrap;
   }

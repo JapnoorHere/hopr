@@ -271,7 +271,7 @@ onDestroy(() => finder.clear());
     background: var(--surface-2);
   }
   .list button.on {
-    font-weight: 500;
+    font-weight: 400;
     color: var(--tonal-fg);
     background: var(--tonal);
   }

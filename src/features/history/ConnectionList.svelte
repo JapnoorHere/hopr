@@ -63,7 +63,7 @@ const lost = $derived(list.filter((c) => c.endReason === "connection_lost").leng
     border-radius: 50%;
   }
   .dot.open {
-    background: var(--success);
+    background: var(--live);
   }
   .dot.warnings {
     background: var(--warning);

@@ -1,9 +1,8 @@
 <script lang="ts">
 /**
  * Hopr logo: an arc that hops and lands on a cursor, in the colours of the theme in use.
- * With a tile (the default from 28px) it is drawn like the main button: the arc on a solid
- * tile in the theme's main colour.
- * Without a tile it's the bare mark in `currentColor` with an accent cursor, for tight spots.
+ * With a tile (the default from 28px) it is the app icon: the arc on the theme's soft fill.
+ * Without a tile it's the bare mark with a bright cursor, for tight spots.
  * At 24px and below it uses the heavier small cut. `animated` plays it once: the arc draws,
  * the cursor lands and blinks. The app icon is drawn from the same shapes (src-tauri/icons/source/).
  */
@@ -23,27 +22,28 @@ const cursor = $derived(
 </script>
 
 <svg width={size} height={size} viewBox="0 0 1024 1024" aria-hidden="true" class="mark" class:animated class:tile>
-  {#if tile}<rect class="back" width="1024" height="1024" rx="300" />{/if}
+  {#if tile}<foreignObject width="1024" height="1024"><div class="mesh back"></div></foreignObject>{/if}
   <path class="arc" pathLength="1" d={arc} fill="none" stroke="currentColor" stroke-width={small ? 124 : 92} stroke-linecap="round" />
   <rect class="cursor" x={cursor.x} y={cursor.y} width={cursor.w} height={cursor.h} rx={cursor.h / 2} />
 </svg>
 
 <style>
   .mark {
-    color: var(--accent);
+    color: var(--text);
     flex: none;
   }
   .cursor {
-    fill: var(--accent);
+    fill: var(--live);
   }
   .tile {
-    color: var(--primary-fg);
+    color: var(--mesh-fg);
   }
   .tile .back {
-    fill: var(--primary);
+    height: 100%;
+    border-radius: 300px;
   }
   .tile .cursor {
-    fill: color-mix(in oklab, var(--accent) 55%, var(--primary-fg));
+    fill: currentColor;
   }
   .animated .arc {
     stroke-dasharray: 1;

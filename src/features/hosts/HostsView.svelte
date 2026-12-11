@@ -16,6 +16,7 @@ import { motion } from "$lib/platform";
 import ContextMenu from "$lib/ui/ContextMenu.svelte";
 import InlineRename from "$lib/ui/InlineRename.svelte";
 import Menu from "$lib/ui/Menu.svelte";
+import Title from "$lib/ui/Title.svelte";
 import BulkBar from "./BulkBar.svelte";
 import ConfigHosts from "./ConfigHosts.svelte";
 import { configMatches, configs } from "./configs.svelte";
@@ -228,7 +229,7 @@ async function exportHosts(format: ExportFormat, ids: string[]) {
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div class="scroll" bind:this={list} {onkeydown} oncontextmenu={openContext}>
     <div class="frame">
-      <h1>{hello}</h1>
+      <Title text={hello} />
 
       <HostSearch
         {tab}
@@ -404,7 +405,7 @@ async function exportHosts(format: ExportFormat, ids: string[]) {
     margin-inline: auto;
     padding: clamp(8px, calc(13vh - 48px), 80px) 2px 96px;
   }
-  h1 {
+  .frame :global(h1) {
     margin-bottom: 26px;
     font-size: 42px;
     font-weight: 400;
@@ -480,7 +481,7 @@ async function exportHosts(format: ExportFormat, ids: string[]) {
     border-radius: var(--radius);
   }
   .target {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--text);
     outline-offset: 6px;
   }
   .lifted {
@@ -540,7 +541,7 @@ async function exportHosts(format: ExportFormat, ids: string[]) {
     position: fixed;
     z-index: 90;
     padding: 8px 18px;
-    font-weight: 500;
+    font-weight: 400;
     color: var(--inverse-fg);
     pointer-events: none;
     background: var(--inverse);
@@ -548,7 +549,7 @@ async function exportHosts(format: ExportFormat, ids: string[]) {
     box-shadow: var(--shadow-pop);
   }
   @container hosts (max-width: 640px) {
-    h1 {
+    .frame :global(h1) {
       margin-bottom: 18px;
       font-size: 32px;
     }
@@ -562,7 +563,7 @@ async function exportHosts(format: ExportFormat, ids: string[]) {
     .frame {
       padding-top: 8px;
     }
-    h1 {
+    .frame :global(h1) {
       margin-bottom: 16px;
       font-size: 28px;
     }

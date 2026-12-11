@@ -261,7 +261,7 @@ async function save(e: SubmitEvent) {
   }
   .goal b {
     font-size: 14px;
-    font-weight: 500;
+    font-weight: 400;
     color: var(--text);
   }
   .goal input {
@@ -273,7 +273,7 @@ async function save(e: SubmitEvent) {
     border-color: transparent;
   }
   .goal:has(:focus-visible) {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--text);
     outline-offset: 2px;
   }
   .fields {
@@ -287,7 +287,7 @@ async function save(e: SubmitEvent) {
     gap: 6px;
   }
   .name {
-    font-weight: 500;
+    font-weight: 400;
     color: var(--text);
   }
   .name em {

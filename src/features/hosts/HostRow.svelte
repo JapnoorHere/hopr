@@ -94,7 +94,7 @@ const about = $derived(
     onclick={onpress}
     {onpointerdown}
   >
-    <Avatar name={h.label} seed={h.groupId ?? h.id} size={34} mark={live ? mark : undefined} />
+    <Avatar name={h.label} size={34} mark={live ? mark : undefined} />
     <span class="name">
       <span class="truncate">{@render marked(h.label)}</span>
       {#if h.favorite}<Star size={15} weight="fill" class="shrink-0 text-muted" aria-label="Favourite" />{/if}
@@ -185,7 +185,7 @@ const about = $derived(
     align-items: center;
     gap: 8px;
     min-width: 0;
-    font-weight: 500;
+    font-weight: 400;
   }
   .address {
     overflow: hidden;
@@ -202,7 +202,7 @@ const about = $derived(
     color: var(--text-muted);
   }
   .says.live {
-    font-weight: 500;
+    font-weight: 400;
     color: var(--success);
   }
   .picked :is(.address, .says) {
@@ -236,9 +236,9 @@ const about = $derived(
     background: var(--surface-4);
   }
   .hit {
-    color: var(--tonal-fg);
-    background: var(--tonal);
-    border-radius: 3px;
+    color: var(--badge-fg);
+    background: var(--badge);
+    border-radius: 4px;
   }
   /* The buttons take the place of the last column, so nothing moves. */
   .actions {

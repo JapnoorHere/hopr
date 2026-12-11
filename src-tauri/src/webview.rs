@@ -8,8 +8,8 @@ use tauri::window::Color;
 use tauri::{AppHandle, Manager, Runtime, WebviewWindowBuilder};
 
 /// The Hopr theme's window (`surface-1`) in light and dark: what shows until the page is drawn.
-const LIGHT: Color = Color(0xef, 0xf4, 0xfc, 0xff);
-const DARK: Color = Color(0x0e, 0x11, 0x16, 0xff);
+const LIGHT: Color = Color(0xf3, 0xf3, 0xf0, 0xff);
+const DARK: Color = Color(0x08, 0x0a, 0x08, 0xff);
 
 /// Whether Windows is set to light for apps.
 #[cfg(windows)]

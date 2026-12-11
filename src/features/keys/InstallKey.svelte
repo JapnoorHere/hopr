@@ -165,7 +165,7 @@ async function deploy(e: SubmitEvent) {
     gap: 6px;
   }
   label > span {
-    font-weight: 500;
+    font-weight: 400;
     color: var(--text);
   }
   small,

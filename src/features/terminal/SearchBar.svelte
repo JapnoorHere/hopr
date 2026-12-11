@@ -255,7 +255,7 @@ function onkeydown(e: KeyboardEvent) {
     max-height: 180px;
     padding: 8px;
     overflow-y: auto;
-    border-top: 1px solid var(--border);
+    border-top: 1px solid var(--row-line);
   }
   .elsewhere button {
     display: flex;

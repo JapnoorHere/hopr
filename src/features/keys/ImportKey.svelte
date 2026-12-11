@@ -125,7 +125,7 @@ async function save(e: SubmitEvent) {
     gap: 6px;
   }
   label > span {
-    font-weight: 500;
+    font-weight: 400;
     color: var(--text);
   }
   .file {
@@ -143,7 +143,7 @@ async function save(e: SubmitEvent) {
     background: var(--surface-2);
   }
   .file:focus-within {
-    border-color: var(--accent);
+    border-color: var(--text);
   }
   .file input {
     position: absolute;

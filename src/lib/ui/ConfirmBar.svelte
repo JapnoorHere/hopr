@@ -1,7 +1,9 @@
 <script lang="ts">
-/** "Are you sure?" in place: a message, Cancel, and the action. Danger for things that can't be undone. */
+/** "Are you sure?" in place: a message, the action, and Cancel. Things that can't be undone are
+ *  slid, not clicked. */
 import type { Snippet } from "svelte";
 import { appear } from "$lib/motion";
+import Slide from "./Slide.svelte";
 
 interface Props {
   tone?: "warning" | "danger";
@@ -20,10 +22,13 @@ let { tone = "warning", label, confirmLabel, onconfirm, oncancel, children }: Pr
 <div class="bar" class:danger={tone === "danger"} role="alertdialog" aria-label={label} in:appear={{ y: -2, duration: 140 }}>
   <span class="msg">{@render children()}</span>
   <span class="actions">
-    <button type="button" class="btn-ghost btn-sm" onclick={oncancel}>Cancel</button>
-    <button type="button" class={tone === "danger" ? "btn-danger solid btn-sm" : "btn-primary btn-sm"} onclick={onconfirm}>
-      {confirmLabel}
-    </button>
+    {#if tone === "danger"}
+      <Slide label={confirmLabel} danger {onconfirm} />
+      <button type="button" class="btn-ghost" onclick={oncancel}>Cancel</button>
+    {:else}
+      <button type="button" class="btn-ghost" onclick={oncancel}>Cancel</button>
+      <button type="button" class="btn-primary" onclick={onconfirm}>{confirmLabel}</button>
+    {/if}
   </span>
 </div>
 
@@ -32,11 +37,11 @@ let { tone = "warning", label, confirmLabel, onconfirm, oncancel, children }: Pr
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 10px;
-    padding: 10px 10px 10px 16px;
+    gap: 12px 16px;
+    padding: 12px 12px 12px 20px;
     font-size: 15px;
     background: var(--surface-2);
-    border-radius: 18px;
+    border-radius: var(--radius-lg);
   }
   .bar.danger {
     background: var(--danger-soft);
@@ -48,6 +53,10 @@ let { tone = "warning", label, confirmLabel, onconfirm, oncancel, children }: Pr
   .actions {
     display: flex;
     gap: 6px;
+    align-items: center;
     margin-left: auto;
+  }
+  .danger .actions {
+    flex: 1 1 340px;
   }
 </style>

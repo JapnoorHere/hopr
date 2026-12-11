@@ -165,7 +165,7 @@ function drag(e: PointerEvent, d: Divider) {
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    border-radius: 18px;
+    border-radius: var(--radius-lg);
     background: var(--term-bg, var(--bg));
     transition:
       box-shadow var(--dur-slow) var(--ease-out),
@@ -184,12 +184,12 @@ function drag(e: PointerEvent, d: Divider) {
     display: grid;
     place-items: center;
     font-size: 14px;
-    font-weight: 500;
+    font-weight: 400;
     color: var(--text);
     pointer-events: none;
     color: var(--tonal-fg);
     background: color-mix(in oklab, var(--tonal) 86%, transparent);
-    border-radius: 18px;
+    border-radius: var(--radius-lg);
     box-shadow: inset 0 0 0 2px var(--accent);
   }
   .edge-to-edge .workspace-area,
@@ -201,7 +201,7 @@ function drag(e: PointerEvent, d: Divider) {
     border-radius: 0;
   }
   /* In a split every pane has an edge; the one in use has a clear one. */
-  .pane:is(.focused, .resting) .card::after {
+  .pane:is(.focused, .resting, :has(:global([data-broadcasting]))) .card::after {
     position: absolute;
     inset: 0;
     z-index: 13;
@@ -213,6 +213,14 @@ function drag(e: PointerEvent, d: Divider) {
   }
   .pane.focused .card::after {
     box-shadow: inset 0 0 0 2px var(--accent);
+  }
+  /* What you type goes here too. */
+  .pane:has(:global([data-broadcasting])) .card::after {
+    box-shadow: inset 0 0 0 2px var(--accent);
+    animation: hopr-breathe 1.1s var(--ease-in-out) infinite alternate;
+  }
+  :global(:root[data-motion="reduced"]) .pane .card::after {
+    animation: none;
   }
   .divider {
     position: absolute;

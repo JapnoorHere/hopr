@@ -30,7 +30,7 @@ let {
 
 <button
   type="button"
-  class="btn"
+  class="btn round"
   class:active
   aria-label={label}
   aria-pressed={pressed}
@@ -50,24 +50,8 @@ let {
 
 <style>
   .btn {
-    position: relative;
-    display: grid;
-    flex-shrink: 0;
-    place-items: center;
-    color: var(--text-muted);
-    border-radius: 50%;
-    transition:
-      background var(--dur-fast) var(--ease-out),
-      color var(--dur-fast) var(--ease-out),
-      transform var(--dur-instant) var(--ease-out);
-  }
-  /* Press feedback: a quick dip, so every click is felt. */
-  .btn:active:not(:disabled) {
-    transform: scale(0.92);
-  }
-  .btn:hover:not(:disabled) {
-    color: var(--text);
-    background: var(--surface-4);
+    /* The look is .round's (app.css). */
+    -webkit-tap-highlight-color: transparent;
   }
   .btn.active {
     color: var(--tonal-fg);
@@ -79,7 +63,7 @@ let {
   /* A mouse click drops focus (pointerup), so this ring only shows for the keyboard. */
   .btn:focus-visible {
     color: var(--text);
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--text);
     outline-offset: -2px;
   }
   /* The name, after a moment: light on dark in light themes, and the other way round. */
@@ -91,7 +75,7 @@ let {
     gap: 8px;
     padding: 5px 11px;
     font-size: 14px;
-    font-weight: 500;
+    font-weight: 400;
     white-space: nowrap;
     color: var(--inverse-fg);
     pointer-events: none;

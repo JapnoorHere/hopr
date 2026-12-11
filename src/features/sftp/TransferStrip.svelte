@@ -87,7 +87,7 @@ const now = $derived(transfers.active.find((t) => t.status === "running") ?? tra
   .fill {
     display: block;
     height: 100%;
-    background: var(--accent);
+    background: var(--live);
     transform-origin: left;
     transition: transform var(--dur) linear;
   }
