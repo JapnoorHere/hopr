@@ -1362,7 +1362,14 @@ await evaluate(`__hopr.replay(${JSON.stringify(autoRec)})`);
 const playerUp = await waitFor(`!!__hopr.player() && __hopr.player().duration > 0`, 10000);
 await evaluate(`(() => { const r = document.querySelector('[aria-label="Position"]');
   r.value = r.max; r.dispatchEvent(new Event("input", { bubbles: true })); })()`);
-const atEnd = await waitFor(`__hopr.playerText().includes("exact-${stamp}")`, 5000);
+// The last long output: what came before it was cleared from the screen on the way.
+const atEnd = await waitFor(`__hopr.playerText().includes("filler 120")`, 5000);
+// A style rule once made every change restyle the whole window (350 ms each, a frozen replay).
+const restyle = await evaluate(`(() => { const took = []; for (let i = 0; i < 5; i++) {
+  const d = document.createElement("div"); const t = performance.now(); document.body.append(d);
+  d.offsetWidth; took.push(performance.now() - t); d.remove(); document.body.offsetWidth; }
+  return took.sort((a, b) => a - b)[2]; })()`);
+check("adding to the page is quick with the replay open", restyle < 50, `${restyle.toFixed(1)} ms`);
 await evaluate(`(() => { const i = document.querySelector('[aria-label="Search recording"]');
   i.value = "typed-${stamp}"; i.dispatchEvent(new Event("input", { bubbles: true })); i.form.requestSubmit(); })()`);
 // The seek redraws asynchronously: wait for it instead of a fixed pause.

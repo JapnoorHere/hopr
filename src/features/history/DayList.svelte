@@ -56,12 +56,13 @@ let { items, at, key, label, row }: Props = $props();
     border-top: 1px solid var(--row-line);
   }
   /* What you can do with a line shows when you are on it. */
-  li :global(.acts > *) {
+  li :global(.acts) {
     opacity: 0;
     transition: opacity var(--dur-fast) var(--ease-out);
   }
-  li:is(:hover, :focus-within) :global(.acts > *),
-  li :global(.acts:has([aria-expanded="true"]) > *) {
+  /* Fade the group, not its children: ":has(…) > *" restyles the whole window on every change. */
+  li:is(:hover, :focus-within) :global(.acts),
+  li :global(.acts:has([aria-expanded="true"])) {
     opacity: 1;
   }
   li:hover {
