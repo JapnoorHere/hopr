@@ -43,6 +43,9 @@ The reference is a 31 s recording of a website. Only its feel, colours, type and
 - Cards beside each other are 8 px apart. Panels have 24 px inside.
 - Server pictures are round instead of rounded squares.
 - Large page titles are lighter and tighter. Nothing moves to another place.
+- A server's processor, memory and disk are three cards that fill, where there were three bars.
+- Bars above file lists are 38 px high. The bar for several chosen servers wraps when it is narrow.
+- Dialogs all have 28 px inside and a 22 px title.
 
 ## Rules
 - The terminal stays plain: no blur, fill or movement behind or on its text.

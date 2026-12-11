@@ -59,6 +59,8 @@ async function open(select: HTMLSelectElement) {
   select.dataset.menuOpen = "";
   place(select);
   await tick();
+  // Long names make the list wider than its field: it still stays inside the window.
+  if (list) pos.left = Math.max(8, Math.min(pos.left, window.innerWidth - list.offsetWidth - 8));
   list?.querySelector<HTMLElement>(`[data-i="${active}"]`)?.scrollIntoView({ block: "nearest" });
 }
 

@@ -51,7 +51,7 @@ function shaken(node: HTMLElement) {
     text-align: center;
   }
   summary {
-    cursor: default;
+    margin-inline: auto;
   }
   summary:hover {
     color: var(--text);

@@ -24,12 +24,12 @@
   --shadow-pop: 0 0 0 1px rgb(255 255 255 / 0.07), 0 24px 60px -16px rgb(0 0 0 / 0.7);
   --shadow-knob: 0 1px 3px rgb(0 0 0 / 0.3);
   --knob: var(--text-muted);
-  /* The arrow of a drop-down list. */
   /* The top of a fill that rises (a mask, so its colour is of no matter). */
   --wave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 12' preserveAspectRatio='none'%3E%3Cpath d='M0 7C27 7 27 1 80 5S133 12 160 7V12H0Z'/%3E%3C/svg%3E");
   /* Few lines: a field is told by its fill, a row by its place. High contrast draws them. */
   --field-line: transparent;
   --row-line: transparent;
+  /* The arrow of a drop-down list. */
   --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a9afb7' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   /* Behind dialogs. Dimming alone: blurring the whole window costs frames. */
   --scrim: rgb(0 0 0 / 0.62);
@@ -75,20 +75,20 @@
 
 :root {
   --bg: oklch(0.1822 0 89.8756);
-  --surface-1: oklch(0.1322 0.0051 107);
-  --surface-2: oklch(0.2182 0.0051 107);
-  --surface-3: oklch(0.2322 0.0051 107);
-  --surface-4: oklch(0.2642 0.0051 107);
+  --surface-1: oklch(0.1322 0.0051 145);
+  --surface-2: oklch(0.2182 0.0051 145);
+  --surface-3: oklch(0.2322 0.0051 145);
+  --surface-4: oklch(0.2642 0.0051 145);
   --border: oklch(1 0 0 / 0.1);
   --border-strong: oklch(1 0 0 / 0.18);
-  --border-control: oklch(0.5372 0.004 106.4739);
+  --border-control: oklch(0.5422 0.004 106.4739);
   --text: oklch(0.9633 0.004 106.4739);
-  --text-muted: oklch(0.7759 0.004 106.4739);
-  --text-faint: oklch(0.6509 0.004 106.4739);
+  --text-muted: oklch(0.7134 0.004 106.4739);
+  --text-faint: oklch(0.6378 0.004 106.4739);
   --text-quiet: oklch(0.5337 0.004 106.4739);
   --accent: oklch(0.8458 0.1255 147.691);
   --accent-fg: oklch(0.2 0.0188 147.691);
-  --tonal: oklch(0.2642 0.0051 107);
+  --tonal: oklch(0.2642 0.0051 145);
   --tonal-fg: oklch(0.9633 0.004 106.4739);
   --primary: oklch(0.9201 0.1525 112.6607);
   --primary-fg: oklch(0.2 0.0188 112.6607);

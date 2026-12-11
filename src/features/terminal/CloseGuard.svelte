@@ -20,7 +20,7 @@ function answer(go: boolean) {
 
 {#if closing.pending}
   <Modal label="Something is still running" layer={70} onclose={() => answer(false)}>
-    <div class="panel w-[440px]" in:springIn={{ y: 8, scale: 0.98 }}>
+    <div class="panel w-[min(440px,calc(100vw-32px))]" in:springIn={{ y: 8, scale: 0.98 }}>
       <div>
         <h2>
           {one ? `Close ${one.where}?` : `Close ${busy.length} sessions?`}

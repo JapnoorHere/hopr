@@ -36,6 +36,8 @@ const HOPS = [0, 1, 2, 3, 4, 5, 6];
     bottom: 0;
     width: 100%;
     height: min(46%, 420px);
+    /* The lines fade where the words and fields are. */
+    mask: linear-gradient(90deg, black 12%, transparent calc(50% - 230px) calc(50% + 230px), black 88%);
   }
   path {
     fill: none;

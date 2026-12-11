@@ -99,7 +99,8 @@ Rules:
   - `Menu`: a button that opens actions. Outside click, Esc with focus back to the button, and arrow keys; items are `<button role="menuitem" class="menu-item">`.
   - `Segmented`: one choice from a few, with the sliding pill.
   - `Drawer`, `SelectMenu`, `IconButton`, `FieldError`, `Kbd` and the toasts.
-  - `ColorSwatches`: pick one colour from a few (profiles, onboarding).
+  - `Slide`: slide to confirm something that can't be undone. Enter and Space work too.
+  - `Title`: a page's first words, which come into focus. Only for first run, unlock and empty pages.
   - `ConfirmBar`: an inline "are you sure?" with Cancel and the action; `tone="danger"` for things that can't be undone.
 - Accessibility: real buttons for actions, labels for inputs, `role`/`aria-*` where native semantics aren't enough, and keyboard support for every pointer interaction.
 

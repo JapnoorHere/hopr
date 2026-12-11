@@ -1,6 +1,9 @@
 @import "tailwindcss";
 @import "./lib/design/tokens.css";
 
+/* Ordinary words in the code that Tailwind would take for its classes. */
+@source not inline("{ring,blur,outline,filter,backdrop-filter,transition}");
+
 /* Map Tailwind utilities onto the semantic tokens; components never use raw colors. */
 @theme inline {
   --color-bg: var(--bg);
@@ -261,6 +264,10 @@
       background var(--dur-fast) var(--ease-out),
       border-color var(--dur-fast) var(--ease-out);
   }
+  /* A dark dialog is nearly as light as a field: there the fields are sunk instead. */
+  :root[data-scheme="dark"] [role="dialog"] {
+    --surface-2: var(--bg);
+  }
   .input:hover:not(:disabled, :focus) {
     border-color: var(--border-control);
   }
@@ -304,13 +311,6 @@
     border-color: var(--text);
   }
   /* A switch takes effect at once; a checkbox is an answer in a form. */
-  .switch-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 24px;
-    min-height: 40px;
-  }
   .check {
     display: inline-flex;
     align-items: center;
@@ -322,14 +322,55 @@
     accent-color: var(--inverse);
   }
 
+  /* The arrow of a field with suggestions, as on the other pickers. */
+  .input::-webkit-calendar-picker-indicator {
+    width: 16px;
+    height: 16px;
+    padding: 0;
+    margin: 0;
+    color: transparent;
+    cursor: pointer;
+    background: var(--chevron) center / 16px no-repeat;
+  }
+
+  /* "More about this": an arrow that turns when it is open. */
+  summary {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    width: fit-content;
+    cursor: pointer;
+    list-style: none;
+  }
+  summary::before {
+    flex-shrink: 0;
+    width: 7px;
+    height: 7px;
+    margin-inline: 2px 3px;
+    content: "";
+    border: solid currentcolor;
+    border-width: 0 1.5px 1.5px 0;
+    transition: rotate var(--dur) var(--ease-out);
+    rotate: -45deg;
+  }
+  details[open] > summary::before {
+    rotate: 45deg;
+  }
+
   /* A quiet card on the page. */
   .panel {
     display: flex;
     flex-direction: column;
-    gap: 14px;
-    padding: 24px;
-    background: var(--surface-2);
-    border-radius: var(--radius-lg);
+    gap: 18px;
+    padding: 28px;
+    background: var(--surface-3);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-pop);
+  }
+  .panel h2 {
+    font-size: 22px;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
   }
 
   /* A word beside a name: what kind it is. */
@@ -444,12 +485,6 @@
   }
 
   /* A label for work in progress. */
-  .shimmer-text {
-    color: var(--text-muted);
-    animation: hopr-breathe 0.9s var(--ease-in-out) infinite alternate;
-  }
-
-
   /* An SVG stroke that draws itself (check marks, the Hopr mark); set pathLength="1". */
   .draw {
     stroke-dasharray: 1;
@@ -475,7 +510,6 @@
 }
 
 :root[data-motion="reduced"] .skeleton,
-:root[data-motion="reduced"] .shimmer-text,
 :root[data-motion="reduced"] .draw,
 :root[data-motion="off"] .draw {
   animation: none;

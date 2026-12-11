@@ -235,4 +235,11 @@ function duplicate() {
       width: 100%;
     }
   }
+  .shimmer-text {
+    color: var(--text-muted);
+    animation: hopr-breathe 0.9s var(--ease-in-out) infinite alternate;
+  }
+  :global(:root[data-motion="reduced"]) .shimmer-text {
+    animation: none;
+  }
 </style>

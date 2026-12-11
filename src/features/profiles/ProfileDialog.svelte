@@ -126,6 +126,6 @@ async function submit(open: boolean) {
   }
   .close:hover {
     color: var(--text);
-    background: var(--surface-3);
+    background: var(--surface-2);
   }
 </style>

@@ -16,6 +16,8 @@ import {
   CaretDown,
   Copy,
   DownloadSimple,
+  Eye,
+  EyeSlash,
   FilePlus,
   FolderOpen,
   FolderPlus,
@@ -285,6 +287,7 @@ const summary = $derived(
                 {/snippet}
                 <button type="button" role="menuitem" class="menu-item" onclick={() => files.refresh()}><ArrowClockwise size={18} /> Refresh</button>
                 <button type="button" role="menuitem" class="menu-item" onclick={() => { files.setHidden(!files.showHidden); local.setHidden(files.showHidden); }}>
+                  {#if files.showHidden}<EyeSlash size={18} />{:else}<Eye size={18} />{/if}
                   {files.showHidden ? "Hide hidden files" : "Show hidden files"}
                 </button>
               </Menu>

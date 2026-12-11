@@ -14,7 +14,7 @@ A fast SSH client for Windows, built with Tauri 2, Rust and Svelte 5. Servers, t
 - **Quick terminal:** Ctrl+` opens a small one in the middle of the screen from any app, and hides it again.
 - **Looks:** fourteen themes, each light and dark (Rosé Pine, Catppuccin, Tokyo Night, Gruvbox and more), or make your own from one colour.
 
-The look and why it is that way: [docs/NEW-LOOK-PLAN.md](docs/NEW-LOOK-PLAN.md). The original product plan: [HOPR_PLAN.md](HOPR_PLAN.md).
+The look and why it is that way: [docs/FEEL-PLAN.md](docs/FEEL-PLAN.md), built on [docs/NEW-LOOK-PLAN.md](docs/NEW-LOOK-PLAN.md). The original product plan: [HOPR_PLAN.md](HOPR_PLAN.md).
 
 ## Develop
 

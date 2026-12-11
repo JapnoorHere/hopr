@@ -368,4 +368,11 @@ async function save(e: SubmitEvent) {
       grid-template-columns: 1fr;
     }
   }
+  .switch-row {
+    display: flex;
+    gap: 24px;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 40px;
+  }
 </style>
