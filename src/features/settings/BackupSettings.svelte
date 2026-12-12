@@ -8,6 +8,7 @@ import { parseAppearance } from "$lib/design/theme";
 import { saveText } from "$lib/download";
 import { type BackupInfo, commands, inTauri } from "$lib/ipc";
 import { shortcuts } from "$lib/shortcuts";
+import { fromHopr } from "$lib/storage";
 import { ago, fullTime } from "$lib/time";
 import FieldError from "$lib/ui/FieldError.svelte";
 import PasswordInput from "$lib/ui/PasswordInput.svelte";
@@ -37,14 +38,14 @@ async function load() {
 /** Look and keys only: never hosts or secrets (those live in the vault). */
 function exportSettings() {
   const data = {
-    hopr: "settings",
+    hopsh: "settings",
     version: 1,
     appearance: appearance.current,
     terminal: prefs.current,
     keybindings: shortcuts.overrides(),
   };
-  saveText("hopr-settings.json", JSON.stringify(data, null, 2), "application/json");
-  toast.success("Saved hopr-settings.json");
+  saveText("hopsh-settings.json", JSON.stringify(data, null, 2), "application/json");
+  toast.success("Saved hopsh-settings.json");
 }
 
 async function importSettings(e: Event) {
@@ -53,8 +54,8 @@ async function importSettings(e: Event) {
   input.value = "";
   if (!file) return;
   try {
-    const data = JSON.parse(await file.text()) as Record<string, unknown>;
-    if (data.hopr !== "settings") throw new Error("it isn't a Hopr settings file");
+    const data = JSON.parse(fromHopr(await file.text())) as Record<string, unknown>;
+    if (data.hopsh !== "settings") throw new Error("it isn't a Hopsh settings file");
     appearance.update(parseAppearance(data.appearance));
     prefs.update(data.terminal as object);
     shortcuts.replaceOverrides(data.keybindings);
@@ -131,7 +132,7 @@ function size(bytes: number): string {
     <form class="ask" onsubmit={restore} novalidate>
       <p>
         <b>Go back to {restoring.label}?</b> Servers, keys, saved commands, tunnels, history and this profile's settings are
-        replaced when Hopr restarts. What you have now is kept as a copy beside them.
+        replaced when Hopsh restarts. What you have now is kept as a copy beside them.
       </p>
       <PasswordInput bind:value={password} placeholder="Master password it was made with" aria-label="Backup master password" autofocus aria-invalid={!!error} oninput={() => (error = null)} />
       <FieldError message={error} />
@@ -146,11 +147,11 @@ function size(bytes: number): string {
 {#if inTauri}
   {#if pending}
     <div class="ready" role="status">
-      <span>The backup goes in when Hopr restarts.</span>
+      <span>The backup goes in when Hopsh restarts.</span>
       <button type="button" class="btn-primary" onclick={() => commands.appRestart("restore a backup")}>Restart now</button>
     </div>
   {/if}
-  <Group title="Your vault" help="Encrypted with your master password. Hopr makes a copy every day and keeps the last 7.">
+  <Group title="Your vault" help="Encrypted with your master password. Hopsh makes a copy every day and keeps the last 7.">
     {#snippet tools()}
       <button type="button" class="btn-secondary" disabled={busy} onclick={backupNow}>Back up now</button>
     {/snippet}
@@ -168,8 +169,8 @@ function size(bytes: number): string {
     </div>
   </Group>
   <Group>
-    <Row label="From a file" help="A .hopr file from another computer or folder.">
-      <label class="btn-secondary">Restore from a file…<input type="file" accept=".hopr" class="sr-only" onchange={pickFile} aria-label="Restore from a .hopr file" /></label>
+    <Row label="From a file" help="A .hopsh file from another computer or folder.">
+      <label class="btn-secondary">Restore from a file…<input type="file" accept=".hopsh,.hopr" class="sr-only" onchange={pickFile} aria-label="Restore from a .hopsh file" /></label>
     </Row>
     {#if restoring?.name === null}{@render question()}{/if}
     <Row label="Where backups are"><button type="button" class="btn-ghost" onclick={showFolder}>Show folder</button></Row>

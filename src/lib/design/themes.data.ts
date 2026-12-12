@@ -40,12 +40,12 @@ export interface Family {
 }
 
 /**
- * Hopr's own themes. To add one, add an entry: the tests check that everything in it can be read.
+ * Hopsh's own themes. To add one, add an entry: the tests check that everything in it can be read.
  */
 const OURS = [
   {
-    id: "hopr",
-    name: "Hopr",
+    id: "hopsh",
+    name: "Hopsh",
     feel: "Calm and airy",
     hue: 107,
     light: 0.2,

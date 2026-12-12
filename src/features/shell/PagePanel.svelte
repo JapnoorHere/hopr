@@ -1,6 +1,6 @@
 <script lang="ts">
 /**
- * One of Hopr's sections (Files, Tunnels, Snippets, History, Keys). It is a full page when
+ * One of Hopsh's sections (Files, Tunnels, Snippets, History, Keys). It is a full page when
  * opened from the sidebar, and a panel beside the terminal when it is there to help with it;
  * a button switches between the two.
  */

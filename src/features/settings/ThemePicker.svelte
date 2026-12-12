@@ -33,7 +33,7 @@ const terminals = [
 
 /** Your own theme starts from the one in use. */
 function startOwn() {
-  const from = family(cur.theme === "custom" ? "hopr" : (cur.theme as FamilyId));
+  const from = family(cur.theme === "custom" ? "hopsh" : (cur.theme as FamilyId));
   appearance.update({
     theme: "custom",
     custom: cur.custom ?? { hue: from.hue, strength: from.light, accent: from.accent },

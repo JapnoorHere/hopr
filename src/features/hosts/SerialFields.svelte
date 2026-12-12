@@ -40,7 +40,7 @@ const BAUDS = [1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200, 230400, 4608
   <input
     class="input font-mono"
     bind:value={port}
-    list="hopr-serial-ports"
+    list="hopsh-serial-ports"
     placeholder="COM3 or /dev/ttyUSB0"
     spellcheck="false"
     aria-label="Serial port"
@@ -49,7 +49,7 @@ const BAUDS = [1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200, 230400, 4608
     oninput={fix("hostname")}
   />
   <FieldError message={errors.hostname} />
-  <datalist id="hopr-serial-ports">
+  <datalist id="hopsh-serial-ports">
     {#each ports as sp (sp)}<option value={sp}></option>{/each}
   </datalist>
   <span class="text-sm text-muted">

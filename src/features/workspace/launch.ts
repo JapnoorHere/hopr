@@ -1,4 +1,4 @@
-/** Open what was asked for from outside: `hopr ssh web-01`, a folder in Explorer. */
+/** Open what was asked for from outside: `hopsh ssh web-01`, a folder in Explorer. */
 import { configs } from "$features/hosts/configs.svelte";
 import { library } from "$features/hosts/library.svelte";
 import { shell } from "$features/shell/shell.state.svelte";
@@ -43,7 +43,7 @@ async function connect(target: string) {
     });
     return;
   }
-  toast.error(`No server named “${target}”. Use its name in Hopr, or user@address.`);
+  toast.error(`No server named “${target}”. Use its name in Hopsh, or user@address.`);
 }
 
 export async function openLaunches() {

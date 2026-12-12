@@ -67,7 +67,7 @@ function duplicate() {
       {:else if s.state === "reconnecting"}<span class="wait">Connection lost. Trying again…</span>{#if s.error}<span>{` ${s.error}`}</span>{/if}
       {:else if s.state === "failed"}<span class="bad">{s.error}</span>
       {:else if s.state === "running"}<span class="ok">On</span> <span class="tabular">{s.active} connection{s.active === 1 ? "" : "s"} · ↑ {rate(s.upRate)} · ↓ {rate(s.downRate)}</span>
-      {:else}Off{t.autoStart ? " · starts when Hopr opens" : ""}{/if}
+      {:else}Off{t.autoStart ? " · starts when Hopsh opens" : ""}{/if}
     </p>
   </div>
   {#if s.state === "running" && line}
@@ -237,7 +237,7 @@ function duplicate() {
   }
   .shimmer-text {
     color: var(--text-muted);
-    animation: hopr-breathe 0.9s var(--ease-in-out) infinite alternate;
+    animation: hopsh-breathe 0.9s var(--ease-in-out) infinite alternate;
   }
   :global(:root[data-motion="reduced"]) .shimmer-text {
     animation: none;

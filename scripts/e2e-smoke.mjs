@@ -1,10 +1,10 @@
 // Native end-to-end smoke test for the SSH → xterm data path.
 //
-// Drives the real Hopr window (WebView2) over the Chrome DevTools Protocol, against
-// hopr-devsshd serving a real local shell. Prereqs (see `just e2e`):
-//   1. HOPR_DEVSSHD_HOME=<throwaway dir> HOPR_DEVSSHD_PROXY_PORT=2280 cargo run -p hopr-devsshd
-//      (127.0.0.1:2222, password "hopr"; deploy-key writes go to that HOME, never yours)
-//      and HOPR_DEVSSHD_PORT=2223 HOPR_DEVSSHD_BENCH=1 cargo run -p hopr-devsshd (throughput)
+// Drives the real Hopsh window (WebView2) over the Chrome DevTools Protocol, against
+// hopsh-devsshd serving a real local shell. Prereqs (see `just e2e`):
+//   1. HOPSH_DEVSSHD_HOME=<throwaway dir> HOPSH_DEVSSHD_PROXY_PORT=2280 cargo run -p hopsh-devsshd
+//      (127.0.0.1:2222, password "hopsh"; deploy-key writes go to that HOME, never yours)
+//      and HOPSH_DEVSSHD_PORT=2223 HOPSH_DEVSSHD_BENCH=1 cargo run -p hopsh-devsshd (throughput)
 //   2. WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9222 pnpm tauri dev
 // Usage: node scripts/e2e-smoke.mjs [screenshot.png]
 import { execSync } from "node:child_process";
@@ -28,7 +28,7 @@ async function findPage() {
     }
     await sleep(1000);
   }
-  throw new Error("Hopr webview not found on the CDP port");
+  throw new Error("Hopsh webview not found on the CDP port");
 }
 
 function connect(wsUrl) {
@@ -93,16 +93,16 @@ const waitFor = async (expr, timeoutMs) => {
   return -1;
 };
 
-if ((await waitFor("typeof window.__hopr === 'object'", 30000)) < 0) {
-  throw new Error("window.__hopr missing: run a dev frontend (pnpm tauri dev [--release])");
+if ((await waitFor("typeof window.__hopsh === 'object'", 30000)) < 0) {
+  throw new Error("window.__hopsh missing: run a dev frontend (pnpm tauri dev [--release])");
 }
 
-// 0. Vault: created on first run (HOPR_DATA_DIR points at a throwaway folder), else unlocked.
-const VAULT_PW = "hopr-e2e-master-password";
-const recovery = await evaluate(`__hopr.ensureUnlocked(${JSON.stringify(VAULT_PW)})`);
+// 0. Vault: created on first run (HOPSH_DATA_DIR points at a throwaway folder), else unlocked.
+const VAULT_PW = "hopsh-e2e-master-password";
+const recovery = await evaluate(`__hopsh.ensureUnlocked(${JSON.stringify(VAULT_PW)})`);
 check(
   "vault created/unlocked",
-  await evaluate("__hopr.vault()?.unlocked === true"),
+  await evaluate("__hopsh.vault()?.unlocked === true"),
   recovery ? "created, recovery key shown" : "unlocked",
 );
 
@@ -112,13 +112,13 @@ const readyTrusting = async (timeoutMs) => {
   let prompted = false;
   let maxHop = 0;
   while (Date.now() - start < timeoutMs) {
-    const kind = await evaluate("__hopr.state()?.kind");
+    const kind = await evaluate("__hopsh.state()?.kind");
     if (kind === "connecting")
-      maxHop = Math.max(maxHop, await evaluate("__hopr.state()?.hop ?? 0"));
+      maxHop = Math.max(maxHop, await evaluate("__hopsh.state()?.hop ?? 0"));
     if (kind === "ready") return { ms: Date.now() - start, prompted, maxHop };
     if (kind === "verifying_host_key") {
       prompted = true;
-      await evaluate(`__hopr.answerHostKey("trust")`);
+      await evaluate(`__hopsh.answerHostKey("trust")`);
     }
     if (kind === "failed" || kind === "closed") break;
     await sleep(100);
@@ -127,33 +127,33 @@ const readyTrusting = async (timeoutMs) => {
 };
 
 // 1. Connect + reach a live shell prompt.
-await evaluate(`__hopr.connect("127.0.0.1", 2222, "dev", "hopr")`);
+await evaluate(`__hopsh.connect("127.0.0.1", 2222, "dev", "hopsh")`);
 const first = await readyTrusting(20000);
 const readyMs = first.ms;
 check("session reaches Ready", readyMs >= 0, `${readyMs} ms`);
 check("unknown host key is verified before connecting", first.prompted);
-const promptMs = await waitFor(`/PS .*>|\\$ ?$/m.test(__hopr.screen())`, 20000);
+const promptMs = await waitFor(`/PS .*>|\\$ ?$/m.test(__hopsh.screen())`, 20000);
 check("remote shell prompt renders in xterm", promptMs >= 0, `${promptMs} ms`);
 
 // 2. Round trip: typed input runs remotely and its output comes back.
-await evaluate(`__hopr.type('Write-Output ("hopr-" + 6*7)\\r')`);
-const echoMs = await waitFor(`__hopr.screen().includes("hopr-42")`, 10000);
+await evaluate(`__hopsh.type('Write-Output ("hopsh-" + 6*7)\\r')`);
+const echoMs = await waitFor(`__hopsh.screen().includes("hopsh-42")`, 10000);
 check("typed command executes and output returns", echoMs >= 0, `${echoMs} ms`);
 
 // 3. Throughput + responsiveness against the bench server (port 2223, no ConPTY in the
 //    path), flooding while sampling UI event-loop lag. Budget (§1.5): ≥ 50 MB/s, no freeze.
 const FLOOD_MIB = Number(process.env.FLOOD_MIB ?? 100);
-const shellTab = await evaluate("__hopr.count()");
-await evaluate(`__hopr.connect("127.0.0.1", 2223, "dev", "hopr")`);
+const shellTab = await evaluate("__hopsh.count()");
+await evaluate(`__hopsh.connect("127.0.0.1", 2223, "dev", "hopsh")`);
 await readyTrusting(20000);
-await waitFor(`__hopr.screen().includes("bench>")`, 20000);
+await waitFor(`__hopsh.screen().includes("bench>")`, 20000);
 const lagProbe = `(() => { window.__lag = 0; window.__probe = setInterval(() => {
   const t = performance.now(); setTimeout(() => { window.__lag = Math.max(window.__lag, performance.now() - t); }, 0);
 }, 50); })()`;
 await evaluate(lagProbe);
 const floodStart = Date.now();
-await evaluate(`__hopr.type('flood ${FLOOD_MIB}\\r')`);
-const floodMs = await waitFor(`__hopr.screen().includes("FLOODDONE")`, 180000);
+await evaluate(`__hopsh.type('flood ${FLOOD_MIB}\\r')`);
+const floodMs = await waitFor(`__hopsh.screen().includes("FLOODDONE")`, 180000);
 const lag = await evaluate(`(clearInterval(window.__probe), window.__lag)`);
 const secs = (Date.now() - floodStart) / 1000;
 const mbps = (FLOOD_MIB * 1.048576) / secs;
@@ -164,8 +164,8 @@ check(
   lag < 200,
   `${Math.round(lag)} ms`,
 );
-await evaluate(`__hopr.closeActive()`);
-await waitFor(`__hopr.count() === ${shellTab}`, 5000);
+await evaluate(`__hopsh.closeActive()`);
+await waitFor(`__hopsh.count() === ${shellTab}`, 5000);
 
 // 4. Screenshot of the live window.
 const shotPath = process.argv[2];
@@ -176,9 +176,9 @@ if (shotPath) {
 }
 
 // 5. Remote exit is reported as a clean session end.
-await evaluate(`__hopr.type('exit\\r')`);
-const exitMs = await waitFor(`__hopr.state()?.kind === "closed"`, 15000);
-const reason = await evaluate(`__hopr.state()?.reason`);
+await evaluate(`__hopsh.type('exit\\r')`);
+const exitMs = await waitFor(`__hopsh.state()?.kind === "closed"`, 15000);
+const reason = await evaluate(`__hopsh.state()?.reason`);
 check(
   "remote exit reported as Closed(remote_exited)",
   exitMs >= 0 && reason === "remote_exited",
@@ -186,27 +186,27 @@ check(
 );
 
 // 6. A wrong password is said to be wrong, and asked for again.
-await evaluate(`__hopr.connect("127.0.0.1", 2222, "dev", "wrong")`);
+await evaluate(`__hopsh.connect("127.0.0.1", 2222, "dev", "wrong")`);
 const askedAgain = await waitFor(
-  `(__hopr.state()?.prompt?.instructions ?? "").includes("didn't work")`,
+  `(__hopsh.state()?.prompt?.instructions ?? "").includes("didn't work")`,
   20000,
 );
 check("a wrong password is asked for again", askedAgain >= 0);
-await evaluate("__hopr.closeActive()");
+await evaluate("__hopsh.closeActive()");
 
 // Real keys, no clicks: after a password is typed the terminal has the keyboard.
-await evaluate(`__hopr.connect("127.0.0.1", 2222, "dev", null)`);
+await evaluate(`__hopsh.connect("127.0.0.1", 2222, "dev", null)`);
 await waitFor(`!!document.querySelector('[data-connecting] input[type="password"]')`, 20000);
 await sleep(300);
-await send("Input.insertText", { text: "hopr" });
+await send("Input.insertText", { text: "hopsh" });
 await evaluate("document.activeElement?.form?.requestSubmit()");
-await waitFor(`__hopr.state()?.kind === "ready"`, 20000);
+await waitFor(`__hopsh.state()?.kind === "ready"`, 20000);
 const hasKeys = await waitFor(
   `!!document.activeElement?.closest(".xterm") && !document.querySelector("[data-connecting]")`,
   5000,
 );
 check("after a typed password the keyboard is in the terminal", hasKeys >= 0);
-await evaluate("__hopr.closeActive()");
+await evaluate("__hopsh.closeActive()");
 
 // 7. Saved host with a saved password: connects from the vault, no host-key prompt (trusted).
 const hostInput = (label, password, port = 2222, jumpHostId = null) =>
@@ -229,54 +229,54 @@ const hostInput = (label, password, port = 2222, jumpHostId = null) =>
     proxy: null,
     proxyPassword: { action: "keep" },
   });
-const saved = await evaluate(`__hopr.saveHost(${hostInput(`e2e-saved-${Date.now()}`, "hopr")})`);
-await evaluate(`__hopr.connectHost(${JSON.stringify(saved.id)})`);
+const saved = await evaluate(`__hopsh.saveHost(${hostInput(`e2e-saved-${Date.now()}`, "hopsh")})`);
+await evaluate(`__hopsh.connectHost(${JSON.stringify(saved.id)})`);
 const savedRun = await readyTrusting(20000);
 check("saved host connects with vault password", savedRun.ms >= 0, `${savedRun.ms} ms`);
 check("trusted host key is not asked again", !savedRun.prompted);
 
 // 8. Saved host without a password: asks, then remembers it in the vault.
-const bare = await evaluate(`__hopr.saveHost(${hostInput(`e2e-prompt-${Date.now()}`, null)})`);
-await evaluate(`__hopr.connectHost(${JSON.stringify(bare.id)})`);
-const askedMs = await waitFor(`__hopr.state()?.kind === "prompting"`, 20000);
+const bare = await evaluate(`__hopsh.saveHost(${hostInput(`e2e-prompt-${Date.now()}`, null)})`);
+await evaluate(`__hopsh.connectHost(${JSON.stringify(bare.id)})`);
+const askedMs = await waitFor(`__hopsh.state()?.kind === "prompting"`, 20000);
 check("missing password is prompted for", askedMs >= 0, `${askedMs} ms`);
-await evaluate(`__hopr.answerPrompt(["hopr"], true)`);
-const afterPrompt = await waitFor(`__hopr.state()?.kind === "ready"`, 20000);
+await evaluate(`__hopsh.answerPrompt(["hopsh"], true)`);
+const afterPrompt = await waitFor(`__hopsh.state()?.kind === "ready"`, 20000);
 await sleep(300); // the save runs right after Ready
-await evaluate("__hopr.refreshLibrary()");
-const remembered = await evaluate(`__hopr.host(${JSON.stringify(bare.id)})?.hasPassword`);
+await evaluate("__hopsh.refreshLibrary()");
+const remembered = await evaluate(`__hopsh.host(${JSON.stringify(bare.id)})?.hasPassword`);
 check("typed password logs in and is saved to the vault", afterPrompt >= 0 && remembered === true);
 
 // 9. Lock keeps sessions running; wrong master password is refused; right one unlocks.
-await evaluate("__hopr.lock()");
-const locked = await evaluate("__hopr.vault()?.unlocked === false");
-const stillLive = await evaluate(`__hopr.state()?.kind === "ready"`);
-const wrong = await evaluate(`__hopr.unlock("nope").then(r => r.ok)`);
-const right = await evaluate(`__hopr.unlock(${JSON.stringify(VAULT_PW)}).then(r => r.ok)`);
+await evaluate("__hopsh.lock()");
+const locked = await evaluate("__hopsh.vault()?.unlocked === false");
+const stillLive = await evaluate(`__hopsh.state()?.kind === "ready"`);
+const wrong = await evaluate(`__hopsh.unlock("nope").then(r => r.ok)`);
+const right = await evaluate(`__hopsh.unlock(${JSON.stringify(VAULT_PW)}).then(r => r.ok)`);
 check(
   "lock/unlock (sessions survive, wrong password refused)",
   locked && stillLive && !wrong && right,
 );
-await evaluate("__hopr.closeActive()");
-await evaluate("__hopr.closeActive()");
+await evaluate("__hopsh.closeActive()");
+await evaluate("__hopsh.closeActive()");
 
 // 10. Jump chain: reach the bench server (2223) through the dev server (2222) as a bastion.
 const bastion = await evaluate(
-  `__hopr.saveHost(${hostInput(`e2e-bastion-${Date.now()}`, "hopr")})`,
+  `__hopsh.saveHost(${hostInput(`e2e-bastion-${Date.now()}`, "hopsh")})`,
 );
 const behind = await evaluate(
-  `__hopr.saveHost(${hostInput(`e2e-behind-${Date.now()}`, "hopr", 2223, bastion.id)})`,
+  `__hopsh.saveHost(${hostInput(`e2e-behind-${Date.now()}`, "hopsh", 2223, bastion.id)})`,
 );
-await evaluate(`__hopr.connectHost(${JSON.stringify(behind.id)})`);
+await evaluate(`__hopsh.connectHost(${JSON.stringify(behind.id)})`);
 const jumpRun = await readyTrusting(20000);
-const benchPrompt = await waitFor(`__hopr.screen().includes("bench>")`, 10000);
-const trail = await evaluate("__hopr.hops()");
+const benchPrompt = await waitFor(`__hopsh.screen().includes("bench>")`, 10000);
+const trail = await evaluate("__hopsh.hops()");
 check(
   "jump chain: target reached through bastion, tab shows the hop trail",
   jumpRun.ms >= 0 && benchPrompt >= 0 && trail.length === 2,
   `${jumpRun.ms} ms, tab trail: laptop › ${trail.join(" › ")}`,
 );
-await evaluate("__hopr.closeActive()");
+await evaluate("__hopsh.closeActive()");
 
 // 11. Workspace keys, sent as real keystrokes into the focused terminal: app chords must
 //     reach the app (not the shell) while plain keys still reach the shell.
@@ -310,58 +310,58 @@ const press = async (key, mods = []) => {
   await sleep(150);
 };
 const benchHost = await evaluate(
-  `__hopr.saveHost(${hostInput(`e2e-split-${Date.now()}`, "hopr", 2223)})`,
+  `__hopsh.saveHost(${hostInput(`e2e-split-${Date.now()}`, "hopsh", 2223)})`,
 );
-await evaluate(`__hopr.connectHost(${JSON.stringify(benchHost.id)})`);
+await evaluate(`__hopsh.connectHost(${JSON.stringify(benchHost.id)})`);
 await readyTrusting(20000);
-await waitFor(`__hopr.screen().includes("bench>")`, 10000);
-const firstPane = await evaluate("__hopr.focused()");
+await waitFor(`__hopsh.screen().includes("bench>")`, 10000);
+const firstPane = await evaluate("__hopsh.focused()");
 
 await press("D", ["ctrl", "shift"]); // split right
-const split1 = await waitFor("__hopr.panes() === 2", 5000);
+const split1 = await waitFor("__hopsh.panes() === 2", 5000);
 const splitReady = await readyTrusting(20000);
 check("Ctrl+Shift+D splits the pane and connects the new one", split1 >= 0 && splitReady.ms >= 0);
 
 await press("ArrowLeft", ["ctrl", "alt"]);
-const movedBack = (await evaluate("__hopr.focused()")) === firstPane;
+const movedBack = (await evaluate("__hopsh.focused()")) === firstPane;
 await press("Enter", ["ctrl", "shift"]);
-const zoomedFirst = (await evaluate("__hopr.zoomed()")) === firstPane;
+const zoomedFirst = (await evaluate("__hopsh.zoomed()")) === firstPane;
 await press("Enter", ["ctrl", "shift"]);
 check(
   "Ctrl+Alt+Arrow moves focus; Ctrl+Shift+Enter zooms",
-  movedBack && zoomedFirst && !(await evaluate("__hopr.zoomed()")),
+  movedBack && zoomedFirst && !(await evaluate("__hopsh.zoomed()")),
 );
 
 // Plain typing still goes to the shell in the focused pane.
 for (const ch of "echo-keys") {
   await send("Input.dispatchKeyEvent", { type: "char", text: ch });
 }
-const typed = await waitFor(`__hopr.screen().includes("echo-keys")`, 5000);
+const typed = await waitFor(`__hopsh.screen().includes("echo-keys")`, 5000);
 check("plain keys still reach the shell", typed >= 0);
 
 await press("P", ["ctrl", "shift"]);
-const opened = await waitFor("__hopr.paletteOpen()", 3000);
+const opened = await waitFor("__hopsh.paletteOpen()", 3000);
 await send("Input.insertText", { text: "split down" });
 await sleep(200);
 await press("Enter");
-const viaPalette = await waitFor("__hopr.panes() === 3", 5000);
+const viaPalette = await waitFor("__hopsh.panes() === 3", 5000);
 check("Ctrl+Shift+P palette runs a command by name", opened >= 0 && viaPalette >= 0);
 await readyTrusting(20000);
 
 await press("W", ["ctrl", "shift"]);
-const closedOne = await waitFor("__hopr.panes() === 2", 5000);
+const closedOne = await waitFor("__hopsh.panes() === 2", 5000);
 check("Ctrl+Shift+W closes the focused pane", closedOne >= 0);
-const tabsBefore = await evaluate("__hopr.tabs()");
-await evaluate("__hopr.closeActive()");
-await evaluate("__hopr.closeActive()");
-await waitFor(`__hopr.tabs() === ${tabsBefore - 1}`, 5000);
+const tabsBefore = await evaluate("__hopsh.tabs()");
+await evaluate("__hopsh.closeActive()");
+await evaluate("__hopsh.closeActive()");
+await waitFor(`__hopsh.tabs() === ${tabsBefore - 1}`, 5000);
 
 // 12. Terminal features with real keys: search, font zoom, OSC 52 clipboard gating.
-await evaluate(`__hopr.connect("127.0.0.1", 2222, "dev", "hopr")`);
+await evaluate(`__hopsh.connect("127.0.0.1", 2222, "dev", "hopsh")`);
 await readyTrusting(20000);
-await waitFor(`/PS .*>/.test(__hopr.screen())`, 20000);
-await evaluate(`__hopr.type('Write-Output ("find-" + "me")' + String.fromCharCode(13))`);
-await waitFor(`__hopr.screen().includes("find-me")`, 10000);
+await waitFor(`/PS .*>/.test(__hopsh.screen())`, 20000);
+await evaluate(`__hopsh.type('Write-Output ("find-" + "me")' + String.fromCharCode(13))`);
+await waitFor(`__hopsh.screen().includes("find-me")`, 10000);
 await press("F", ["ctrl", "shift"]);
 const barOpen = await waitFor(`!!document.querySelector('[role="search"] input')`, 3000);
 await send("Input.insertText", { text: "find-me" });
@@ -380,11 +380,11 @@ check(
   countText,
 );
 
-const size0 = await evaluate("__hopr.fontSize()");
+const size0 = await evaluate("__hopsh.fontSize()");
 await press("=", ["ctrl"]);
-const bigger = await evaluate("__hopr.fontSize()");
+const bigger = await evaluate("__hopsh.fontSize()");
 await press("0", ["ctrl"]);
-const reset = await evaluate("__hopr.fontSize()");
+const reset = await evaluate("__hopsh.fontSize()");
 check(
   "Ctrl+= / Ctrl+0 zoom the terminal font",
   bigger === size0 + 1 && reset === 15,
@@ -424,10 +424,10 @@ const foldMenu = `document.querySelector("nav.rail .fold").click()`;
 const stillThere = {
   "side menu": await emptyFrames([foldMenu, foldMenu]),
   "text size": await emptyFrames([
-    "__hopr.setPrefs({ fontSize: __hopr.fontSize() + 1 }); 0",
-    "__hopr.setPrefs({ fontSize: __hopr.fontSize() - 1 }); 0",
+    "__hopsh.setPrefs({ fontSize: __hopsh.fontSize() + 1 }); 0",
+    "__hopsh.setPrefs({ fontSize: __hopsh.fontSize() - 1 }); 0",
   ]),
-  settings: await emptyFrames(['__hopr.drawer("settings"); 0', "__hopr.drawer(null); 0"]),
+  settings: await emptyFrames(['__hopsh.drawer("settings"); 0', "__hopsh.drawer(null); 0"]),
 };
 check(
   "the terminal never blinks while its size changes",
@@ -438,7 +438,7 @@ check(
 );
 
 await evaluate(
-  `__hopr.type('[Console]::Write([char]27 + "]52;c;aG9wci1jbGlw" + [char]7)' + String.fromCharCode(13))`,
+  `__hopsh.type('[Console]::Write([char]27 + "]52;c;aG9wci1jbGlw" + [char]7)' + String.fromCharCode(13))`,
 );
 const asked = await waitFor(
   `!!document.querySelector('[aria-label="Allow clipboard write"]')`,
@@ -449,14 +449,14 @@ await evaluate(
 );
 const gone = await waitFor(`!document.querySelector('[aria-label="Allow clipboard write"]')`, 3000);
 check("OSC 52 clipboard write asks before copying", asked >= 0 && gone >= 0);
-await evaluate("__hopr.closeActive()");
+await evaluate("__hopsh.closeActive()");
 
 // 13. Hosts & security (3d): duplicate, bulk edit, export, ping, proxy, deploy key,
-//     clipboard auto-clear and the audit log. Needs hopr-devsshd started with
-//     HOPR_DEVSSHD_PROXY_PORT=2280 and a sandbox HOPR_DEVSSHD_HOME.
+//     clipboard auto-clear and the audit log. Needs hopsh-devsshd started with
+//     HOPSH_DEVSSHD_PROXY_PORT=2280 and a sandbox HOPSH_DEVSSHD_HOME.
 const closeAllTabs = async () => {
-  for (let i = 0; i < 20 && (await evaluate("__hopr.tabs()")) > 0; i++) {
-    await evaluate("__hopr.closeActive()");
+  for (let i = 0; i < 20 && (await evaluate("__hopsh.tabs()")) > 0; i++) {
+    await evaluate("__hopsh.closeActive()");
     await sleep(100);
   }
 };
@@ -477,14 +477,14 @@ const hostMenu = async (label, item) => {
   return clickText('[role="menuitem"]', item);
 };
 const hostsNamed = (name) =>
-  evaluate(`__hopr.hosts().filter((h) => h.label === ${JSON.stringify(name)})`);
+  evaluate(`__hopsh.hosts().filter((h) => h.label === ${JSON.stringify(name)})`);
 await closeAllTabs();
 
 const stamp = Date.now();
 const base = `e2e3d-${stamp}`;
-const hostA = await evaluate(`__hopr.saveHost(${hostInput(base, "hopr")})`);
+const hostA = await evaluate(`__hopsh.saveHost(${hostInput(base, "hopsh")})`);
 await hostMenu(base, "Duplicate");
-const dupWait = await waitFor(`__hopr.hosts().some((h) => h.label === "${base} (copy)")`, 5000);
+const dupWait = await waitFor(`__hopsh.hosts().some((h) => h.label === "${base} (copy)")`, 5000);
 const [copy] = await hostsNamed(`${base} (copy)`);
 check("row menu duplicates a host (settings and password)", dupWait >= 0 && !!copy);
 
@@ -495,27 +495,27 @@ await waitFor(`!!document.querySelector('input[aria-label="New tag"]')`, 3000);
 await evaluate(`(() => { const el = document.querySelector('input[aria-label="New tag"]');
   el.value = "bulk3d"; el.dispatchEvent(new Event("input", { bubbles: true })); el.form.requestSubmit(); })()`);
 const tagged = await waitFor(
-  `__hopr.hosts().filter((h) => h.label.startsWith("${base}") && h.tags.includes("bulk3d")).length === 2`,
+  `__hopsh.hosts().filter((h) => h.label.startsWith("${base}") && h.tags.includes("bulk3d")).length === 2`,
   5000,
 );
 await click('[role="toolbar"] [aria-label="Clear selection"]');
 check("multi-select + bulk bar tags several hosts at once", tagged >= 0);
 
 const exported = await evaluate(
-  `__hopr.exportHosts("ssh_config", [${JSON.stringify(hostA.id)}, ${JSON.stringify(copy?.id)}])`,
+  `__hopsh.exportHosts("ssh_config", [${JSON.stringify(hostA.id)}, ${JSON.stringify(copy?.id)}])`,
 );
 check(
   "export writes an ssh_config without secrets",
   !!exported &&
     exported.includes(`Host ${base}\n`) &&
     exported.includes(`Host ${base}-copy\n`) &&
-    !/\bhopr\b/.test(exported.replaceAll("Hopr", "")),
+    !/\bhopsh\b/.test(exported.replaceAll("Hopsh", "")),
 );
 
-const closed = await evaluate(`__hopr.saveHost(${hostInput(`${base}-closed`, null, 1)})`);
-await evaluate(`__hopr.ping([${JSON.stringify(hostA.id)}, ${JSON.stringify(closed.id)}])`);
-const reachA = await evaluate(`__hopr.reach(${JSON.stringify(hostA.id)})`);
-const reachClosed = await evaluate(`__hopr.reach(${JSON.stringify(closed.id)})`);
+const closed = await evaluate(`__hopsh.saveHost(${hostInput(`${base}-closed`, null, 1)})`);
+await evaluate(`__hopsh.ping([${JSON.stringify(hostA.id)}, ${JSON.stringify(closed.id)}])`);
+const reachA = await evaluate(`__hopsh.reach(${JSON.stringify(hostA.id)})`);
+const reachClosed = await evaluate(`__hopsh.reach(${JSON.stringify(closed.id)})`);
 const dot = await evaluate(
   `document.querySelector('[data-host-id="${hostA.id}"] [data-reach]')?.dataset.reach`,
 );
@@ -527,27 +527,27 @@ check(
 
 // Proxy: "via-proxy.test" only resolves through the dev proxy, so reaching it proves the proxy.
 const proxyInput = (label, proxy) => {
-  const o = JSON.parse(hostInput(label, "hopr"));
+  const o = JSON.parse(hostInput(label, "hopsh"));
   o.hostname = "via-proxy.test";
   o.proxy = proxy;
   return JSON.stringify(o);
 };
-const direct = await evaluate(`__hopr.saveHost(${proxyInput(`${base}-noproxy`, null)})`);
-await evaluate(`__hopr.connectHost(${JSON.stringify(direct.id)})`);
-const directFail = await waitFor(`__hopr.state()?.kind === "failed"`, 20000);
-await evaluate("__hopr.closeActive()");
+const direct = await evaluate(`__hopsh.saveHost(${proxyInput(`${base}-noproxy`, null)})`);
+await evaluate(`__hopsh.connectHost(${JSON.stringify(direct.id)})`);
+const directFail = await waitFor(`__hopsh.state()?.kind === "failed"`, 20000);
+await evaluate("__hopsh.closeActive()");
 const viaSocks = await evaluate(
-  `__hopr.saveHost(${proxyInput(`${base}-socks`, { protocol: "socks5", host: "127.0.0.1", port: 2280, username: null })})`,
+  `__hopsh.saveHost(${proxyInput(`${base}-socks`, { protocol: "socks5", host: "127.0.0.1", port: 2280, username: null })})`,
 );
-await evaluate(`__hopr.connectHost(${JSON.stringify(viaSocks.id)})`);
+await evaluate(`__hopsh.connectHost(${JSON.stringify(viaSocks.id)})`);
 const socksRun = await readyTrusting(20000);
-await evaluate("__hopr.closeActive()");
+await evaluate("__hopsh.closeActive()");
 const viaHttp = await evaluate(
-  `__hopr.saveHost(${proxyInput(`${base}-http`, { protocol: "http", host: "127.0.0.1", port: 2280, username: null })})`,
+  `__hopsh.saveHost(${proxyInput(`${base}-http`, { protocol: "http", host: "127.0.0.1", port: 2280, username: null })})`,
 );
-await evaluate(`__hopr.connectHost(${JSON.stringify(viaHttp.id)})`);
+await evaluate(`__hopsh.connectHost(${JSON.stringify(viaHttp.id)})`);
 const httpRun = await readyTrusting(20000);
-await evaluate("__hopr.closeActive()");
+await evaluate("__hopsh.closeActive()");
 check(
   "SOCKS5 and HTTP proxies reach a host only the proxy can resolve",
   directFail >= 0 && socksRun.ms >= 0 && httpRun.ms >= 0,
@@ -557,7 +557,7 @@ await closeAllTabs();
 
 // Deploy key through the UI, then log in with it.
 const keyLabel = `e2e-deploy-${stamp}`;
-const keyId = await evaluate(`__hopr.generateKey(${JSON.stringify(keyLabel)})`);
+const keyId = await evaluate(`__hopsh.generateKey(${JSON.stringify(keyLabel)})`);
 await hostMenu(base, "Set up key login…");
 await waitFor(`!!document.querySelector('select[aria-label="Key to install"]')`, 3000);
 await evaluate(`(() => { const s = document.querySelector('select[aria-label="Key to install"]');
@@ -571,11 +571,11 @@ const deployMsg = await evaluate(
   `document.querySelector('[aria-label="Install key"] [role="alert"], [aria-label="Install key"] [role="status"]')?.textContent?.trim()`,
 );
 await clickText("button", "Done");
-await evaluate("__hopr.refreshLibrary()");
-const authNow = await evaluate(`__hopr.host(${JSON.stringify(hostA.id)})?.auth`);
-await evaluate(`__hopr.connectHost(${JSON.stringify(hostA.id)})`);
+await evaluate("__hopsh.refreshLibrary()");
+const authNow = await evaluate(`__hopsh.host(${JSON.stringify(hostA.id)})?.auth`);
+await evaluate(`__hopsh.connectHost(${JSON.stringify(hostA.id)})`);
 const keyRun = await readyTrusting(20000);
-await evaluate("__hopr.closeActive()");
+await evaluate("__hopsh.closeActive()");
 check(
   "deploy key adds it once, switches the host, and key login works",
   deployed >= 0 && authNow === "key" && keyRun.ms >= 0,
@@ -590,20 +590,20 @@ const clipboard = () => {
     return "";
   }
 };
-await evaluate("__hopr.setClipboardClear(2)");
+await evaluate("__hopsh.setClipboardClear(2)");
 await closeAllTabs();
 await hostMenu(`${base} (copy)`, "Copy password");
 await sleep(500);
 const copiedPw = clipboard();
 await sleep(3000);
 const afterClear = clipboard();
-await evaluate("__hopr.setClipboardClear(30)");
+await evaluate("__hopsh.setClipboardClear(30)");
 check(
   "copy password reaches the clipboard and is cleared after the delay",
-  copiedPw === "hopr" && afterClear === "",
+  copiedPw === "hopsh" && afterClear === "",
 );
 
-const audit = await evaluate("__hopr.audit(200)");
+const audit = await evaluate("__hopsh.audit(200)");
 const kinds = new Set(audit.map((e) => e.kind));
 const want = [
   "vault.unlock",
@@ -620,8 +620,8 @@ check(
   missing.length === 0,
   missing.length ? `missing ${missing.join(", ")}` : `${audit.length} events`,
 );
-// Not the names of this suite's own folders ("hopr-e2e-files-…").
-const leaked = audit.some((e) => /(?<!\.)\bhopr\b(?!-e2e-files)|hopr-e2e-master/.test(e.detail));
+// Not the names of this suite's own folders ("hopsh-e2e-files-…").
+const leaked = audit.some((e) => /(?<!\.)\bhopsh\b(?!-e2e-files)|hopsh-e2e-master/.test(e.detail));
 check("audit entries never contain a secret", !leaked);
 
 // 14. Platform (3e): workspaces, tear-off without reconnecting, quick terminal + global
@@ -631,7 +631,7 @@ const invoke = (cmd, args = {}) =>
     `window.__TAURI_INTERNALS__.invoke(${JSON.stringify(cmd)}, ${JSON.stringify(args)}).then(
       (v) => ({ ok: true, v }), (e) => ({ ok: false, e }))`,
   );
-/** Connect to another Hopr window's web view by its label. */
+/** Connect to another Hopsh window's web view by its label. */
 const openPage = async (label, timeoutMs = 15000) => {
   const start = Date.now();
   while (Date.now() - start < timeoutMs) {
@@ -647,7 +647,7 @@ const openPage = async (label, timeoutMs = 15000) => {
         return r.result?.result?.value;
       };
       const l = await ev(
-        "window.__hopr?.label ?? window.__TAURI_INTERNALS__?.metadata?.currentWindow?.label",
+        "window.__hopsh?.label ?? window.__TAURI_INTERNALS__?.metadata?.currentWindow?.label",
       );
       if (typeof l === "string" && (label instanceof RegExp ? label.test(l) : l === label)) {
         return { ...c, ev, id: p.id, label: l };
@@ -670,29 +670,29 @@ const pageGone = async (id, timeoutMs = 8000) => {
 await closeAllTabs();
 
 // Local shell (ConPTY): it must draw its prompt and run a command.
-await evaluate("__hopr.openLocal()");
-await waitFor("(__hopr.bytesIn().at(-1) ?? 0) > 200", 30000);
-await evaluate(`__hopr.type("echo local-" + "ok" + String.fromCharCode(13))`);
-const localOk = await waitFor(`__hopr.serialize().includes("local-ok")`, 15000);
+await evaluate("__hopsh.openLocal()");
+await waitFor("(__hopsh.bytesIn().at(-1) ?? 0) > 200", 30000);
+await evaluate(`__hopsh.type("echo local-" + "ok" + String.fromCharCode(13))`);
+const localOk = await waitFor(`__hopsh.serialize().includes("local-ok")`, 15000);
 check("local shell draws its prompt and runs a command", localOk >= 0);
-await evaluate("__hopr.closeAll()");
+await evaluate("__hopsh.closeAll()");
 
 // Workspaces: two tabs, one split; save, close everything, reopen by name; autosave.
-const wsHost = await evaluate(`__hopr.saveHost(${hostInput(`e2e-ws-${stamp}`, "hopr")})`);
-await evaluate(`__hopr.connectHost(${JSON.stringify(wsHost.id)})`);
+const wsHost = await evaluate(`__hopsh.saveHost(${hostInput(`e2e-ws-${stamp}`, "hopsh")})`);
+await evaluate(`__hopsh.connectHost(${JSON.stringify(wsHost.id)})`);
 await readyTrusting(20000);
-await evaluate(`__hopr.split("row")`);
+await evaluate(`__hopsh.split("row")`);
 await readyTrusting(20000);
-await evaluate("__hopr.openLocal()");
-await waitFor("__hopr.tabs() === 2", 5000);
-const savedWs = await evaluate(`__hopr.saveWorkspace("e2e-ws-${stamp}")`);
+await evaluate("__hopsh.openLocal()");
+await waitFor("__hopsh.tabs() === 2", 5000);
+const savedWs = await evaluate(`__hopsh.saveWorkspace("e2e-ws-${stamp}")`);
 await sleep(2200); // autosave debounce
-const autosaved = (await evaluate("__hopr.workspaces()")).find((w) => w.autosave);
-await evaluate("__hopr.closeAll()");
-await waitFor("__hopr.tabs() === 0", 5000);
-const reopened = await evaluate(`__hopr.openWorkspace("e2e-ws-${stamp}")`);
-await waitFor("__hopr.tabs() === 2", 5000);
-const panesBack = await evaluate("__hopr.sessionIds().length");
+const autosaved = (await evaluate("__hopsh.workspaces()")).find((w) => w.autosave);
+await evaluate("__hopsh.closeAll()");
+await waitFor("__hopsh.tabs() === 0", 5000);
+const reopened = await evaluate(`__hopsh.openWorkspace("e2e-ws-${stamp}")`);
+await waitFor("__hopsh.tabs() === 2", 5000);
+const panesBack = await evaluate("__hopsh.sessionIds().length");
 const wsReady = await readyTrusting(20000);
 check(
   "workspace saves tabs + splits and reopens them; last session autosaves",
@@ -703,21 +703,21 @@ check(
     !!autosaved?.layoutJson.includes(wsHost.id),
   `${reopened} tabs, ${panesBack} panes`,
 );
-await evaluate("__hopr.closeAll()");
+await evaluate("__hopsh.closeAll()");
 
 // Tear-off: the session moves to a new window with its scrollback, without reconnecting.
-await evaluate(`__hopr.connectHost(${JSON.stringify(wsHost.id)})`);
+await evaluate(`__hopsh.connectHost(${JSON.stringify(wsHost.id)})`);
 await readyTrusting(20000);
-await waitFor(`/PS .*>/.test(__hopr.screen())`, 20000);
-await evaluate(`__hopr.type('Write-Output ("tear-" + "marker")' + String.fromCharCode(13))`);
-await waitFor(`__hopr.screen().includes("tear-marker")`, 10000);
-const idBefore = (await evaluate("__hopr.sessionIds()"))[0];
-const connectsBefore = (await evaluate("__hopr.audit(500)")).filter(
+await waitFor(`/PS .*>/.test(__hopsh.screen())`, 20000);
+await evaluate(`__hopsh.type('Write-Output ("tear-" + "marker")' + String.fromCharCode(13))`);
+await waitFor(`__hopsh.screen().includes("tear-marker")`, 10000);
+const idBefore = (await evaluate("__hopsh.sessionIds()"))[0];
+const connectsBefore = (await evaluate("__hopsh.audit(500)")).filter(
   (e) => e.kind === "session.connect",
 ).length;
-await evaluate("__hopr.tearOff()");
+await evaluate("__hopsh.tearOff()");
 const torn = await openPage(/^tab-/);
-const mainTabs = await evaluate("__hopr.tabs()");
+const mainTabs = await evaluate("__hopsh.tabs()");
 let tornOk = false;
 let tornDetail = "no window";
 if (torn) {
@@ -729,12 +729,12 @@ if (torn) {
     }
     return false;
   };
-  const adopted = await has("window.__hopr?.tabs() === 1", 10000);
-  const replayed = await has(`__hopr.screen().includes("tear-marker")`, 5000);
-  const idAfter = (await torn.ev("__hopr.sessionIds()"))?.[0];
-  await torn.ev(`__hopr.type('Write-Output ("after-" + "move")' + String.fromCharCode(13))`);
-  const live = await has(`__hopr.screen().includes("after-move")`, 10000);
-  const connectsAfter = (await evaluate("__hopr.audit(500)")).filter(
+  const adopted = await has("window.__hopsh?.tabs() === 1", 10000);
+  const replayed = await has(`__hopsh.screen().includes("tear-marker")`, 5000);
+  const idAfter = (await torn.ev("__hopsh.sessionIds()"))?.[0];
+  await torn.ev(`__hopsh.type('Write-Output ("after-" + "move")' + String.fromCharCode(13))`);
+  const live = await has(`__hopsh.screen().includes("after-move")`, 10000);
+  const connectsAfter = (await evaluate("__hopsh.audit(500)")).filter(
     (e) => e.kind === "session.connect",
   ).length;
   tornOk =
@@ -745,7 +745,7 @@ if (torn) {
     mainTabs === 0 &&
     connectsAfter === connectsBefore;
   tornDetail = `same session ${idAfter === idBefore}, scrollback ${replayed}, live ${live}, reconnects ${connectsAfter - connectsBefore}`;
-  await torn.ev("__hopr.closeActive()");
+  await torn.ev("__hopsh.closeActive()");
   const closedWin = await pageGone(torn.id);
   tornOk &&= closedWin;
   torn.ws.close();
@@ -777,15 +777,15 @@ if (quick) {
   let last = -1;
   let quiet = 0;
   for (let i = 0; i < 160 && quiet < 6; i++) {
-    const n = (await quick.ev("window.__hopr?.bytesIn?.()?.[0] ?? 0")) ?? 0;
+    const n = (await quick.ev("window.__hopsh?.bytesIn?.()?.[0] ?? 0")) ?? 0;
     quiet = n > 200 && n === last ? quiet + 1 : 0;
     last = n;
     await sleep(250);
   }
   for (let attempt = 0; attempt < 2 && !quickShell; attempt++) {
-    await quick.ev(`__hopr.type("echo quick-" + "ok" + String.fromCharCode(13))`);
+    await quick.ev(`__hopsh.type("echo quick-" + "ok" + String.fromCharCode(13))`);
     for (let i = 0; i < 40 && !quickShell; i++) {
-      quickShell = !!(await quick.ev(`(window.__hopr?.serialize?.() ?? "").includes("quick-ok")`));
+      quickShell = !!(await quick.ev(`(window.__hopsh?.serialize?.() ?? "").includes("quick-ok")`));
       await sleep(250);
     }
   }
@@ -807,7 +807,7 @@ check(
   `was hidden ${!quickBefore}, shown ${quickShown}, shell ${quickShell}, hidden again ${quickHidden}`,
 );
 
-// Close to tray: closing the main window hides it; "Show Hopr" brings it back.
+// Close to tray: closing the main window hides it; "Show Hopsh" brings it back.
 await evaluate(
   "window.__TAURI_INTERNALS__.invoke('plugin:window|close', { label: 'main' }).catch(() => {})",
 );
@@ -816,7 +816,7 @@ const hiddenToTray = !(await visible("main"));
 await invoke("main_show");
 await sleep(500);
 const shownAgain = await visible("main");
-check("closing the window keeps Hopr in the tray; it comes back", hiddenToTray && shownAgain);
+check("closing the window keeps Hopsh in the tray; it comes back", hiddenToTray && shownAgain);
 
 // Backups: an automatic one exists after unlock; back up now; restore needs that password.
 const list1 = await invoke("backups_list");
@@ -842,12 +842,12 @@ check(
 // Signed updates: a correctly signed payload downloads; a tampered one is rejected.
 const keyPath = `${process.env.USERPROFILE}\\.tauri\\hopr-updater.key`;
 let updOk = false;
-let updDetail = "skipped (no signing key or HOPR_E2E_UPDATE_PORT)";
-if (existsSync(keyPath) && process.env.HOPR_E2E_UPDATE_PORT) {
-  const port = Number(process.env.HOPR_E2E_UPDATE_PORT);
-  const dir = join(tmpdir(), `hopr-upd-${stamp}`);
+let updDetail = "skipped (no signing key or HOPSH_E2E_UPDATE_PORT)";
+if (existsSync(keyPath) && process.env.HOPSH_E2E_UPDATE_PORT) {
+  const port = Number(process.env.HOPSH_E2E_UPDATE_PORT);
+  const dir = join(tmpdir(), `hopsh-upd-${stamp}`);
   mkdirSync(dir, { recursive: true });
-  const good = join(dir, "hopr-9.9.9-setup.exe");
+  const good = join(dir, "hopsh-9.9.9-setup.exe");
   writeFileSync(good, randomBytes(64 * 1024));
   execSync(`pnpm -s tauri signer sign -f "${keyPath}" -p "" "${good}"`, { stdio: "ignore" });
   const sig = readFileSync(`${good}.sig`, "utf8").trim();
@@ -890,8 +890,8 @@ check("updates: signed payload accepted, tampered payload rejected", updOk, updD
 
 // 15. Files (4a): SFTP drawer, file operations, preview, permissions, transfers with
 //     pause/resume, and edit locally with a conflict. Checked against the dev server's
-//     sandbox folder on disk (HOPR_DEVSSHD_HOME).
-const sandbox = process.env.HOPR_DEVSSHD_HOME ?? "D:\\hopr-tmp\\devhome";
+//     sandbox folder on disk (HOPSH_DEVSSHD_HOME).
+const sandbox = process.env.HOPSH_DEVSSHD_HOME ?? "D:\\hopsh-tmp\\devhome";
 const sbox = (p) => join(sandbox, ...p.split("/").filter(Boolean));
 const area = `sftp-${stamp}`;
 // Folders of earlier runs would push the new one out of sight.
@@ -902,7 +902,7 @@ if (existsSync(sandbox))
 mkdirSync(sbox(area), { recursive: true });
 writeFileSync(sbox(`${area}/notes.txt`), "hello from the server\nline two\n");
 await closeAllTabs();
-const filesHost = await evaluate(`__hopr.saveHost(${hostInput(`e2e-files-${stamp}`, "hopr")})`);
+const filesHost = await evaluate(`__hopsh.saveHost(${hostInput(`e2e-files-${stamp}`, "hopsh")})`);
 await hostMenu(`e2e-files-${stamp}`, "Files");
 const rowSel = (name) => `[aria-label="Files"] [role="option"][data-path$="/${name}"]`;
 /** The menu of a row, opened with the right mouse button. */
@@ -966,8 +966,8 @@ check("permissions dialog changes the mode (640 → rw-r-----)", modeOk >= 0);
 await invoke("transfers_clear");
 const hid = filesHost.id;
 // The steps below look transfers up by name: forget those of an earlier run.
-await evaluate("__hopr.stores.transfers.clear()");
-const tmp = join(tmpdir(), `hopr-e2e-files-${stamp}`);
+await evaluate("__hopsh.stores.transfers.clear()");
+const tmp = join(tmpdir(), `hopsh-e2e-files-${stamp}`);
 mkdirSync(tmp, { recursive: true });
 const body = randomBytes(6 * 1024 * 1024);
 writeFileSync(join(tmp, "upload.bin"), body);
@@ -978,7 +978,7 @@ await invoke("transfers_upload", {
   remoteDir: `/${area}`,
 });
 const upDone = await waitFor(
-  `__hopr.transfers().some((t) => t.name === "upload.bin" && t.status === "done")`,
+  `__hopsh.transfers().some((t) => t.name === "upload.bin" && t.status === "done")`,
   60000,
 );
 const upSame = upDone >= 0 && Buffer.compare(readFileSync(sbox(`${area}/upload.bin`)), body) === 0;
@@ -989,7 +989,7 @@ await invoke("transfers_download", {
   localDir: join(tmp, "dl"),
 });
 const dlDone = await waitFor(
-  `__hopr.transfers().some((t) => t.direction === "download" && t.name === "upload.bin" && t.status === "done")`,
+  `__hopsh.transfers().some((t) => t.direction === "download" && t.name === "upload.bin" && t.status === "done")`,
   60000,
 );
 const dlSame =
@@ -1013,19 +1013,19 @@ await invoke("transfers_download", {
   localDir: join(tmp, "big"),
 });
 await waitFor(
-  `__hopr.transfers().some((t) => t.name === "big.bin" && t.status === "running" && t.done > 0)`,
+  `__hopsh.transfers().some((t) => t.name === "big.bin" && t.status === "running" && t.done > 0)`,
   30000,
 );
-const bigId = await evaluate(`__hopr.transfers().find((t) => t.name === "big.bin")?.id`);
+const bigId = await evaluate(`__hopsh.transfers().find((t) => t.name === "big.bin")?.id`);
 await invoke("transfer_pause", { id: bigId });
 const paused = await waitFor(
-  `__hopr.transfers().find((t) => t.id === "${bigId}")?.status === "paused"`,
+  `__hopsh.transfers().find((t) => t.id === "${bigId}")?.status === "paused"`,
   10000,
 );
-const doneAtPause = await evaluate(`__hopr.transfers().find((t) => t.id === "${bigId}")?.done`);
+const doneAtPause = await evaluate(`__hopsh.transfers().find((t) => t.id === "${bigId}")?.done`);
 await invoke("transfer_resume", { id: bigId });
 const bigDone = await waitFor(
-  `__hopr.transfers().find((t) => t.id === "${bigId}")?.status === "done"`,
+  `__hopsh.transfers().find((t) => t.id === "${bigId}")?.status === "done"`,
   120000,
 );
 const bigSame =
@@ -1081,7 +1081,7 @@ await invoke("sftp_close", { hostId: hid });
 const localDir = join(tmp, "dual");
 mkdirSync(localDir, { recursive: true });
 writeFileSync(join(localDir, "drag.txt"), "dragged across\n");
-await evaluate("__hopr.setDual(true)");
+await evaluate("__hopsh.setDual(true)");
 await waitFor(
   `!!document.querySelector('[role="listbox"][aria-label="Files on this computer"]')`,
   5000,
@@ -1095,8 +1095,8 @@ await waitFor(
   `!!document.querySelector('[aria-label="Files on this computer"] [data-name="drag.txt"]')`,
   5000,
 );
-await evaluate(`__hopr.filesOpen(${JSON.stringify(hid)})`);
-await evaluate(`__hopr.filesGo("/${area}")`);
+await evaluate(`__hopsh.filesOpen(${JSON.stringify(hid)})`);
+await evaluate(`__hopsh.filesGo("/${area}")`);
 await waitFor(`!!document.querySelector('[aria-label="Files"] [data-name="notes.txt"]')`, 10000);
 /** Drag a row onto the empty end of a list with the mouse. */
 const dragTo = async (rowSel2, listLabel) => {
@@ -1123,7 +1123,7 @@ const dragTo = async (rowSel2, listLabel) => {
   await mouse("mouseReleased", b, 0);
 };
 const countOf = (name) =>
-  evaluate(`__hopr.transfers().filter((t) => t.name === ${JSON.stringify(name)}).length`);
+  evaluate(`__hopsh.transfers().filter((t) => t.name === ${JSON.stringify(name)}).length`);
 const waitFile = async (path, want) => {
   for (let i = 0; i < 60; i++) {
     if (existsSync(path) && (want === undefined || readFileSync(path, "utf8") === want))
@@ -1134,7 +1134,7 @@ const waitFile = async (path, want) => {
 };
 await dragTo('[aria-label="Files on this computer"] [data-name="drag.txt"]', "Files");
 const dragged = await waitFor(
-  `__hopr.transfers().some((t) => t.name === "drag.txt" && t.status === "done")`,
+  `__hopsh.transfers().some((t) => t.name === "drag.txt" && t.status === "done")`,
   20000,
 );
 check(
@@ -1146,13 +1146,13 @@ check(
 await sleep(400); // the strip at the bottom is sliding in and moves the rows
 const countBefore = await countOf("drag.txt");
 await dragTo('[aria-label="Files on this computer"] [data-name="drag.txt"]', "Files");
-const clashAsked = await waitFor(`(__hopr.clash() ?? []).includes("drag.txt")`, 10000);
+const clashAsked = await waitFor(`(__hopsh.clash() ?? []).includes("drag.txt")`, 10000);
 await clickText('[aria-label="Already exists"] button', "Skip");
 await sleep(800);
 const afterSkip = await countOf("drag.txt");
 writeFileSync(join(localDir, "drag.txt"), "replaced version\n");
 await dragTo('[aria-label="Files on this computer"] [data-name="drag.txt"]', "Files");
-const clashAgain = await waitFor(`(__hopr.clash() ?? []).includes("drag.txt")`, 10000);
+const clashAgain = await waitFor(`(__hopsh.clash() ?? []).includes("drag.txt")`, 10000);
 await clickText('[aria-label="Already exists"] button', "Replace");
 const replaced = await waitFile(sbox(`${area}/drag.txt`), "replaced version\n");
 check(
@@ -1184,7 +1184,7 @@ await invoke("transfers_upload", {
   answers: {},
 });
 await waitFor(
-  `__hopr.transfers().some((t) => t.name === "slow.bin" && t.status === "done")`,
+  `__hopsh.transfers().some((t) => t.name === "slow.bin" && t.status === "done")`,
   30000,
 );
 const slowSecs = (Date.now() - t0) / 1000;
@@ -1197,7 +1197,7 @@ check(
   slowSecs >= 1.5 && kept?.concurrency === 2 && kept?.limitKbps === 1024,
   `${slowSecs.toFixed(1)} s`,
 );
-await evaluate("__hopr.setDual(false)");
+await evaluate("__hopsh.setDual(false)");
 
 // 17. Terminal history (4c): typed (approximate) history, shell integration (exit codes,
 //     cwd, prompt marks, exit markers), files drawer following the terminal's folder,
@@ -1217,8 +1217,8 @@ await invoke("history_set_settings", {
   },
 });
 const histLabel = `e2e-hist-${stamp}`;
-const histHost = await evaluate(`__hopr.saveHost(${hostInput(histLabel, "hopr")})`);
-await evaluate(`__hopr.connectHost(${JSON.stringify(histHost.id)})`);
+const histHost = await evaluate(`__hopsh.saveHost(${hostInput(histLabel, "hopsh")})`);
+await evaluate(`__hopsh.connectHost(${JSON.stringify(histHost.id)})`);
 await readyTrusting(20000);
 /** Wait until the shell stops printing (the prompt is drawn). */
 const settle = async (quietMs = 1500, maxMs = 25000) => {
@@ -1226,7 +1226,7 @@ const settle = async (quietMs = 1500, maxMs = 25000) => {
   let last = -1;
   let since = Date.now();
   while (Date.now() - t0 < maxMs) {
-    const b = (await evaluate("__hopr.bytesIn()")).reduce((a, x) => a + x, 0);
+    const b = (await evaluate("__hopsh.bytesIn()")).reduce((a, x) => a + x, 0);
     if (b !== last) {
       last = b;
       since = Date.now();
@@ -1247,13 +1247,13 @@ const typeLine = async (text) => {
   await press("Enter");
 };
 await settle();
-const autoRec = (await evaluate("__hopr.sessionInfo()"))?.recording;
+const autoRec = (await evaluate("__hopsh.sessionInfo()"))?.recording;
 check("“Record every session” records a new session from the start", !!autoRec, autoRec ?? "");
 
 // Without shell integration: read back from what was typed.
 await typeLine(`echo typed-${stamp}`);
 await settle(800);
-const typedRows = await evaluate(`__hopr.history("commands", "typed-${stamp}")`);
+const typedRows = await evaluate(`__hopsh.history("commands", "typed-${stamp}")`);
 check(
   "without shell integration, typed commands are saved (approximate)",
   typedRows.length === 1 &&
@@ -1278,9 +1278,9 @@ await evaluate(`(() => { const s = document.querySelector('[aria-label="Shell"]'
 await sleep(200);
 const enableClicked = await clickText("button", "Enable here");
 await press("Escape");
-const integrated = await waitFor(`__hopr.sessionInfo()?.integrated === true`, 20000);
+const integrated = await waitFor(`__hopsh.sessionInfo()?.integrated === true`, 20000);
 await settle();
-const info = await evaluate("__hopr.sessionInfo()");
+const info = await evaluate("__hopsh.sessionInfo()");
 check(
   "Enable here turns on shell integration (prompt marks, working folder)",
   enableClicked && integrated >= 0 && !!info?.cwd,
@@ -1289,23 +1289,23 @@ check(
 
 await typeLine("cmd /c exit 3");
 const failedCmd = await waitFor(
-  `__hopr.sessionInfo()?.lastCommand?.command === "cmd /c exit 3" && __hopr.sessionInfo()?.lastCommand?.exit === 3`,
+  `__hopsh.sessionInfo()?.lastCommand?.command === "cmd /c exit 3" && __hopsh.sessionInfo()?.lastCommand?.exit === 3`,
   15000,
 );
 await settle(800);
 await typeLine(`echo exact-${stamp}`);
 const okCmd = await waitFor(
-  `__hopr.sessionInfo()?.lastCommand?.command === "echo exact-${stamp}" && __hopr.sessionInfo()?.lastCommand?.exit === 0`,
+  `__hopsh.sessionInfo()?.lastCommand?.command === "echo exact-${stamp}" && __hopsh.sessionInfo()?.lastCommand?.exit === 0`,
   15000,
 );
 await settle(800);
-const marks = await evaluate("__hopr.exitMarks()");
+const marks = await evaluate("__hopsh.exitMarks()");
 check(
   "commands report exit codes and get exit markers on their prompt",
   failedCmd >= 0 && okCmd >= 0 && marks.includes("3") && marks.includes("0"),
   `markers: ${marks.join(",")}`,
 );
-const exactRows = await evaluate(`__hopr.history("commands", "exact-${stamp}")`);
+const exactRows = await evaluate(`__hopsh.history("commands", "exact-${stamp}")`);
 check(
   "integrated commands are saved exactly, with exit code and folder",
   exactRows.length === 1 && exactRows[0].exact && exactRows[0].exitCode === 0 && !!exactRows[0].cwd,
@@ -1315,15 +1315,15 @@ check(
 // Clearing takes the marks of what was on the screen with it: Windows blanks the rows without a
 // word, so their red used to stay. An empty line after a failure isn't a failure.
 await typeLine("cmd /c exit 4");
-await waitFor(`__hopr.exitMarks().includes("4")`, 15000);
+await waitFor(`__hopsh.exitMarks().includes("4")`, 15000);
 await typeLine("");
 await settle(800);
-const reds = () => evaluate(`document.querySelectorAll(".hopr-block.bad").length`);
+const reds = () => evaluate(`document.querySelectorAll(".hopsh-block.bad").length`);
 const redBefore = await reds();
 await typeLine("clear");
 await settle(1200);
 const redAfter = await reds();
-const nowAt = await evaluate(`document.querySelectorAll(".hopr-now").length`);
+const nowAt = await evaluate(`document.querySelectorAll(".hopsh-now").length`);
 check(
   "clear in PowerShell leaves no marks behind, only the prompt's",
   redBefore === 2 && redAfter === 0 && nowAt === 1,
@@ -1333,12 +1333,12 @@ check(
 // Prompt jumping: scroll up to an earlier prompt and back down.
 await typeLine('1..120 | % { "filler $_" }');
 await settle(800);
-const scrollTop = async () => (await evaluate("__hopr.sessionInfo()"))?.viewportY ?? -1;
+const scrollTop = async () => (await evaluate("__hopsh.sessionInfo()"))?.viewportY ?? -1;
 const bottom = await scrollTop();
-await evaluate("__hopr.jumpPrompt(-1)");
+await evaluate("__hopsh.jumpPrompt(-1)");
 await sleep(300);
 const up = await scrollTop();
-for (let i = 0; i < 10; i++) await evaluate("__hopr.jumpPrompt(1)");
+for (let i = 0; i < 10; i++) await evaluate("__hopsh.jumpPrompt(1)");
 await sleep(300);
 const back = await scrollTop();
 check(
@@ -1350,7 +1350,7 @@ check(
 // Exclusions: a matching command is never saved.
 await typeLine("echo mypassword=1");
 await settle(800);
-const excluded = await evaluate(`__hopr.history("commands", "mypassword")`);
+const excluded = await evaluate(`__hopsh.history("commands", "mypassword")`);
 check("commands matching an exclude pattern are not saved", excluded.length === 0);
 
 // Files follow the terminal's folder: while a command reports a folder (OSC 7) and keeps
@@ -1358,24 +1358,24 @@ check("commands matching an exclude pattern are not saved", excluded.length === 
 await typeLine(
   `Write-Host -NoNewline "$([char]27)]7;file://dev/${histArea}$([char]7)"; Start-Sleep 6`,
 );
-await waitFor(`__hopr.sessionInfo()?.cwd === "/${histArea}"`, 10000);
+await waitFor(`__hopsh.sessionInfo()?.cwd === "/${histArea}"`, 10000);
 await focusTerm();
 await press("O", ["ctrl", "shift"]);
 const followed = await waitFor(
-  `__hopr.files().cwd === "/${histArea}" && __hopr.files().names.includes("here.txt")`,
+  `__hopsh.files().cwd === "/${histArea}" && __hopsh.files().names.includes("here.txt")`,
   15000,
 );
 check(
   "Ctrl+Shift+O opens files at the terminal's folder",
   followed >= 0,
-  (await evaluate("__hopr.files()")).cwd,
+  (await evaluate("__hopsh.files()")).cwd,
 );
 await press("Escape");
 const slept = await waitFor(
-  `!!__hopr.sessionInfo()?.lastCommand?.command?.includes("Start-Sleep 6")`,
+  `!!__hopsh.sessionInfo()?.lastCommand?.command?.includes("Start-Sleep 6")`,
   15000,
 );
-const sleepRow = (await evaluate(`__hopr.history("commands", "Start-Sleep 6")`))[0];
+const sleepRow = (await evaluate(`__hopsh.history("commands", "Start-Sleep 6")`))[0];
 check(
   "a command's run time is measured",
   slept >= 0 && (sleepRow?.durationMs ?? 0) >= 5500,
@@ -1384,13 +1384,13 @@ check(
 
 // Stop recording; replay it: scrub to the end, search, close.
 await settle(800);
-const stopped = await evaluate("__hopr.toggleRecording()");
-const recs = await evaluate(`__hopr.history("recordings")`);
+const stopped = await evaluate("__hopsh.toggleRecording()");
+const recs = await evaluate(`__hopsh.history("recordings")`);
 const rec = recs.find((r) => r.name === autoRec);
 check(
   "stopping keeps the recording, listed with its length",
   stopped === null &&
-    (await evaluate("__hopr.sessionInfo()"))?.recording === null &&
+    (await evaluate("__hopsh.sessionInfo()"))?.recording === null &&
     !!rec &&
     rec.duration > 3,
   rec ? `${rec.duration.toFixed(1)} s, ${rec.size} bytes` : "missing",
@@ -1404,12 +1404,12 @@ check(
     raw.includes('"o",') &&
     !raw.includes('"i",'),
 );
-await evaluate(`__hopr.replay(${JSON.stringify(autoRec)})`);
-const playerUp = await waitFor(`!!__hopr.player() && __hopr.player().duration > 0`, 10000);
+await evaluate(`__hopsh.replay(${JSON.stringify(autoRec)})`);
+const playerUp = await waitFor(`!!__hopsh.player() && __hopsh.player().duration > 0`, 10000);
 await evaluate(`(() => { const r = document.querySelector('[aria-label="Position"]');
   r.value = r.max; r.dispatchEvent(new Event("input", { bubbles: true })); })()`);
 // The last long output: what came before it was cleared from the screen on the way.
-const atEnd = await waitFor(`__hopr.playerText().includes("filler 120")`, 5000);
+const atEnd = await waitFor(`__hopsh.playerText().includes("filler 120")`, 5000);
 // A style rule once made every change restyle the whole window (350 ms each, a frozen replay).
 const restyle = await evaluate(`(() => { const took = []; for (let i = 0; i < 5; i++) {
   const d = document.createElement("div"); const t = performance.now(); document.body.append(d);
@@ -1421,7 +1421,7 @@ await evaluate(`(() => { const i = document.querySelector('[aria-label="Search r
 // The seek redraws asynchronously: wait for it instead of a fixed pause.
 const found =
   (await waitFor(
-    `(() => { const p = __hopr.player(); const t = __hopr.playerText(); return !!p && p.pos < p.duration && t.includes("typed-${stamp}") && !t.includes("filler 120"); })()`,
+    `(() => { const p = __hopsh.player(); const t = __hopsh.playerText(); return !!p && p.pos < p.duration && t.includes("typed-${stamp}") && !t.includes("filler 120"); })()`,
     5000,
   )) >= 0;
 await press("Escape");
@@ -1433,9 +1433,9 @@ check(
 );
 
 // Connection history: closing the tab ends the connection with its byte counts.
-await evaluate("__hopr.closeActive()");
+await evaluate("__hopsh.closeActive()");
 await sleep(800);
-const conns = await evaluate(`__hopr.history("connections")`);
+const conns = await evaluate(`__hopsh.history("connections")`);
 const conn = conns.find((c) => c.hostLabel === histLabel);
 check(
   "connection history records the session with its end and traffic",
@@ -1455,30 +1455,30 @@ await invoke("history_set_settings", {
 // 18. Reach (4d): telnet host, SSH through a ProxyCommand, certificate login, importers
 //     (PuTTY .reg, MobaXterm, CSV), serial port listing, and the German translation.
 await closeAllTabs();
-const telnetPort = Number(process.env.HOPR_DEVSSHD_TELNET_PORT ?? 2323);
+const telnetPort = Number(process.env.HOPSH_DEVSSHD_TELNET_PORT ?? 2323);
 const reachInput = (label, patch) =>
   JSON.stringify({ ...JSON.parse(hostInput(label, null)), ...patch });
 
 // Telnet: negotiation, login prompt, window size reported over NAWS.
 const tnLabel = `e2e-telnet-${stamp}`;
 const tn = await evaluate(
-  `__hopr.saveHost(${reachInput(tnLabel, { protocol: "telnet", port: telnetPort, username: "" })})`,
+  `__hopsh.saveHost(${reachInput(tnLabel, { protocol: "telnet", port: telnetPort, username: "" })})`,
 );
-await evaluate(`__hopr.connectHost(${JSON.stringify(tn.id)})`);
-const tnReady = await waitFor(`__hopr.state()?.kind === "ready"`, 15000);
-const tnLogin = await waitFor(`__hopr.screen().includes("login:")`, 10000);
-await evaluate(`__hopr.type("e2e\\r")`);
-const tnWelcome = await waitFor(`__hopr.screen().includes("Welcome, e2e")`, 10000);
-await evaluate(`__hopr.type("size\\r")`);
-const tnSize = await waitFor(`/size \\d+x\\d+/.test(__hopr.screen())`, 10000);
-const sizeText = (await evaluate("__hopr.screen()")).match(/size (\d+x\d+)/)?.[1] ?? "";
+await evaluate(`__hopsh.connectHost(${JSON.stringify(tn.id)})`);
+const tnReady = await waitFor(`__hopsh.state()?.kind === "ready"`, 15000);
+const tnLogin = await waitFor(`__hopsh.screen().includes("login:")`, 10000);
+await evaluate(`__hopsh.type("e2e\\r")`);
+const tnWelcome = await waitFor(`__hopsh.screen().includes("Welcome, e2e")`, 10000);
+await evaluate(`__hopsh.type("size\\r")`);
+const tnSize = await waitFor(`/size \\d+x\\d+/.test(__hopsh.screen())`, 10000);
+const sizeText = (await evaluate("__hopsh.screen()")).match(/size (\d+x\d+)/)?.[1] ?? "";
 check(
   "telnet host connects, logs in at the prompt, and reports its window size",
   tnReady >= 0 && tnLogin >= 0 && tnWelcome >= 0 && tnSize >= 0 && sizeText !== "0x0",
   sizeText,
 );
-await evaluate(`__hopr.type("exit\\r")`);
-const tnClosed = await waitFor(`__hopr.state()?.kind === "closed"`, 10000);
+await evaluate(`__hopsh.type("exit\\r")`);
+const tnClosed = await waitFor(`__hopsh.state()?.kind === "closed"`, 10000);
 check("telnet host closing its end ends the session", tnClosed >= 0);
 await closeAllTabs();
 
@@ -1501,14 +1501,14 @@ writeFileSync(
 );
 const pcLabel = `e2e-proxycmd-${stamp}`;
 const pc = await evaluate(
-  `__hopr.saveHost(${reachInput(pcLabel, {
-    password: { action: "set", value: "hopr" },
+  `__hopsh.saveHost(${reachInput(pcLabel, {
+    password: { action: "set", value: "hopsh" },
     proxyCommand: `powershell -NoProfile -ExecutionPolicy Bypass -File "${relay}" %h %p "${relayMarker}"`,
   })})`,
 );
-await evaluate(`__hopr.connectHost(${JSON.stringify(pc.id)})`);
+await evaluate(`__hopsh.connectHost(${JSON.stringify(pc.id)})`);
 const pcReady = await readyTrusting(30000);
-const viaAudit = (await evaluate("__hopr.audit(50)")).some(
+const viaAudit = (await evaluate("__hopsh.audit(50)")).some(
   (e) => e.hostLabel === pcLabel && e.detail.includes("via ProxyCommand"),
 );
 check(
@@ -1526,8 +1526,8 @@ const caFile = join(certDir, "ca");
 execSync(`"${keygen}" -q -t ed25519 -N "" -C e2e-ca -f "${caFile}"`);
 mkdirSync(sbox(".ssh"), { recursive: true });
 writeFileSync(sbox(".ssh/trusted_user_ca_keys"), readFileSync(`${caFile}.pub`, "utf8"));
-const certKeyId = await evaluate(`__hopr.generateKey("e2e-cert-${stamp}")`);
-const certKey = (await evaluate("__hopr.keys()")).find((k) => k.id === certKeyId);
+const certKeyId = await evaluate(`__hopsh.generateKey("e2e-cert-${stamp}")`);
+const certKey = (await evaluate("__hopsh.keys()")).find((k) => k.id === certKeyId);
 const pubFile = join(certDir, "user.pub");
 writeFileSync(pubFile, `${certKey.publicKey}\n`);
 execSync(`"${keygen}" -q -s "${caFile}" -I e2e-${stamp} -n certuser -V -5m:+1h "${pubFile}"`);
@@ -1535,9 +1535,9 @@ const certText = readFileSync(join(certDir, "user-cert.pub"), "utf8");
 const attached = await invoke("key_set_certificate", { id: certKeyId, certificate: certText });
 const crtLabel = `e2e-cert-host-${stamp}`;
 const crt = await evaluate(
-  `__hopr.saveHost(${reachInput(crtLabel, { username: "certuser", auth: "key", keyId: certKeyId })})`,
+  `__hopsh.saveHost(${reachInput(crtLabel, { username: "certuser", auth: "key", keyId: certKeyId })})`,
 );
-await evaluate(`__hopr.connectHost(${JSON.stringify(crt.id)})`);
+await evaluate(`__hopsh.connectHost(${JSON.stringify(crt.id)})`);
 const crtReady = await readyTrusting(20000);
 check(
   "a CA-signed certificate logs in where the bare key isn't authorized",
@@ -1599,7 +1599,7 @@ for (const [source, path, labels] of [
     created: applied.v?.hosts ?? -1,
   });
 }
-await evaluate("__hopr.refreshLibrary()");
+await evaluate("__hopsh.refreshLibrary()");
 const lib = (await invoke("library_get")).v;
 const byLabel = (l) => lib.hosts.find((h) => h.label === l);
 const importedOk =
@@ -1617,8 +1617,8 @@ check(
   imports.map((i) => `${i.source} ${i.created}/${i.found}`).join(", "),
 );
 // The imported telnet session works.
-await evaluate(`__hopr.connectHost(${JSON.stringify(byLabel(`moba-${stamp}`)?.id)})`);
-const mobaLogin = await waitFor(`__hopr.screen().includes("login:")`, 15000);
+await evaluate(`__hopsh.connectHost(${JSON.stringify(byLabel(`moba-${stamp}`)?.id)})`);
+const mobaLogin = await waitFor(`__hopsh.screen().includes("login:")`, 15000);
 check("an imported MobaXterm telnet session connects", mobaLogin >= 0);
 await closeAllTabs();
 const ports = await invoke("serial_ports");
@@ -1696,7 +1696,7 @@ const roundtrip = (port, msg, socksTo = null) =>
     });
   });
 
-const tunHost = await evaluate(`__hopr.saveHost(${hostInput(`e2e-tunnel-${stamp}`, "hopr")})`);
+const tunHost = await evaluate(`__hopsh.saveHost(${hostInput(`e2e-tunnel-${stamp}`, "hopsh")})`);
 const tunnelInput = (patch) => ({
   hostId: tunHost.id,
   label: "",
@@ -1720,12 +1720,12 @@ await click('nav [aria-label="Tunnels"]');
 await waitFor(`!!document.querySelector('[role="switch"][aria-label="pg-${stamp}"]')`, 5000);
 await click(`[role="switch"][aria-label="pg-${stamp}"]`);
 const ltUp = await waitFor(
-  `__hopr.tunnelStatus(${JSON.stringify(lt.id)}).state === "running"`,
+  `__hopsh.tunnelStatus(${JSON.stringify(lt.id)}).state === "running"`,
   20000,
 );
 const viaL = await roundtrip(localPort, `via-L-${stamp}`);
 await sleep(1500);
-const ltStatus = await evaluate(`__hopr.tunnelStatus(${JSON.stringify(lt.id)})`);
+const ltStatus = await evaluate(`__hopsh.tunnelStatus(${JSON.stringify(lt.id)})`);
 check(
   "a local tunnel started from its switch forwards traffic, with live counts",
   ltUp >= 0 &&
@@ -1770,7 +1770,7 @@ const busy = (
 ).v;
 const busyStart = await invoke("tunnel_start", { id: busy.id });
 await click(`[role="switch"][aria-label="pg-${stamp}"]`);
-await waitFor(`__hopr.tunnelStatus(${JSON.stringify(lt.id)}).state === "stopped"`, 5000);
+await waitFor(`__hopsh.tunnelStatus(${JSON.stringify(lt.id)}).state === "stopped"`, 5000);
 const freed = (await invoke("port_check", { addr: "127.0.0.1", port: localPort })).v.free;
 check(
   "a busy port is refused with a clear message; stopping frees it",
@@ -1793,45 +1793,45 @@ await invoke("snippet_save", {
     runMode: "paste_enter",
   },
 });
-const lib5 = await evaluate("__hopr.snippets()");
-await evaluate(`__hopr.connectHost(${JSON.stringify(tunHost.id)})`);
+const lib5 = await evaluate("__hopsh.snippets()");
+await evaluate(`__hopsh.connectHost(${JSON.stringify(tunHost.id)})`);
 await readyTrusting(20000);
 await settle();
 await click('nav [aria-label="Commands"]');
-const snipAsked = await evaluate(`__hopr.runSnippet(${JSON.stringify(`greet-${stamp}`)})`);
+const snipAsked = await evaluate(`__hopsh.runSnippet(${JSON.stringify(`greet-${stamp}`)})`);
 await waitFor(
   `!!document.querySelector('[aria-label="Run command"] input[aria-label="who"]')`,
   5000,
 );
 await evaluate(`(() => { const i = document.querySelector('[aria-label="Run command"] input[aria-label="who"]');
   i.value = "e2e"; i.dispatchEvent(new Event("input", { bubbles: true })); i.form.requestSubmit(); })()`);
-const ranSnippet = await waitFor(`__hopr.screen().includes("snip-e2e-tok-${stamp}")`, 15000);
+const ranSnippet = await waitFor(`__hopsh.screen().includes("snip-e2e-tok-${stamp}")`, 15000);
 check(
   "a snippet asks for its variable and types it with the vault secret filled in",
   snipAsked?.fields?.includes("who") &&
     ranSnippet >= 0 &&
     lib5.secrets.includes("e2e_token") &&
     !JSON.stringify(lib5).includes(`tok-${stamp}`),
-  (await evaluate("__hopr.snippetNotice()")).notice ?? "",
+  (await evaluate("__hopsh.snippetNotice()")).notice ?? "",
 );
 await press("Escape");
 
 // Broadcast: split the pane, type once, both panes get it.
 await focusTerm();
 await press("D", ["ctrl", "shift"]);
-await waitFor("__hopr.panes() === 2", 5000);
+await waitFor("__hopsh.panes() === 2", 5000);
 await readyTrusting(20000);
 await settle();
-const started = await evaluate("__hopr.broadcastTab()");
+const started = await evaluate("__hopsh.broadcastTab()");
 const bannerUp = await waitFor(`!!document.querySelector('[aria-label="Broadcasting"]')`, 3000);
 await typeLine(`echo bcast-${stamp}`);
 const both = await waitFor(
-  `__hopr.screens(40).filter((s) => s.includes("bcast-${stamp}")).length === 2`,
+  `__hopsh.screens(40).filter((s) => s.includes("bcast-${stamp}")).length === 2`,
   15000,
 );
-const bcastScreens = await evaluate(`__hopr.screens(40).map((s) => s.includes("bcast-${stamp}"))`);
-const bcastState = await evaluate("__hopr.broadcast()");
-await evaluate("__hopr.broadcastStop()");
+const bcastScreens = await evaluate(`__hopsh.screens(40).map((s) => s.includes("bcast-${stamp}"))`);
+const bcastState = await evaluate("__hopsh.broadcast()");
+await evaluate("__hopsh.broadcastStop()");
 check(
   "broadcast types into every pane of the tab, with a banner",
   started && bannerUp >= 0 && both >= 0,
@@ -1840,14 +1840,14 @@ check(
 await closeAllTabs();
 
 // Run on hosts: two SSH hosts and a telnet one (refused), s5Results per host.
-const second = await evaluate(`__hopr.saveHost(${hostInput(`e2e-run-${stamp}`, "hopr")})`);
+const second = await evaluate(`__hopsh.saveHost(${hostInput(`e2e-run-${stamp}`, "hopsh")})`);
 const runIds = [tunHost.id, second.id, tn.id];
-await evaluate(`__hopr.groupRun(${JSON.stringify(runIds)}, "echo grp-ok-${stamp}", 2, false)`);
+await evaluate(`__hopsh.groupRun(${JSON.stringify(runIds)}, "echo grp-ok-${stamp}", 2, false)`);
 const finished = await waitFor(
-  `__hopr.groupResults().length === 3 && __hopr.groupResults().every((r) => r.state === "ok" || r.state === "failed")`,
+  `__hopsh.groupResults().length === 3 && __hopsh.groupResults().every((r) => r.state === "ok" || r.state === "failed")`,
   60000,
 );
-const s5Results = await evaluate("__hopr.groupResults()");
+const s5Results = await evaluate("__hopsh.groupResults()");
 const oks = s5Results.filter(
   (r) => r.state === "ok" && r.stdout.includes(`grp-ok-${stamp}`) && r.exitStatus === 0,
 );
@@ -1864,7 +1864,7 @@ check(
     gridRows === 3,
   s5Results.map((r) => `${r.label}:${r.state}`).join(", "),
 );
-await evaluate("__hopr.closeGroupRun()");
+await evaluate("__hopsh.closeGroupRun()");
 echo.close();
 
 // 20. Sync (5d): turn it on from Settings into a fresh folder, check the folder holds
@@ -1873,7 +1873,7 @@ await closeAllTabs();
 const syncDir = join(tmp, `sync-${stamp}`);
 mkdirSync(syncDir, { recursive: true });
 // An earlier run in the same data folder left it on.
-if (await evaluate("__hopr.syncStatus().then((s) => !!s?.enabled)")) await invoke("sync_disable");
+if (await evaluate("__hopsh.syncStatus().then((s) => !!s?.enabled)")) await invoke("sync_disable");
 await openSettings("sync");
 await waitFor(`!!document.querySelector('[aria-label="Sync folder"]')`, 5000);
 const fill = (label, value) =>
@@ -1885,7 +1885,7 @@ await fill("Sync passphrase", `sync-pass-${stamp}`);
 await fill("Repeat sync passphrase", `sync-pass-${stamp}`);
 await clickText('[aria-label="Sync"] button', "Turn on sync");
 const syncOn = await waitFor(
-  `__hopr.syncStatus().then((s) => !!s?.enabled && !!s.lastSync)`,
+  `__hopsh.syncStatus().then((s) => !!s?.enabled && !!s.lastSync)`,
   60000,
 );
 const devicesDir = join(syncDir, "devices");
@@ -1901,13 +1901,13 @@ const leaks = ["127.0.0.1", `e2e-tunnel-${stamp}`, `tok-${stamp}`].filter((s) =>
 check(
   "sync turns on from Settings and writes only sealed data to the folder",
   syncOn >= 0 &&
-    existsSync(join(syncDir, "hopr-sync.json")) &&
+    existsSync(join(syncDir, "hopsh-sync.json")) &&
     snapFiles.length === 1 &&
     sealedBytes.length > 1000 &&
     leaks.length === 0,
   `${snapFiles.length} snapshot, ${sealedBytes.length} bytes, leaks: ${leaks.join(",") || "none"}`,
 );
-const again = await evaluate("__hopr.syncNow()");
+const again = await evaluate("__hopsh.syncNow()");
 check(
   "sync now runs again with no changes to apply",
   again.ok && again.last?.applied === 0,
@@ -1929,7 +1929,7 @@ const syncRefused = await waitFor(
 );
 await fill("Sync passphrase", `sync-pass-${stamp}`);
 await clickText('[aria-label="Sync"] button', "Turn on sync");
-const rejoined = await waitFor(`__hopr.syncStatus().then((s) => !!s?.enabled)`, 60000);
+const rejoined = await waitFor(`__hopsh.syncStatus().then((s) => !!s?.enabled)`, 60000);
 check(
   "a wrong sync passphrase can't join the folder; the right one can",
   syncRefused >= 0 && rejoined >= 0,

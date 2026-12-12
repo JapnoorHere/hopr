@@ -147,10 +147,10 @@ $effect(() => {
     <span class="words">
       {#if inside}
         See results, times and folders after <code>{inside}</code> too?
-        <span class="more">Hopr types one line into that shell each time you open it. Nothing is installed.</span>
+        <span class="more">Hopsh types one line into that shell each time you open it. Nothing is installed.</span>
       {:else}
         See results, times and folders for each command on {session.label}?
-        <span class="more">Hopr types one line into the shell each time you connect. Nothing is installed.</span>
+        <span class="more">Hopsh types one line into the shell each time you connect. Nothing is installed.</span>
       {/if}
     </span>
     <span class="answers">

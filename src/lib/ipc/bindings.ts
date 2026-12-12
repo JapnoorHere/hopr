@@ -177,9 +177,9 @@ export const commands = {
 	launchTake: () => __TAURI_INVOKE<LaunchAsk[]>("launch_take"),
 	/**  What is set up now. */
 	outsideGet: () => __TAURI_INVOKE<Outside>("outside_get"),
-	/**  Add or remove "Open in Hopr" on folders in Explorer (for this user only). */
+	/**  Add or remove "Open in Hopsh" on folders in Explorer (for this user only). */
 	outsideSetExplorer: (on: boolean) => typedError<null, AppError>(__TAURI_INVOKE("outside_set_explorer", { on })),
-	/**  Add or remove the `hopr` command (for this user only). */
+	/**  Add or remove the `hopsh` command (for this user only). */
 	outsideSetCommand: (on: boolean) => typedError<null, AppError>(__TAURI_INVOKE("outside_set_command", { on })),
 	/**
 	 *  Keep a terminal's text. Saving happens by itself, so it doesn't count as activity and never
@@ -231,14 +231,14 @@ export const commands = {
 	backupNow: () => typedError<BackupInfo, AppError>(__TAURI_INVOKE("backup_now")),
 	/**
 	 *  Stage a restore from a saved backup (`name`) or a file's bytes, after checking the
-	 *  master password it was made with. Takes effect when Hopr restarts.
+	 *  master password it was made with. Takes effect when Hopsh restarts.
 	 */
 	backupRestore: (name: string | null, bytes: number[] | null, password: string) => typedError<null, AppError>(__TAURI_INVOKE("backup_restore", { name, bytes, password })),
 	/**  A restore is waiting for a restart. */
 	backupRestorePending: () => __TAURI_INVOKE<boolean>("backup_restore_pending"),
 	/**  Desktop preferences. */
 	desktopPrefs: () => __TAURI_INVOKE<DesktopPrefs>("desktop_prefs"),
-	/**  Keep Hopr running in the tray when the window is closed. */
+	/**  Keep Hopsh running in the tray when the window is closed. */
 	desktopSetCloseToTray: (enabled: boolean) => typedError<null, AppError>(__TAURI_INVOKE("desktop_set_close_to_tray", { enabled })),
 	/**
 	 *  Change the global quick-terminal hotkey ("" turns it off). If the new one can't be
@@ -302,7 +302,7 @@ export const commands = {
 	width: number | null,
 	height: number | null,
 } | null) => typedError<null, AppError>(__TAURI_INVOKE("window_snap_button", { at })),
-	/**  Open a full Hopr window on this desktop. */
+	/**  Open a full Hopsh window on this desktop. */
 	windowNew: () => typedError<string, AppError>(__TAURI_INVOKE("window_new")),
 	/**  The other app windows (not quick terminals), main first. */
 	windowList: () => __TAURI_INVOKE<WindowEntry[]>("window_list"),
@@ -422,7 +422,7 @@ export const commands = {
 	historyClear: () => typedError<number, AppError>(__TAURI_INVOKE("history_clear")),
 	/**  Connections, newest first. */
 	connectionsList: (hostId: string | null, limit: number) => typedError<ConnectionRecord[], AppError>(__TAURI_INVOKE("connections_list", { hostId, limit })),
-	/**  Show a system notification (a long command finished while Hopr was in the background). */
+	/**  Show a system notification (a long command finished while Hopsh was in the background). */
 	notify: (title: string, body: string) => typedError<null, AppError>(__TAURI_INVOKE("notify", { title, body })),
 	recordingStart: (id: string, screen: string) => typedError<string, AppError>(__TAURI_INVOKE("recording_start", { id, screen })),
 	/**  Stop recording. Returns the file name, or nothing if it wasn't recording. */
@@ -760,7 +760,7 @@ export type ConnectionRecord = {
 	kind: string,
 	/**  RFC 3339. */
 	startedAt: string,
-	/**  RFC 3339; `None` while still open (or if Hopr quit first). */
+	/**  RFC 3339; `None` while still open (or if Hopsh quit first). */
 	endedAt: string | null,
 	/**  "user_closed", "remote_exited", "connection_lost", "failed". */
 	endReason: string | null,
@@ -780,7 +780,7 @@ export type DeployReport = {
 
 /**  Desktop preferences shown in Settings. */
 export type DesktopPrefs = {
-	/**  Closing the window keeps Hopr running in the tray. */
+	/**  Closing the window keeps Hopsh running in the tray. */
 	closeToTray: boolean,
 	/**  Global quick-terminal hotkey ("" = off). */
 	quickHotkey: string,
@@ -852,7 +852,7 @@ export type EditVersions = {
 	theirs: string,
 };
 
-/**  Environment badge (HOPR_PLAN §9.5). `Prod` gets a red edge and extra confirmations. */
+/**  Environment badge (HOPSH_PLAN §9.5). `Prod` gets a red edge and extra confirmations. */
 export type Environment = 
 /**  No badge. */
 "none" | 
@@ -1133,7 +1133,7 @@ export type HostKeyDecision =
 /**  Abort. */
 "reject";
 
-/**  Host key verification request (HOPR_PLAN §9.15). */
+/**  Host key verification request (HOPSH_PLAN §9.15). */
 export type HostKeyPrompt = {
 	/**  Host as dialed. */
 	host: string,
@@ -1258,7 +1258,7 @@ export type ImportSummary = {
 	warnings: string[],
 };
 
-/**  Algorithms offered by "Generate key" (HOPR_PLAN §9.14). */
+/**  Algorithms offered by "Generate key" (HOPSH_PLAN §9.14). */
 export type KeyAlgorithm = 
 /**  Ed25519 (default). */
 "ed25519" | 
@@ -1340,13 +1340,13 @@ export type LocalPlace = {
 /**  The primary window owns app-level tasks. Keep its webview alive while other windows use them. */
 export type MainTabsClosedEvent = null;
 
-/**  How Hopr can be opened from outside. */
+/**  How Hopsh can be opened from outside. */
 export type Outside = {
 	/**  This system can do it at all. */
 	supported: boolean,
-	/**  "Open in Hopr" is on folders in Explorer. */
+	/**  "Open in Hopsh" is on folders in Explorer. */
 	explorer: boolean,
-	/**  The `hopr` command works in terminals. */
+	/**  The `hopsh` command works in terminals. */
 	command: boolean,
 };
 
@@ -1970,10 +1970,10 @@ export type VaultStatus = {
 
 export type VaultUnlockedEvent = null;
 
-/**  Another Hopr window a tab can move to (tab menu, "Move to window"). */
+/**  Another Hopsh window a tab can move to (tab menu, "Move to window"). */
 export type WindowEntry = {
 	label: string,
-	/**  The window's title: Hopr, then the tab in front. */
+	/**  The window's title: Hopsh, then the tab in front. */
 	title: string,
 };
 

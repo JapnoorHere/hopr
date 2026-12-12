@@ -10,8 +10,8 @@ pub(crate) use import::home_dir;
 
 use std::sync::Arc;
 
-use hopr_core::AppError;
-use hopr_core::model::{AuditEvent, Group, Host, SshKeyInfo};
+use hopsh_core::AppError;
+use hopsh_core::model::{AuditEvent, Group, Host, SshKeyInfo};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use tauri::State;
@@ -74,7 +74,7 @@ pub async fn library_get(state: S<'_>) -> Result<Library, AppError> {
         k.certificate_info = k
             .certificate
             .as_deref()
-            .and_then(|c| hopr_ssh::keys::parse_certificate(c, &k.public_key).ok())
+            .and_then(|c| hopsh_ssh::keys::parse_certificate(c, &k.public_key).ok())
             .map(|(_, info)| info);
     }
     Ok(Library {

@@ -1,6 +1,6 @@
-/** Terminal preferences (HOPR_PLAN T10, T14, T16). Per device, stored in localStorage. */
+/** Terminal preferences (HOPSH_PLAN T10, T14, T16). Per device, stored in localStorage. */
 
-/** Fonts that come with Hopr; any installed one can be used too. */
+/** Fonts that come with Hopsh; any installed one can be used too. */
 export const FONTS = [
   "Google Sans Code Variable",
   "JetBrains Mono Variable",
@@ -33,7 +33,7 @@ export interface TerminalPrefs {
   quickFixes: boolean;
   /** Ask before a command that is hard to take back runs on a production host. */
   guardProduction: boolean;
-  /** Ctrl+R searches Hopr's history instead of the shell's. */
+  /** Ctrl+R searches Hopsh's history instead of the shell's. */
   historySearch: boolean;
   /** Ctrl+C copies a selection (else interrupts) and Ctrl+V pastes, like Windows Terminal. */
   smartCopyPaste: boolean;
@@ -54,7 +54,7 @@ export interface TerminalPrefs {
   bgLift: number;
   /** What a remote program writing the clipboard (OSC 52) may do. */
   osc52: "deny" | "ask" | "allow";
-  /** Local shells report their folder and commands to Hopr (nothing is written to disk). */
+  /** Local shells report their folder and commands to Hopsh (nothing is written to disk). */
   shellIntegration: boolean;
   /** Terminals come back with their text after a restart (kept encrypted). */
   restoreText: boolean;

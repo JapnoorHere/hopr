@@ -8,7 +8,7 @@ edition = "2024"
 license = "MIT"
 
 [workspace.dependencies]
-hopr-core = { path = "crates/hopr-core" }
+hopsh-core = { path = "crates/hopsh-core" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 specta = { version = "=2.0.0-rc.25", features = ["derive"] }
@@ -28,7 +28,7 @@ todo = "warn"
 
 # Dependencies are optimised in dev builds too: the vault's key derivation (Argon2, 64 MiB),
 # SQLite and SSH crypto run many times slower unoptimised, which made dev slow to open and
-# unlock. Hopr's own crates stay unoptimised, so they still debug and rebuild quickly.
+# unlock. Hopsh's own crates stay unoptimised, so they still debug and rebuild quickly.
 [profile.dev.package."*"]
 opt-level = 2
 

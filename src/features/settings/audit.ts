@@ -5,9 +5,9 @@ type Say = (host: string, e: AuditEvent) => string;
 
 /** `host` is the host's name, or "a host" when the event has none. */
 const SENTENCES: Record<string, Say> = {
-  "vault.unlock": () => "Unlocked Hopr",
-  "vault.unlock_failed": () => "Someone tried to unlock Hopr and failed",
-  "vault.lock": (_, e) => (/inactiv/i.test(e.detail) ? "Hopr locked itself" : "Locked Hopr"),
+  "vault.unlock": () => "Unlocked Hopsh",
+  "vault.unlock_failed": () => "Someone tried to unlock Hopsh and failed",
+  "vault.lock": (_, e) => (/inactiv/i.test(e.detail) ? "Hopsh locked itself" : "Locked Hopsh"),
   "vault.recover": () => "Set a new master password with the recovery key",
   "vault.password_changed": () => "Changed the master password",
   "vault.forget_device": () => "This computer asks for the password again",
@@ -33,7 +33,7 @@ const SENTENCES: Record<string, Say> = {
   "backup.restore": () => "Restored a backup",
   "sync.enable": () => "Turned sync on",
   "sync.disable": () => "Turned sync off",
-  "settings.auto_lock": () => "Changed when Hopr locks",
+  "settings.auto_lock": () => "Changed when Hopsh locks",
   "settings.hello": (_, e) =>
     /off$/.test(e.detail) ? "Turned Windows Hello off" : "Turned Windows Hello on",
   "settings.clipboard_clear": () => "Changed when copied passwords are cleared",

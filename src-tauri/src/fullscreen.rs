@@ -4,7 +4,7 @@
 //! normal one grows its frame), and each of them shows. Here the frame and the size change
 //! together, and going back puts the window exactly where it was.
 
-use hopr_core::AppError;
+use hopsh_core::AppError;
 use tauri::WebviewWindow;
 
 /// Go to full screen, or back to the window as it was.

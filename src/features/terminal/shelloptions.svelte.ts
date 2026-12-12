@@ -4,7 +4,7 @@ import { terminalChoice } from "$lib/design/themes";
 import type { ShellProfile } from "$lib/ipc";
 import { readJson, writeJson } from "$lib/storage";
 
-const KEY = "hopr.shells";
+const KEY = "hopsh.shells";
 
 export interface ShellOptions {
   /** Folder new terminals start in ("" = your home folder). */

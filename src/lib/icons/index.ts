@@ -1,4 +1,4 @@
-/** Hopr's icons, drawn by Lucide (ISC licence). Made by scripts/make-icons.mjs: don't edit. */
+/** Hopsh's icons, drawn by Lucide (ISC licence). Made by scripts/make-icons.mjs: don't edit. */
 import { icon } from "./icon";
 
 export type { IconProps } from "./icon";

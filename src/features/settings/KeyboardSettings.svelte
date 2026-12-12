@@ -34,7 +34,7 @@ const groups = $derived.by(() => {
   for (const r of rows) by.set(r.c.group, [...(by.get(r.c.group) ?? []), r]);
   return [...by];
 });
-/** Command id to the other commands on the same keys. Keys Hopr itself shares are meant to be. */
+/** Command id to the other commands on the same keys. Keys Hopsh itself shares are meant to be. */
 const clashes = $derived.by(() => {
   void version;
   const out = new Map<string, Command[]>();
@@ -83,7 +83,7 @@ function resetAll() {
   const before = shortcuts.overrides();
   shortcuts.replaceOverrides({});
   version++;
-  toast.success("All shortcuts are back to Hopr's own", {
+  toast.success("All shortcuts are back to Hopsh's own", {
     label: "Undo",
     run: () => {
       shortcuts.replaceOverrides(before);
@@ -130,7 +130,7 @@ function resetAll() {
     {/each}
   </Group>
 {:else}
-  <p class="none">{pressed ? "Nothing in Hopr uses these keys." : "No command matches."}</p>
+  <p class="none">{pressed ? "Nothing in Hopsh uses these keys." : "No command matches."}</p>
 {/each}
 </div>
 

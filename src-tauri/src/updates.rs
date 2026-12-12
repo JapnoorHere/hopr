@@ -1,12 +1,12 @@
 //! Signed auto-updates (U6). Every payload is checked against the public key in
 //! tauri.conf.json before it is installed; nothing is ever forced.
 //!
-//! `HOPR_UPDATE_ENDPOINT` replaces the release feed (local testing). It can't weaken
+//! `HOPSH_UPDATE_ENDPOINT` replaces the release feed (local testing). It can't weaken
 //! anything: the signature check still applies.
 
 use std::sync::Mutex;
 
-use hopr_core::{AppError, ErrorCode};
+use hopsh_core::{AppError, ErrorCode};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use tauri::{AppHandle, State};
@@ -43,7 +43,7 @@ pub async fn update_check(
     pending: State<'_, Pending>,
 ) -> Result<Option<UpdateInfo>, AppError> {
     let mut builder = app.updater_builder();
-    if let Ok(endpoint) = std::env::var("HOPR_UPDATE_ENDPOINT") {
+    if let Ok(endpoint) = std::env::var("HOPSH_UPDATE_ENDPOINT") {
         let url = endpoint
             .parse()
             .map_err(|e| err("Invalid update endpoint", e))?;

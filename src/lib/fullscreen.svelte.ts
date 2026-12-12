@@ -1,4 +1,4 @@
-/** Full screen of the current Hopr window: its state, its key, and the switch. */
+/** Full screen of the current Hopsh window: its state, its key, and the switch. */
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { flushSync } from "svelte";
 import { commands, inTauri } from "./ipc";

@@ -4,7 +4,7 @@ import { searchHighlight } from "$lib/design/highlight";
 import { family, familySpec, terminalColors } from "$lib/design/themes";
 import { FastSearch, type FindResults, patternFor } from "./fast-search";
 
-const THEME = familySpec(family("hopr"), { dark: true });
+const THEME = familySpec(family("hopsh"), { dark: true });
 const HIGHLIGHT = searchHighlight(terminalColors(THEME), THEME.accent);
 
 describe("patternFor", () => {

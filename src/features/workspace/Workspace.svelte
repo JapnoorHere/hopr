@@ -217,7 +217,7 @@ function drag(e: PointerEvent, d: Divider) {
   /* What you type goes here too. */
   .pane:has(:global([data-broadcasting])) .card::after {
     box-shadow: inset 0 0 0 2px var(--accent);
-    animation: hopr-breathe 1.1s var(--ease-in-out) infinite alternate;
+    animation: hopsh-breathe 1.1s var(--ease-in-out) infinite alternate;
   }
   :global(:root[data-motion="reduced"]) .pane .card::after {
     animation: none;

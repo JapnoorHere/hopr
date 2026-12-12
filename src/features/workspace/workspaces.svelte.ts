@@ -1,6 +1,6 @@
 /**
  * Workspaces (R6): save and reopen layouts, autosave the last session, and an optional
- * startup workspace. The backend combines the layouts from all full Hopr windows.
+ * startup workspace. The backend combines the layouts from all full Hopsh windows.
  */
 import { jumpTrail } from "$features/hosts/chain";
 import { library } from "$features/hosts/library.svelte";

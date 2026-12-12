@@ -1,5 +1,5 @@
 <script lang="ts">
-/** A theme to choose: a small Hopr window in its colours. */
+/** A theme to choose: a small Hopsh window in its colours. */
 import { type ThemeSpec, themeStyle } from "$lib/design/themes";
 import { Check } from "$lib/icons";
 

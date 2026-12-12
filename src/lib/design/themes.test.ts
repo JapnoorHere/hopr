@@ -21,8 +21,8 @@ import {
   themeTokens,
 } from "./themes";
 
-const dark = familySpec(family("hopr"), { dark: true });
-const light = familySpec(family("hopr"), { dark: false });
+const dark = familySpec(family("hopsh"), { dark: true });
+const light = familySpec(family("hopsh"), { dark: false });
 
 /** Every look the app itself can have, by a name for the test. */
 const LOOKS: [string, ThemeSpec][] = FAMILIES.flatMap((f) =>
@@ -102,7 +102,7 @@ describe("a theme is coloured by itself", () => {
         return C > 0.03 && H > 115 && H < 165;
       }).map((f) => f.id);
     for (const id of [...green(true), ...green(false)])
-      expect(["hopr", "moss", "everforest"]).toContain(id);
+      expect(["hopsh", "moss", "everforest"]).toContain(id);
   });
 
   it("never says it worked in the colour of an error", () => {

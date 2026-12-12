@@ -1,6 +1,6 @@
 # The calm green look: what the video shows, and the plan
 
-The reference is a 31 s recording of a website. Only its feel, colours, type and motion are used. Hopr's screens, navigation and flows stay as they are.
+The reference is a 31 s recording of a website. Only its feel, colours, type and motion are used. Hopsh's screens, navigation and flows stay as they are.
 
 ## Phase 0: what the frames show
 - **Frame and sheet:** `#F3F3F0` frame, `#FFFFFF` sheet with about 24 px corners and a 9 px gap. No outline and no shadow. Cards `#F3F3F0`, about 20 px corners, 7 px apart.
@@ -21,14 +21,14 @@ The reference is a 31 s recording of a website. Only its feel, colours, type and
 - The green edge takes as long as what it goes with: 0.65 s on the dark panel, 0.85 s with the slider, 1.4 s with the scrubber.
 - The ring at the pointer and the slow zoom belong to the recording, not to the design. They are not copied.
 
-## What goes where in Hopr
-| In the video | In Hopr |
+## What goes where in Hopsh
+| In the video | In Hopsh |
 |---|---|
 | Frame, sheet, cards | Side menu and window edge, the page, every `.panel` and card |
 | Round letter picture, black when selected | Server, profile and terminal pictures |
 | Selected row | Side menu, server rows, open terminals, lists |
 | Chip and two-tone title | First-run steps, unlock, profile picker, empty pages |
-| Letters from blurred to sharp, green edge | The same screens, once each time Hopr starts |
+| Letters from blurred to sharp, green edge | The same screens, once each time Hopsh starts |
 | Rising fill, counting number, changing label | "Right now" on a server (processor, memory, disk) |
 | Fill behind the knob, tick at the end | Connecting, file transfers |
 | Slide to confirm | The "Are you sure?" bar for things that can't be undone |
@@ -56,7 +56,7 @@ The reference is a 31 s recording of a website. Only its feel, colours, type and
 - Reduced motion keeps short fades. Effects stop while the window is hidden.
 
 ## Phases
-1. **Tokens.** Files: `lib/design/*`, icons. The new theme named Hopr is the default, light and dark, following Windows. The blue it replaces stays as "Azure". Test: contrast of all themes. Risk: a theme that turns unreadable, caught by the tests.
+1. **Tokens.** Files: `lib/design/*`, icons. The new theme named Hopsh is the default, light and dark, following Windows. The blue it replaces stays as "Azure". Test: contrast of all themes. Risk: a theme that turns unreadable, caught by the tests.
 2. **Controls and surfaces.** Files: `app.css`, `lib/ui/*`, page styles. Test: a picture of every screen in light, dark and each theme.
 3. **Hover, press, selection.** Files: `app.css`, `lib/motion.ts`, side menu, rows, tabs. Test: frames of each motion.
 4. **Reveals, connecting, loading, empty pages.** Files: first run, unlock, picker, connect card, tunnels, transfers. Risk: getting in the way of typing, so fields take focus at once.

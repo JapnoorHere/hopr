@@ -23,7 +23,7 @@ class Columns {
   widths = $state.raw<Widths>({});
 
   constructor(side: string) {
-    this.#key = `hopr.files.columns.${side}`;
+    this.#key = `hopsh.files.columns.${side}`;
     this.widths = readJson(this.#key, parse, {});
   }
 

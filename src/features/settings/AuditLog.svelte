@@ -37,7 +37,7 @@ const shown = $derived.by(() => {
 });
 
 function save() {
-  saveText(`hopr-audit-${new Date().toISOString().slice(0, 10)}.csv`, auditCsv(shown), "text/csv");
+  saveText(`hopsh-audit-${new Date().toISOString().slice(0, 10)}.csv`, auditCsv(shown), "text/csv");
 }
 </script>
 

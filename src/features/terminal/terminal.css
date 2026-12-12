@@ -1,4 +1,4 @@
-/* What Hopr draws inside xterm: the gliding cursor, search matches, command blocks. */
+/* What Hopsh draws inside xterm: the gliding cursor, search matches, command blocks. */
 /* The gliding cursor (glidecursor.ts): a layer over the text that slides between cells. */
 .glide-cursor {
   position: absolute;
@@ -81,28 +81,28 @@
   }
 }
 /* Around commands (blocklayer.ts): over the text, so every fill is thin. */
-.hopr-blocks {
+.hopsh-blocks {
   position: absolute;
   z-index: 4;
   pointer-events: none;
 }
-.hopr-block {
+.hopsh-block {
   position: absolute;
   right: -4px;
   left: -10px;
   border-radius: 10px;
   transition: background 120ms var(--ease-out);
 }
-.hopr-block.hot {
+.hopsh-block.hot {
   background: color-mix(in oklab, var(--text) 4%, transparent);
 }
-.hopr-block.bad {
+.hopsh-block.bad {
   background: color-mix(in oklab, var(--danger) 9%, transparent);
 }
-.hopr-block.bad.hot {
+.hopsh-block.bad.hot {
   background: color-mix(in oklab, var(--danger) 13%, transparent);
 }
-.hopr-block small {
+.hopsh-block small {
   position: absolute;
   top: 0;
   right: 12px;
@@ -112,29 +112,29 @@
   font-variant-numeric: tabular-nums;
   color: var(--text-muted);
 }
-.hopr-block.bad small {
+.hopsh-block.bad small {
   color: var(--danger);
 }
-.hopr-block.plain,
-.hopr-block.line {
+.hopsh-block.plain,
+.hopsh-block.line {
   border-radius: 0;
 }
-.hopr-block.line,
-.hopr-now.line {
+.hopsh-block.line,
+.hopsh-now.line {
   border-top: 1px solid color-mix(in oklab, var(--text-faint) 28%, transparent);
 }
 /* The prompt that waits for you. */
-.hopr-now {
+.hopsh-now {
   position: absolute;
   left: -11px;
   width: 3px;
   background: var(--accent);
   border-radius: 99px;
 }
-.at-root .hopr-now {
+.at-root .hopsh-now {
   background: var(--danger);
 }
-.hopr-now.plain {
+.hopsh-now.plain {
   right: -4px;
   left: -10px;
   width: auto;

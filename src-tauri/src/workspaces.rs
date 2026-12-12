@@ -3,8 +3,8 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use hopr_core::AppError;
-use hopr_core::model::Workspace;
+use hopsh_core::AppError;
+use hopsh_core::model::Workspace;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use tauri::{Manager, State, WebviewWindow};
@@ -47,7 +47,7 @@ pub async fn workspace_save(
     Ok(state.store.save_workspace(name, &layout_json).await?)
 }
 
-/// Tabs in a single full Hopr window, sent using the saved-workspace format.
+/// Tabs in a single full Hopsh window, sent using the saved-workspace format.
 #[derive(Deserialize)]
 pub(crate) struct WindowLayout {
     version: u32,

@@ -18,15 +18,16 @@ export const SECTIONS = [
   {
     id: "general",
     label: "General",
-    about: "How Hopr starts, where your terminals and the menu are, and opening it from elsewhere.",
+    about:
+      "How Hopsh starts, where your terminals and the menu are, and opening it from elsewhere.",
     icon: SlidersHorizontal,
     keywords:
-      "language sidebar side menu tabs top tray startup close quick terminal hotkey explorer right click command line hopr ssh server list recent",
+      "language sidebar side menu tabs top tray startup close quick terminal hotkey explorer right click command line hopsh ssh server list recent",
   },
   {
     id: "appearance",
     label: "Appearance",
-    about: "The colours of Hopr and its terminals, spacing and motion.",
+    about: "The colours of Hopsh and its terminals, spacing and motion.",
     icon: Palette,
     keywords:
       "theme dark light colour color custom terminal palette ansi density motion animation contrast own profile system",
@@ -42,7 +43,7 @@ export const SECTIONS = [
   {
     id: "keyboard",
     label: "Keyboard",
-    about: "The shortcuts for everything Hopr does.",
+    about: "The shortcuts for everything Hopsh does.",
     icon: Keyboard,
     keywords: "shortcuts keys bindings hotkeys",
   },
@@ -63,7 +64,7 @@ export const SECTIONS = [
   {
     id: "history",
     label: "History & recording",
-    about: "What Hopr remembers of your terminals.",
+    about: "What Hopsh remembers of your terminals.",
     icon: ClockCounterClockwise,
     keywords: "commands recording shell integration exclude notify clear",
   },
@@ -84,7 +85,7 @@ export const SECTIONS = [
   {
     id: "security",
     label: "Security",
-    about: "When Hopr locks, your password, and what happened.",
+    about: "When Hopsh locks, your password, and what happened.",
     icon: ShieldCheck,
     keywords: "vault lock password clipboard remember device audit log",
   },

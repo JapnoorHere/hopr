@@ -1,5 +1,5 @@
 /**
- * Keyboard shortcut registry (HOPR_PLAN T13). Commands register an id, title and default
+ * Keyboard shortcut registry (HOPSH_PLAN T13). Commands register an id, title and default
  * keys; the palette lists them; one window handler dispatches them. App shortcuts use
  * Ctrl+Shift (or Ctrl+Tab / Ctrl+digit / Ctrl+Alt+arrows) so the shell keeps plain Ctrl
  * combos like Ctrl+W, Ctrl+K and Ctrl+L.
@@ -152,7 +152,7 @@ export class Registry {
   }
 }
 
-const BINDINGS_KEY = "hopr.keybindings";
+const BINDINGS_KEY = "hopsh.keybindings";
 
 function parseOverrides(raw: unknown): Record<string, string[]> {
   if (!raw || typeof raw !== "object") return {};

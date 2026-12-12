@@ -1,8 +1,8 @@
 /*
- * Hopr design tokens. The ONLY place raw colors live (enforced by scripts/check-tokens.mjs).
+ * Hopsh design tokens. The ONLY place raw colors live (enforced by scripts/check-tokens.mjs).
  * A quiet frame holds one page. Few lines, hardly any shadow. Grey is idle; the soft fill (.mesh)
  * is only for what is active.
- * Theme colours come from themes.ts (set on the root at start-up); Hopr dark here is the first paint.
+ * Theme colours come from themes.ts (set on the root at start-up); Hopsh dark here is the first paint.
  */
 @import "./fonts.css";
 @import "./avatar.css";

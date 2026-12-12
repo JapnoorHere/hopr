@@ -47,7 +47,7 @@ jobs:
       - name: Bindings are up to date
         shell: bash
         run: |
-          cargo run -q -p hopr -- --export-bindings
+          cargo run -q -p hopsh -- --export-bindings
           git diff --exit-code src/lib/ipc/bindings.ts
 
       - name: Rust tests
@@ -55,7 +55,7 @@ jobs:
 
       # The app crate turns its tests off by default (webview DLLs), so they run with --lib.
       - name: Rust tests (app)
-        run: cargo test -p hopr --lib
+        run: cargo test -p hopsh --lib
 
       - name: Frontend lint, typecheck, tests, build
         shell: bash

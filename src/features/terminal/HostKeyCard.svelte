@@ -55,7 +55,7 @@ async function copy() {
     <div>
       <h2>Is this your server?</h2>
       <p class="say">
-        First time on <b>{target}</b>. Its key should match the one below. Hopr remembers it and warns you if it ever changes.
+        First time on <b>{target}</b>. Its key should match the one below. Hopsh remembers it and warns you if it ever changes.
       </p>
     </div>
     <div class="fp">

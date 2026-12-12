@@ -306,7 +306,7 @@
     background-repeat: no-repeat;
     cursor: pointer;
   }
-  /* While Hopr's menu (SelectMenu.svelte) is open. */
+  /* While Hopsh's menu (SelectMenu.svelte) is open. */
   select.input[data-menu-open] {
     background-color: var(--bg);
     border-color: var(--text);
@@ -482,15 +482,15 @@
   .skeleton {
     border-radius: var(--radius-sm);
     background: var(--surface-4);
-    animation: hopr-breathe 1.4s 200ms var(--ease-in-out) infinite alternate backwards;
+    animation: hopsh-breathe 1.4s 200ms var(--ease-in-out) infinite alternate backwards;
   }
 
   /* A label for work in progress. */
-  /* An SVG stroke that draws itself (check marks, the Hopr mark); set pathLength="1". */
+  /* An SVG stroke that draws itself (check marks, the Hopsh mark); set pathLength="1". */
   .draw {
     stroke-dasharray: 1;
     stroke-dashoffset: 1;
-    animation: hopr-draw var(--dur-story) var(--ease-out) forwards;
+    animation: hopsh-draw var(--dur-story) var(--ease-out) forwards;
   }
 }
 
@@ -499,12 +499,12 @@
   inherits: false;
   initial-value: 0deg;
 }
-@keyframes hopr-breathe {
+@keyframes hopsh-breathe {
   from {
     opacity: 0.35;
   }
 }
-@keyframes hopr-draw {
+@keyframes hopsh-draw {
   to {
     stroke-dashoffset: 0;
   }
@@ -550,22 +550,22 @@
 
 /* The window comes into view once at launch. */
 #app {
-  animation: hopr-app-in 240ms var(--ease-out) 1 backwards;
+  animation: hopsh-app-in 240ms var(--ease-out) 1 backwards;
 }
 /* After switching profile the page reloads behind a cover: no second start-up animation. */
 :root[data-switched] #app {
   animation: none;
 }
-@keyframes hopr-app-in {
+@keyframes hopsh-app-in {
   from {
     opacity: 0;
     transform: translateY(4px);
   }
 }
 :root[data-motion="reduced"] #app {
-  animation-name: hopr-fade-in;
+  animation-name: hopsh-fade-in;
 }
-@keyframes hopr-fade-in {
+@keyframes hopsh-fade-in {
   from {
     opacity: 0;
   }
@@ -586,9 +586,9 @@
 }
 :root[data-spread]::view-transition-new(root) {
   mix-blend-mode: normal;
-  animation: hopr-spread 520ms var(--ease-in-out);
+  animation: hopsh-spread 520ms var(--ease-in-out);
 }
-@keyframes hopr-spread {
+@keyframes hopsh-spread {
   from {
     clip-path: circle(0 at var(--spread-x) var(--spread-y));
   }

@@ -159,8 +159,8 @@ $effect(() => {
   <div class="two">
     <label class="part">
       <span class="name">Folder <em>optional</em></span>
-      <input class="input" value={now.folder} placeholder="Ops/Postgres" list="hopr-snippet-folders" aria-label="Command folder" oninput={(e) => edit({ folder: e.currentTarget.value })} />
-      <datalist id="hopr-snippet-folders">{#each folders as f (f)}<option value={f}></option>{/each}</datalist>
+      <input class="input" value={now.folder} placeholder="Ops/Postgres" list="hopsh-snippet-folders" aria-label="Command folder" oninput={(e) => edit({ folder: e.currentTarget.value })} />
+      <datalist id="hopsh-snippet-folders">{#each folders as f (f)}<option value={f}></option>{/each}</datalist>
     </label>
     <label class="part">
       <span class="name">Tags <em>optional</em></span>

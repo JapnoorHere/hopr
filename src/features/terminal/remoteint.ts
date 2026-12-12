@@ -1,12 +1,12 @@
 /**
- * Shell integration on servers. Nothing is installed there: with your permission, Hopr types
+ * Shell integration on servers. Nothing is installed there: with your permission, Hopsh types
  * one line into the shell after connecting (kept out of its history) and wipes it from the
  * screen. The answer is remembered per saved host on this device.
  */
 import { readJson, writeJson } from "$lib/storage";
 import { SNIPPETS } from "./shellint";
 
-const KEY = "hopr.integrate.hosts";
+const KEY = "hopsh.integrate.hosts";
 
 const parse = (raw: unknown): Record<string, boolean> =>
   raw && typeof raw === "object"
@@ -49,9 +49,9 @@ export function typedLine(kind: PromptKind, col: number, cols: number, gap = fal
   const rowsOf = (length: number) => Math.ceil((col + length) / Math.max(1, cols));
   if (kind === "pwsh") {
     const wipe = (rows: number) => `; [Console]::Write("$([char]27)[${rows}A\`r$([char]27)[J")`;
-    const body = ` ${gap ? "$env:HOPR_GAP=1; " : ""}${SNIPPETS.pwsh}`;
+    const body = ` ${gap ? "$env:HOPSH_GAP=1; " : ""}${SNIPPETS.pwsh}`;
     return `${body}${wipe(rowsOf(body.length + wipe(10).length))}\r`;
   }
-  const body = ` ${gap ? "HOPR_GAP=1; " : ""}if [ -n "$ZSH_VERSION" ]; then ${SNIPPETS.zsh}; elif [ -n "$BASH_VERSION" ]; then ${SNIPPETS.bash}; fi; printf '\\r\\e[%dA\\e[J' `;
+  const body = ` ${gap ? "HOPSH_GAP=1; " : ""}if [ -n "$ZSH_VERSION" ]; then ${SNIPPETS.zsh}; elif [ -n "$BASH_VERSION" ]; then ${SNIPPETS.bash}; fi; printf '\\r\\e[%dA\\e[J' `;
   return `${body}${rowsOf(body.length + 2)}\r`;
 }

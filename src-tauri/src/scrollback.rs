@@ -4,7 +4,7 @@
 
 use std::path::PathBuf;
 
-use hopr_core::{AppError, ErrorCode};
+use hopsh_core::{AppError, ErrorCode};
 use tauri::State;
 
 use crate::state::AppState;

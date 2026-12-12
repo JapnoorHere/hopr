@@ -22,7 +22,7 @@ let { title, onclose, width = "440px", widthKey, tools, footer, children }: Prop
 
 // Resizable: drag the left edge. The width is kept per drawer (by title) on this device.
 // svelte-ignore state_referenced_locally
-const KEY = `hopr.drawer.width.${widthKey ?? title}`;
+const KEY = `hopsh.drawer.width.${widthKey ?? title}`;
 const MIN = 340;
 const saved = Number(readText(KEY));
 let stored = $state<number | null>(saved >= MIN ? saved : null);

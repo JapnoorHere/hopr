@@ -18,7 +18,7 @@ const differs = (a: Appearance, b: Appearance) =>
   a.safe !== b.safe ||
   a.contrast !== b.contrast;
 
-/** How Hopr looks: one look for every window and every profile. */
+/** How Hopsh looks: one look for every window and every profile. */
 class AppearanceStore {
   current = $state<Appearance>(loadAppearance());
   /** The system is in dark mode (for looks that follow it). */

@@ -1,5 +1,5 @@
 <script lang="ts">
-/** Ctrl+R in a terminal (a setting): search every command Hopr remembers, not one shell's. */
+/** Ctrl+R in a terminal (a setting): search every command Hopsh remembers, not one shell's. */
 import { onMount } from "svelte";
 import LinePicker, { type Place } from "$features/terminal/LinePicker.svelte";
 import { type CommandRecord, commands } from "$lib/ipc";

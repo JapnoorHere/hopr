@@ -2,8 +2,8 @@
 
 use std::path::PathBuf;
 
-use hopr_core::{AppError, ErrorCode};
-use hopr_store::TrustKey;
+use hopsh_core::{AppError, ErrorCode};
+use hopsh_store::TrustKey;
 
 use super::*;
 
@@ -21,7 +21,7 @@ pub async fn import_known_hosts(state: S<'_>) -> Result<ImportSummary, AppError>
     let path = home_dir()?.join(".ssh").join("known_hosts");
     let text = std::fs::read_to_string(&path)
         .map_err(|_| AppError::invalid(format!("There is no {}", path.display())))?;
-    let parsed = hopr_import::parse_known_hosts(&text);
+    let parsed = hopsh_import::parse_known_hosts(&text);
     let mut summary = ImportSummary {
         warnings: parsed.warnings,
         ..ImportSummary::default()

@@ -1,6 +1,6 @@
 /**
  * English messages: the source of truth for message keys. `{name}` placeholders are
- * filled by `t()`. Keep messages short and in sentence case (HOPR_PLAN §10).
+ * filled by `t()`. Keep messages short and in sentence case (HOPSH_PLAN §10).
  */
 export const en = {
   "rail.primary": "Primary",

@@ -1,6 +1,6 @@
-# Hopr 0.1.0: issues before the first release
+# Hopsh 0.1.0: issues before the first release
 
-Found on 22 December 2026 by running a separate debug build of Hopr on Windows 11 (its own data folder; the installed app wasn't touched), plus code review, theme measurements and web research. Commit `38f35ff`. The redesign is in [REVAMP-PLAN.md](REVAMP-PLAN.md).
+Found on 22 December 2026 by running a separate debug build of Hopsh on Windows 11 (its own data folder; the installed app wasn't touched), plus code review, theme measurements and web research. Commit `38f35ff`. The redesign is in [REVAMP-PLAN.md](REVAMP-PLAN.md).
 
 **How sure:** *Seen* = reproduced in the running app. *Measured* = calculated from the real colours or sizes. *Code* = read in the source, not triggered.
 
@@ -52,7 +52,7 @@ Found on 22 December 2026 by running a separate debug build of Hopr on Windows 1
 ### 8. CI is red, and partly by luck green
 *Seen on GitHub.* None of the last six runs on `main` passed (four failed, two were cancelled).
 - `cargo-deny` fails in all three runs I opened. Its log needs a GitHub login to read. Likely the Linux GTK3 crates that Tauri brings in, which RustSec marks unmaintained; confirm in the log.
-- "Rust format + clippy" fails on macOS and Linux. Locally `cargo fmt --check` fails at `crates/hopr-store/src/history.rs:383`.
+- "Rust format + clippy" fails on macOS and Linux. Locally `cargo fmt --check` fails at `crates/hopsh-store/src/history.rs:383`.
 - **The Windows job hides failures:** PowerShell reports only the last command of a step, so the same format error passes there, and a failing `cargo test --workspace` would too.
 
 **Fix:** run `cargo fmt --all`; one command per step, or `shell: bash`; read the deny log and add dated, explained exceptions only for advisories Tauri itself brings ([example](https://rustsec.org/advisories/RUSTSEC-2024-0411.html)).
@@ -100,10 +100,10 @@ Found on 22 December 2026 by running a separate debug build of Hopr on Windows 1
 | 33 | Settings | Quick terminal "slides down from the top of the screen". It opens as a normal centred window | Seen | Fix the text now; build the slide later |
 | 34 | Settings | Headings repeat ("Security", "SECURITY"), "Desktop" touches the text above, actions look like plain text | Seen | Plan §6.14 |
 | 35 | Hosts | Group names you typed are shown in capitals | Seen | Show them as typed |
-| 36 | Window | Closing the window hides Hopr in the tray, and nothing tells you | Code | One notification the first time, with "Quit instead" |
-| 37 | Terminal | `TERM_PROGRAM` isn't set, so programs can't recognise Hopr | Seen | Set `TERM_PROGRAM=Hopr` and `TERM_PROGRAM_VERSION` |
+| 36 | Window | Closing the window hides Hopsh in the tray, and nothing tells you | Code | One notification the first time, with "Quit instead" |
+| 37 | Terminal | `TERM_PROGRAM` isn't set, so programs can't recognise Hopsh | Seen | Set `TERM_PROGRAM=Hopsh` and `TERM_PROGRAM_VERSION` |
 | 38 | History | Typing at a hidden password prompt saves a row of `******` as a command. The password itself isn't saved | Seen | Skip lines made only of `*` or `•` |
-| 39 | Files | Any second copy of Hopr (portable, test, dev) deletes the first one's open "Edit locally" files at start: they share `%TEMP%\hopr-edit` | Code | A folder per process or data folder |
+| 39 | Files | Any second copy of Hopsh (portable, test, dev) deletes the first one's open "Edit locally" files at start: they share `%TEMP%\hopsh-edit` | Code | A folder per process or data folder |
 | 40 | Language | German is offered, but about 47 texts are translated | Code | Hide it until it is complete, or label it "partial" |
 | 41 | Size | All JavaScript loads at once: 1.26 MB (343 KB compressed) | Measured | Load Settings, Files, Replay and Onboarding on demand |
 
@@ -120,7 +120,7 @@ Checked in the running app, so don't break it: full-screen programs restore the 
 | `pnpm audit --prod` | No known vulnerabilities |
 | `cargo fmt --check` | **Fails** (#8) |
 | Rust tests | 165 of 165 pass |
-| Release build (Windows, no installer) | Succeeds without warnings: 12.2 MB `hopr.exe`. Not started or speed-tested |
+| Release build (Windows, no installer) | Succeeds without warnings: 12.2 MB `hopsh.exe`. Not started or speed-tested |
 | Clippy | Passes in the Windows CI job for this commit; not run to the end locally |
 | End-to-end suite | 74 of 84 on the first run, while the compiler was running. Rerun on a quiet machine: 4 of the 10 failures passed, and 2 more passed in separate checks |
 

@@ -1,9 +1,9 @@
 //! SSH keys and known hosts: generate, import, certificates, deploy to a host, rename, delete.
 
-use hopr_core::AppError;
-use hopr_core::model::{CertificateInfo, KeyAlgorithm, KnownHost, SshKeyInfo};
-use hopr_ssh::keys::{DEPLOY_COMMAND, DeployResult, deploy_outcome, deploy_script};
-use hopr_store::NewKey;
+use hopsh_core::AppError;
+use hopsh_core::model::{CertificateInfo, KeyAlgorithm, KnownHost, SshKeyInfo};
+use hopsh_ssh::keys::{DEPLOY_COMMAND, DeployResult, deploy_outcome, deploy_script};
+use hopsh_store::NewKey;
 use secrecy::SecretString;
 use serde::{Deserialize, Serialize};
 use specta::Type;
@@ -36,7 +36,7 @@ pub async fn key_set_certificate(
         Some(c) if c.len() > 64 * 1024 => {
             return Err(AppError::invalid("That certificate is too large"));
         }
-        Some(c) => Some(hopr_ssh::keys::parse_certificate(c, &key.public_key)?.1),
+        Some(c) => Some(hopsh_ssh::keys::parse_certificate(c, &key.public_key)?.1),
         None => None,
     };
     state
@@ -88,9 +88,9 @@ pub async fn key_deploy(
     let script = deploy_script(&key.public_key)?;
     let password = password.filter(|p| !p.is_empty()).map(SecretString::from);
     let route = sessions::host_route(state.inner(), &host_id, password).await?;
-    let params = route.quiet(hopr_ssh::SessionHooks::default());
+    let params = route.quiet(hopsh_ssh::SessionHooks::default());
     let who = Some((host.id.as_str(), host.label.as_str()));
-    let result = match hopr_ssh::exec(params, DEPLOY_COMMAND, script.as_bytes()).await {
+    let result = match hopsh_ssh::exec(params, DEPLOY_COMMAND, script.as_bytes()).await {
         Ok(out) => deploy_outcome(out.exit_status, &out.stdout, &out.stderr),
         Err(e) => Err(e),
     };
@@ -129,7 +129,7 @@ pub async fn key_deploy(
     })
 }
 
-pub(crate) fn new_key(label: String, k: hopr_ssh::keys::ParsedKey) -> NewKey {
+pub(crate) fn new_key(label: String, k: hopsh_ssh::keys::ParsedKey) -> NewKey {
     NewKey {
         label,
         algorithm: k.algorithm,
@@ -151,9 +151,10 @@ pub async fn key_generate(
 ) -> Result<SshKeyInfo, AppError> {
     let vault = state.vault()?;
     let label = label_ok(&label)?;
-    let parsed = tokio::task::spawn_blocking(move || hopr_ssh::keys::generate(algorithm, &comment))
-        .await
-        .map_err(task_err)??;
+    let parsed =
+        tokio::task::spawn_blocking(move || hopsh_ssh::keys::generate(algorithm, &comment))
+            .await
+            .map_err(task_err)??;
     Ok(state.store.add_key(&vault, new_key(label, parsed)).await?)
 }
 
@@ -173,7 +174,7 @@ pub async fn key_import(
             "That file is too large to be a private key",
         ));
     }
-    let parsed = hopr_ssh::keys::import(&text, passphrase.as_deref())?;
+    let parsed = hopsh_ssh::keys::import(&text, passphrase.as_deref())?;
     Ok(state.store.add_key(&vault, new_key(label, parsed)).await?)
 }
 

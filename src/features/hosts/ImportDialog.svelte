@@ -79,7 +79,7 @@ function indeterminate(node: HTMLInputElement, on: boolean) {
 
     <div class="body">
       {#if im.step === "choose"}
-        <p class="lead">Where are your servers now? Passwords stay where they are: Hopr asks for them when you first connect.</p>
+        <p class="lead">Where are your servers now? Passwords stay where they are: Hopsh asks for them when you first connect.</p>
         <div class="sources">
           {#each sources as s (s.id)}
             {@const n = countOf(s)}
@@ -107,7 +107,7 @@ function indeterminate(node: HTMLInputElement, on: boolean) {
       {:else if im.step === "review"}
         <p class="lead">
           {rows.length} session{rows.length === 1 ? "" : "s"} from {sourceName(im.source)}.
-          {#if im.twins}{im.twins} {im.twins === 1 ? "is" : "are"} saved in Hopr already.{/if}
+          {#if im.twins}{im.twins} {im.twins === 1 ? "is" : "are"} saved in Hopsh already.{/if}
         </p>
         {#if im.twins}
           <div class="twins" transition:expand>

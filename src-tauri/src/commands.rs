@@ -1,6 +1,6 @@
 //! IPC commands. Keep each one thin: validate, delegate, map errors.
 
-use hopr_core::AppInfo;
+use hopsh_core::AppInfo;
 
 /// Version and platform of the running build.
 #[tauri::command]

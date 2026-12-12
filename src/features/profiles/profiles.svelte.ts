@@ -28,9 +28,9 @@ interface Opening {
   fade: number;
 }
 declare global {
-  var hoprCover: ((to: Opening, arriving: boolean) => () => void) | undefined;
+  var hopshCover: ((to: Opening, arriving: boolean) => () => void) | undefined;
   /** After a switch: takes the "Opening" screen away. */
-  var hoprArrived: (() => void) | undefined;
+  var hopshArrived: (() => void) | undefined;
 }
 const FADE_MS = 140;
 
@@ -118,7 +118,7 @@ class ProfilesStore {
     if (this.switching) return { ok: true as const, data: null };
     this.switching = id;
     const to = this.#opening(id);
-    const uncover = globalThis.hoprCover?.(to, false);
+    const uncover = globalThis.hopshCover?.(to, false);
     await new Promise((r) => setTimeout(r, to.fade));
     const r = wrap(await commands.profileSwitch(id));
     // It can fail before anything changed, or once the other profile is the open one.

@@ -2,9 +2,9 @@
 
 use std::time::{Duration, Instant};
 
-use hopr_core::model::{BulkEdit, Group, Host, HostInput, Protocol};
-use hopr_core::{AppError, ErrorCode};
-use hopr_import::export::{ExportHost, to_csv, to_ssh_config};
+use hopsh_core::model::{BulkEdit, Group, Host, HostInput, Protocol};
+use hopsh_core::{AppError, ErrorCode};
+use hopsh_import::export::{ExportHost, to_csv, to_ssh_config};
 use secrecy::ExposeSecret;
 use serde::{Deserialize, Serialize};
 use specta::Type;
@@ -95,8 +95,8 @@ pub async fn host_test(
         }
         Protocol::Ssh => {
             let route = sessions::draft_route(state.inner(), id.as_deref(), &input).await?;
-            let params = route.quiet(hopr_ssh::SessionHooks::default());
-            match hopr_ssh::connect_quiet(&params).await {
+            let params = route.quiet(hopsh_ssh::SessionHooks::default());
+            match hopsh_ssh::connect_quiet(&params).await {
                 Ok(c) => c.disconnect().await,
                 Err(e) if e.code == ErrorCode::NeedsPerson => {
                     return Ok(HostTest {
@@ -299,7 +299,7 @@ pub async fn host_wake(state: S<'_>, id: String) -> Result<(), AppError> {
     let mac = h.options.wake_address().ok_or_else(|| {
         AppError::invalid(format!("{} has no wake address. Add it in Edit", h.label))
     })?;
-    hopr_ssh::wake(&h.hostname, mac).await.map_err(|e| {
+    hopsh_ssh::wake(&h.hostname, mac).await.map_err(|e| {
         AppError::new(
             ErrorCode::ConnectFailed,
             format!("Couldn't send a wake-up packet to {}", h.label),

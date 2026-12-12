@@ -4,7 +4,7 @@ import { sessions } from "$features/terminal/session.svelte";
 import { type ConfigHost, commands, type Host, inTauri } from "$lib/ipc";
 import { library } from "./library.svelte";
 
-/** The ones you haven't saved in Hopr, by name or by where they lead. */
+/** The ones you haven't saved in Hopsh, by name or by where they lead. */
 export function unsaved(configs: ConfigHost[], hosts: Host[]): ConfigHost[] {
   const names = new Set(hosts.map((h) => h.label.toLowerCase()));
   const places = new Set(hosts.map((h) => `${h.username}@${h.hostname.toLowerCase()}:${h.port}`));

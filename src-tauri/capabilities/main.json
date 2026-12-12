@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "main",
-  "description": "Least-privilege capability for Hopr windows (main, quick terminal, torn-off tabs)",
+  "description": "Least-privilege capability for Hopsh windows (main, quick terminal, torn-off tabs)",
   "windows": [
     "main",
     "quick",

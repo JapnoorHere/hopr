@@ -14,14 +14,14 @@ Biome, svelte-check and clippy clean.
 
 | Area | Files | Lines |
 |---|---|---|
-| `crates/hopr-core` | 11 | 2,031 |
-| `crates/hopr-devsshd` | 1 | 775 |
-| `crates/hopr-import` | 7 | 1,524 |
-| `crates/hopr-sftp` | 4 | 1,277 |
-| `crates/hopr-ssh` | 13 | 4,594 |
-| `crates/hopr-store` | 14 | 3,875 |
-| `crates/hopr-term` | 5 | 1,061 |
-| `crates/hopr-vault` | 1 | 385 |
+| `crates/hopsh-core` | 11 | 2,031 |
+| `crates/hopsh-devsshd` | 1 | 775 |
+| `crates/hopsh-import` | 7 | 1,524 |
+| `crates/hopsh-sftp` | 4 | 1,277 |
+| `crates/hopsh-ssh` | 13 | 4,594 |
+| `crates/hopsh-store` | 14 | 3,875 |
+| `crates/hopsh-term` | 5 | 1,061 |
+| `crates/hopsh-vault` | 1 | 385 |
 | `src-tauri/src` | 35 | 7,564 |
 | `src/App.svelte` | 1 | 292 |
 | `src/features/broadcast` | 2 | 117 |
@@ -60,7 +60,7 @@ Biome, svelte-check and clippy clean.
 | `src/main.ts` | 1 | 45 |
 | **Total** | **253** | **45,300** |
 
-## `crates/hopr-core`
+## `crates/hopsh-core`
 
 | File | Lines | Status |
 |---|---|---|
@@ -76,13 +76,13 @@ Biome, svelte-check and clippy clean.
 | `src/model/tunnels.rs` | 122 | ✓ |
 | `src/session.rs` | 399 | ✓ |
 
-## `crates/hopr-devsshd`
+## `crates/hopsh-devsshd`
 
 | File | Lines | Status |
 |---|---|---|
 | `src/main.rs` | 775 | Dev-only test SSH server; low priority. |
 
-## `crates/hopr-import`
+## `crates/hopsh-import`
 
 | File | Lines | Status |
 |---|---|---|
@@ -94,7 +94,7 @@ Biome, svelte-check and clippy clean.
 | `src/foreign/securecrt.rs` | 141 | ✓ |
 | `src/lib.rs` | 514 | **OK** 405 lines of code, the rest tests. |
 
-## `crates/hopr-sftp`
+## `crates/hopsh-sftp`
 
 | File | Lines | Status |
 |---|---|---|
@@ -103,7 +103,7 @@ Biome, svelte-check and clippy clean.
 | `src/transfer.rs` | 157 | ✓ |
 | `tests/sftp.rs` | 370 | ✓ test |
 
-## `crates/hopr-ssh`
+## `crates/hopsh-ssh`
 
 | File | Lines | Status |
 |---|---|---|
@@ -121,7 +121,7 @@ Biome, svelte-check and clippy clean.
 | `src/totp.rs` | 67 | ✓ |
 | `tests/session.rs` | 1359 | Integration tests against a real SSH server; size is fine for tests. |
 
-## `crates/hopr-store`
+## `crates/hopsh-store`
 
 | File | Lines | Status |
 |---|---|---|
@@ -140,7 +140,7 @@ Biome, svelte-check and clippy clean.
 | `src/tunnels.rs` | 243 | ✓ |
 | `src/workspaces.rs` | 172 | ✓ |
 
-## `crates/hopr-term`
+## `crates/hopsh-term`
 
 | File | Lines | Status |
 |---|---|---|
@@ -150,7 +150,7 @@ Biome, svelte-check and clippy clean.
 | `tests/spawn.rs` | 54 | ✓ test |
 | `tests/telnet.rs` | 139 | ✓ test |
 
-## `crates/hopr-vault`
+## `crates/hopsh-vault`
 
 | File | Lines | Status |
 |---|---|---|
@@ -454,7 +454,7 @@ Biome, svelte-check and clippy clean.
 
 | File | Lines | Status |
 |---|---|---|
-| `HoprMark.svelte` | 111 | ✓ |
+| `HopshMark.svelte` | 111 | ✓ |
 
 ## `src/lib/ipc`
 

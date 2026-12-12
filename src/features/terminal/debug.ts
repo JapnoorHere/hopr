@@ -30,7 +30,7 @@ import { sessions } from "./session.svelte";
 
 export function installDebugHooks() {
   Object.assign(window, {
-    __hopr: {
+    __hopsh: {
       /** The stores the page itself uses. */
       stores: {
         sessions,
@@ -197,7 +197,9 @@ export function installDebugHooks() {
         };
       },
       exitMarks: () =>
-        [...document.querySelectorAll<HTMLElement>(".hopr-block")].map((e) => e.dataset.exit ?? ""),
+        [...document.querySelectorAll<HTMLElement>(".hopsh-block")].map(
+          (e) => e.dataset.exit ?? "",
+        ),
       jumpPrompt: (dir: -1 | 1) => sessions.active?.jumpPrompt(dir),
       toggleRecording: () => sessions.active?.toggleRecording() ?? "no session",
       history: async (tab: HistoryTab, query = "") => {

@@ -1,5 +1,5 @@
 <script lang="ts">
-/** A terminal at hand from any app: Hopr's side menu and sheet, small. */
+/** A terminal at hand from any app: Hopsh's side menu and sheet, small. */
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { untrack } from "svelte";
 import CloseGuard from "$features/terminal/CloseGuard.svelte";
@@ -18,7 +18,7 @@ import {
 import Workspace from "$features/workspace/Workspace.svelte";
 import { fullscreen } from "$lib/fullscreen.svelte";
 import { CaretDown, GearSix, LockSimple, Plus } from "$lib/icons";
-import HoprMark from "$lib/icons/HoprMark.svelte";
+import HopshMark from "$lib/icons/HopshMark.svelte";
 import { commands, events, inTauri, type ShellProfile } from "$lib/ipc";
 import { follow } from "$lib/ipc/listen";
 import { shortcuts } from "$lib/shortcuts";
@@ -93,12 +93,12 @@ $effect(() => {
   return follow(events.tabJoinEvent(getCurrentWindow()), ({ to }) => sessions.joinTo(to));
 });
 
-// Settings closes when Hopr locks (and can't open while it's locked).
+// Settings closes when Hopsh locks (and can't open while it's locked).
 $effect(() => {
   if (!vault.unlocked && shell.drawer === "settings") shell.closeTop();
 });
 
-// The first tab opens straight away (local shells don't need Hopr unlocked); closing the last
+// The first tab opens straight away (local shells don't need Hopsh unlocked); closing the last
 // one closes the window.
 $effect(() => {
   if (!handoffReady) return;
@@ -156,7 +156,7 @@ function onkeydown(e: KeyboardEvent) {
 }
 
 const preferred = $derived(shells.find((s) => s.id === chosen) ?? shells[0]);
-/** As in Hopr: the menu at the side, unless tabs were asked for on top. Full screen has only the bar. */
+/** As in Hopsh: the menu at the side, unless tabs were asked for on top. Full screen has only the bar. */
 const onTop = $derived(layout.current.tabsOnTop || fullscreen.on);
 const front = $derived(sessions.activeTab);
 const terminalFullscreen = $derived(
@@ -204,8 +204,8 @@ const terminalFullscreen = $derived(
         class="bar"
         data-tauri-drag-region={fullscreen.on ? undefined : ""}
       >
-        <div class="grid w-12 shrink-0 place-items-center" data-tauri-drag-region={fullscreen.on ? undefined : ""} title="Hopr quick terminal">
-          <HoprMark size={20} />
+        <div class="grid w-12 shrink-0 place-items-center" data-tauri-drag-region={fullscreen.on ? undefined : ""} title="Hopsh quick terminal">
+          <HopshMark size={20} />
         </div>
         <TabStrip {newTab} />
         <div class="min-w-0 flex-1" data-tauri-drag-region={fullscreen.on ? undefined : ""}></div>
@@ -215,12 +215,12 @@ const terminalFullscreen = $derived(
         <button
           type="button"
           class="btn-ghost btn-sm my-auto"
-          title={vault.unlocked ? undefined : "Hopr is locked; these shells keep running"}
+          title={vault.unlocked ? undefined : "Hopsh is locked; these shells keep running"}
           onclick={() => commands.mainShow()}
         >
-          {#if vault.unlocked}Open Hopr{:else}<LockSimple size={18} /> Unlock Hopr{/if}
+          {#if vault.unlocked}Open Hopsh{:else}<LockSimple size={18} /> Unlock Hopsh{/if}
         </button>
-        <!-- Some settings need the vault: Settings is there while Hopr is unlocked. -->
+        <!-- Some settings need the vault: Settings is there while Hopsh is unlocked. -->
         {#if vault.unlocked}
           <div class="flex shrink-0 items-center pr-1">
             <IconButton label="Settings" shortcut="Ctrl+," size={36} tip="bottom-end" onclick={() => shell.toggle("settings")}>
@@ -235,7 +235,7 @@ const terminalFullscreen = $derived(
     <QuickRail {shells} {preferred} {hotkey} onopen={open} />
     <div class="controls"><WindowControls /></div>
   {/if}
-  <!-- Locking Hopr never touches the shells here: they stay mounted and keep running. -->
+  <!-- Locking Hopsh never touches the shells here: they stay mounted and keep running. -->
   <main class="sheet">
     {#if !onTop && front && !error}
       <header class="name-bar" data-tauri-drag-region>

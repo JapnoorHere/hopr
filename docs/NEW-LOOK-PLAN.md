@@ -1,12 +1,12 @@
-# Hopr: complete revamp in the new professional look
+# Hopsh: complete revamp in the new professional look
 
-Based on the `hopr-pro.html` mockup you liked. It replaces the earlier plan. No app code changes until you say start.
+Based on the `hopsh-pro.html` mockup you liked. It replaces the earlier plan. No app code changes until you say start.
 
 ## Main decisions
 - **Every feature stays.** Only duplicate controls go. This replaces the earlier idea of removing Profiles, Recording, Workspaces and Server health.
 - **No saved data is lost.** Servers, keys, history, settings, shortcuts and backups keep working.
 - **The backend stays**, apart from bug fixes and the small additions a screen needs.
-- **Work happens on a branch, `new-look`,** and is tested in a separate copy of Hopr. Your installed Hopr is never touched.
+- **Work happens on a branch, `new-look`,** and is tested in a separate copy of Hopsh. Your installed Hopsh is never touched.
 - **All 35 current themes go.** New ones replace them.
 
 ## 1. Design rules
@@ -19,12 +19,12 @@ Based on the `hopr-pro.html` mockup you liked. It replaces the earlier plan. No 
 - **Never colour alone:** status always has a word or shape too.
 
 ## 2. Themes
-- **One recipe makes a whole theme:** background tint, accent, contrast, and light or dark. Everything else is calculated, the way [Linear is said to do it](https://astro-thedjpetersen-com.pages.dev/thoughts/linear-theme). Hopr already works partly like this, so I extend it.
-- **Six new themes, each in light and dark:** Hopr (blue, default), Graphite (no colour), Ocean (teal), Forest (green), Plum (purple), Amber (warm). Dark also has a **pure black** option.
+- **One recipe makes a whole theme:** background tint, accent, contrast, and light or dark. Everything else is calculated, the way [Linear is said to do it](https://astro-thedjpetersen-com.pages.dev/thoughts/linear-theme). Hopsh already works partly like this, so I extend it.
+- **Six new themes, each in light and dark:** Hopsh (blue, default), Graphite (no colour), Ocean (teal), Forest (green), Plum (purple), Amber (warm). Dark also has a **pure black** option.
 - **Follow Windows** is on for new installs. High contrast works with any theme.
-- **Make your own:** pick a tint and an accent and see the real app change live. Hopr corrects colours that would be hard to read. Export and import as a file.
+- **Make your own:** pick a tint and an accent and see the real app change live. Hopsh corrects colours that would be hard to read. Export and import as a file.
 - **Terminal colours** match the theme, or pick a well-known set (Dracula, Nord, Solarized, Gruvbox, Catppuccin, Tokyo Night) for the terminal only.
-- **Moving over:** an old light theme becomes Hopr light, an old dark one Hopr dark. Your custom theme is kept.
+- **Moving over:** an old light theme becomes Hopsh light, an old dark one Hopsh dark. Your custom theme is kept.
 - **Adding a theme later** takes one short entry. Tests check every colour pair in every theme.
 
 ## 3. Movement and small interactions
@@ -33,7 +33,7 @@ Based on the `hopr-pro.html` mockup you liked. It replaces the earlier plan. No 
 - **Moving between things:** the selected pill slides in the side menu; dialogs grow from the button that opened them; rows close up smoothly after a delete, with Undo.
 - **Feedback:** buttons press in slightly, Copy turns into a tick, a wrong password shakes once, a sent file's ring closes into a tick.
 - **Loading:** quiet placeholder rows only after 200 ms, so fast things never flicker.
-- "Less motion" in Windows or in Hopr turns movement into short fades.
+- "Less motion" in Windows or in Hopsh turns movement into short fades.
 
 ## 4. The frame
 - **Side menu:** New connection, Search, Home, Files, Tunnels, Commands, History, Keys; then **Open** (your terminals); then Settings, Lock and the profile picture. It folds to icons, and folds by itself in narrow windows.
@@ -60,7 +60,7 @@ Based on the `hopr-pro.html` mockup you liked. It replaces the earlier plan. No 
 - Fills the page in the theme's own colours. Each finished command shows its result, time taken, and Copy and Run again on hover.
 - **Command box** at the bottom, with suggestions from history, saved commands and folders. It appears only when the server's shell reports its prompt.
 - It steps aside for vim, htop, password questions and unknown shells, and you can always type straight in the terminal. One switch turns it off.
-- Tab accepts Hopr's suggestion; with none, your text goes to the real shell so its own completion works.
+- Tab accepts Hopsh's suggestion; with none, your text goes to the real shell so its own completion works.
 - Also redrawn: find bar, split panes and their headers, selection buttons, right-click menu, links, paste and danger questions, quick fixes, jump to latest, keyboard selection, reconnecting, ended, drop a file, typing in all panes.
 
 **Files:** one server as a table, or two sides for moving. Path you can click or type, preview, permissions, rename, compare, edit on this computer. Transfers sit in one small card bottom right that opens into the full list; finished ones clear themselves, failed ones offer Try again. Existing files are asked about once: Replace, Keep both, Skip.

@@ -2397,19 +2397,19 @@ dependencies = [
 ]
 
 [[package]]
-name = "hopr"
+name = "hopsh"
 version = "0.1.0"
 dependencies = [
  "arboard",
  "base64 0.22.1",
  "data-encoding",
- "hopr-core",
- "hopr-import",
- "hopr-sftp",
- "hopr-ssh",
- "hopr-store",
- "hopr-term",
- "hopr-vault",
+ "hopsh-core",
+ "hopsh-import",
+ "hopsh-sftp",
+ "hopsh-ssh",
+ "hopsh-store",
+ "hopsh-term",
+ "hopsh-vault",
  "keyring",
  "secrecy",
  "serde",
@@ -2437,7 +2437,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "hopr-core"
+name = "hopsh-core"
 version = "0.1.0"
 dependencies = [
  "secrecy",
@@ -2449,10 +2449,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "hopr-devsshd"
+name = "hopsh-devsshd"
 version = "0.1.0"
 dependencies = [
- "hopr-sftp",
+ "hopsh-sftp",
  "portable-pty",
  "rand 0.10.3",
  "russh",
@@ -2461,24 +2461,24 @@ dependencies = [
 ]
 
 [[package]]
-name = "hopr-import"
+name = "hopsh-import"
 version = "0.1.0"
 dependencies = [
  "data-encoding",
- "hopr-core",
+ "hopsh-core",
  "serde",
  "sha2 0.10.9",
  "specta",
 ]
 
 [[package]]
-name = "hopr-sftp"
+name = "hopsh-sftp"
 version = "0.1.0"
 dependencies = [
  "data-encoding",
- "hopr-core",
- "hopr-sftp",
- "hopr-ssh",
+ "hopsh-core",
+ "hopsh-sftp",
+ "hopsh-ssh",
  "rand 0.10.3",
  "russh",
  "russh-sftp",
@@ -2488,12 +2488,12 @@ dependencies = [
 ]
 
 [[package]]
-name = "hopr-ssh"
+name = "hopsh-ssh"
 version = "0.1.0"
 dependencies = [
  "data-encoding",
  "hmac 0.12.1",
- "hopr-core",
+ "hopsh-core",
  "rand 0.10.3",
  "russh",
  "secrecy",
@@ -2506,11 +2506,11 @@ dependencies = [
 ]
 
 [[package]]
-name = "hopr-store"
+name = "hopsh-store"
 version = "0.1.0"
 dependencies = [
- "hopr-core",
- "hopr-vault",
+ "hopsh-core",
+ "hopsh-vault",
  "secrecy",
  "serde",
  "serde_json",
@@ -2523,10 +2523,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "hopr-term"
+name = "hopsh-term"
 version = "0.1.0"
 dependencies = [
- "hopr-core",
+ "hopsh-core",
  "portable-pty",
  "serde",
  "serialport",
@@ -2536,7 +2536,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "hopr-vault"
+name = "hopsh-vault"
 version = "0.1.0"
 dependencies = [
  "argon2 0.5.3",

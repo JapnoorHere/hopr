@@ -3,9 +3,9 @@
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
-use hopr_core::model::RemoteKind;
-use hopr_core::{AppError, ErrorCode};
-use hopr_sftp::Sftp;
+use hopsh_core::model::RemoteKind;
+use hopsh_core::{AppError, ErrorCode};
+use hopsh_sftp::Sftp;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use tauri::{AppHandle, Manager};
@@ -117,14 +117,14 @@ pub(super) async fn free_remote(s: &Sftp, path: &str) -> String {
     if !s.exists(path).await {
         return path.to_owned();
     }
-    let dir = hopr_sftp::parent(path);
-    let name = hopr_sftp::file_name(path);
+    let dir = hopsh_sftp::parent(path);
+    let name = hopsh_sftp::file_name(path);
     let (stem, ext) = match name.rsplit_once('.') {
         Some((st, ex)) if !st.is_empty() => (st.to_owned(), format!(".{ex}")),
         _ => (name.to_owned(), String::new()),
     };
     for n in 1..1000 {
-        let p = hopr_sftp::join(&dir, &format!("{stem} ({n}){ext}"));
+        let p = hopsh_sftp::join(&dir, &format!("{stem} ({n}){ext}"));
         if !s.exists(&p).await {
             return p;
         }
@@ -153,7 +153,7 @@ pub async fn transfers_upload(
         if answers.contains_key(&name) {
             continue;
         }
-        if let Some(existing) = remote_side(&s, &hopr_sftp::join(&remote_dir, &name)).await
+        if let Some(existing) = remote_side(&s, &hopsh_sftp::join(&remote_dir, &name)).await
             && let Some(incoming) = local_side(Path::new(p))
         {
             conflicts.push(Clash {
@@ -177,7 +177,7 @@ pub async fn transfers_upload(
             .file_name()
             .map(|n| n.to_string_lossy().into_owned())
             .ok_or_else(|| AppError::invalid("Invalid file"))?;
-        let mut remote = hopr_sftp::join(&dir, &name);
+        let mut remote = hopsh_sftp::join(&dir, &name);
         let meta = std::fs::metadata(&local)
             .map_err(|_| AppError::invalid(format!("Can't read {}", local.display())))?;
         if top && s.exists(&remote).await {
@@ -244,7 +244,7 @@ pub async fn transfers_download(
     };
     let mut conflicts = Vec::new();
     for p in &remote_paths {
-        let name = hopr_sftp::file_name(p).to_owned();
+        let name = hopsh_sftp::file_name(p).to_owned();
         if answers.contains_key(&name) {
             continue;
         }

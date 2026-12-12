@@ -1,6 +1,6 @@
 import type { CloseReason, ErrorCode, SessionState } from "$lib/ipc";
 
-/** How a state is shown as light (HOPR_PLAN §1.3): live, busy, warn, down, idle. */
+/** How a state is shown as light (HOPSH_PLAN §1.3): live, busy, warn, down, idle. */
 export type Tone = "live" | "busy" | "warn" | "down" | "idle";
 
 const CLOSED: Record<CloseReason, { label: string; tone: Tone }> = {
@@ -72,7 +72,7 @@ export function isBusy(state: SessionState): boolean {
   );
 }
 
-/** Hopr needs an answer before it can go on. */
+/** Hopsh needs an answer before it can go on. */
 export function asks(state: SessionState): boolean {
   return state.kind === "verifying_host_key" || state.kind === "prompting";
 }

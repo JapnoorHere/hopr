@@ -5,10 +5,10 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use hopr_core::AppError;
-use hopr_core::model::{Tunnel, TunnelKind};
-use hopr_ssh::forward::{ForwardStats, RemoteForwards, serve_local, serve_socks};
-use hopr_ssh::{ConnectParams, QuietConnection, SessionHooks};
+use hopsh_core::AppError;
+use hopsh_core::model::{Tunnel, TunnelKind};
+use hopsh_ssh::forward::{ForwardStats, RemoteForwards, serve_local, serve_socks};
+use hopsh_ssh::{ConnectParams, QuietConnection, SessionHooks};
 use tauri::{AppHandle, Manager};
 use tauri_specta::Event;
 use tokio::net::TcpListener;
@@ -174,7 +174,7 @@ async fn open(app: &AppHandle, t: &Tunnel, way: &Way, port: u16, run: u64) -> Re
         ),
         TunnelKind::Remote => None,
     };
-    let conn = Arc::new(hopr_ssh::connect_quiet(&way.params).await?);
+    let conn = Arc::new(hopsh_ssh::connect_quiet(&way.params).await?);
     let (bound, remote) = match listener {
         Some(l) => {
             let bound = l.local_addr().map(|a| a.port()).unwrap_or(port);
@@ -241,7 +241,7 @@ async fn keep_up(app: AppHandle, t: Tunnel, way: Way, run: u64) {
         let mut attempt = 0;
         loop {
             attempt += 1;
-            tokio::time::sleep(hopr_ssh::reconnect_delay(attempt)).await;
+            tokio::time::sleep(hopsh_ssh::reconnect_delay(attempt)).await;
             match open(&app, &t, &way, port, run).await {
                 Ok(()) => break,
                 Err(e) if e.retryable => {

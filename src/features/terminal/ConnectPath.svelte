@@ -7,7 +7,7 @@ import { type Progress, pathPart, stopsOf } from "./connect";
 
 interface Props {
   progress: Progress;
-  /** Hopr waits for an answer. */
+  /** Hopsh waits for an answer. */
   asking?: boolean;
   /** What it asks is a warning: the server isn't who it was. */
   alarm?: boolean;

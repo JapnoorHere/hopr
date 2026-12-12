@@ -32,7 +32,7 @@ const ssh = $derived(library.hosts.some((h) => h.protocol === "ssh"));
 const on = $derived(tunnels.list.filter((t) => tunnels.statusOf(t.id).state === "running").length);
 const about = $derived(
   tunnels.list.length
-    ? `${on} of ${tunnels.list.length} on. They keep running when you lock Hopr.`
+    ? `${on} of ${tunnels.list.length} on. They keep running when you lock Hopsh.`
     : "Use a port on the other side of a server as if it were yours.",
 );
 

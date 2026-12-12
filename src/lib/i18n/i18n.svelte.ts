@@ -16,7 +16,7 @@ export const LOCALES = {
 export type Locale = keyof typeof LOCALES;
 export type LocalePref = Locale | "system";
 
-const STORAGE_KEY = "hopr.locale";
+const STORAGE_KEY = "hopsh.locale";
 
 /** The first supported language in the system's list, else English. */
 export function resolveLocale(pref: LocalePref, languages: readonly string[]): Locale {

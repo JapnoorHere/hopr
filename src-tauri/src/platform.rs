@@ -6,8 +6,8 @@ use std::str::FromStr;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
-use hopr_core::AppError;
-use hopr_core::hotkey::to_accelerator;
+use hopsh_core::AppError;
+use hopsh_core::hotkey::to_accelerator;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem, Submenu};
@@ -23,25 +23,25 @@ use crate::device::Device;
 use crate::state::{AppState, VaultLockedEvent};
 use crate::winmgr;
 
-/// Settings key: closing the main window keeps Hopr in the tray.
+/// Settings key: closing the main window keeps Hopsh in the tray.
 pub const CLOSE_TO_TRAY_KEY: &str = "app.close_to_tray";
 /// Settings key: global quick-terminal hotkey ("" = off).
 pub const HOTKEY_KEY: &str = "app.quick_hotkey";
-/// Default quick-terminal hotkey (HOPR_PLAN §11).
+/// Default quick-terminal hotkey (HOPSH_PLAN §11).
 pub const HOTKEY_DEFAULT: &str = "Ctrl+`";
 
 const QUICK: &str = "quick";
-/// `hopr --quick` opens only the quick terminal; Hopr itself opens from its "Open Hopr" button.
+/// `hopsh --quick` opens only the quick terminal; Hopsh itself opens from its "Open Hopsh" button.
 pub const QUICK_ARG: &str = "--quick";
-/// The quick terminal's taskbar identity: its own button, pinnable apart from Hopr.
+/// The quick terminal's taskbar identity: its own button, pinnable apart from Hopsh.
 #[cfg(windows)]
-const QUICK_APP_ID: &str = "app.hopr.desktop.quick";
+const QUICK_APP_ID: &str = "app.hopsh.desktop.quick";
 
 /// Whether this run was started as the quick terminal alone.
 pub fn quick_mode() -> bool {
     std::env::args().any(|a| a == QUICK_ARG)
 }
-const TRAY_ID: &str = "hopr";
+const TRAY_ID: &str = "hopsh";
 
 /// Window-integration state.
 pub struct Platform {
@@ -193,7 +193,7 @@ fn keep_quick_size(w: &WebviewWindow) {
         d.quick_height = next.quick_height;
         d.quick_size = next.quick_size;
     }) {
-        eprintln!("hopr: quick terminal size not saved: {}", e.message);
+        eprintln!("hopsh: quick terminal size not saved: {}", e.message);
     }
 }
 
@@ -213,7 +213,7 @@ fn hide_quick(w: &WebviewWindow) {
 }
 
 /// Another window was clicked: hide the quick terminal if that is wanted. A window of ours
-/// (a file picker, Hopr itself) doesn't count.
+/// (a file picker, Hopsh itself) doesn't count.
 fn quick_lost_focus(app: &AppHandle, label: &str) {
     if !is_quick_home(label) || app.state::<Device>().get().quick_auto_hide != Some(true) {
         return;
@@ -223,7 +223,7 @@ fn quick_lost_focus(app: &AppHandle, label: &str) {
         tokio::time::sleep(SLIDE_OUT).await;
         if let Some(w) = app.get_webview_window(&label)
             && w.is_visible().unwrap_or(false)
-            && !winmgr::hopr_in_front()
+            && !winmgr::hopsh_in_front()
         {
             hide_quick(&w);
         }
@@ -252,7 +252,7 @@ pub struct TrayConnectEvent {
 #[derive(Serialize, Deserialize, Clone, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct DesktopPrefs {
-    /// Closing the window keeps Hopr running in the tray.
+    /// Closing the window keeps Hopsh running in the tray.
     pub close_to_tray: bool,
     /// Global quick-terminal hotkey ("" = off).
     pub quick_hotkey: String,
@@ -289,7 +289,7 @@ pub fn init_hotkey(app: &AppHandle) {
         .unwrap_or_default();
     if let Err(e) = register_hotkey(app, &chord) {
         eprintln!(
-            "hopr: quick-terminal hotkey {chord} not registered: {}",
+            "hopsh: quick-terminal hotkey {chord} not registered: {}",
             e.message
         );
     }
@@ -345,7 +345,7 @@ pub fn open_quick(app: &AppHandle) {
     tauri::async_runtime::spawn(async move {
         let b = WebviewWindowBuilder::new(&app, &label, WebviewUrl::App("index.html".into()));
         let built = crate::webview::apply(b, &app)
-            .title("Hopr quick terminal")
+            .title("Hopsh quick terminal")
             .inner_size(f64::from(QUICK_SIZE.0), f64::from(QUICK_SIZE.1))
             .min_inner_size(f64::from(QUICK_LEAST.0), f64::from(QUICK_LEAST.1))
             .center()
@@ -364,15 +364,15 @@ pub fn open_quick(app: &AppHandle) {
                 }
                 show_quick(&w);
             }
-            Err(e) => eprintln!("hopr: quick terminal window failed: {e}"),
+            Err(e) => eprintln!("hopsh: quick terminal window failed: {e}"),
         }
     });
 }
 
-/// Give the quick terminal its own taskbar button: pinning it relaunches `hopr --quick`,
+/// Give the quick terminal its own taskbar button: pinning it relaunches `hopsh --quick`,
 /// which opens only the terminal. Runs on the main thread (the property store needs COM).
 #[cfg(windows)]
-#[allow(unsafe_code)] // Win32 property store: the one place Hopr needs unsafe (CODING-STANDARDS).
+#[allow(unsafe_code)] // Win32 property store: the one place Hopsh needs unsafe (CODING-STANDARDS).
 pub(crate) fn set_quick_taskbar_identity(w: &WebviewWindow) {
     use windows::Win32::Foundation::{HWND, PROPERTYKEY};
     use windows::Win32::Storage::EnhancedStorage::{
@@ -399,7 +399,7 @@ pub(crate) fn set_quick_taskbar_identity(w: &WebviewWindow) {
         ),
         (
             PKEY_AppUserModel_RelaunchDisplayNameResource,
-            "Hopr quick terminal".to_owned(),
+            "Hopsh quick terminal".to_owned(),
         ),
         (PKEY_AppUserModel_RelaunchIconResource, format!("{exe},0")),
         (PKEY_AppUserModel_ID, QUICK_APP_ID.to_owned()),
@@ -418,7 +418,7 @@ pub(crate) fn set_quick_taskbar_identity(w: &WebviewWindow) {
             (*pv.Anonymous.Anonymous).vt = VT_LPWSTR;
             (*pv.Anonymous.Anonymous).Anonymous.pwszVal = text;
             if let Err(e) = store.SetValue(&key, &pv) {
-                eprintln!("hopr: quick terminal taskbar identity: {e}");
+                eprintln!("hopsh: quick terminal taskbar identity: {e}");
             }
             let _ = PropVariantClear(&mut pv);
         }
@@ -492,7 +492,7 @@ fn show_main_with_host(app: &AppHandle, host: Option<&str>) {
             if let Ok(mut pending) = platform.pending_tray.lock() {
                 pending.remove(&label);
             }
-            eprintln!("hopr: window failed: {e}");
+            eprintln!("hopsh: window failed: {e}");
         }
     });
 }
@@ -520,7 +520,7 @@ pub fn tray_hosts_take(window: WebviewWindow, platform: State<'_, Platform>) -> 
         .unwrap_or_default()
 }
 
-/// Hopr was launched again while running: bring up what that launch asked for, here.
+/// Hopsh was launched again while running: bring up what that launch asked for, here.
 pub fn on_second_instance(app: &AppHandle, args: &[String]) {
     if args.iter().any(|a| a == QUICK_ARG) {
         open_quick(app);
@@ -530,8 +530,8 @@ pub fn on_second_instance(app: &AppHandle, args: &[String]) {
 }
 
 fn build_menu(app: &AppHandle, recent: &[TrayHost]) -> tauri::Result<Menu<Wry>> {
-    let show = MenuItem::with_id(app, "show", "Show Hopr", true, None::<&str>)?;
-    let new = MenuItem::with_id(app, "new", "New Hopr window", true, None::<&str>)?;
+    let show = MenuItem::with_id(app, "show", "Show Hopsh", true, None::<&str>)?;
+    let new = MenuItem::with_id(app, "new", "New Hopsh window", true, None::<&str>)?;
     let quick = MenuItem::with_id(app, "quick", "Quick terminal", true, None::<&str>)?;
     let sep1 = PredefinedMenuItem::separator(app)?;
     let recent_menu = Submenu::with_id(app, "recent", "Recent hosts", !recent.is_empty())?;
@@ -546,7 +546,7 @@ fn build_menu(app: &AppHandle, recent: &[TrayHost]) -> tauri::Result<Menu<Wry>> 
     }
     let sep2 = PredefinedMenuItem::separator(app)?;
     let lock = MenuItem::with_id(app, "lock", "Lock", true, None::<&str>)?;
-    let quit = MenuItem::with_id(app, "quit", "Quit Hopr", true, None::<&str>)?;
+    let quit = MenuItem::with_id(app, "quit", "Quit Hopsh", true, None::<&str>)?;
     Menu::with_items(
         app,
         &[
@@ -591,7 +591,7 @@ fn on_menu(app: &AppHandle, id: &str) {
 pub fn init_tray(app: &AppHandle) -> tauri::Result<()> {
     let menu = build_menu(app, &[])?;
     let mut builder = TrayIconBuilder::with_id(TRAY_ID)
-        .tooltip("Hopr")
+        .tooltip("Hopsh")
         .menu(&menu)
         .show_menu_on_left_click(false)
         .on_menu_event(|app, e| on_menu(app, e.id.as_ref()))
@@ -641,7 +641,7 @@ pub async fn window_close(window: WebviewWindow) -> Result<(), AppError> {
     window.destroy().map_err(internal)
 }
 
-/// The first time closing the window only hides it, say where Hopr went.
+/// The first time closing the window only hides it, say where Hopsh went.
 fn tray_notice(app: &AppHandle) {
     let device = app.state::<Device>();
     if device.get().tray_notice == Some(true) {
@@ -650,8 +650,8 @@ fn tray_notice(app: &AppHandle) {
     let _ = device.update(|d| d.tray_notice = Some(true));
     let _ = crate::history::notify(
         app.clone(),
-        "Hopr is still running".into(),
-        "Your sessions stay open. Find Hopr in the tray, or turn this off in Settings → App."
+        "Hopsh is still running".into(),
+        "Your sessions stay open. Find Hopsh in the tray, or turn this off in Settings → App."
             .into(),
     );
 }
@@ -712,7 +712,7 @@ pub fn desktop_prefs(device: State<'_, Device>, platform: State<'_, Platform>) -
     }
 }
 
-/// Keep Hopr running in the tray when the window is closed.
+/// Keep Hopsh running in the tray when the window is closed.
 #[tauri::command]
 #[specta::specta]
 pub async fn desktop_set_close_to_tray(
@@ -741,7 +741,7 @@ pub async fn desktop_set_quick_hotkey(
 ) -> Result<(), AppError> {
     if crate::instance::side().is_some() {
         return Err(AppError::invalid(
-            "Change this in the Hopr window you opened first: it owns the hotkey",
+            "Change this in the Hopsh window you opened first: it owns the hotkey",
         ));
     }
     let chord = chord.trim().to_owned();
@@ -819,7 +819,7 @@ pub fn window_visible(app: AppHandle, label: String) -> bool {
         .unwrap_or(false)
 }
 
-/// Restart Hopr, first noting why in `restarts.log` (the app's log folder), so a restart
+/// Restart Hopsh, first noting why in `restarts.log` (the app's log folder), so a restart
 /// nobody expected can be traced.
 pub fn restart(app: &AppHandle, reason: &str) -> ! {
     if let Ok(dir) = app.path().app_log_dir() {
@@ -834,10 +834,10 @@ pub fn restart(app: &AppHandle, reason: &str) -> ! {
             .open(dir.join("restarts.log"))
             .and_then(|mut f| std::io::Write::write_all(&mut f, line.as_bytes()));
     }
-    // Under `pnpm dev:app`, exit and let its loop start Hopr again: restarting in place would end
+    // Under `pnpm dev:app`, exit and let its loop start Hopsh again: restarting in place would end
     // the process `tauri dev` watches and take the dev server with it.
-    if cfg!(debug_assertions) && std::env::var_os("HOPR_DEV_LOOP").is_some() {
-        let _ = std::fs::write(std::env::temp_dir().join("hopr-dev-restart"), reason);
+    if cfg!(debug_assertions) && std::env::var_os("HOPSH_DEV_LOOP").is_some() {
+        let _ = std::fs::write(std::env::temp_dir().join("hopsh-dev-restart"), reason);
         std::process::exit(0);
     }
     app.restart()

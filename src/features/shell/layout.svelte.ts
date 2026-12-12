@@ -18,7 +18,7 @@ export interface LayoutPrefs {
   connectOnClick: boolean;
 }
 
-const KEY = "hopr.layout";
+const KEY = "hopsh.layout";
 const DEFAULTS: LayoutPrefs = {
   railSide: "left",
   railAutoHide: false,

@@ -125,8 +125,8 @@ function onkeydown(e: KeyboardEvent) {
 }
 
 function title(w: WindowEntry): string {
-  const t = w.title.replace(/^Hopr( — )?/, "");
-  return w.label === "main" ? `Main window${t ? ` — ${t}` : ""}` : t || "Hopr window";
+  const t = w.title.replace(/^Hopsh( — )?/, "");
+  return w.label === "main" ? `Main window${t ? ` — ${t}` : ""}` : t || "Hopsh window";
 }
 </script>
 

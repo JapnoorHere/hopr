@@ -5,11 +5,11 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use hopr_core::model::{AuthKind, Environment, Host, HostInput, Protocol, SecretChange};
-use hopr_core::{AppError, ErrorCode};
-use hopr_import::FsIncludes;
-use hopr_import::foreign::{self, ForeignHost, ForeignImport, ForeignSource};
-use hopr_vault::UnlockedVault;
+use hopsh_core::model::{AuthKind, Environment, Host, HostInput, Protocol, SecretChange};
+use hopsh_core::{AppError, ErrorCode};
+use hopsh_import::FsIncludes;
+use hopsh_import::foreign::{self, ForeignHost, ForeignImport, ForeignSource};
+use hopsh_vault::UnlockedVault;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use tauri::State;
@@ -90,7 +90,7 @@ fn openssh() -> Result<ForeignImport, AppError> {
     let path = dir.join("config");
     let text = std::fs::read_to_string(&path)
         .map_err(|_| AppError::invalid(format!("There is no {}", path.display())))?;
-    Ok(foreign::from_openssh(hopr_import::parse_ssh_config(
+    Ok(foreign::from_openssh(hopsh_import::parse_ssh_config(
         &text,
         &dir,
         &home,
@@ -282,7 +282,7 @@ pub struct ImportPick {
     pub action: ImportAction,
 }
 
-/// The first of a session's key files that can be used: a key Hopr has, or one stored now.
+/// The first of a session's key files that can be used: a key Hopsh has, or one stored now.
 async fn key_for(
     state: &AppState,
     vault: &UnlockedVault,
@@ -293,7 +293,7 @@ async fn key_for(
         let Ok(text) = std::fs::read_to_string(file) else {
             continue;
         };
-        match hopr_ssh::keys::import(&text, None) {
+        match hopsh_ssh::keys::import(&text, None) {
             Ok(k) => {
                 let known = state.store.list_keys().await?;
                 if let Some(found) = known.iter().find(|x| x.fingerprint == k.fingerprint) {

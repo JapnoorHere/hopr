@@ -102,7 +102,7 @@ async function turnOff() {
     </Group>
   {:else}
     <p class="intro">
-      Hopr writes one encrypted file per computer into a folder that OneDrive, Dropbox or a network drive already
+      Hopsh writes one encrypted file per computer into a folder that OneDrive, Dropbox or a network drive already
       shares. Whoever runs that folder can't read it.
     </p>
     <form onsubmit={enable} novalidate bind:this={form}>
@@ -110,7 +110,7 @@ async function turnOff() {
         <li>
           <h3>Choose a shared folder</h3>
           <div class="together">
-            <input class="input font-mono" bind:value={folder} placeholder={"C:\\Users\\you\\OneDrive\\Hopr"} aria-label="Sync folder" spellcheck="false" aria-invalid={!!errors.folder} oninput={() => (errors.folder = undefined)} />
+            <input class="input font-mono" bind:value={folder} placeholder={"C:\\Users\\you\\OneDrive\\Hopsh"} aria-label="Sync folder" spellcheck="false" aria-invalid={!!errors.folder} oninput={() => (errors.folder = undefined)} />
             <button type="button" class="btn-secondary" onclick={choose}>Choose…</button>
           </div>
           <FieldError message={errors.folder} />

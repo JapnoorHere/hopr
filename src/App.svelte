@@ -126,7 +126,7 @@ const terminalFullscreen = $derived(
 $effect(() => {
   if (!vault.settled || (vault.unlocked && !onboarding && !library.loaded)) return;
   const frame = requestAnimationFrame(() =>
-    requestAnimationFrame(() => globalThis.hoprArrived?.()),
+    requestAnimationFrame(() => globalThis.hopshArrived?.()),
   );
   return () => cancelAnimationFrame(frame);
 });
@@ -156,7 +156,7 @@ $effect(() => {
   if (vault.unlocked) void syncStore.start();
   else syncStore.stop();
 });
-// Tunnels marked "start when Hopr unlocks" (main window only; they run in the backend).
+// Tunnels marked "start when Hopsh unlocks" (main window only; they run in the backend).
 $effect(() => {
   if (vault.unlocked && isMainWindow) void tunnels.autostart();
 });
@@ -191,7 +191,7 @@ $effect(() => {
   if (vault.unlocked && !onboarding && workspaces.ready) return keepTextRunning();
 });
 
-// Something was opened from outside (`hopr ssh web-01`, a folder in Explorer).
+// Something was opened from outside (`hopsh ssh web-01`, a folder in Explorer).
 $effect(() => {
   if (!inTauri || !isMainWindow || !vault.unlocked || onboarding || !workspaces.ready) return;
   if (profiles.picking) return;
@@ -331,7 +331,7 @@ $effect(() => {
 $effect(() => {
   if (!inTauri) return;
   const label = sessions.active?.label;
-  void getCurrentWindow().setTitle(label ? `Hopr — ${label}` : "Hopr");
+  void getCurrentWindow().setTitle(label ? `Hopsh — ${label}` : "Hopsh");
 });
 
 // Subscribe before taking queued tabs so launch and cross-window drops share one path.

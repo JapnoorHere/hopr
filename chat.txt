@@ -176,10 +176,10 @@ Tabs and splits, host vault, key/password auth, xterm.js terminal, SFTP browser 
 Want me to turn this into a phased roadmap with estimated effort per feature?
 
 Thought for 7s
-Hopr UI Direction
+Hopsh UI Direction
 Pick one identity
 
-Most SSH clients look like "VS Code with a sidebar." To stand out, build the UI around Hopr's core idea: hopping. The path to a server is the star.
+Most SSH clients look like "VS Code with a sidebar." To stand out, build the UI around Hopsh's core idea: hopping. The path to a server is the star.
 
 Signature ideas (pick 2-3):
 
@@ -243,7 +243,7 @@ Phosphor Icons is my pick. It has six weights (thin, light, regular, bold, fill,
 Tabler has the largest set, which helps for niche concepts like tunnels and keys.
 Iconoir and Solar are softer and more stylish.
 
-Draw 5-8 custom signature icons (the Hopr logo, hop/jump, tunnel, vault, and broadcast) in the same stroke style. A small custom set is what makes it feel owned rather than assembled. Keep one stroke width (1.5 px) and sizes at 16 and 20 px.
+Draw 5-8 custom signature icons (the Hopsh logo, hop/jump, tunnel, vault, and broadcast) in the same stroke style. A small custom set is what makes it feel owned rather than assembled. Keep one stroke width (1.5 px) and sizes at 16 and 20 px.
 
 What users should be able to configure
 
@@ -281,12 +281,12 @@ Suggested starting point
 
 Ember theme + Geist Sans + Commit Mono + Phosphor (light weight) + hop-trail tabs + floating drawers. That combination is already uncommon, and everything stays swappable through tokens.
 
-I can build a quick HTML mockup of the main Hopr window (tab bar with hop trail, host rail, terminal, command palette) in the Ember theme so you can see it before committing. Want that?
+I can build a quick HTML mockup of the main Hopsh window (tab bar with hop trail, host rail, terminal, command palette) in the Ember theme so you can see it before committing. Want that?
 
 coding practices (best one) and latest etch stack
 
 Thought for 3s
-Hopr: Tech Stack and Coding Practices
+Hopsh: Tech Stack and Coding Practices
 
 I'm giving major versions only, since minors change fast. Run cargo add and pnpm add to pull the newest, and check release notes for russh and xterm.js before pinning.
 
@@ -329,13 +329,13 @@ Changesets or release-plz for versioning
 Architecture Practices
 Thin UI, fat core. All SSH, crypto, and file logic lives in Rust. The frontend only renders state and sends intents.
 Split the Rust code into crates in a workspace so each part is testable alone:
-   hopr/
+   hopsh/
    ├─ crates/
-   │  ├─ hopr-core      # session manager, domain types
-   │  ├─ hopr-ssh       # russh wrapper
-   │  ├─ hopr-sftp
-   │  ├─ hopr-vault     # encryption, keychain
-   │  └─ hopr-store     # sqlite, migrations
+   │  ├─ hopsh-core      # session manager, domain types
+   │  ├─ hopsh-ssh       # russh wrapper
+   │  ├─ hopsh-sftp
+   │  ├─ hopsh-vault     # encryption, keychain
+   │  └─ hopsh-store     # sqlite, migrations
    ├─ src-tauri/        # thin Tauri glue (commands only)
    └─ src/              # Svelte app
 Typed IPC. Generate TypeScript types from Rust (tauri-specta) so a rename in Rust breaks the build in TS instead of at runtime.
@@ -386,7 +386,7 @@ Keep a justfile or Taskfile with just dev, just test, and just release so onboar
 Ship early: get SSH → xterm.js → fast working end to end first, then add layers.
 Where to Start
 Scaffold with pnpm create tauri-app (Svelte and TypeScript template)
-Set up the Cargo workspace and the hopr-ssh crate
+Set up the Cargo workspace and the hopsh-ssh crate
 Build the minimal data path: one russh session streaming to xterm.js over a Tauri channel
 Add the design tokens file and the Ember theme before building any more UI
 

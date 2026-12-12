@@ -1,8 +1,8 @@
 //! Browsing a host: list, resolve, create, rename, delete, permissions and preview.
 
 use data_encoding::BASE64;
-use hopr_core::AppError;
-use hopr_core::model::{RemoteEntry, RemoteKind};
+use hopsh_core::AppError;
+use hopsh_core::model::{RemoteEntry, RemoteKind};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use tauri::{AppHandle, Manager};
@@ -62,7 +62,7 @@ pub async fn sftp_mkdir(
     check_name(&name)?;
     sftp(&app, &host_id)
         .await?
-        .mkdir(&hopr_sftp::join(&dir, name.trim()))
+        .mkdir(&hopsh_sftp::join(&dir, name.trim()))
         .await
 }
 
@@ -78,7 +78,7 @@ pub async fn sftp_touch(
     check_name(&name)?;
     sftp(&app, &host_id)
         .await?
-        .touch(&hopr_sftp::join(&dir, name.trim()))
+        .touch(&hopsh_sftp::join(&dir, name.trim()))
         .await
 }
 
@@ -93,7 +93,7 @@ pub async fn sftp_rename(
 ) -> Result<(), AppError> {
     check_path(&path)?;
     check_name(&name)?;
-    let to = hopr_sftp::join(&hopr_sftp::parent(&path), name.trim());
+    let to = hopsh_sftp::join(&hopsh_sftp::parent(&path), name.trim());
     sftp(&app, &host_id).await?.rename(&path, &to).await
 }
 
@@ -111,13 +111,13 @@ pub async fn sftp_move(
     let mut moves = Vec::new();
     for p in &paths {
         check_path(p)?;
-        let name = hopr_sftp::file_name(p);
+        let name = hopsh_sftp::file_name(p);
         if dir == *p || dir.starts_with(&format!("{}/", p.trim_end_matches('/'))) {
             return Err(AppError::invalid(format!(
                 "{name} can't be moved into itself"
             )));
         }
-        let to = hopr_sftp::join(&dir, name);
+        let to = hopsh_sftp::join(&dir, name);
         if to == *p {
             continue;
         }

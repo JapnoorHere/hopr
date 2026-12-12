@@ -1,4 +1,4 @@
-# Hopr known issues
+# Hopsh known issues
 
 Things that were broken, half-wired, or didn't behave the way the UI or config suggested. Each item says what was wrong, where, why it mattered, what was done and how urgent it was.
 
@@ -43,7 +43,7 @@ Things that were broken, half-wired, or didn't behave the way the UI or config s
 
 ### 2. Remote-edit temp files and watchers were never cleaned up ✅
 - **What:** "Edit locally" downloads into a temp folder and watches it, and `sftp_edit_stop` had no caller. Copies of remote files (possibly holding secrets) stayed on disk.
-- **Fixed:** the Files drawer lists files being edited, each with a Stop button (`EditsBar.svelte`, which calls `sftpEditStop` and deletes the copy). The whole `hopr-edit` temp folder is deleted at startup (leftovers from a crash) and on exit (`sftp::edit::clear_temp`). `sftp_edit_path` stays: the end-to-end suite uses it.
+- **Fixed:** the Files drawer lists files being edited, each with a Stop button (`EditsBar.svelte`, which calls `sftpEditStop` and deletes the copy). The whole `hopsh-edit` temp folder is deleted at startup (leftovers from a crash) and on exit (`sftp::edit::clear_temp`). `sftp_edit_path` stays: the end-to-end suite uses it.
 
 ### 20. Two refactor regressions caught by the end-to-end suite ✅
 - **What:** running `scripts/e2e-smoke.mjs` after the coding-standards refactor found:
@@ -67,7 +67,7 @@ Things that were broken, half-wired, or didn't behave the way the UI or config s
 - **Fixed:** `transparent` is gone from `tauri.conf.json` (the existing `backgroundColor` covers startup), `core:window:allow-set-effects` is gone from the capability, and the `clearEffects()` call is removed. Window effects aren't kept across restarts, so there was nothing left to clear.
 
 ### 6. Profile picker showed with only one profile ✅
-- **Fixed:** with a single profile there's nothing to choose, so Hopr opens straight in. "Show profile picker" in the title bar menu still works. Covered by a test in `profiles.rs`.
+- **Fixed:** with a single profile there's nothing to choose, so Hopsh opens straight in. "Show profile picker" in the title bar menu still works. Covered by a test in `profiles.rs`.
 
 ### 7. Onboarding "remember me" unlocked twice ✅
 - **Fixed:** `vault_create` takes `remember` and stores the key in the keychain as the vault is created, so the password goes through Argon2 once.
@@ -81,15 +81,15 @@ Things that were broken, half-wired, or didn't behave the way the UI or config s
 
 ### 19. The app crate's tests never ran ✅
 - **What:** `src-tauri/Cargo.toml` sets `test = false` (its test binary can't load the webview DLLs), so `cargo test --workspace` skipped its 15 tests (profiles, device settings, keychain naming), in `just test` and in CI.
-- **Fixed:** `just test` and the CI "Rust tests" step also run `cargo test -p hopr --lib`, which does work.
+- **Fixed:** `just test` and the CI "Rust tests" step also run `cargo test -p hopsh --lib`, which does work.
 
 ---
 
 ## P3: cleanup and developer experience
 
 ### 10. Profile switch killed `tauri dev` ✅
-- **What:** switching profiles restarts Hopr. In dev, that ended the process `tauri dev` watches, which stopped the dev server.
-- **Fixed:** `pnpm dev:app` (and `just dev`) runs `tauri dev` in a loop (`scripts/dev-loop.mjs`). In a debug build under that loop, a restart leaves a marker and exits instead of relaunching, and the loop starts Hopr again. A release build restarts as before.
+- **What:** switching profiles restarts Hopsh. In dev, that ended the process `tauri dev` watches, which stopped the dev server.
+- **Fixed:** `pnpm dev:app` (and `just dev`) runs `tauri dev` in a loop (`scripts/dev-loop.mjs`). In a debug build under that loop, a restart leaves a marker and exits instead of relaunching, and the loop starts Hopsh again. A release build restarts as before.
 - **Since then:** switching no longer restarts at all, in dev or release. The open profile's tabs, tunnels and transfers close, the database (`Store::reopen`) and remembered key move to the other profile, and only the page reloads. It takes about 25 ms on the backend, and the window stays. The dev loop still covers restoring a backup.
 
 ### 11. `windowVisible` looked unused ✏️
@@ -105,18 +105,18 @@ Things that were broken, half-wired, or didn't behave the way the UI or config s
 - **Fixed:** `build.rs` re-runs when anything in `icons/` changes, so new icons reach the Windows resources on the next dev build.
 
 ### 15. One unexplained restart ✅ (now traceable)
-- **Fixed:** every restart goes through `platform::restart(app, reason)`, which appends a line with the time and reason to `restarts.log` in the app's log folder. That covers profile switches, installed updates, and restores (the UI now calls `appRestart("restore a backup")` instead of the plugin's `relaunch`). If it happens again, the log shows whether Hopr asked for it.
+- **Fixed:** every restart goes through `platform::restart(app, reason)`, which appends a line with the time and reason to `restarts.log` in the app's log folder. That covers profile switches, installed updates, and restores (the UI now calls `appRestart("restore a backup")` instead of the plugin's `relaunch`). If it happens again, the log shows whether Hopsh asked for it.
 
 ### 16. No `.gitattributes` ✅
 - **Fixed:** `* text=auto eol=lf`, with binary rules for images, icons and fonts. Every text file in the index was already LF, so nothing needed renormalising.
 
 ### 17. "No end-to-end tests" ✏️
-- **Correction:** there is a thorough suite, `scripts/e2e-smoke.mjs`, with about 50 checks. It covers SSH, jump hosts, proxies, telnet, SFTP, transfers, edit locally, splits, the palette, menus, backups, the tray and the quick terminal. It drives a dev build over CDP against `hopr-devsshd`.
+- **Correction:** there is a thorough suite, `scripts/e2e-smoke.mjs`, with about 50 checks. It covers SSH, jump hosts, proxies, telnet, SFTP, transfers, edit locally, splits, the palette, menus, backups, the tray and the quick terminal. It drives a dev build over CDP against `hopsh-devsshd`.
 - **Real gaps:**
   - It isn't in CI.
-  - The runner needs `HOPR_DEVSSHD_HOME` set too, not only the server.
+  - The runner needs `HOPSH_DEVSSHD_HOME` set too, not only the server.
   - In a debug build the throughput check (≥ 50 MB/s) fails by design.
-  - The update check needs a signing key and `HOPR_E2E_UPDATE_PORT`.
+  - The update check needs a signing key and `HOPSH_E2E_UPDATE_PORT`.
   - Onboarding, the profile picker and Settings search aren't covered (a CDP script for them was used during the refactor and could be added).
 
 ### 18. Duplicated helpers and large files ✅

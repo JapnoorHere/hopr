@@ -1,9 +1,9 @@
 {
-  "name": "hopr",
+  "name": "hopsh",
   "version": "0.1.0",
   "license": "MIT",
   "private": true,
-  "description": "Hopr: a fast, lightweight SSH client",
+  "description": "Hopsh: a fast, lightweight SSH client",
   "type": "module",
   "scripts": {
     "dev": "vite",

@@ -1,5 +1,5 @@
 <script lang="ts">
-/** Everything about one saved host, beside the list: where it is, how Hopr gets there, its
+/** Everything about one saved host, beside the list: where it is, how Hopsh gets there, its
  *  tunnels and last sessions. */
 
 import { history } from "$features/history/history.svelte";

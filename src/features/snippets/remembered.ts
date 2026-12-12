@@ -1,7 +1,7 @@
 /** The last values typed into a snippet's blanks, offered again next time. */
 import { readText, scoped, writeText } from "$lib/storage";
 
-const KEY = "hopr.snippet.values";
+const KEY = "hopsh.snippet.values";
 const MOST = 100;
 /** Blanks that sound like a credential are never kept. */
 const PRIVATE = /pass|secret|token|key|pin\b|pwd|otp/i;

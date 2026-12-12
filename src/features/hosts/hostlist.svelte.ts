@@ -5,9 +5,9 @@ import type { HostFilter, HostSort } from "./filter";
 
 export type HostView = "list" | "grid";
 
-const VIEW = "hopr.hosts.view";
-const SORT = "hopr.hosts.sort";
-const FOLDED = "hopr.hosts.folded";
+const VIEW = "hopsh.hosts.view";
+const SORT = "hopsh.hosts.sort";
+const FOLDED = "hopsh.hosts.folded";
 const SORTS: readonly string[] = ["name", "recent", "latency"];
 
 const strings = (raw: unknown): string[] =>
@@ -16,7 +16,7 @@ const strings = (raw: unknown): string[] =>
 class HostList {
   view = $state<HostView>(readText(scoped(VIEW)) === "grid" ? "grid" : "list");
   sort = $state<HostSort>("name");
-  /** Chips that are on. Kept while Hopr runs, not across restarts. */
+  /** Chips that are on. Kept while Hopsh runs, not across restarts. */
   readonly filters = new SvelteSet<HostFilter>();
   readonly folded = new SvelteSet<string>(readJson(scoped(FOLDED), strings, []));
   /** The host whose details are open. */

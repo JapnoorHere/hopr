@@ -1,13 +1,13 @@
 //! Hosts from `~/.ssh/config`, read each time they are needed: what `ssh web-01` would do,
-//! without copying anything into Hopr. The file is never written.
+//! without copying anything into Hopsh. The file is never written.
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use hopr_core::AppError;
-use hopr_core::model::KnownHost;
-use hopr_import::{ConfigImport, FsIncludes, ImportedHost};
-use hopr_ssh::{Credential, Hop};
+use hopsh_core::AppError;
+use hopsh_core::model::KnownHost;
+use hopsh_import::{ConfigImport, FsIncludes, ImportedHost};
+use hopsh_ssh::{Credential, Hop};
 use secrecy::SecretString;
 use serde::Serialize;
 use specta::Type;
@@ -56,7 +56,7 @@ pub(crate) struct ConfigRoute {
 
 fn ssh_dir() -> Result<PathBuf, AppError> {
     // Tests and portable copies bring their own folder.
-    if let Some(dir) = std::env::var_os("HOPR_SSH_DIR") {
+    if let Some(dir) = std::env::var_os("HOPSH_SSH_DIR") {
         return Ok(PathBuf::from(dir));
     }
     Ok(home_dir()?.join(".ssh"))
@@ -65,7 +65,7 @@ fn ssh_dir() -> Result<PathBuf, AppError> {
 fn read_config(dir: &Path) -> Option<ConfigImport> {
     let text = std::fs::read_to_string(dir.join("config")).ok()?;
     let home = home_dir().ok()?;
-    Some(hopr_import::parse_ssh_config(
+    Some(hopsh_import::parse_ssh_config(
         &text,
         dir,
         &home,
@@ -191,7 +191,7 @@ fn credentials(h: &ImportedHost, dir: &Path) -> Vec<Credential> {
             continue;
         };
         let text = SecretString::from(text);
-        match hopr_ssh::keys::open_file(&text, None) {
+        match hopsh_ssh::keys::open_file(&text, None) {
             Ok(Some(key)) => open.push(Credential::Key(key)),
             Ok(None) => locked.push(Credential::LockedKey {
                 name: file
@@ -200,7 +200,7 @@ fn credentials(h: &ImportedHost, dir: &Path) -> Vec<Credential> {
                     .unwrap_or_default(),
                 text,
             }),
-            Err(e) => eprintln!("hopr: skipping {}: {}", file.display(), e.message),
+            Err(e) => eprintln!("hopsh: skipping {}: {}", file.display(), e.message),
         }
     }
     open.push(Credential::Agent(None));
@@ -213,10 +213,10 @@ fn credentials(h: &ImportedHost, dir: &Path) -> Vec<Credential> {
     open
 }
 
-/// Servers ssh already trusts, as Hopr's own list has them.
+/// Servers ssh already trusts, as Hopsh's own list has them.
 fn known(dir: &Path) -> Vec<KnownHost> {
     let text = std::fs::read_to_string(dir.join("known_hosts")).unwrap_or_default();
-    hopr_import::parse_known_hosts(&text)
+    hopsh_import::parse_known_hosts(&text)
         .entries
         .into_iter()
         .map(|e| KnownHost {
@@ -259,10 +259,10 @@ pub(crate) async fn route(state: &Arc<AppState>, alias: &str) -> Result<ConfigRo
             .store
             .known_host_candidates(&h.hostname, h.port)
             .await?;
-        // A key accepted in Hopr wins over an older one in the file.
+        // A key accepted in Hopsh wins over an older one in the file.
         if known_hosts
             .iter()
-            .all(|k| !hopr_ssh::known::entry_matches(k, &h.hostname, h.port))
+            .all(|k| !hopsh_ssh::known::entry_matches(k, &h.hostname, h.port))
         {
             known_hosts.extend(trusted.iter().cloned());
         }
@@ -273,7 +273,7 @@ pub(crate) async fn route(state: &Arc<AppState>, alias: &str) -> Result<ConfigRo
             credentials,
             known_hosts,
             on_save_password: None,
-            arrival: hopr_ssh::Arrival::default(),
+            arrival: hopsh_ssh::Arrival::default(),
         });
     }
     Ok(ConfigRoute {
@@ -288,7 +288,7 @@ mod tests {
     use super::*;
 
     fn config(text: &str) -> ConfigImport {
-        hopr_import::parse_ssh_config(text, Path::new("/s"), Path::new("/h"), &FsIncludes)
+        hopsh_import::parse_ssh_config(text, Path::new("/s"), Path::new("/h"), &FsIncludes)
     }
 
     fn names(text: &str, alias: &str) -> Result<Vec<String>, AppError> {

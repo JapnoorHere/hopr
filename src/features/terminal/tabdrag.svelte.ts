@@ -1,6 +1,6 @@
 /**
  * Dragging a tab, like a browser: along the strip it reorders; down onto a pane it drops
- * beside that pane as a split; out of the window it moves to the Hopr window whose tab bar
+ * beside that pane as a split; out of the window it moves to the Hopsh window whose tab bar
  * is under the pointer, or to a new window there.
  */
 import { flushSync } from "svelte";

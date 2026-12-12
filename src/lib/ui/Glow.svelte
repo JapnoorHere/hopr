@@ -1,5 +1,5 @@
 <script lang="ts">
-/** Behind the few words of a rare screen: Hopr's hop, drawn in thin lines, and in the dark a
+/** Behind the few words of a rare screen: Hopsh's hop, drawn in thin lines, and in the dark a
  *  soft glow that comes up after them. Only decoration, and it stands still once drawn. */
 const HOPS = [0, 1, 2, 3, 4, 5, 6];
 </script>

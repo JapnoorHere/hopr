@@ -7,8 +7,8 @@ import type { HostForm } from "./hostform.svelte";
 let { form: f }: { form: HostForm } = $props();
 
 /** Older servers have screen, but no tmux. */
-const TMUX = "tmux new -A -s hopr || screen -xRR hopr";
-const keeps = $derived(/^tmux new -A -s hopr\b/.test(f.startCommand.trim()));
+const TMUX = "tmux new -A -s hopsh || screen -xRR hopsh";
+const keeps = $derived(/^tmux new -A -s hopsh\b/.test(f.startCommand.trim()));
 const PAUSES = [
   { id: "", label: "Every 15 seconds" },
   { id: "30", label: "Every 30 seconds" },

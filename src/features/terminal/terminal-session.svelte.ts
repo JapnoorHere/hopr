@@ -118,7 +118,7 @@ export interface Adopted {
 const ACK_FLUSH_MS = 16;
 const ACK_FLUSH_BYTES = 512 * 1024;
 
-/** How long a shell may take to answer the line Hopr typed (see `hideUntilPrompt`). */
+/** How long a shell may take to answer the line Hopsh typed (see `hideUntilPrompt`). */
 const HOLD_MS = 2500;
 /** ESC ] 1 3 3 ; */
 const PROMPT_MARK = [0x1b, 0x5d, 0x31, 0x33, 0x33, 0x3b];
@@ -182,7 +182,7 @@ export class TerminalSession {
   /** The shell sends shell-integration marks (OSC 133). */
   integrated = $state(false);
   /** A shell was opened inside this one (`sudo su`) and hasn't reported a prompt itself.
-   *  `hook`: Hopr knows how to have it do so. */
+   *  `hook`: Hopsh knows how to have it do so. */
   nested = $state.raw<{ command: string; hook: boolean } | null>(null);
   /** Its prompt is root's. */
   root = $state(false);
@@ -297,7 +297,7 @@ export class TerminalSession {
         kind: "failed",
         error: {
           code: "internal",
-          message: "Connections need the Hopr desktop app",
+          message: "Connections need the Hopsh desktop app",
           detail: null,
           retryable: false,
         },
@@ -639,11 +639,11 @@ export class TerminalSession {
     if (this.id) await commands.sessionClose(this.id);
   }
 
-  /** Output held back while Hopr types its own line into the shell. */
+  /** Output held back while Hopsh types its own line into the shell. */
   #held: Uint8Array[] | null = null;
 
   /** Show nothing until the shell reports its next prompt, or gives no answer for a while: the
-   *  line Hopr types, and its echo, never flash by. */
+   *  line Hopsh types, and its echo, never flash by. */
   hideUntilPrompt() {
     if (this.#held) return;
     this.#held = [];

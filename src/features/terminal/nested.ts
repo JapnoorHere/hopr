@@ -1,11 +1,11 @@
 /**
  * Shells opened inside a shell (`sudo su`, `docker exec … bash`, `ssh`). The outer one says
- * nothing until they end, so Hopr has to see for itself that a new prompt is waiting.
+ * nothing until they end, so Hopsh has to see for itself that a new prompt is waiting.
  */
 import { commandsOf } from "./danger";
 
 const SHELL = /^(bash|zsh|fish|sh|dash|ash|ksh|pwsh|powershell)$/;
-/** Shells whose prompt Hopr can hook into (see `typedLine`). */
+/** Shells whose prompt Hopsh can hook into (see `typedLine`). */
 const HOOKED = /^(bash|zsh|pwsh|powershell)$/;
 const RUNNERS = /^(docker|podman|nerdctl|docker-compose|kubectl|oc|lxc|incus|crictl)$/;
 /** Options that take the next word as their value. */
@@ -13,7 +13,7 @@ const SUDO_VALUE = /^(-[a-zA-Z]*[ugpCTRDhrt]|--(user|group|prompt|host|chdir|chr
 const SSH_VALUE = /^-[a-zA-Z0-9]*[BbcDEeFIiJLlmOoPpQRSWw]$/;
 
 export interface Opens {
-  /** Hopr knows how to have it report its commands. */
+  /** Hopsh knows how to have it report its commands. */
   hook: boolean;
 }
 

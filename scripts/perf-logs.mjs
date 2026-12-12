@@ -1,10 +1,10 @@
 // Terminal responsiveness under fast logs: how far the screen runs behind the server, how
 // smooth it stays, how quickly Ctrl+C takes effect, and raw throughput.
 //
-// Drives the real Hopr window over the Chrome DevTools Protocol against the bench server:
-//   1. HOPR_DEVSSHD_PORT=2223 HOPR_DEVSSHD_BENCH=1 cargo run -p hopr-devsshd
+// Drives the real Hopsh window over the Chrome DevTools Protocol against the bench server:
+//   1. HOPSH_DEVSSHD_PORT=2223 HOPSH_DEVSSHD_BENCH=1 cargo run -p hopsh-devsshd
 //   2. WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9222 pnpm tauri dev
-//      (HOPR_DATA_DIR=<throwaway dir> keeps it away from your own vault)
+//      (HOPSH_DATA_DIR=<throwaway dir> keeps it away from your own vault)
 // Usage: node scripts/perf-logs.mjs [--search] [--json out.json]
 //   --search  keeps the search bar open on a common word while logs stream.
 import { writeFileSync } from "node:fs";
@@ -26,7 +26,7 @@ async function findPage() {
     }
     await sleep(1000);
   }
-  throw new Error("Hopr webview not found on the CDP port");
+  throw new Error("Hopsh webview not found on the CDP port");
 }
 
 const page = await findPage();
@@ -59,18 +59,18 @@ const waitFor = async (expr, timeoutMs, every = 50) => {
   return -1;
 };
 
-if ((await waitFor("typeof window.__hopr === 'object'", 60000, 500)) < 0) {
-  throw new Error("window.__hopr missing: run a dev frontend");
+if ((await waitFor("typeof window.__hopsh === 'object'", 60000, 500)) < 0) {
+  throw new Error("window.__hopsh missing: run a dev frontend");
 }
-await evaluate(`__hopr.ensureUnlocked("hopr-perf-master-password")`);
-await evaluate(`__hopr.connect("127.0.0.1", 2223, "dev", "hopr")`);
+await evaluate(`__hopsh.ensureUnlocked("hopsh-perf-master-password")`);
+await evaluate(`__hopsh.connect("127.0.0.1", 2223, "dev", "hopsh")`);
 for (let i = 0; i < 200; i++) {
-  const kind = await evaluate("__hopr.state()?.kind");
+  const kind = await evaluate("__hopsh.state()?.kind");
   if (kind === "ready") break;
-  if (kind === "verifying_host_key") await evaluate(`__hopr.answerHostKey("trust")`);
+  if (kind === "verifying_host_key") await evaluate(`__hopsh.answerHostKey("trust")`);
   await sleep(100);
 }
-if ((await waitFor(`__hopr.screen().includes("bench>")`, 20000)) < 0) throw new Error("no prompt");
+if ((await waitFor(`__hopsh.screen().includes("bench>")`, 20000)) < 0) throw new Error("no prompt");
 
 // In-page sampler: every animation frame, how old the newest line on screen is (server
 // stamp vs now, same clock), and the gap since the previous frame.
@@ -83,7 +83,7 @@ const startSampler = `(() => {
     const now = performance.now();
     s.gaps.push(now - s.last);
     s.last = now;
-    const tail = __hopr.screen(4);
+    const tail = __hopsh.screen(4);
     const m = [...tail.matchAll(/T=(\\d{13})/g)].at(-1);
     if (m && Number(m[1]) >= s.since) s.lags.push(Date.now() - Number(m[1]));
     requestAnimationFrame(frame);
@@ -108,7 +108,7 @@ const summary = ({ lags, gaps }) => ({
 });
 
 if (withSearch) {
-  await evaluate(`__hopr.find?.("request")`);
+  await evaluate(`__hopsh.find?.("request")`);
   await sleep(300);
 }
 
@@ -121,18 +121,18 @@ const results = {};
 async function logsRun(name, rate, secs = 6, stopAfter = 4000) {
   await evaluate(startSampler);
   const started = Date.now();
-  await evaluate(`__hopr.type("logs ${secs} ${rate}\\r")`);
+  await evaluate(`__hopsh.type("logs ${secs} ${rate}\\r")`);
   let extra;
   if (stopAfter === null) {
     // The previous run's marker scrolls away once this run's lines arrive.
-    await waitFor(`!__hopr.screen(8).includes("LOGSTOP")`, 10000, 10);
-    const ms = await waitFor(`__hopr.screen(8).includes("LOGSTOP")`, 120000, 10);
+    await waitFor(`!__hopsh.screen(8).includes("LOGSTOP")`, 10000, 10);
+    const ms = await waitFor(`__hopsh.screen(8).includes("LOGSTOP")`, 120000, 10);
     extra = { drain: ms < 0 ? -1 : Date.now() - (started + secs * 1000) };
   } else {
     await sleep(stopAfter);
     const t0 = Date.now();
-    await evaluate(`__hopr.type("\\x03")`);
-    const ms = await waitFor(`__hopr.screen(8).includes("LOGSTOP")`, 30000, 10);
+    await evaluate(`__hopsh.type("\\x03")`);
+    const ms = await waitFor(`__hopsh.screen(8).includes("LOGSTOP")`, 30000, 10);
     extra = { ctrlC: ms < 0 ? -1 : Date.now() - t0 };
   }
   results[name] = { ...summary(await evaluate(stopSampler)), ...extra };
@@ -150,12 +150,12 @@ await logsRun("logs unthrottled", 0, 5, null);
 // Throughput: plain flood.
 const FLOOD_MIB = Number(process.env.FLOOD_MIB ?? 100);
 const f0 = Date.now();
-await evaluate(`__hopr.type('flood ${FLOOD_MIB}\\r')`);
-const floodMs = await waitFor(`__hopr.screen().includes("FLOODDONE")`, 180000, 100);
+await evaluate(`__hopsh.type('flood ${FLOOD_MIB}\\r')`);
+const floodMs = await waitFor(`__hopsh.screen().includes("FLOODDONE")`, 180000, 100);
 const secs = (Date.now() - f0) / 1000;
 results.flood = { mbps: floodMs < 0 ? -1 : Number(((FLOOD_MIB * 1.048576) / secs).toFixed(1)) };
 console.log("flood".padEnd(22), JSON.stringify(results.flood));
 
-await evaluate(`__hopr.closeActive()`);
+await evaluate(`__hopsh.closeActive()`);
 if (jsonOut) writeFileSync(jsonOut, JSON.stringify(results, null, 2));
 ws.close();

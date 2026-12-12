@@ -1,15 +1,15 @@
-//! Hopr's windows: which window to bring up on the virtual desktop in front, and tabs dragged
+//! Hopsh's windows: which window to bring up on the virtual desktop in front, and tabs dragged
 //! out of a window (merged into the window under the pointer, or a new window there).
 //!
 //! Window kinds, by label: `main`; `win-*`, another full window (opened on a virtual desktop
-//! with no Hopr window); `tab-*`, a window holding torn-off tabs (it closes with its last
+//! with no Hopsh window); `tab-*`, a window holding torn-off tabs (it closes with its last
 //! tab); `quick` and `quick-*`, quick terminals.
 
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use hopr_core::AppError;
+use hopsh_core::AppError;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use tauri::{AppHandle, Manager, State, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
@@ -98,17 +98,17 @@ pub fn bring_up(w: &WebviewWindow) {
     }
 }
 
-/// A new full Hopr window on the desktop in front (`win-*`).
+/// A new full Hopsh window on the desktop in front (`win-*`).
 pub fn open_app_window(app: &AppHandle) {
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
         if let Err(e) = window_new(app).await {
-            eprintln!("hopr: window failed: {e}");
+            eprintln!("hopsh: window failed: {e}");
         }
     });
 }
 
-/// Open a full Hopr window on this desktop.
+/// Open a full Hopsh window on this desktop.
 #[tauri::command]
 #[specta::specta]
 pub async fn window_new(app: AppHandle) -> Result<String, AppError> {
@@ -465,7 +465,7 @@ pub fn moved(app: &AppHandle, label: &str) {
             .get_webview_window(&label)
             .and_then(|w| w.title().ok())
             .unwrap_or_default()
-            .replace("Hopr — ", "");
+            .replace("Hopsh — ", "");
         let mut over: Option<String> = None;
         while button_down() {
             let hit = app.cursor_position().ok().and_then(|p| {
@@ -558,11 +558,11 @@ pub async fn window_tab_drop(
     tear_off(&app, &state, &window, handoff, Some(point)).await
 }
 
-/// Another Hopr window a tab can move to (tab menu, "Move to window").
+/// Another Hopsh window a tab can move to (tab menu, "Move to window").
 #[derive(Serialize, Deserialize, Clone, Type)]
 pub struct WindowEntry {
     pub label: String,
-    /// The window's title: Hopr, then the tab in front.
+    /// The window's title: Hopsh, then the tab in front.
     pub title: String,
 }
 
@@ -582,7 +582,7 @@ pub fn window_list(app: AppHandle, window: WebviewWindow) -> Vec<WindowEntry> {
                 && on_this_desktop(w)
         })
         .map(|(label, w)| WindowEntry {
-            title: w.title().unwrap_or_else(|_| "Hopr".to_owned()),
+            title: w.title().unwrap_or_else(|_| "Hopsh".to_owned()),
             label,
         })
         .collect();
@@ -854,7 +854,7 @@ fn fit(at: (f64, f64), size: (f64, f64), area: Option<Rect>) -> Rect {
     (x, y, w, h)
 }
 
-/// A full Hopr window (any handoff for it is already stored), centred or at a screen point.
+/// A full Hopsh window (any handoff for it is already stored), centred or at a screen point.
 /// Built off the event-loop thread: callers may run on it, and creating a window there
 /// would wait on itself.
 pub async fn build_window(
@@ -870,10 +870,10 @@ pub async fn build_window(
     Ok(window)
 }
 
-/// Whether the window in front belongs to Hopr (a file picker of ours counts).
+/// Whether the window in front belongs to Hopsh (a file picker of ours counts).
 #[cfg(windows)]
 #[allow(unsafe_code)] // Which program is in front has no safe API.
-pub fn hopr_in_front() -> bool {
+pub fn hopsh_in_front() -> bool {
     use windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowThreadProcessId};
     let mut pid = 0;
     // SAFETY: a null or stale handle leaves `pid` at 0.
@@ -882,7 +882,7 @@ pub fn hopr_in_front() -> bool {
 }
 
 #[cfg(not(windows))]
-pub fn hopr_in_front() -> bool {
+pub fn hopsh_in_front() -> bool {
     false
 }
 
@@ -902,7 +902,11 @@ pub(crate) async fn build_hidden(app: &AppHandle, label: &str) -> Result<Webview
     let size = if quick { (900.0, 520.0) } else { SIZE };
     let b = WebviewWindowBuilder::new(app, label, WebviewUrl::App("index.html".into()));
     let window = crate::webview::apply(b, app)
-        .title(if quick { "Hopr quick terminal" } else { "Hopr" })
+        .title(if quick {
+            "Hopsh quick terminal"
+        } else {
+            "Hopsh"
+        })
         .inner_size(size.0, size.1)
         .min_inner_size(
             if quick { 480.0 } else { 720.0 },

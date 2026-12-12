@@ -69,7 +69,7 @@ async function paste() {
     set(theme);
     toast.success("Theme pasted");
   } catch {
-    toast.error("There is no Hopr theme on the clipboard");
+    toast.error("There is no Hopsh theme on the clipboard");
   }
 }
 </script>

@@ -1,6 +1,6 @@
 /**
  * What suggestions know: the commands of the history, held in memory so a guess is there with
- * the next frame. Read once, kept up to date as commands finish, dropped when Hopr locks.
+ * the next frame. Read once, kept up to date as commands finish, dropped when Hopsh locks.
  */
 import { snippets } from "$features/snippets/snippets.svelte";
 import { fields, usesClipboard } from "$features/snippets/template";

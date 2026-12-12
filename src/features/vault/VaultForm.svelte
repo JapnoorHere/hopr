@@ -64,8 +64,8 @@ async function copy() {
 function save() {
   if (!key) return;
   saveText(
-    "hopr-recovery-key.txt",
-    `Hopr recovery key\n\n${key}\n\nIt opens your vault if you forget the master password. Keep it somewhere safe,\nnot only on this computer.\n`,
+    "hopsh-recovery-key.txt",
+    `Hopsh recovery key\n\n${key}\n\nIt opens your vault if you forget the master password. Keep it somewhere safe,\nnot only on this computer.\n`,
   );
   kept = "saved";
 }

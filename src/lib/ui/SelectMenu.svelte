@@ -1,6 +1,6 @@
 <script lang="ts">
 /**
- * Hopr's own dropdown menu for every <select> in the app. Opening a select (click, or
+ * Hopsh's own dropdown menu for every <select> in the app. Opening a select (click, or
  * Enter / Space / Alt+Down) shows this menu instead of the browser's; choosing sets the
  * select's value and fires input + change, so bind:value and onchange keep working.
  */

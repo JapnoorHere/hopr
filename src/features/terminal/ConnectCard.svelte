@@ -51,7 +51,7 @@ onDestroy(() => clearInterval(tick));
 
 <p class="say wait tabular">
   {#if progress.waking && !progress.failed}
-    <span in:appear>It didn't answer, so Hopr woke it. Starting can take a minute or two. {elapsed} s</span>
+    <span in:appear>It didn't answer, so Hopsh woke it. Starting can take a minute or two. {elapsed} s</span>
   {:else if elapsed >= 8}
     <span in:appear>Still trying after {elapsed} s. The server may be busy, or a firewall may block it.</span>
   {:else if elapsed >= 3}

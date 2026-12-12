@@ -1,11 +1,11 @@
-//! Windows 11 snap layouts on Hopr's own Maximize button.
+//! Windows 11 snap layouts on Hopsh's own Maximize button.
 //!
 //! Windows offers them only over something that answers "this is a maximize button" to a hit
 //! test, and the page can't: it lives in a child window of its own. So a small window that
 //! draws nothing sits over the button and answers. The button then never sees the mouse, so
 //! the page is told when the pointer is over it.
 
-use hopr_core::AppError;
+use hopsh_core::AppError;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use tauri::WebviewWindow;
@@ -87,7 +87,7 @@ mod windows_impl {
         // SAFETY: runs on the thread that owns the window, whose handle is live. The cover is a
         // child of it, so Windows destroys it with its parent, and `watch` then frees `Cover`.
         unsafe {
-            let found = FindWindowExW(Some(parent), None, w!("STATIC"), w!("hopr-snap")).ok();
+            let found = FindWindowExW(Some(parent), None, w!("STATIC"), w!("hopsh-snap")).ok();
             let Some(at) = at else {
                 if let Some(cover) = found {
                     let _ = ShowWindow(cover, SW_HIDE);
@@ -100,7 +100,7 @@ mod windows_impl {
                     let Ok(cover) = CreateWindowExW(
                         WINDOW_EX_STYLE(0),
                         w!("STATIC"),
-                        w!("hopr-snap"),
+                        w!("hopsh-snap"),
                         WS_CHILD | WS_CLIPSIBLINGS,
                         0,
                         0,

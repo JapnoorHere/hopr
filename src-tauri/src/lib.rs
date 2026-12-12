@@ -14,6 +14,7 @@ mod imports;
 mod instance;
 mod launch;
 mod library;
+mod moved;
 mod platform;
 mod procs;
 mod profiles;
@@ -258,7 +259,7 @@ pub fn export_bindings() -> Result<(), String> {
 /// changed: rewriting it unchanged makes the dev server reload the page a second time.
 #[cfg(debug_assertions)]
 fn refresh_bindings() {
-    let fresh = std::env::temp_dir().join("hopr-bindings.ts");
+    let fresh = std::env::temp_dir().join("hopsh-bindings.ts");
     let exported = specta_builder().export(
         specta_typescript::Typescript::default().header("// @ts-nocheck\n/* eslint-disable */"),
         &fresh,
@@ -279,7 +280,7 @@ fn refresh_bindings() {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    // `hopr --export-bindings` (used by `just bindings` and CI) writes the TS file and exits.
+    // `hopsh --export-bindings` (used by `just bindings` and CI) writes the TS file and exits.
     // A unit test can't do this on Windows: test binaries lack the app manifest the webview needs.
     if std::env::args().any(|a| a == "--export-bindings") {
         match export_bindings() {
@@ -298,11 +299,11 @@ pub fn run() {
 
     let quick_mode = platform::quick_mode();
     let mut app_builder = tauri::Builder::default();
-    // One Hopr at a time: launching it again (or the pinned quick terminal) hands over to the
-    // running copy. Dev builds and HOPR_DATA_DIR runs (tests, portable) stay independent.
+    // One Hopsh at a time: launching it again (or the pinned quick terminal) hands over to the
+    // running copy. Dev builds and HOPSH_DATA_DIR runs (tests, portable) stay independent.
     // So does a copy started for one profile.
     if cfg!(not(debug_assertions))
-        && std::env::var_os("HOPR_DATA_DIR").is_none()
+        && std::env::var_os("HOPSH_DATA_DIR").is_none()
         && instance::side().is_none()
     {
         app_builder = app_builder.plugin(tauri_plugin_single_instance::init(|app, args, cwd| {
@@ -336,18 +337,21 @@ pub fn run() {
         .on_window_event(platform::on_window_event)
         .setup(move |app| {
             builder.mount_events(app);
-            sftp::edit::clear_temp();
-            if instance::side().is_none() {
-                webview::clear_stale_caches(app.handle());
-            }
-            // HOPR_DATA_DIR lets tests (and portable installs) keep data out of the user's profile.
-            let custom = std::env::var_os("HOPR_DATA_DIR");
+            // HOPSH_DATA_DIR lets tests (and portable installs) keep data out of the user's profile.
+            let custom = std::env::var_os("HOPSH_DATA_DIR");
             let root = match &custom {
                 Some(dir) => std::path::PathBuf::from(dir),
                 None => app.path().app_data_dir()?,
             };
             if custom.is_some() {
                 state::keychain::set_data_scope(&root);
+                moved::rename_in(&root)?;
+            } else if !moved::take_over(app.handle(), &root) {
+                std::process::exit(0);
+            }
+            sftp::edit::clear_temp();
+            if instance::side().is_none() {
+                webview::clear_stale_caches(app.handle());
             }
             // Window, hotkey and transfer settings belong to this computer, not a profile.
             let device = device::Device::open(root.clone());
@@ -364,14 +368,14 @@ pub fn run() {
             std::fs::create_dir_all(&data_dir)?;
             state::keychain::set_profile(&profiles.current());
             app.manage(profiles);
-            let db_path = data_dir.join("hopr.db");
+            let db_path = data_dir.join("hopsh.db");
             // A restore staged before the last restart replaces the database now.
-            if hopr_store::backup::apply_pending_restore(&db_path)? {
-                eprintln!("hopr: restored the database from a backup");
+            if hopsh_store::backup::apply_pending_restore(&db_path)? {
+                eprintln!("hopsh: restored the database from a backup");
             }
             let (state, close_to_tray, hotkey, transfer, history) =
                 tauri::async_runtime::block_on(async {
-                    let store = hopr_store::Store::open(&db_path).await?;
+                    let store = hopsh_store::Store::open(&db_path).await?;
                     let _ = store.purge_deleted_hosts().await;
                     let _ = store.prune_history().await;
                     let history = store
@@ -421,7 +425,7 @@ pub fn run() {
                             None => state.store.setting(sftp::LIMIT_KEY).await?.unwrap_or(0),
                         },
                     };
-                    Ok::<_, hopr_store::StoreError>((
+                    Ok::<_, hopsh_store::StoreError>((
                         state,
                         close_to_tray,
                         hotkey,
@@ -453,7 +457,7 @@ pub fn run() {
                 &args,
                 &std::env::current_dir().unwrap_or_default(),
             );
-            // `hopr --quick` opens only the quick terminal; Hopr opens from its button.
+            // `hopsh --quick` opens only the quick terminal; Hopsh opens from its button.
             if quick_mode {
                 platform::open_quick(app.handle());
             } else {
@@ -470,7 +474,7 @@ pub fn run() {
             }
         }),
         Err(e) => {
-            eprintln!("error while running Hopr: {e}");
+            eprintln!("error while running Hopsh: {e}");
             std::process::exit(1);
         }
     }

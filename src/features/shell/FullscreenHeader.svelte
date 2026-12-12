@@ -23,7 +23,7 @@ let {
 
 const incoming = $derived(sessions.arrival);
 /** The first time ever: how to get out again. */
-const HINT_KEY = "hopr.fullscreen.hint";
+const HINT_KEY = "hopsh.fullscreen.hint";
 let hint = $state(false);
 const exitKey = $derived.by(() => {
   const command = shortcuts.get("view.fullscreen");

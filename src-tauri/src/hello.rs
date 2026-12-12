@@ -1,7 +1,7 @@
 //! Windows Hello: a face, fingerprint or PIN instead of the master password.
 //!
 //! The vault key is the one "Remember on this device" keeps in the system's credential store;
-//! Hello decides when Hopr may use it. It guards against someone at your unlocked desk, not
+//! Hello decides when Hopsh may use it. It guards against someone at your unlocked desk, not
 //! against a program running as you, which could read that store with or without Hello.
 
 /// Settings key (per profile): the remembered key asks for Hello first.
@@ -9,7 +9,7 @@ pub const KEY: &str = "vault.hello";
 
 #[cfg(windows)]
 mod imp {
-    use hopr_core::{AppError, ErrorCode};
+    use hopsh_core::{AppError, ErrorCode};
     use windows::Security::Credentials::UI::{
         UserConsentVerificationResult as Answer, UserConsentVerifier,
         UserConsentVerifierAvailability,
@@ -23,7 +23,7 @@ mod imp {
         AppError::internal("Windows Hello didn't answer", e)
     }
 
-    /// Set up on this computer. Asked once per run: it doesn't change while Hopr runs, and the
+    /// Set up on this computer. Asked once per run: it doesn't change while Hopsh runs, and the
     /// question takes a moment.
     pub async fn available() -> bool {
         static KNOWN: tokio::sync::OnceCell<bool> = tokio::sync::OnceCell::const_new();
@@ -76,7 +76,7 @@ mod imp {
 
 #[cfg(not(windows))]
 mod imp {
-    use hopr_core::AppError;
+    use hopsh_core::AppError;
 
     #[allow(clippy::unused_async)] // Same shape as on Windows.
     pub async fn available() -> bool {

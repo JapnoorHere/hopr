@@ -179,7 +179,7 @@ export class HostForm {
 
   /**
    * Fill in from an ssh command or an address. Returns what couldn't be: a jump host or a key
-   * Hopr doesn't have.
+   * Hopsh doesn't have.
    */
   fill(line: SshLine, hosts: Host[], keys: { id: string; label: string }[]): string[] {
     const missing: string[] = [];

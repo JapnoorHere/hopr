@@ -1,5 +1,5 @@
 //! The web views' shared settings: where WebView2 keeps its data and how much cache it may
-//! use. Every Hopr window must be built with the same values (WebView2 refuses to mix
+//! use. Every Hopsh window must be built with the same values (WebView2 refuses to mix
 //! settings in one data folder).
 
 use std::path::{Path, PathBuf};
@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use tauri::window::Color;
 use tauri::{AppHandle, Manager, Runtime, WebviewWindowBuilder};
 
-/// The Hopr theme's window (`surface-1`) in light and dark: what shows until the page is drawn.
+/// The Hopsh theme's window (`surface-1`) in light and dark: what shows until the page is drawn.
 const LIGHT: Color = Color(0xf3, 0xf3, 0xf0, 0xff);
 const DARK: Color = Color(0x08, 0x0a, 0x08, 0xff);
 
@@ -27,7 +27,7 @@ fn system_light() -> bool {
 }
 
 /// WebView2's own defaults (no mini menu, no SmartScreen on local pages), plus a 32 MiB
-/// limit on the HTTP cache: Hopr's pages ship inside the app, so a big cache buys nothing.
+/// limit on the HTTP cache: Hopsh's pages ship inside the app, so a big cache buys nothing.
 const BROWSER_ARGS: &str =
     "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --disk-cache-size=33554432";
 
@@ -39,7 +39,7 @@ const CACHES: [&str; 3] = ["Cache", "Code Cache", "GPUCache"];
 /// separate files the dev server serves never fill the installed app's cache.
 /// A custom data folder keeps its web data with it, away from the installed app's.
 pub fn data_dir<R: Runtime>(app: &AppHandle<R>) -> Option<PathBuf> {
-    if let Some(root) = std::env::var_os("HOPR_DATA_DIR") {
+    if let Some(root) = std::env::var_os("HOPSH_DATA_DIR") {
         return Some(PathBuf::from(root).join("webview"));
     }
     let base = app.path().app_local_data_dir().ok()?;
@@ -72,7 +72,7 @@ pub fn clear_stale_caches<R: Runtime>(app: &AppHandle<R>) {
 }
 
 fn clear_if_new_version(dir: &Path, version: &str) {
-    let marker = dir.join("hopr-cache-version");
+    let marker = dir.join("hopsh-cache-version");
     if std::fs::read_to_string(&marker).is_ok_and(|v| v.trim() == version) {
         return;
     }
@@ -90,7 +90,7 @@ mod tests {
 
     #[test]
     fn a_new_version_clears_the_caches_once() {
-        let dir = std::env::temp_dir().join(format!("hopr-wv-{}", uuid::Uuid::new_v4().simple()));
+        let dir = std::env::temp_dir().join(format!("hopsh-wv-{}", uuid::Uuid::new_v4().simple()));
         let cache = dir.join("EBWebView").join("Default").join("Code Cache");
         let keep = dir.join("EBWebView").join("Default").join("Local Storage");
         for d in [&cache, &keep] {

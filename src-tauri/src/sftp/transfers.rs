@@ -5,7 +5,7 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use hopr_core::{AppError, ErrorCode};
+use hopsh_core::{AppError, ErrorCode};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use tauri::{AppHandle, Manager, State};
@@ -308,7 +308,7 @@ async fn discard(app: &AppHandle, t: &Transfer, wrote: &Wrote) {
     }
     match t.direction {
         Direction::Download => {
-            let _ = std::fs::remove_file(hopr_sftp::part_path(Path::new(&t.local)));
+            let _ = std::fs::remove_file(hopsh_sftp::part_path(Path::new(&t.local)));
         }
         Direction::Upload if wrote.created.load(Ordering::Relaxed) => {
             let removed = match sftp(app, &t.host_id).await {
@@ -405,7 +405,7 @@ pub(super) fn new_transfer(
     Transfer {
         id: uuid::Uuid::new_v4().to_string(),
         direction,
-        name: hopr_sftp::file_name(remote).to_owned(),
+        name: hopsh_sftp::file_name(remote).to_owned(),
         local: local.to_string_lossy().into_owned(),
         remote: remote.to_owned(),
         host_id: host_id.to_owned(),
@@ -552,7 +552,12 @@ pub(super) fn notify_if_idle(app: &AppHandle) {
         (0, f) => format!("{f} transfer{} failed", if f == 1 { "" } else { "s" }),
         (d, f) => format!("{d} finished, {f} failed"),
     };
-    let _ = app.notification().builder().title("Hopr").body(body).show();
+    let _ = app
+        .notification()
+        .builder()
+        .title("Hopsh")
+        .body(body)
+        .show();
 }
 
 /// Every transfer in this run (oldest first).

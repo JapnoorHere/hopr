@@ -1,4 +1,4 @@
-/** Paste safety (HOPR_PLAN §9.4): multi-line or very long pastes are confirmed first,
+/** Paste safety (HOPSH_PLAN §9.4): multi-line or very long pastes are confirmed first,
  *  because every newline runs a command. */
 
 export const LONG_PASTE_CHARS = 2000;

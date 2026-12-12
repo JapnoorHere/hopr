@@ -72,7 +72,7 @@ function cancel() {
       <div class="none">
         <Title level={2} text="Stop typing passwords" />
         <p>
-          Create a key, then install it on a server. Hopr keeps the private half in your vault; the server only gets the
+          Create a key, then install it on a server. Hopsh keeps the private half in your vault; the server only gets the
           public half.
         </p>
         <button type="button" class="btn-primary" onclick={() => (dialog = "create")}>Create key</button>

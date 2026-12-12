@@ -1,5 +1,5 @@
 <script lang="ts">
-/** Saved layouts as small pictures: open one, or have it open when Hopr starts. */
+/** Saved layouts as small pictures: open one, or have it open when Hopsh starts. */
 
 import { library } from "$features/hosts/library.svelte";
 import { sessions } from "$features/terminal/session.svelte";
@@ -121,19 +121,19 @@ function summary(w: Workspace, ws: SavedWorkspace): string {
               {#snippet trigger(props)}
                 <button type="button" class="more" aria-label="More for {w.name}" {...props}><DotsThree size={20} /></button>
               {/snippet}
-              <ContextItem label={w.startup ? "Don't open at start" : "Open when Hopr starts"} onselect={() => workspaces.setStartup(w.startup ? null : w.id)} />
+              <ContextItem label={w.startup ? "Don't open at start" : "Open when Hopsh starts"} onselect={() => workspaces.setStartup(w.startup ? null : w.id)} />
               <ContextItem label="Replace with what is open now" disabled={!open} onselect={() => replace(w)} />
               <ContextItem label="Delete" icon={Trash} danger onselect={() => workspaces.remove(w.id)} />
             </Menu>
           {/if}
         </li>
       {:else}
-        <li class="none">Hopr keeps your tabs and splits as you work and offers them back next time. Named layouts show up here.</li>
+        <li class="none">Hopsh keeps your tabs and splits as you work and offers them back next time. Named layouts show up here.</li>
       {/each}
     </ul>
   </Group>
 {:else}
-  <p class="none">Workspaces open from Hopr's main window.</p>
+  <p class="none">Workspaces open from Hopsh's main window.</p>
 {/if}
 
 <style>

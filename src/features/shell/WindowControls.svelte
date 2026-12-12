@@ -1,5 +1,5 @@
 <script lang="ts">
-/** Minimize, maximize/restore and close, for Hopr's frameless windows. */
+/** Minimize, maximize/restore and close, for Hopsh's frameless windows. */
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { fullscreen } from "$lib/fullscreen.svelte";
 import { CopySimple, Minus, Square, X } from "$lib/icons";

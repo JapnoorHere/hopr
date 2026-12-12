@@ -74,7 +74,7 @@ export function attachShellIntegration(
     t.buffer.active.getLine(line)?.translateToString(false, 0, at.col) === at.prompt;
   /** How far up from the cursor the line being typed can begin. */
   const REACH = 20;
-  /** Where the line being typed begins. Clearing the screen (Ctrl+L, Hopr's own Clear) moves the
+  /** Where the line being typed begins. Clearing the screen (Ctrl+L, Hopsh's own Clear) moves the
    *  prompt or drops its mark, and the shell says nothing: then it is found by how it reads. */
   const input = (): Spot | null => {
     const at = inputAt;

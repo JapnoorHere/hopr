@@ -185,7 +185,7 @@ function leaveAddress() {
           </select>
         {:else}
           <p class="hint" data-invalid={!!f.errors.key}>
-            No keys in Hopr yet. Make one here, or import the private key you already use, like ~/.ssh/id_ed25519.
+            No keys in Hopsh yet. Make one here, or import the private key you already use, like ~/.ssh/id_ed25519.
           </p>
         {/if}
         <FieldError message={f.errors.key} />

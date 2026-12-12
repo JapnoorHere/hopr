@@ -3,9 +3,9 @@
 
 use std::sync::Arc;
 
-use hopr_core::AppError;
-use hopr_core::model::{Snippet, SnippetInput};
-use hopr_store::snippets::valid_secret_name;
+use hopsh_core::AppError;
+use hopsh_core::model::{Snippet, SnippetInput};
+use hopsh_store::snippets::valid_secret_name;
 use secrecy::ExposeSecret;
 use tauri::State;
 use zeroize::Zeroizing;

@@ -1,4 +1,4 @@
-/** Which keys Hopr takes in a terminal, and which go to the program. */
+/** Which keys Hopsh takes in a terminal, and which go to the program. */
 import type { Terminal } from "@xterm/xterm";
 import { shortcuts } from "$lib/shortcuts";
 import type { Assist } from "./assist.svelte";
@@ -28,7 +28,7 @@ const ctrl = (e: KeyboardEvent, ...keys: string[]) =>
 export function attachKeys(t: Terminal, d: Deps) {
   const kitty = attachKittyKeys(t);
 
-  /** Hopr's own keys. True when one was used. */
+  /** Hopsh's own keys. True when one was used. */
   const ours = (e: KeyboardEvent): boolean => {
     if (ctrl(e, " ") && !e.repeat && d.suggesting.toggle()) return true;
     if (d.suggesting.key(e)) return true;

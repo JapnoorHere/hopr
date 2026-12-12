@@ -3,5 +3,5 @@
 #![windows_subsystem = "windows"]
 
 fn main() {
-    hopr_lib::run();
+    hopsh_lib::run();
 }

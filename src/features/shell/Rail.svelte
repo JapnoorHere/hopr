@@ -1,6 +1,6 @@
 <script lang="ts">
 /**
- * The side menu: new connection, search, Hopr's sections, the open terminals, then settings.
+ * The side menu: new connection, search, Hopsh's sections, the open terminals, then settings.
  * It folds to pictures (by itself in a narrow window, where it opens over the page), sits on
  * either side, and can hide until the pointer touches its edge of the window. Sections that
  * don't fit a low window wait under "More".
@@ -37,7 +37,7 @@ import {
   PushPinSimple,
   SidebarSimple,
 } from "$lib/icons";
-import HoprMark from "$lib/icons/HoprMark.svelte";
+import HopshMark from "$lib/icons/HopshMark.svelte";
 import { formatShortcut } from "$lib/platform";
 import Kbd from "$lib/ui/Kbd.svelte";
 import Menu, { type MenuTriggerProps } from "$lib/ui/Menu.svelte";
@@ -189,7 +189,7 @@ $effect(() => {
 });
 
 let opening = $state(false);
-const news = $derived(updates.available ? `Hopr ${updates.available.version} is out` : "");
+const news = $derived(updates.available ? `Hopsh ${updates.available.version} is out` : "");
 </script>
 
 {#snippet item(label: string, Icon: Component<IconProps>, onclick: () => void, o: { keys?: string; active?: boolean; count?: number; news?: string; section?: boolean; menu?: MenuTriggerProps } = {})}
@@ -242,7 +242,7 @@ const news = $derived(updates.available ? `Hopr ${updates.available.version} is 
   }}
 >
   <div class="top" data-tauri-drag-region>
-    {#if !folded}<span class="logo" data-tauri-drag-region><HoprMark size={24} />Hopr</span>{/if}
+    {#if !folded}<span class="logo" data-tauri-drag-region><HopshMark size={24} />Hopsh</span>{/if}
     {#if auto}
       <button type="button" class="round" aria-label={t("rail.keepShown")} title={t("rail.keepShown")} onclick={() => layout.update({ railAutoHide: false })}><PushPinSimple size={19} /></button>
     {:else}

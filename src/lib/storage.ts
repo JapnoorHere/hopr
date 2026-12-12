@@ -36,7 +36,10 @@ export function safeSessionStorage(): Storage | null {
 }
 
 /** Set just before the page reloads into another profile (session storage; read by start.js). */
-export const SWITCHED_KEY = "hopr.switched";
+export const SWITCHED_KEY = "hopsh.switched";
+
+/** Settings saved while Hopsh was called Hopr, with the names of today. */
+export const fromHopr = (text: string) => text.replace(/(^|")hopr/g, "$1hopsh");
 
 export function readText(key: string, storage = safeStorage()): string | null {
   try {

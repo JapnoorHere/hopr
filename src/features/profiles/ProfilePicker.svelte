@@ -1,13 +1,13 @@
 <script lang="ts">
 /**
- * "Choose a profile": shown when Hopr opens (like a browser's profile picker) and from the
+ * "Choose a profile": shown when Hopsh opens (like a browser's profile picker) and from the
  * switcher. Picking the open profile carries on; another one opens in place.
  */
 
 import { fade } from "svelte/transition";
 import { sessions } from "$features/terminal/session.svelte";
 import { ArrowLeft, Plus } from "$lib/icons";
-import HoprMark from "$lib/icons/HoprMark.svelte";
+import HopshMark from "$lib/icons/HopshMark.svelte";
 import type { Profile } from "$lib/ipc";
 import { appear, stagger } from "$lib/motion";
 import { motion } from "$lib/platform";
@@ -82,7 +82,7 @@ $effect(() => {
 
   <Glow />
   <div class="inner">
-    <span class="text-accent" in:appear={{ y: 6 }}><HoprMark size={44} animated /></span>
+    <span class="text-accent" in:appear={{ y: 6 }}><HopshMark size={44} animated /></span>
     <div class="mt-5"><Title text="Choose a profile" /></div>
     <p class="mt-2 text-base text-muted" in:appear={{ y: 8, delay: 200, duration: 420 }}>
       Each profile keeps its own servers, keys, history and password.
@@ -123,7 +123,7 @@ $effect(() => {
         checked={profiles.askAtStart}
         onchange={(e) => profiles.setStart(e.currentTarget.checked, null)}
       />
-      Ask every time Hopr opens
+      Ask every time Hopsh opens
     </label>
   </div>
 </div>

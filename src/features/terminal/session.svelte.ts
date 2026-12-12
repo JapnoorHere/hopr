@@ -360,7 +360,7 @@ class SessionsStore {
   }
 
   /** A tab dropped outside this window at a point relative to its content: it joins
-   *  the Hopr window whose tab bar is there, or opens in a new window at that spot. */
+   *  the Hopsh window whose tab bar is there, or opens in a new window at that spot. */
   dropOutside(tab: Tab, x: number, y: number): Promise<boolean> {
     return this.#moveOut(tab, (h) => commands.windowTabDrop(h, x, y));
   }

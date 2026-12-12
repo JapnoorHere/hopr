@@ -16,7 +16,7 @@ export interface Comparison {
 const SLACK = 2;
 
 /**
- * Files are compared by size and time; Hopr's own copies keep both. A folder that is on both
+ * Files are compared by size and time; Hopsh's own copies keep both. A folder that is on both
  * sides says nothing about what is in it, so it isn't marked.
  */
 export function compare(here: FileRow[], there: FileRow[]): Comparison {

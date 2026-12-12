@@ -1,6 +1,6 @@
 //! This computer's files, for the dual pane.
 
-use hopr_core::AppError;
+use hopsh_core::AppError;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use tauri::{AppHandle, Manager};

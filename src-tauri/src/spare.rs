@@ -10,7 +10,7 @@ use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 
-use hopr_core::AppError;
+use hopsh_core::AppError;
 use tauri::{AppHandle, Manager, WebviewWindow};
 
 use crate::winmgr;
@@ -75,7 +75,7 @@ pub fn forget(app: &AppHandle, label: &str) {
     }
 }
 
-/// Close it, if there is one (Hopr is quitting).
+/// Close it, if there is one (Hopsh is quitting).
 pub fn close(app: &AppHandle) {
     let label = spare(app)
         .slot

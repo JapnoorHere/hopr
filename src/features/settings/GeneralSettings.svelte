@@ -1,5 +1,5 @@
 <script lang="ts">
-/** Hopr on this computer: language, sidebar, tray, quick terminal, ways in from outside. */
+/** Hopsh on this computer: language, sidebar, tray, quick terminal, ways in from outside. */
 
 import { layout, type RailSide } from "$features/shell/layout.svelte";
 import { wrap } from "$features/vault/vault.svelte";
@@ -106,7 +106,7 @@ function record(e: KeyboardEvent) {
 
 {#if inTauri}
   <Group title="This computer" help="The same in every profile.">
-    <Switch label="Keep running when the window closes" help="Sessions, tunnels and transfers go on. Hopr waits in the tray." checked={closeToTray} onchange={setTray} />
+    <Switch label="Keep running when the window closes" help="Sessions, tunnels and transfers go on. Hopsh waits in the tray." checked={closeToTray} onchange={setTray} />
     <Row label="Quick terminal" help="This shortcut opens a terminal from any app, and hides it again.">
       {#if recording}
         <button type="button" class="btn-secondary" {@attach takeFocus} data-shortcut-recorder onkeydown={record} onblur={() => (recording = false)}>Press the keys, Esc to cancel</button>
@@ -119,8 +119,8 @@ function record(e: KeyboardEvent) {
     <Switch sub label="Drops down from the top of the screen" help="As wide as the screen. Off: a small window in the middle, in the size you last gave it." checked={quickDrop} onchange={(on) => setQuick(on, quickAutoHide)} />
     <Switch sub label="Hides when you click another app" checked={quickAutoHide} onchange={(on) => setQuick(quickDrop, on)} />
     {#if outside?.supported}
-      <Switch label="“Open in Hopr” in Explorer" help="Right-click a folder. On Windows 11 it is under “Show more options”." checked={outside.explorer} onchange={(on) => setOutside("explorer", on)} />
-      <Switch label="The hopr command" help="In any terminal: “hopr .” opens this folder, “hopr ssh web-01” connects to a saved server." checked={outside.command} onchange={(on) => setOutside("command", on)} />
+      <Switch label="“Open in Hopsh” in Explorer" help="Right-click a folder. On Windows 11 it is under “Show more options”." checked={outside.explorer} onchange={(on) => setOutside("explorer", on)} />
+      <Switch label="The hopsh command" help="In any terminal: “hopsh .” opens this folder, “hopsh ssh web-01” connects to a saved server." checked={outside.command} onchange={(on) => setOutside("command", on)} />
     {/if}
   </Group>
 {/if}

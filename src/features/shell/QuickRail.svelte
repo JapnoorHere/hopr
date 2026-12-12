@@ -1,11 +1,11 @@
 <script lang="ts">
-/** The quick terminal's side menu: Hopr's own, with only what a terminal at hand needs. */
+/** The quick terminal's side menu: Hopsh's own, with only what a terminal at hand needs. */
 import OpenList from "$features/terminal/OpenList.svelte";
 import { slidesWidth } from "$features/terminal/steady.svelte";
 import { vault } from "$features/vault/vault.svelte";
 import { t } from "$lib/i18n/i18n.svelte";
 import { CaretDown, GearSix, House, LockSimple, Plus, SidebarSimple } from "$lib/icons";
-import HoprMark from "$lib/icons/HoprMark.svelte";
+import HopshMark from "$lib/icons/HopshMark.svelte";
 import { commands, type ShellProfile } from "$lib/ipc";
 import { readText, writeText } from "$lib/storage";
 import Kbd from "$lib/ui/Kbd.svelte";
@@ -24,7 +24,7 @@ interface Props {
 
 let { shells, preferred, hotkey, onopen }: Props = $props();
 
-const FOLDED_KEY = "hopr.quick.folded";
+const FOLDED_KEY = "hopsh.quick.folded";
 /** Narrower than this, the terminal needs the room. */
 const NARROW = 660;
 
@@ -46,7 +46,7 @@ function fold() {
 
 <nav class="rail" class:folded class:right aria-label={t("rail.primary")} bind:this={nav} use:slidesWidth={"rail"}>
   <div class="top" data-tauri-drag-region>
-    {#if !folded || narrow}<span class="logo" data-tauri-drag-region><HoprMark size={22} />{#if !folded}Hopr{/if}</span>{/if}
+    {#if !folded || narrow}<span class="logo" data-tauri-drag-region><HopshMark size={22} />{#if !folded}Hopsh{/if}</span>{/if}
     {#if !narrow}
       <button type="button" class="round" aria-label={folded ? t("rail.expand") : t("rail.collapse")} title={folded ? t("rail.expand") : t("rail.collapse")} aria-expanded={!folded} onclick={fold}><SidebarSimple size={20} mirrored={right} /></button>
     {/if}
@@ -70,10 +70,10 @@ function fold() {
   <div class="gap"></div>
   <OpenList area={nav} {folded} {right} />
   <div class="bottom">
-    <button type="button" class="item" aria-label={vault.unlocked ? "Open Hopr" : "Unlock Hopr"} title={vault.unlocked ? "Your servers and everything else" : "Hopr is locked; these shells keep running"} onclick={() => commands.mainShow()}>
-      {#if vault.unlocked}<House size={20} />{:else}<LockSimple size={20} />{/if}<span class="name">{vault.unlocked ? "Open Hopr" : "Unlock Hopr"}</span>
+    <button type="button" class="item" aria-label={vault.unlocked ? "Open Hopsh" : "Unlock Hopsh"} title={vault.unlocked ? "Your servers and everything else" : "Hopsh is locked; these shells keep running"} onclick={() => commands.mainShow()}>
+      {#if vault.unlocked}<House size={20} />{:else}<LockSimple size={20} />{/if}<span class="name">{vault.unlocked ? "Open Hopsh" : "Unlock Hopsh"}</span>
     </button>
-    <!-- Some settings need the vault: Settings is there while Hopr is unlocked. -->
+    <!-- Some settings need the vault: Settings is there while Hopsh is unlocked. -->
     {#if vault.unlocked}
       <button type="button" class="item" class:active={shell.drawer === "settings"} aria-label={t("rail.settings")} title={`${t("rail.settings")} (Ctrl+,)`} onclick={() => shell.toggle("settings")}><GearSix size={20} /><span class="name">{t("rail.settings")}</span></button>
     {/if}

@@ -9,7 +9,7 @@ use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use hopr_core::{AppError, ErrorCode};
+use hopsh_core::{AppError, ErrorCode};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use tauri::State;
@@ -25,7 +25,7 @@ pub struct Profile {
     pub id: String,
     /// What the person called it. Empty for the original data until they name it.
     pub name: String,
-    /// The avatar's colour in an older Hopr, which drops profiles without one. Not used any more:
+    /// The avatar's colour in an older Hopsh, which drops profiles without one. Not used any more:
     /// every avatar has the theme's colour.
     #[serde(default = "old_color")]
     #[specta(skip)]
@@ -47,7 +47,7 @@ pub struct Profile {
 pub struct Registry {
     pub profiles: Vec<Profile>,
     pub last: String,
-    /// Show the profile picker every time Hopr opens.
+    /// Show the profile picker every time Hopsh opens.
     #[serde(default = "yes")]
     pub ask_at_start: bool,
     /// Open this one at every start, whichever was used last.
@@ -82,7 +82,7 @@ pub struct Profiles {
     current: Mutex<String>,
     ask_now: AtomicBool,
     registry: Mutex<Registry>,
-    /// Keeps other copies of Hopr out of the open profile's folder.
+    /// Keeps other copies of Hopsh out of the open profile's folder.
     held: Mutex<Option<std::fs::File>>,
 }
 
@@ -219,7 +219,7 @@ impl Registry {
             ));
         }
         if self.profiles.len() <= 1 {
-            return Err(AppError::invalid("Hopr needs at least one profile"));
+            return Err(AppError::invalid("Hopsh needs at least one profile"));
         }
         let before = self.profiles.len();
         self.profiles.retain(|p| p.id != id);
@@ -278,7 +278,7 @@ fn delete_data(root: &Path, id: &str) -> Result<(), AppError> {
             _ => Ok(()),
         };
     }
-    for f in ["hopr.db", "hopr.db-wal", "hopr.db-shm"] {
+    for f in ["hopsh.db", "hopsh.db-wal", "hopsh.db-shm"] {
         let _ = std::fs::remove_file(d.join(f));
     }
     for sub in ["backups", "recordings"] {
@@ -341,7 +341,7 @@ impl Profiles {
         }
     }
 
-    /// Whether another copy of Hopr has this profile open.
+    /// Whether another copy of Hopsh has this profile open.
     fn elsewhere(&self, id: &str) -> bool {
         id != self.current() && crate::instance::hold(&dir(&self.root, id)).is_none()
     }
@@ -351,7 +351,7 @@ impl Profiles {
         self.held.lock().is_ok_and(|h| h.is_some())
     }
 
-    /// Don't show the profile picker this run (`hopr --quick` opens the last profile).
+    /// Don't show the profile picker this run (`hopsh --quick` opens the last profile).
     pub fn skip_ask(&self) {
         self.ask_now.store(false, Ordering::Relaxed);
     }
@@ -377,7 +377,7 @@ impl Profiles {
     /// Change the registry and save it; nothing is kept if saving fails.
     fn edit<T>(&self, f: impl FnOnce(&mut Registry) -> Result<T, AppError>) -> Result<T, AppError> {
         let mut reg = self.registry.lock().unwrap_or_else(|e| e.into_inner());
-        // Another copy of Hopr (a second profile) may have changed it since.
+        // Another copy of Hopsh (a second profile) may have changed it since.
         let mut next = read(&self.root).unwrap_or_else(|| reg.clone());
         let out = f(&mut next)?;
         save(&self.root, &next)?;
@@ -533,8 +533,8 @@ pub async fn profile_switch(
     }
     let data_dir = state.data_dir();
     std::fs::create_dir_all(&data_dir).map_err(io)?;
-    let db = data_dir.join("hopr.db");
-    hopr_store::backup::apply_pending_restore(&db)?;
+    let db = data_dir.join("hopsh.db");
+    hopsh_store::backup::apply_pending_restore(&db)?;
     let store = &app_state.store;
     store.reopen(&db).await?;
     // Only now is the old profile's data closed, and free for another copy.
@@ -585,7 +585,7 @@ mod tests {
     use super::*;
 
     fn temp() -> PathBuf {
-        let d = std::env::temp_dir().join(format!("hopr-profiles-{}", uuid::Uuid::new_v4()));
+        let d = std::env::temp_dir().join(format!("hopsh-profiles-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(&d).unwrap();
         d
     }
@@ -725,16 +725,16 @@ mod tests {
     #[test]
     fn deleting_the_original_keeps_other_profiles() {
         let root = temp();
-        std::fs::write(root.join("hopr.db"), b"x").unwrap();
+        std::fs::write(root.join("hopsh.db"), b"x").unwrap();
         let other = dir(&root, &uuid::Uuid::new_v4().to_string());
         std::fs::create_dir_all(&other).unwrap();
         delete_data(&root, DEFAULT_ID).unwrap();
-        assert!(!root.join("hopr.db").exists());
+        assert!(!root.join("hopsh.db").exists());
         assert!(other.exists());
     }
 
     #[test]
-    fn profiles_of_an_older_hopr_stay_and_keep_a_colour_for_it() {
+    fn profiles_of_an_older_hopsh_stay_and_keep_a_colour_for_it() {
         let saved = r##"{"profiles":[
             {"id":"default","name":"","color":"#bb9af7","createdAt":1,"look":{"bg":"#000000","text":"#ffffff","accent":"#ff0000"}},
             {"id":"6f1c9a52-6a0e-4a3b-9c55-0d5b1f1f7a10","name":"Work","color":"red","createdAt":2,"look":null},

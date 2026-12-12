@@ -5,8 +5,8 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
-use hopr_core::model::RemoteKind;
-use hopr_core::{AppError, ErrorCode};
+use hopsh_core::model::RemoteKind;
+use hopsh_core::{AppError, ErrorCode};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use tauri::{AppHandle, Manager};
@@ -42,14 +42,14 @@ pub struct EditEvent {
     pub message: Option<String>,
 }
 
-/// Where local copies of remote files live while they are edited. Copies of Hopr that can run
+/// Where local copies of remote files live while they are edited. Copies of Hopsh that can run
 /// side by side (dev builds, custom data folders) each get their own: starting one must never
 /// delete the files another has open.
 pub(super) fn temp_root() -> PathBuf {
     let own = match crate::state::keychain::scope() {
-        Some(scope) => format!("hopr-edit-{scope}"),
-        None if cfg!(debug_assertions) => "hopr-edit-dev".to_owned(),
-        None => "hopr-edit".to_owned(),
+        Some(scope) => format!("hopsh-edit-{scope}"),
+        None if cfg!(debug_assertions) => "hopsh-edit-dev".to_owned(),
+        None => "hopsh-edit".to_owned(),
     };
     let own = match crate::instance::side() {
         Some(profile) => format!("{own}-{profile}"),

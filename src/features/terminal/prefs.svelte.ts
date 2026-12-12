@@ -2,9 +2,9 @@
 import { readJson, readText, writeJson, writeText } from "$lib/storage";
 import { DEFAULT_PREFS, FONT_SIZE, movedPrefs, parsePrefs, type TerminalPrefs } from "./prefs";
 
-const KEY = "hopr.terminal";
+const KEY = "hopsh.terminal";
 /** Which look the saved preferences were moved to. */
-const LOOK_KEY = "hopr.terminal.look";
+const LOOK_KEY = "hopsh.terminal.look";
 
 /** People who never chose a font or size get the ones of the new look, once. */
 function moveToNewLook() {

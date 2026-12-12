@@ -5,7 +5,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
-use hopr_core::AppError;
+use hopsh_core::AppError;
 use serde::{Deserialize, Serialize};
 
 const FILE: &str = "device.json";
@@ -61,7 +61,7 @@ impl Device {
                 .settings
                 .lock()
                 .map_err(|e| AppError::internal("Couldn't save this device's settings", e))?;
-            // Another copy of Hopr (a second profile) may have changed something since.
+            // Another copy of Hopsh (a second profile) may have changed something since.
             if let Some(saved) = read(&self.root) {
                 *s = saved;
             }
@@ -93,7 +93,7 @@ mod tests {
     use super::*;
 
     fn temp() -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("hopr-device-{}", uuid::Uuid::new_v4()));
+        let dir = std::env::temp_dir().join(format!("hopsh-device-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(&dir).unwrap();
         dir
     }

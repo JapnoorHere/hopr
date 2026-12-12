@@ -92,7 +92,7 @@ export interface ThemeSpec {
   contrast?: Contrast;
 }
 
-/** A theme whose every colour was chosen by hand (made in an older Hopr, or brought in). */
+/** A theme whose every colour was chosen by hand (made in an older Hopsh, or brought in). */
 export interface FixedTheme {
   bg: string;
   text: string;
@@ -195,10 +195,13 @@ export const TERMINAL_CHOICES: readonly { id: string; name: string }[] = [
   ...FAMILIES.filter((f) => !("known" in f)),
   ...TERMINAL_SETS,
 ];
-export const terminalChoice = (id: unknown) => TERMINAL_CHOICES.find((c) => c.id === id);
+/** Hopsh's own theme had the app's old name; a server can still have that saved. */
+const today = (id: unknown) => (id === "hopr" ? "hopsh" : id);
+export const terminalChoice = (id: unknown) => TERMINAL_CHOICES.find((c) => c.id === today(id));
 
 /** The colours a terminal can have to itself: a set, or a family in the shade the app is in. */
-export function terminalSpec(id: string | null | undefined, app: ThemeSpec): ThemeSpec {
+export function terminalSpec(saved: string | null | undefined, app: ThemeSpec): ThemeSpec {
+  const id = today(saved);
   const set = TERMINAL_SETS.find((s) => s.id === id);
   if (set) return set;
   return isFamilyId(id) ? familySpec(family(id), { dark: isDark(app) }) : app;

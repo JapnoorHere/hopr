@@ -8,7 +8,7 @@ pub mod runtime;
 
 pub use runtime::TunnelManager;
 
-use hopr_core::{AppError, ErrorCode};
+use hopsh_core::{AppError, ErrorCode};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use tauri_specta::Event;

@@ -1,5 +1,5 @@
 /**
- * What went wrong since Hopr started, kept in memory for "Report a problem" in Settings. It is
+ * What went wrong since Hopsh started, kept in memory for "Report a problem" in Settings. It is
  * never written to disk or sent anywhere: the person reads it and copies it themselves.
  */
 const MAX = 40;

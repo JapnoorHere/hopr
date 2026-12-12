@@ -1,5 +1,5 @@
 <script lang="ts">
-/** The last command failed in a way Hopr knows: the one that helps, put on the line on request. */
+/** The last command failed in a way Hopsh knows: the one that helps, put on the line on request. */
 import { Lightbulb, X } from "$lib/icons";
 import { rise, sink } from "$lib/motion";
 import IconButton from "$lib/ui/IconButton.svelte";

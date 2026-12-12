@@ -8,9 +8,9 @@ use std::io::BufWriter;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
-use hopr_core::cast::CastWriter;
-use hopr_core::session::SessionHandle;
-use hopr_core::{AppError, ErrorCode, SessionId, SessionState};
+use hopsh_core::cast::CastWriter;
+use hopsh_core::session::SessionHandle;
+use hopsh_core::{AppError, ErrorCode, SessionId, SessionState};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use tauri::ipc::{Channel, InvokeResponseBody, IpcResponse};

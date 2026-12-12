@@ -1,6 +1,6 @@
 //! Which program listens on a port, and a free one nearby (P8).
 
-use hopr_core::AppError;
+use hopsh_core::AppError;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use tokio::net::TcpListener;

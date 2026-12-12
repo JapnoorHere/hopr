@@ -5,7 +5,7 @@ import { profileName, profiles } from "$features/profiles/profiles.svelte";
 import { sessions } from "$features/terminal/session.svelte";
 import { takeFocus } from "$lib/focus";
 import { LockSimple, LockSimpleOpen, ScanSmiley, TerminalWindow } from "$lib/icons";
-import HoprMark from "$lib/icons/HoprMark.svelte";
+import HopshMark from "$lib/icons/HopshMark.svelte";
 import { commands } from "$lib/ipc";
 import { appear, pop } from "$lib/motion";
 import FieldError from "$lib/ui/FieldError.svelte";
@@ -40,7 +40,7 @@ async function askHello() {
   const res = await vault.unlockRemembered();
   if (!res.ok && res.error.code !== "cancelled") errors = { form: res.error.message };
 }
-// When Hopr has just started, Hello asks by itself. After a lock it waits: you may be leaving.
+// When Hopsh has just started, Hello asks by itself. After a lock it waits: you may be leaving.
 $effect(() => {
   if (!hello || vault.everUnlocked || !isMainWindow) return;
   const soon = setTimeout(() => void untrack(askHello), 400);
@@ -110,7 +110,7 @@ function switchMode(m: typeof mode) {
   class="absolute inset-0 isolate z-50 flex bg-bg"
   role="dialog"
   aria-modal="true"
-  aria-label="Unlock Hopr"
+  aria-label="Unlock Hopsh"
   in:appear={{ y: 0, scale: 0.985, duration: 260 }}
   out:appear={{ y: 0, scale: 1.03, duration: 280 }}
 >
@@ -123,7 +123,7 @@ function switchMode(m: typeof mode) {
         <button type="button" class="btn-secondary btn-sm" onclick={() => profiles.pick()}>Switch profile</button>
       </div>
     {:else}
-      <span class="text-accent"><HoprMark size={52} animated /></span>
+      <span class="text-accent"><HopshMark size={52} animated /></span>
     {/if}
 
     {#if mode === "password"}

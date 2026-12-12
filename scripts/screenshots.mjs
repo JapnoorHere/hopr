@@ -1,12 +1,12 @@
 // Fresh screenshots of every main screen, into docs/screenshots.
 //
 // Drives the dev app over the Chrome DevTools Protocol with sample hosts that all point at
-// hopr-devsshd. Prereqs:
-//   1. HOPR_DEVSSHD_HOME=<throwaway dir> cargo run -p hopr-devsshd   (127.0.0.1:2222)
+// hopsh-devsshd. Prereqs:
+//   1. HOPSH_DEVSSHD_HOME=<throwaway dir> cargo run -p hopsh-devsshd   (127.0.0.1:2222)
 //      The script fills that dir with a sample project (pass it as the second argument),
 //      so no real file, user name or process shows up in the shots.
 //   2. A fresh data folder, so the first shot is the create-vault screen:
-//      HOPR_DATA_DIR=<empty dir> WEBVIEW2_USER_DATA_FOLDER=<empty dir>
+//      HOPSH_DATA_DIR=<empty dir> WEBVIEW2_USER_DATA_FOLDER=<empty dir>
 //      WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9222 pnpm tauri dev
 // Usage: node scripts/screenshots.mjs <out dir> <devsshd home> <local folder>
 //   The local folder (short path, e.g. D:\\work) is shown on the "This computer" side; it gets
@@ -17,7 +17,7 @@ import { join } from "node:path";
 const OUT = process.argv[2] ?? "docs/screenshots";
 const HOME = process.argv[3];
 const LOCAL = process.argv[4];
-if (!HOME) throw new Error("pass the hopr-devsshd HOME folder as the second argument");
+if (!HOME) throw new Error("pass the hopsh-devsshd HOME folder as the second argument");
 if (!LOCAL) throw new Error("pass a local folder for sample files as the third argument");
 
 // A small sample project to look at.
@@ -67,7 +67,7 @@ async function page() {
     }
     await sleep(500);
   }
-  throw new Error("Hopr dev window not found on port 9222");
+  throw new Error("Hopsh dev window not found on port 9222");
 }
 
 const ws = new WebSocket((await page()).webSocketDebuggerUrl);
@@ -97,24 +97,24 @@ async function shot(name) {
   writeFileSync(join(OUT, `${name}.png`), Buffer.from(r.result.data, "base64"));
   console.log("saved", name);
 }
-const type = (text) => ev(`__hopr.type(${JSON.stringify(text)})`);
+const type = (text) => ev(`__hopsh.type(${JSON.stringify(text)})`);
 
 async function connected() {
   for (let i = 0; i < 150; i++) {
-    const kind = await ev("__hopr.state()?.kind ?? null");
+    const kind = await ev("__hopsh.state()?.kind ?? null");
     if (kind === "ready") return;
-    if (kind === "verifying_host_key") await ev(`__hopr.answerHostKey("trust")`);
+    if (kind === "verifying_host_key") await ev(`__hopsh.answerHostKey("trust")`);
     await sleep(100);
   }
-  throw new Error("session didn't connect (is hopr-devsshd running on 2222?)");
+  throw new Error("session didn't connect (is hopsh-devsshd running on 2222?)");
 }
 
-for (let i = 0; i < 120 && !(await ev("typeof __hopr === 'object' && !!__hopr.vault()")); i++) {
+for (let i = 0; i < 120 && !(await ev("typeof __hopsh === 'object' && !!__hopsh.vault()")); i++) {
   await sleep(250);
 }
-if (!(await ev("__hopr.vault().exists"))) await shot("01-create-vault");
-await ev(`__hopr.ensureUnlocked(${JSON.stringify(PASSWORD)})`);
-await ev(`__hopr.stores.appearance.update({ mode: "light" })`);
+if (!(await ev("__hopsh.vault().exists"))) await shot("01-create-vault");
+await ev(`__hopsh.ensureUnlocked(${JSON.stringify(PASSWORD)})`);
+await ev(`__hopsh.stores.appearance.update({ mode: "light" })`);
 await sleep(800);
 
 const host = (label, tags, environment = "none", notes = "") => ({
@@ -131,7 +131,7 @@ const host = (label, tags, environment = "none", notes = "") => ({
   favorite: false,
   environment,
   notes,
-  password: { action: "set", value: "hopr" },
+  password: { action: "set", value: "hopsh" },
   totpSeed: { action: "keep" },
   proxy: null,
   proxyPassword: { action: "keep" },
@@ -146,10 +146,10 @@ const hosts = [
 ];
 const ids = [];
 for (const h of hosts) {
-  const r = await ev(`__hopr.saveHost(${JSON.stringify(h)})`);
+  const r = await ev(`__hopsh.saveHost(${JSON.stringify(h)})`);
   ids.push(r.id);
 }
-await ev("__hopr.refreshLibrary()");
+await ev("__hopsh.refreshLibrary()");
 await shot("02-hosts");
 
 /** Folders of this computer don't belong in a picture. */
@@ -164,7 +164,7 @@ async function setUp() {
   await sleep(1200);
 }
 
-await ev(`__hopr.connectHost(${JSON.stringify(ids[0])})`);
+await ev(`__hopsh.connectHost(${JSON.stringify(ids[0])})`);
 await connected();
 await sleep(600);
 await setUp();
@@ -181,7 +181,7 @@ await type("Get-ChildItem -Recurse -File | Format-Table Length, Name -AutoSize\r
 await sleep(1500);
 await shot("03-terminal");
 
-await ev(`__hopr.split("row")`);
+await ev(`__hopsh.split("row")`);
 await connected();
 await sleep(600);
 await setUp();
@@ -189,13 +189,13 @@ await type("Get-Content logs/app.log -Tail 22\r");
 await sleep(1500);
 await shot("04-terminal-split");
 
-await ev(`__hopr.filesOpen(${JSON.stringify(ids[0])})`);
-await ev('__hopr.drawer("files")');
+await ev(`__hopsh.filesOpen(${JSON.stringify(ids[0])})`);
+await ev('__hopsh.drawer("files")');
 await sleep(1500);
-await ev('__hopr.filesGo("/shop-api")');
+await ev('__hopsh.filesGo("/shop-api")');
 await sleep(2500);
 await shot("05-sftp-files");
-await ev("__hopr.setDual(true)");
+await ev("__hopsh.setDual(true)");
 await sleep(800);
 await ev(
   `document.querySelector('nav[aria-label="Path on this computer"] [aria-label="Type a path"]').click()`,
@@ -206,9 +206,9 @@ await send("Input.insertText", { text: LOCAL });
 await ev("document.activeElement.form.requestSubmit()");
 await sleep(2000);
 await shot("06-sftp-dual-pane");
-await ev("__hopr.setDual(false)");
-await ev("__hopr.drawer(null)");
-await ev("__hopr.closeAll()");
+await ev("__hopsh.setDual(false)");
+await ev("__hopsh.drawer(null)");
+await ev("__hopsh.closeAll()");
 
 for (const [id, name] of [
   ["tunnels", "07-tunnels"],
@@ -216,14 +216,14 @@ for (const [id, name] of [
   ["history", "09-history"],
   ["settings", "10-settings"],
 ]) {
-  await ev(`__hopr.drawer(${JSON.stringify(id)})`);
+  await ev(`__hopsh.drawer(${JSON.stringify(id)})`);
   await sleep(1000);
   await hideFolders();
   await shot(name);
 }
-await ev("__hopr.drawer(null)");
+await ev("__hopsh.drawer(null)");
 
-await ev("__hopr.showPalette()");
+await ev("__hopsh.showPalette()");
 await shot("11-command-palette");
 await send("Input.dispatchKeyEvent", {
   type: "keyDown",
@@ -232,7 +232,7 @@ await send("Input.dispatchKeyEvent", {
   windowsVirtualKeyCode: 27,
 });
 
-await ev("__hopr.lock()");
+await ev("__hopsh.lock()");
 await shot("12-locked");
 ws.close();
 process.exit(0);

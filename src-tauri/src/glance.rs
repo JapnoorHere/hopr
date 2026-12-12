@@ -4,8 +4,8 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use hopr_core::AppError;
-use hopr_ssh::QuietConnection as Connection;
+use hopsh_core::AppError;
+use hopsh_ssh::QuietConnection as Connection;
 use serde::Serialize;
 use specta::Type;
 use tauri::State;
@@ -192,12 +192,12 @@ pub async fn host_glance(
     host_id: String,
 ) -> Result<Glance, AppError> {
     let params =
-        sessions::quiet_params(&state, &host_id, hopr_ssh::SessionHooks::default()).await?;
+        sessions::quiet_params(&state, &host_id, hopsh_ssh::SessionHooks::default()).await?;
     let open = glances.0.lock().await.get(&host_id).cloned();
     let connection = match open.filter(|c| c.is_open()) {
         Some(c) => c,
         None => {
-            let c = Arc::new(hopr_ssh::connect_quiet(&params).await?);
+            let c = Arc::new(hopsh_ssh::connect_quiet(&params).await?);
             glances.0.lock().await.insert(host_id.clone(), c.clone());
             c
         }

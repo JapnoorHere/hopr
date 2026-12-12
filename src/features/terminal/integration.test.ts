@@ -102,7 +102,7 @@ describe("clearing the screen", () => {
     expect(done.at(-1)?.command).toBe("nope");
   });
 
-  it("finds the prompt again after Hopr's own Clear", async () => {
+  it("finds the prompt again after Hopsh's own Clear", async () => {
     await run("nope", "not found\r\n", 1);
     await write("echo typed");
     t.clear();

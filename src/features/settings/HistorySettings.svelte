@@ -1,5 +1,5 @@
 <script lang="ts">
-/** What Hopr remembers of terminals, how to keep things out of it, and forgetting it all. */
+/** What Hopsh remembers of terminals, how to keep things out of it, and forgetting it all. */
 import { history } from "$features/history/history.svelte";
 import { historyPrefs } from "$features/history/prefs.svelte";
 import { prefs } from "$features/terminal/prefs.svelte";
@@ -65,7 +65,7 @@ async function clear() {
 }
 </script>
 
-<Group title="What Hopr remembers">
+<Group title="What Hopsh remembers">
   <Switch label="Commands you run" help="With the server, folder and result, so you can find them again. Kept in your vault's database on this computer." checked={h.enabled} onchange={(enabled) => save({ enabled })} />
   <Switch label="Record every session" help="Each one can be played back. A recording stops at 63 MB; past 1 GB in all, the oldest go." checked={h.recordAll} onchange={(recordAll) => save({ recordAll })} />
   <Switch label="Skip commands that start with a space" checked={h.ignoreSpace} onchange={(ignoreSpace) => save({ ignoreSpace })} />
@@ -87,7 +87,7 @@ async function clear() {
   <Choice label="Tell me when a long command is done" help="If you are looking at something else by then." name="Notify after" value={h.notifyAfterSecs} options={NOTIFY} onchange={(notifyAfterSecs) => save({ notifyAfterSecs })} />
 </Group>
 
-<Group title="Shell integration on servers" help="A server's shell can tell Hopr where each command starts and how it ended. Local shells do it already.">
+<Group title="Shell integration on servers" help="A server's shell can tell Hopsh where each command starts and how it ended. Local shells do it already.">
   <Row label="Shell">
     <select class="input" bind:value={kind} aria-label="Shell">
       {#each KINDS as k (k)}<option value={k}>{SHELL_NAMES[k]}</option>{/each}

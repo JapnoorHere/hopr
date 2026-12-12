@@ -6,7 +6,7 @@
 The UI updates constantly (terminal tabs, transfer progress, host lists). The create-tauri-app template defaults to SvelteKit.
 
 ## Decision
-Svelte 5 with runes and TypeScript strict, built by Vite as a single-page app. **No SvelteKit**: Hopr is one window with no URLs, SSR or routing, so the router and adapter would only add weight and config.
+Svelte 5 with runes and TypeScript strict, built by Vite as a single-page app. **No SvelteKit**: Hopsh is one window with no URLs, SSR or routing, so the router and adapter would only add weight and config.
 
 ## Consequences
 - A tiny runtime with fine-grained reactivity (the initial JS bundle is about 34 KB gzipped in Phase 0).

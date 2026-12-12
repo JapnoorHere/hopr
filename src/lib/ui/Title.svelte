@@ -1,5 +1,5 @@
 <script module lang="ts">
-/** Titles that have had their entrance. Each has it once while Hopr runs. */
+/** Titles that have had their entrance. Each has it once while Hopsh runs. */
 const seen = new Set<string>();
 </script>
 

@@ -1,6 +1,6 @@
-# Hopr coding standards
+# Hopsh coding standards
 
-How we write code in Hopr: Rust (backend and crates), TypeScript and Svelte 5 (UI), CSS (design tokens). The goal is code that is **small, reusable, module-wise and easy to read**: fewer lines, one job per piece, shared helpers instead of copies.
+How we write code in Hopsh: Rust (backend and crates), TypeScript and Svelte 5 (UI), CSS (design tokens). The goal is code that is **small, reusable, module-wise and easy to read**: fewer lines, one job per piece, shared helpers instead of copies.
 
 This is the reference for new code. The refactor log at the end shows what was changed to bring the existing code in line and what is next; [CODE-AUDIT.md](./CODE-AUDIT.md) has the status of every source file.
 
@@ -9,7 +9,7 @@ This is the reference for new code. The refactor log at the end shows what was c
 ## 1. Principles (all languages)
 
 1. **One job per module, function and component.** If a name needs "and", split it.
-2. **Reuse before you write.** Look in `src/lib/` (UI) and `crates/hopr-core` (Rust) first. A helper copied into a second file is a bug waiting to diverge: move it to a shared place instead.
+2. **Reuse before you write.** Look in `src/lib/` (UI) and `crates/hopsh-core` (Rust) first. A helper copied into a second file is a bug waiting to diverge: move it to a shared place instead.
 3. **Pure logic separate from side effects.** Calculations (themes, filters, parsing, routing) live in plain functions that are tested without a UI or a network. Components and commands only wire them up.
 4. **Validate at the boundary, trust inside.** Anything from outside (IPC, storage, files, the network, user input) is parsed once into a typed value (`parsePrefs`, `parseAppearance`, `parseCustom`). Code past that point does not re-check.
 5. **Short over clever.** Prefer a clear early return to nested conditions; prefer a small named function to a long expression. No dead code, no commented-out code.
@@ -23,19 +23,19 @@ This is the reference for new code. The refactor log at the end shows what was c
 
 | Area | Owns | Must not |
 |---|---|---|
-| `crates/hopr-core` | Shared models, `AppError`/`ErrorCode`, cross-crate helpers | Depend on Tauri or storage |
-| `crates/hopr-ssh`, `hopr-sftp`, `hopr-term` | Protocols (SSH, SFTP, Telnet, serial) | Know about the UI or the vault |
-| `crates/hopr-store` | SQLite access, migrations, backups, sync | Hold UI state |
-| `crates/hopr-vault` | Crypto: Argon2id + XChaCha20-Poly1305 | Touch the database directly |
-| `crates/hopr-import` | Parsing other clients' configs | Write to storage |
+| `crates/hopsh-core` | Shared models, `AppError`/`ErrorCode`, cross-crate helpers | Depend on Tauri or storage |
+| `crates/hopsh-ssh`, `hopsh-sftp`, `hopsh-term` | Protocols (SSH, SFTP, Telnet, serial) | Know about the UI or the vault |
+| `crates/hopsh-store` | SQLite access, migrations, backups, sync | Hold UI state |
+| `crates/hopsh-vault` | Crypto: Argon2id + XChaCha20-Poly1305 | Touch the database directly |
+| `crates/hopsh-import` | Parsing other clients' configs | Write to storage |
 | `src-tauri/src` | **Thin glue**: Tauri commands, app state, events | Contain business logic |
 | `src/lib` | Reusable UI primitives, design system, IPC, helpers | Import from `src/features` |
 | `src/features/<area>` | One product area (hosts, terminal, sftp, profiles…) | Reach into another feature's internals |
 
 Rules:
-- **Dependencies point down only:** `features → lib`, `src-tauri → crates`, `crates → hopr-core`. Never the other way.
+- **Dependencies point down only:** `features → lib`, `src-tauri → crates`, `crates → hopsh-core`. Never the other way.
 - A feature talks to another feature through its **store** (`*.svelte.ts`) or an exported function, never through its components' internals.
-- New cross-cutting UI goes in `src/lib/ui`; new cross-cutting Rust goes in `hopr-core`.
+- New cross-cutting UI goes in `src/lib/ui`; new cross-cutting Rust goes in `hopsh-core`.
 
 ---
 
@@ -44,14 +44,14 @@ Rules:
 ### 3.1 Errors
 - **Libraries (crates):** typed errors with `thiserror`, one enum per crate (`StoreError`, `VaultError`…). Never `anyhow` in a crate's public API.
 - **IPC boundary:** every Tauri command returns `Result<T, AppError>`. Convert crate errors with `From` impls, never by string-matching.
-- **Shared constructors, not copies.** `fn invalid(msg) -> AppError` is currently copied into 8 files; it belongs once in `hopr-core` (`AppError::invalid(msg)`), alongside `AppError::storage`, `AppError::internal`.
+- **Shared constructors, not copies.** `fn invalid(msg) -> AppError` is currently copied into 8 files; it belongs once in `hopsh-core` (`AppError::invalid(msg)`), alongside `AppError::storage`, `AppError::internal`.
 - `unwrap()` is already denied by clippy. Use `?`, `expect` only with a reason that proves it can't fail, and never on user or network data.
 - Error messages are for people: what happened and what to do ("Switch to another profile before deleting this one"), never internal detail or secrets.
 
 ### 3.2 Tauri commands
 - **Validate → delegate → map.** A command checks its input, calls a crate or service function, and maps the result. If it grows past ~25 lines, the logic belongs in a crate.
 - One file per area (`library.rs`, `sftp.rs`, `profiles.rs`), registered once in `lib.rs`'s `specta_builder`.
-- Regenerate bindings after changing a command: `cargo run -q -p hopr -- --export-bindings`. Never edit `bindings.ts` by hand.
+- Regenerate bindings after changing a command: `cargo run -q -p hopsh -- --export-bindings`. Never edit `bindings.ts` by hand.
 - Every command must have a caller. Unused commands are either a missing feature or dead code; see `KNOWN-ISSUES.md`.
 
 ### 3.3 State, async and resources
@@ -150,7 +150,7 @@ The file-by-file status of every source file is in [CODE-AUDIT.md](./CODE-AUDIT.
 
 | Change | Where |
 |---|---|
-| `AppError::invalid` and `AppError::internal` replace 14 copied error helpers | `crates/hopr-core/src/lib.rs`, 26 files |
+| `AppError::invalid` and `AppError::internal` replace 14 copied error helpers | `crates/hopsh-core/src/lib.rs`, 26 files |
 | One storage module for every saved setting, with tests | `src/lib/storage.ts`, 11 callers |
 | Dead `opacity` parameter removed; the terminal background takes only its brightness | `themes.ts` and 3 callers |
 | Lint clean, with a reason written next to each deliberate exception | `app.css`, `tokens.css`, `themes.ts` |
@@ -163,16 +163,16 @@ The file-by-file status of every source file is in [CODE-AUDIT.md](./CODE-AUDIT.
 | `sftp.rs` (1,311) split: browse, transfers, enqueue, local, edit | `src-tauri/src/sftp/` |
 | `sessions.rs` (968) split: registry, route, commands | `src-tauri/src/sessions/` |
 | `library.rs` (784) split: hosts, keys, import, system | `src-tauri/src/library/` |
-| `model.rs` (1,055) split: host, files, keys, snippets, tunnels, activity | `crates/hopr-core/src/model/` |
+| `model.rs` (1,055) split: host, files, keys, snippets, tunnels, activity | `crates/hopsh-core/src/model/` |
 | Session store split from one terminal session, no import cycle | `terminal/session.svelte.ts`, `terminal-session.svelte.ts` |
 | Shell integration and buffer reading out of the terminal component (754 → 526) | `terminal/integration.ts`, `terminal/buffer.ts` |
 | Files drawer split (713 → 584): permissions card, preview, shared time format (tested) | `src/features/sftp/` |
 | Settings split (603 → 485): sections list, reusable find-in-page | `shell/settings-sections.ts`, `src/lib/find-in-page.ts` |
 | Host editor split (639 → 552): serial and proxy field groups | `hosts/SerialFields.svelte`, `hosts/ProxyFields.svelte` |
-| Foreign importers: one file per source | `hopr-import/src/foreign/` |
+| Foreign importers: one file per source | `hopsh-import/src/foreign/` |
 | Tunnels: running tunnels apart from the commands | `src-tauri/src/tunnels/` |
-| SFTP crate: downloads and uploads in their own module (527 → 380 + 157) | `hopr-sftp/src/transfer.rs` |
-| Store: host rows and field writers, and the sync folder, in their own modules | `hopr-store/src/hosts/`, `hopr-store/src/sync/` |
+| SFTP crate: downloads and uploads in their own module (527 → 380 + 157) | `hopsh-sftp/src/transfer.rs` |
+| Store: host rows and field writers, and the sync folder, in their own modules | `hopsh-store/src/hosts/`, `hopsh-store/src/sync/` |
 | `ColorSwatches` and `ConfirmBar` replace 2 swatch rows and 5 confirm strips | `src/lib/ui/` |
 
 The IPC surface didn't change: `bindings.ts` regenerates identical. Biome, svelte-check, vitest (164), clippy and `cargo test` (138) all pass.
@@ -194,4 +194,4 @@ The IPC surface didn't change: `bindings.ts` regenerates identical. Biome, svelt
 - [TypeScript best practices for large codebases](https://dev.to/the_beyond_horizon/typescript-best-practices-for-large-codebases-1ebj)
 - [Strict TypeScript mode guidance](https://skills.cat/skills/svenja-dev/claude-code-skills/strict-typescript-mode)
 
-Community guides were checked against how Hopr is already built; prefer the official docs (svelte.dev, v2.tauri.app, the TypeScript handbook, the Rust API guidelines) when they disagree.
+Community guides were checked against how Hopsh is already built; prefer the official docs (svelte.dev, v2.tauri.app, the TypeScript handbook, the Rust API guidelines) when they disagree.

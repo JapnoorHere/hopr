@@ -14,7 +14,7 @@ import type { TerminalSession } from "./terminal-session.svelte";
 interface Props {
   session: TerminalSession;
   progress: Progress;
-  /** Hopr waits for an answer: nothing moves along the line. */
+  /** Hopsh waits for an answer: nothing moves along the line. */
   asking?: boolean;
   /** Its tab is the one on screen. */
   shown?: boolean;

@@ -4,7 +4,7 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import { profiles } from "$features/profiles/profiles.svelte";
 import { prefs } from "$features/terminal/prefs.svelte";
 import { appearance } from "$lib/design/appearance.svelte";
-import HoprMark from "$lib/icons/HoprMark.svelte";
+import HopshMark from "$lib/icons/HopshMark.svelte";
 import { type AppInfo, commands, inTauri } from "$lib/ipc";
 import { problems } from "$lib/problems";
 import { ago } from "$lib/time";
@@ -29,28 +29,28 @@ const status = $derived(
     : updates.phase === "downloading"
       ? "Downloading. You can keep working."
       : updates.phase === "installing"
-        ? "Installing. Hopr restarts in a moment."
+        ? "Installing. Hopsh restarts in a moment."
         : updates.message
           ? updates.message
           : found
-            ? `Hopr ${found.version} is ready`
+            ? `Hopsh ${found.version} is ready`
             : updates.lastChecked
               ? `Up to date, checked ${ago(updates.lastChecked.toISOString()).toLowerCase()}`
-              : "Hopr looks for updates by itself and always asks before installing.",
+              : "Hopsh looks for updates by itself and always asks before installing.",
 );
 
-/** Facts about Hopr and this computer. Never hosts, commands or anything from a terminal. */
+/** Facts about Hopsh and this computer. Never hosts, commands or anything from a terminal. */
 function write() {
   const browser = /(Edg|Chrome|Version)\/([\d.]+)/.exec(navigator.userAgent);
   const seen = problems();
   report = [
-    `Hopr ${info?.version ?? "?"}${info?.debug ? " (debug)" : ""} on ${info?.os ?? "?"} ${info?.arch ?? ""}`.trim(),
+    `Hopsh ${info?.version ?? "?"}${info?.debug ? " (debug)" : ""} on ${info?.os ?? "?"} ${info?.arch ?? ""}`.trim(),
     `Web view: ${browser ? `${browser[1]} ${browser[2]}` : "unknown"}`,
     `Window: ${window.innerWidth} × ${window.innerHeight} at ${window.devicePixelRatio}×`,
     `Theme: ${appearance.spec.name}, terminal font ${prefs.current.fontFamily} ${prefs.current.fontSize} px`,
     `Profiles: ${profiles.list.length}`,
     "",
-    seen.length ? "Errors since Hopr started:" : "No errors since Hopr started.",
+    seen.length ? "Errors since Hopsh started:" : "No errors since Hopsh started.",
     ...seen,
   ].join("\n");
 }
@@ -63,9 +63,9 @@ async function copy() {
 </script>
 
 <div class="top" data-group aria-label="Version">
-  <HoprMark size={44} />
+  <HopshMark size={44} />
   <div>
-    <p>Hopr {info?.version ?? ""}</p>
+    <p>Hopsh {info?.version ?? ""}</p>
     <span role="status">{status}</span>
   </div>
   {#if found}
@@ -80,7 +80,7 @@ async function copy() {
 {/if}
 
 <Group title="Help">
-  <Row label="Report a problem" help="Hopr writes down its version and recent errors. You read it, then copy it or not.">
+  <Row label="Report a problem" help="Hopsh writes down its version and recent errors. You read it, then copy it or not.">
     <button type="button" class="btn-secondary" onclick={() => (report === null ? write() : (report = null))}>{report === null ? "Write a report" : "Close"}</button>
   </Row>
   {#if report !== null}

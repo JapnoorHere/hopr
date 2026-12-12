@@ -1,5 +1,5 @@
 /**
- * Quick fixes: when a command fails with a message Hopr knows, the command that helps. Rules on
+ * Quick fixes: when a command fails with a message Hopsh knows, the command that helps. Rules on
  * this computer only, nothing is sent anywhere, and a fix is typed, never run.
  */
 

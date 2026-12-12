@@ -2,8 +2,8 @@
 
 use std::sync::Arc;
 
-use hopr_core::AppError;
-use hopr_core::model::{Protocol, Tunnel, TunnelInput};
+use hopsh_core::AppError;
+use hopsh_core::model::{Protocol, Tunnel, TunnelInput};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use tauri::{AppHandle, State};
@@ -105,7 +105,7 @@ pub async fn tunnels_autostart(
     for t in auto {
         match start(&app, &t.id).await {
             Ok(_) => n += 1,
-            Err(e) => eprintln!("hopr: tunnel {} didn't start: {}", t.id, e.message),
+            Err(e) => eprintln!("hopsh: tunnel {} didn't start: {}", t.id, e.message),
         }
     }
     Ok(n)

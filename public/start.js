@@ -1,11 +1,24 @@
 /*
  * The "Opening" screen between two profiles. Switching reloads the page; this runs before any
- * of Hopr's code is there, so the page that arrives starts with the very same picture the one
+ * of Hopsh's code is there, so the page that arrives starts with the very same picture the one
  * that left ended with. A plain script, not a module: modules wait, and a blank window shows.
  */
 (() => {
+  // Hopsh was called Hopr: what the windows remember gets its new names, once.
+  try {
+    for (const key of Object.keys(localStorage)) {
+      if (!key.startsWith("hopr.")) continue;
+      const now = `hopsh.${key.slice(5)}`;
+      if (localStorage.getItem(now) === null)
+        localStorage.setItem(now, localStorage.getItem(key).replace(/(^|")hopr/g, "$1hopsh"));
+      localStorage.removeItem(key);
+    }
+  } catch {
+    // No storage: there is nothing to rename.
+  }
+
   const TURN_MS = 1100;
-  /** Hopr never came up behind it: show what there is. */
+  /** Hopsh never came up behind it: show what there is. */
   const GIVE_UP_MS = 12000;
 
   const make = (tag, style, text) => {
@@ -77,16 +90,16 @@
     };
   };
 
-  globalThis.hoprCover = cover;
+  globalThis.hopshCover = cover;
   try {
-    const note = sessionStorage.getItem("hopr.switched");
+    const note = sessionStorage.getItem("hopsh.switched");
     if (!note) return;
-    sessionStorage.removeItem("hopr.switched");
+    sessionStorage.removeItem("hopsh.switched");
     const to = JSON.parse(note);
     document.documentElement.dataset.switched = "";
     document.documentElement.style.background = to.bg;
-    globalThis.hoprArrived = cover(to, true);
-    setTimeout(() => globalThis.hoprArrived?.(), GIVE_UP_MS);
+    globalThis.hopshArrived = cover(to, true);
+    setTimeout(() => globalThis.hopshArrived?.(), GIVE_UP_MS);
   } catch {
     // Without the note this is an ordinary start.
   }

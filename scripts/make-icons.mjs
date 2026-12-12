@@ -1,4 +1,4 @@
-// Writes src/lib/icons/index.ts: Hopr's icons, drawn by Lucide (https://lucide.dev, ISC licence).
+// Writes src/lib/icons/index.ts: Hopsh's icons, drawn by Lucide (https://lucide.dev, ISC licence).
 // To add an icon: add it to ICONS, then run with an unpacked `lucide-static` package:
 //   node scripts/make-icons.mjs <lucide-static>/icons
 import { readFileSync, writeFileSync } from "node:fs";
@@ -7,7 +7,7 @@ import { join } from "node:path";
 const dir = process.argv[2];
 if (!dir) throw new Error("pass the icons folder of the lucide-static package");
 
-/** Hopr's name for an icon → Lucide's. */
+/** Hopsh's name for an icon → Lucide's. */
 const ICONS = {
   AppWindow: "app-window",
   Archive: "archive",
@@ -165,7 +165,7 @@ const lines = [...shapes].map(
 );
 writeFileSync(
   "src/lib/icons/index.ts",
-  `/** Hopr's icons, drawn by Lucide (ISC licence). Made by scripts/make-icons.mjs: don't edit. */
+  `/** Hopsh's icons, drawn by Lucide (ISC licence). Made by scripts/make-icons.mjs: don't edit. */
 import { icon } from "./icon";
 
 export type { IconProps } from "./icon";

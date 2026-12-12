@@ -53,9 +53,9 @@ async function copy(text: string) {
 }
 
 const stamp = () => new Date().toISOString().slice(0, 19).replaceAll(":", "");
-const csv = () => saveText(`hopr-run-${stamp()}.csv`, toCsv(rows), "text/csv");
+const csv = () => saveText(`hopsh-run-${stamp()}.csv`, toCsv(rows), "text/csv");
 const json = () =>
-  saveText(`hopr-run-${stamp()}.json`, toJson(grouprun.ran, rows), "application/json");
+  saveText(`hopsh-run-${stamp()}.json`, toJson(grouprun.ran, rows), "application/json");
 
 const names = (list: GroupRunEvent[]) => list.map((r) => r.label).join(", ");
 </script>

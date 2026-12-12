@@ -226,6 +226,6 @@ function onclick(e: MouseEvent) {
     }
   }
   :global(:root[data-motion="reduced"]) .menu.floating:popover-open {
-    animation-name: hopr-fade-in;
+    animation-name: hopsh-fade-in;
   }
 </style>

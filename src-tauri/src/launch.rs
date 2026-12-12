@@ -1,16 +1,16 @@
-//! Opening something from outside: `hopr ssh web-01`, `hopr --here C:\work` and "Open in Hopr"
+//! Opening something from outside: `hopsh ssh web-01`, `hopsh --here C:\work` and "Open in Hopsh"
 //! on a folder in Explorer.
 
 use std::path::Path;
 use std::sync::Mutex;
 
-use hopr_core::AppError;
+use hopsh_core::AppError;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use tauri::{AppHandle, Manager, State};
 use tauri_specta::Event;
 
-/// `hopr --here <folder>`.
+/// `hopsh --here <folder>`.
 const HERE_ARG: &str = "--here";
 
 /// What was asked for on the command line.
@@ -33,7 +33,7 @@ pub enum LaunchAsk {
 #[derive(Clone, Serialize, Deserialize, Type, Event)]
 pub struct LaunchEvent;
 
-/// Asks not yet picked up by a window (Hopr may still be starting, or locked).
+/// Asks not yet picked up by a window (Hopsh may still be starting, or locked).
 #[derive(Default)]
 pub struct Launches(Mutex<Vec<LaunchAsk>>);
 
@@ -61,7 +61,7 @@ fn parse(args: &[String], cwd: &Path) -> Option<LaunchAsk> {
                 path: path.to_string_lossy().into_owned(),
             })
         }
-        // `hopr .`, `hopr src`
+        // `hopsh .`, `hopsh src`
         other => (!other.starts_with('-') && cwd.join(other).is_dir())
             .then(|| parse(&[HERE_ARG.to_owned(), other.to_owned()], cwd))
             .flatten(),
@@ -91,15 +91,15 @@ pub fn launch_take(launches: State<'_, Launches>) -> Vec<LaunchAsk> {
         .unwrap_or_default()
 }
 
-/// How Hopr can be opened from outside.
+/// How Hopsh can be opened from outside.
 #[derive(Serialize, Type, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct Outside {
     /// This system can do it at all.
     pub supported: bool,
-    /// "Open in Hopr" is on folders in Explorer.
+    /// "Open in Hopsh" is on folders in Explorer.
     pub explorer: bool,
-    /// The `hopr` command works in terminals.
+    /// The `hopsh` command works in terminals.
     pub command: bool,
 }
 
@@ -110,14 +110,14 @@ pub fn outside_get() -> Outside {
     system::get()
 }
 
-/// Add or remove "Open in Hopr" on folders in Explorer (for this user only).
+/// Add or remove "Open in Hopsh" on folders in Explorer (for this user only).
 #[tauri::command]
 #[specta::specta]
 pub fn outside_set_explorer(on: bool) -> Result<(), AppError> {
     system::set_explorer(on)
 }
 
-/// Add or remove the `hopr` command (for this user only).
+/// Add or remove the `hopsh` command (for this user only).
 #[tauri::command]
 #[specta::specta]
 pub fn outside_set_command(on: bool) -> Result<(), AppError> {
@@ -128,22 +128,22 @@ pub fn outside_set_command(on: bool) -> Result<(), AppError> {
 mod system {
     use std::path::PathBuf;
 
-    use hopr_core::AppError;
+    use hopsh_core::AppError;
     use winreg::RegKey;
     use winreg::enums::HKEY_CURRENT_USER;
 
     use super::{HERE_ARG, Outside};
 
-    /// Test builds use their own names, so they never touch what an installed Hopr set up.
+    /// Test builds use their own names, so they never touch what an installed Hopsh set up.
     const NAME: &str = if cfg!(debug_assertions) {
-        "HoprDev"
+        "HopshDev"
     } else {
-        "Hopr"
+        "Hopsh"
     };
     const LABEL: &str = if cfg!(debug_assertions) {
-        "Open in Hopr (dev)"
+        "Open in Hopsh (dev)"
     } else {
-        "Open in Hopr"
+        "Open in Hopsh"
     };
     /// A folder itself, and the empty space inside an open one.
     const PLACES: [&str; 2] = [
@@ -155,7 +155,7 @@ mod system {
         AppError::internal("Windows didn't allow the change", e)
     }
 
-    /// `hopr.cmd` in the folder Windows keeps on every user's PATH for app commands.
+    /// `hopsh.cmd` in the folder Windows keeps on every user's PATH for app commands.
     fn shim() -> Option<PathBuf> {
         let base = PathBuf::from(std::env::var_os("LOCALAPPDATA")?);
         let dir = base.join("Microsoft").join("WindowsApps");
@@ -216,7 +216,7 @@ mod system {
 
 #[cfg(not(windows))]
 mod system {
-    use hopr_core::AppError;
+    use hopsh_core::AppError;
 
     use super::Outside;
 

@@ -10,5 +10,5 @@ Use `russh` + `russh-sftp`: pure Rust, tokio-native, with no OpenSSL or libssh2 
 
 ## Consequences
 - Simple cross-compilation and a single async model.
-- It's less battle-tested than libssh2 against edge servers (dropbear, network gear), so we keep a `hopr-ssh` abstraction and an integration-test server matrix (Risk R1).
+- It's less battle-tested than libssh2 against edge servers (dropbear, network gear), so we keep a `hopsh-ssh` abstraction and an integration-test server matrix (Risk R1).
 - FIDO2/sk key support needs a spike (Risk R2).

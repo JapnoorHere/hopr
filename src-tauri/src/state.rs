@@ -6,9 +6,9 @@ use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, RwLock};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use hopr_core::{AppError, ErrorCode};
-use hopr_store::Store;
-use hopr_vault::UnlockedVault;
+use hopsh_core::{AppError, ErrorCode};
+use hopsh_store::Store;
+use hopsh_vault::UnlockedVault;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use tauri::AppHandle;
@@ -16,7 +16,7 @@ use tauri_specta::Event;
 
 /// Settings key for the auto-lock timeout (minutes, 0 = never).
 pub const AUTO_LOCK_KEY: &str = "vault.auto_lock_minutes";
-/// Default auto-lock (HOPR_PLAN §6).
+/// Default auto-lock (HOPSH_PLAN §6).
 pub const AUTO_LOCK_DEFAULT: u32 = 15;
 
 /// Emitted when the vault locks on its own (idle timeout).
@@ -34,7 +34,7 @@ pub struct AppState {
     last_activity: AtomicU64,
     auto_lock_minutes: AtomicU32,
     clipboard_clear_secs: AtomicU32,
-    /// Where `hopr.db` and `backups/` live (changes when another profile is opened).
+    /// Where `hopsh.db` and `backups/` live (changes when another profile is opened).
     data_dir: RwLock<PathBuf>,
     /// Tabs handed to a window (torn off, or dropped on it), by window label, in order,
     /// until it picks them up.
@@ -84,7 +84,7 @@ impl AppState {
     }
 
     pub fn db_path(&self) -> PathBuf {
-        self.data_dir().join("hopr.db")
+        self.data_dir().join("hopsh.db")
     }
 
     pub fn backups_dir(&self) -> PathBuf {
@@ -99,7 +99,7 @@ impl AppState {
         let detail = detail.into();
         tauri::async_runtime::spawn(async move {
             let res = store
-                .audit(hopr_store::NewAudit {
+                .audit(hopsh_store::NewAudit {
                     kind,
                     host_id: host.as_ref().map(|h| h.0.as_str()),
                     host_label: host.as_ref().map(|h| h.1.as_str()),
@@ -107,7 +107,7 @@ impl AppState {
                 })
                 .await;
             if let Err(e) = res {
-                eprintln!("hopr: failed to write audit event: {e}");
+                eprintln!("hopsh: failed to write audit event: {e}");
             }
         });
     }
@@ -127,11 +127,11 @@ impl AppState {
         Ok(v)
     }
 
-    /// The unlocked vault for work Hopr does by itself: not activity, so it never holds off the
+    /// The unlocked vault for work Hopsh does by itself: not activity, so it never holds off the
     /// auto-lock.
     pub fn vault_quietly(&self) -> Result<Arc<UnlockedVault>, AppError> {
         let v = self.vault.read().ok().and_then(|g| g.clone());
-        v.ok_or_else(|| AppError::new(ErrorCode::VaultLocked, "Unlock Hopr to continue"))
+        v.ok_or_else(|| AppError::new(ErrorCode::VaultLocked, "Unlock Hopsh to continue"))
     }
 
     /// Fail unless unlocked (for commands that don't need the key itself).
@@ -196,19 +196,21 @@ pub fn spawn_auto_lock(app: AppHandle, state: Arc<AppState>) {
 }
 
 /// "Remember on this device": the DEK in the OS keychain (Credential Manager, Keychain,
-/// Secret Service). Never written to disk by Hopr.
+/// Secret Service). Never written to disk by Hopsh.
 pub mod keychain {
     use data_encoding::BASE64;
     use zeroize::Zeroizing;
 
-    const SERVICE: &str = "dev.hopr.app";
+    const SERVICE: &str = "dev.hopsh.app";
+    /// Where a key was remembered while Hopsh was called Hopr.
+    const OLD_SERVICE: &str = "dev.hopr.app";
     const USER: &str = "vault-dek";
 
     /// The open profile: each profile remembers its own key. The original profile keeps the
     /// old name, so a key remembered before profiles existed still works.
     static PROFILE: std::sync::RwLock<String> = std::sync::RwLock::new(String::new());
 
-    /// A custom data folder (HOPR_DATA_DIR: tests, portable copies) gets its own names, so its
+    /// A custom data folder (HOPSH_DATA_DIR: tests, portable copies) gets its own names, so its
     /// profiles never overwrite the keys remembered by the normal install.
     static SCOPE: std::sync::OnceLock<String> = std::sync::OnceLock::new();
 
@@ -252,19 +254,35 @@ pub mod keychain {
     }
 
     fn entry() -> Option<keyring::Entry> {
+        entry_in(SERVICE)
+    }
+
+    fn entry_in(service: &str) -> Option<keyring::Entry> {
         let id = PROFILE.read().ok().map(|p| p.clone()).unwrap_or_default();
         let id = if id.is_empty() {
             crate::profiles::DEFAULT_ID
         } else {
             id.as_str()
         };
-        keyring::Entry::new(SERVICE, &user_for(id)).ok()
+        keyring::Entry::new(service, &user_for(id)).ok()
+    }
+
+    /// The remembered key, taken over from its old place the first time.
+    fn saved() -> Option<Zeroizing<String>> {
+        if let Ok(text) = entry()?.get_password() {
+            return Some(Zeroizing::new(text));
+        }
+        let text = Zeroizing::new(entry_in(OLD_SERVICE)?.get_password().ok()?);
+        let _ = entry()?.set_password(&text);
+        Some(text)
     }
 
     /// Forget a (deleted) profile's remembered key.
     pub fn forget_for(id: &str) {
-        if let Ok(e) = keyring::Entry::new(SERVICE, &user_for(id)) {
-            let _ = e.delete_credential();
+        for service in [SERVICE, OLD_SERVICE] {
+            if let Ok(e) = keyring::Entry::new(service, &user_for(id)) {
+                let _ = e.delete_credential();
+            }
         }
     }
 
@@ -274,17 +292,19 @@ pub mod keychain {
     }
 
     pub fn load() -> Option<Zeroizing<Vec<u8>>> {
-        let text = Zeroizing::new(entry()?.get_password().ok()?);
+        let text = saved()?;
         BASE64.decode(text.as_bytes()).ok().map(Zeroizing::new)
     }
 
     pub fn exists() -> bool {
-        entry().is_some_and(|e| e.get_password().is_ok())
+        saved().is_some()
     }
 
     pub fn forget() {
-        if let Some(e) = entry() {
-            let _ = e.delete_credential();
+        for service in [SERVICE, OLD_SERVICE] {
+            if let Some(e) = entry_in(service) {
+                let _ = e.delete_credential();
+            }
         }
     }
 
@@ -300,9 +320,9 @@ pub mod keychain {
 
         #[test]
         fn a_custom_data_folder_gets_its_own_names() {
-            let a = fingerprint("d:/hopr-tmp/one");
-            assert_eq!(a, fingerprint("d:/hopr-tmp/one"));
-            assert_ne!(a, fingerprint("d:/hopr-tmp/two"));
+            let a = fingerprint("d:/hopsh-tmp/one");
+            assert_eq!(a, fingerprint("d:/hopsh-tmp/one"));
+            assert_ne!(a, fingerprint("d:/hopsh-tmp/two"));
             assert_eq!(
                 scoped(crate::profiles::DEFAULT_ID, Some(&a)),
                 format!("vault-dek@{a}")

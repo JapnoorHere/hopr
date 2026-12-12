@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Hopr",
+  "productName": "Hopsh",
   "version": "0.1.0",
-  "identifier": "app.hopr.desktop",
+  "identifier": "app.hopsh.desktop",
   "build": {
     "beforeDevCommand": "pnpm dev",
     "devUrl": "http://127.0.0.1:1430",
@@ -14,7 +14,7 @@
       {
         "label": "main",
         "create": false,
-        "title": "Hopr",
+        "title": "Hopsh",
         "width": 1200,
         "height": 760,
         "minWidth": 720,

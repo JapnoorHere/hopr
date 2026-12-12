@@ -61,7 +61,7 @@ describe("parseAppearance", () => {
   });
 
   it("keeps a custom theme only with valid colours", () => {
-    const { bg, text, accent, ansi } = familySpec(family("hopr"), { dark: true });
+    const { bg, text, accent, ansi } = familySpec(family("hopsh"), { dark: true });
     const custom = { bg, text, accent, ansi };
     expect(parseAppearance({ theme: "custom", custom }).theme).toBe("custom");
     expect(parseAppearance({ theme: "custom", custom: { ...custom, bg: "red" } })).toMatchObject({
@@ -89,15 +89,15 @@ describe("storage round trip", () => {
   it("starts from the original profile's look, so nothing changes", () => {
     const s = memoryStorage();
     const a = { ...DEFAULT_APPEARANCE, theme: "plum", density: "compact", motion: "off" } as const;
-    s.setItem("hopr.appearance", JSON.stringify(a));
+    s.setItem("hopsh.appearance", JSON.stringify(a));
     expect(loadAppearance(s)).toEqual(a);
   });
 
   it("is one look for every profile, whatever they had of their own", () => {
     const s = memoryStorage();
     saveAppearance({ ...DEFAULT_APPEARANCE, theme: "moss" }, s);
-    s.setItem("hopr.appearance@work", JSON.stringify({ ...DEFAULT_APPEARANCE, theme: "plum" }));
-    s.setItem("hopr.appearance.own@work", "1");
+    s.setItem("hopsh.appearance@work", JSON.stringify({ ...DEFAULT_APPEARANCE, theme: "plum" }));
+    s.setItem("hopsh.appearance.own@work", "1");
     setStorageScope("work");
     expect(loadAppearance(s).theme).toBe("moss");
     setStorageScope("default");
@@ -107,12 +107,12 @@ describe("storage round trip", () => {
     const s = memoryStorage();
     saveAppearance({ ...DEFAULT_APPEARANCE }, s);
     s.setItem(
-      "hopr.appearance@work",
+      "hopsh.appearance@work",
       JSON.stringify({ ...DEFAULT_APPEARANCE, theme: "custom", custom }),
     );
     setStorageScope("work");
     const got = loadAppearance(s);
-    expect(got.theme).toBe("hopr");
+    expect(got.theme).toBe("hopsh");
     expect(got.custom).toMatchObject({ accent: custom.accent });
     saveAppearance({ ...got, custom: null }, s);
     expect(loadAppearance(s).custom).toBeNull();
@@ -121,7 +121,7 @@ describe("storage round trip", () => {
 
   it("survives corrupt or missing storage", () => {
     const s = memoryStorage();
-    s.setItem("hopr.appearance", "{not json");
+    s.setItem("hopsh.appearance", "{not json");
     expect(loadAppearance(s)).toEqual(DEFAULT_APPEARANCE);
     expect(loadAppearance(null)).toEqual(DEFAULT_APPEARANCE);
   });
@@ -155,7 +155,7 @@ describe("activeSpec", () => {
   });
 });
 
-describe("looks from an older Hopr", () => {
+describe("looks from an older Hopsh", () => {
   it.each([
     [{ theme: "catppuccin-latte" }, { theme: "catppuccin", mode: "light" }],
     [{ theme: "ember" }, { theme: "ember", mode: "dark" }],
@@ -163,13 +163,13 @@ describe("looks from an older Hopr", () => {
       { theme: "ocean", mode: "light" },
       { theme: "tide", mode: "light" },
     ],
-    [{ theme: "solarized-dark" }, { theme: "hopr", mode: "dark" }],
+    [{ theme: "solarized-dark" }, { theme: "hopsh", mode: "dark" }],
     [{ theme: "paper" }, { mode: "light" }],
     [{ theme: "nord" }, { theme: "nord", mode: "dark", black: false }],
     [{ theme: "midnight" }, { mode: "dark", black: true }],
-    [{ theme: "hopr-contrast-dark" }, { mode: "dark", contrast: "high" }],
+    [{ theme: "hopsh-contrast-dark" }, { mode: "dark", contrast: "high" }],
     [{ theme: "nord", match: true }, { mode: "system" }],
-    [{ theme: "hopr-colorblind-dark" }, { mode: "dark", safe: true }],
+    [{ theme: "hopsh-colorblind-dark" }, { mode: "dark", safe: true }],
   ])("%o", (old, now) => {
     expect(parseAppearance(old)).toMatchObject(now);
   });

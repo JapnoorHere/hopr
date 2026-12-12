@@ -4,10 +4,10 @@
 
 use std::sync::{Arc, Mutex};
 
-use hopr_core::AppError;
-use hopr_core::model::{CommandRecord, ConnectionRecord};
-use hopr_store::history::is_excluded;
-use hopr_store::{CommandFilter, NewCommand};
+use hopsh_core::AppError;
+use hopsh_core::model::{CommandRecord, ConnectionRecord};
+use hopsh_store::history::is_excluded;
+use hopsh_store::{CommandFilter, NewCommand};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use tauri::{AppHandle, State};
@@ -212,7 +212,7 @@ pub async fn connections_list(
         .await?)
 }
 
-/// Show a system notification (a long command finished while Hopr was in the background).
+/// Show a system notification (a long command finished while Hopsh was in the background).
 #[tauri::command]
 #[specta::specta]
 pub fn notify(app: AppHandle, title: String, body: String) -> Result<(), AppError> {

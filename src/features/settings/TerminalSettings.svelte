@@ -49,7 +49,7 @@ function restoreText(on: boolean) {
 <Group title="Text">
   <Row label="Font" whole>
     <select class="input font" value={p.fontFamily} aria-label="Font" onchange={(e) => set({ fontFamily: e.currentTarget.value })}>
-      <optgroup label="Included with Hopr">
+      <optgroup label="Included with Hopsh">
         {#each FONTS as f (f)}<option value={f}>{f.replace(" Variable", "")}</option>{/each}
       </optgroup>
       {#if installed.length}

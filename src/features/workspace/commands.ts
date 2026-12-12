@@ -1,5 +1,5 @@
 /**
- * Every app action as a palette command with a default shortcut (HOPR_PLAN §11, adapted:
+ * Every app action as a palette command with a default shortcut (HOPSH_PLAN §11, adapted:
  * app chords use Ctrl+Shift so plain Ctrl stays with the shell).
  */
 import { broadcast } from "$features/broadcast/broadcast.svelte";
@@ -124,7 +124,7 @@ export function registerAppCommands(): () => void {
       group: "General",
       run: async () => {
         const r = await library.exportHosts("ssh_config", []);
-        if (r.ok) saveText("hopr_ssh_config", r.data);
+        if (r.ok) saveText("hopsh_ssh_config", r.data);
       },
     },
     {
@@ -238,7 +238,7 @@ export function registerAppCommands(): () => void {
     },
     {
       id: "lock",
-      title: "Lock Hopr",
+      title: "Lock Hopsh",
       group: "General",
       keys: ["Ctrl+Shift+L"],
       run: () => void vault.lock(),
@@ -260,7 +260,7 @@ export function registerAppCommands(): () => void {
     },
     {
       id: "window.new",
-      title: "New Hopr window",
+      title: "New Hopsh window",
       group: "Window",
       when: () => inTauri,
       run: () =>
@@ -523,7 +523,7 @@ export function registerAppCommands(): () => void {
       group: "Terminal",
       when: () => sessions.active?.state.kind === "ready" && !sessions.active.integrated,
       run: () => {
-        // A leading space keeps the line out of shell history (and Hopr's).
+        // A leading space keeps the line out of shell history (and Hopsh's).
         sessions.active?.write(new TextEncoder().encode(` ${SNIPPETS[kind]}\r`));
       },
     })),
@@ -613,7 +613,7 @@ export function registerAppCommands(): () => void {
   );
 }
 
-const QUICK_SHELL_KEY = "hopr.quick.shell";
+const QUICK_SHELL_KEY = "hopsh.quick.shell";
 
 /** The shell the quick terminal's new tabs open: the one picked last. */
 export function quickShell(): string | undefined {

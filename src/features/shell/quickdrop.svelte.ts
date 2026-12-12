@@ -14,7 +14,7 @@ import { motion } from "$lib/platform";
 import { readText, removeKey, scoped, writeText } from "$lib/storage";
 import { windowLabel } from "$lib/window";
 
-const TABS_KEY = "hopr.quick.tabs";
+const TABS_KEY = "hopsh.quick.tabs";
 const IN_MS = 160;
 /** The window goes 110 ms after this starts (platform.rs, SLIDE_OUT). */
 const OUT_MS = 100;

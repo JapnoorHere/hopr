@@ -8,7 +8,7 @@ What is built from [REVAMP-PLAN.md](REVAMP-PLAN.md) and [RELEASE-ISSUES.md](RELE
 - [ ] #9 release, #10 signing: need the owner
 
 ## Phase 1: foundation
-- [x] Hopr Dark and Light, high contrast, colour-blind, 12 ports, match system; shared controls; motion
+- [x] Hopsh Dark and Light, high contrast, colour-blind, 12 ports, match system; shared controls; motion
 
 ## Phase 2: shell and tabs
 - [x] Sidebar, pages, status bar, tab strip, tab menu, pane headers, swap and move
@@ -23,7 +23,7 @@ What is built from [REVAMP-PLAN.md](REVAMP-PLAN.md) and [RELEASE-ISSUES.md](RELE
 - [x] Host key, reconnect, ended and failed states; Production in the status bar; "Waiting for the shell"
 - [x] Shell integration offered on SSH hosts (bash, zsh, PowerShell), typed out of sight
 - [x] Installed fonts, pictures (Sixel, iTerm2), selection bar, screen reader mode
-- [x] Shell profiles, text after a restart (encrypted), "Open in Hopr", `hopr ssh web-01`
+- [x] Shell profiles, text after a restart (encrypted), "Open in Hopsh", `hopsh ssh web-01`
 - Pictures from *local* Windows shells are dropped by Windows' console layer; over SSH they show
 
 ## Phase 4: hosts
@@ -36,7 +36,7 @@ What is built from [REVAMP-PLAN.md](REVAMP-PLAN.md) and [RELEASE-ISSUES.md](RELE
 - [x] One page, Browse or Transfer view: range and box selection, keyboard, type to jump, right-click menu, history, saved folders (#17, #30)
 - [x] Names that are taken are asked about once, before anything moves, with both files' size and date
 - [x] Preview, permissions as checkboxes, delete that asks for the name on production, move with Undo
-- [x] Editing on this computer: see what changed on both sides before choosing; each copy of Hopr keeps its own files (#39)
+- [x] Editing on this computer: see what changed on both sides before choosing; each copy of Hopsh keeps its own files (#39)
 - [x] Transfers continue only from their own bytes, and a cancelled upload leaves nothing behind
 - [x] A dead SFTP session reopens; one slow server no longer holds up the others
 - [x] Compare the two folders of the Transfer view and copy what is new or newer; copies keep the time of their original
@@ -57,7 +57,7 @@ What is built from [REVAMP-PLAN.md](REVAMP-PLAN.md) and [RELEASE-ISSUES.md](RELE
 - [x] First run in three steps, or "Just give me a terminal" with no vault until something is saved
 - [x] Unlock with Windows Hello, sessions still running, a local terminal while locked (the Hello prompt itself needs a person to try)
 - [x] Audit log in sentences under Security
-- [x] Profiles open in a window of their own (a second copy of Hopr with a lock per profile)
+- [x] Profiles open in a window of their own (a second copy of Hopsh with a lock per profile)
 - [x] Quick terminal: drops down on the screen the pointer is on, keeps its height and tabs, can hide when another app is clicked
 - [x] Full screen edge delay and first-time hint, update dot and quiet toast
 

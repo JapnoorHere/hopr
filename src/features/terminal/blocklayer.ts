@@ -1,5 +1,5 @@
 /**
- * What Hopr draws around commands: a faint red behind one that failed, how it ended at the
+ * What Hopsh draws around commands: a faint red behind one that failed, how it ended at the
  * right, a mark beside the prompt that waits, or only a line between commands. A layer over the
  * text, placed at most once per frame and only for what is in view, so output stays fast.
  */
@@ -40,7 +40,7 @@ export class BlockLayer {
     this.#t = t;
     this.#shapes = shapes;
     this.#mode = mode;
-    this.#el.className = "hopr-blocks";
+    this.#el.className = "hopsh-blocks";
     this.#el.setAttribute("aria-hidden", "true");
     t.element?.appendChild(this.#el);
     this.#observer = new ResizeObserver(() => this.update());
@@ -83,7 +83,7 @@ export class BlockLayer {
   #block(s: Shape, top: number, h: number, mode: TerminalPrefs["blocks"]): HTMLElement {
     const el = document.createElement("div");
     const waits = s.exit === undefined;
-    el.className = waits ? "hopr-now" : "hopr-block";
+    el.className = waits ? "hopsh-now" : "hopsh-block";
     el.style.top = `${(s.from - top) * h}px`;
     el.style.height = `${(s.to - s.from + 1) * h}px`;
     if (!waits) el.dataset.exit = String(s.exit ?? "");

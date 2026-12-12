@@ -24,7 +24,7 @@ class UpdatesStore {
     }
     if (res.data && res.data.version !== this.available?.version) this.dismissed = false;
     this.available = res.data;
-    if (!quiet) this.message = res.data ? null : "Hopr is up to date";
+    if (!quiet) this.message = res.data ? null : "Hopsh is up to date";
   }
 
   /** Download and verify, then install and restart. */

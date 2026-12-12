@@ -3,13 +3,13 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use hopr_core::AppError;
-use hopr_core::model::{AuthKind, Host, HostInput, Protocol, ProxyProtocol, SecretChange};
-use hopr_ssh::{
+use hopsh_core::AppError;
+use hopsh_core::model::{AuthKind, Host, HostInput, Protocol, ProxyProtocol, SecretChange};
+use hopsh_ssh::{
     Arrival, ConnectParams, Credential, Hop, Proxy, ProxyKind, Reconnect, ReconnectFuture,
     SavePassword, SessionHooks, TrustedKey,
 };
-use hopr_store::{HostCredentials, TrustKey};
+use hopsh_store::{HostCredentials, TrustKey};
 use secrecy::{ExposeSecret, SecretString};
 
 use crate::state::AppState;
@@ -89,7 +89,7 @@ pub(super) fn trust_hook(
                 store.trust_key(t).await
             };
             if let Err(e) = res {
-                eprintln!("hopr: failed to save trusted host key: {e}");
+                eprintln!("hopsh: failed to save trusted host key: {e}");
             }
         });
     })
@@ -144,7 +144,7 @@ impl SshPlan {
 /// typed password gets remembered.
 pub(super) async fn host_hop(
     state: &Arc<AppState>,
-    vault: &Arc<hopr_vault::UnlockedVault>,
+    vault: &Arc<hopsh_vault::UnlockedVault>,
     h: &Host,
     creds: HostCredentials,
 ) -> Result<Hop, AppError> {
@@ -157,21 +157,21 @@ pub(super) async fn host_hop(
                     .clone()
                     .ok_or_else(|| AppError::invalid(format!("{} has no key selected", h.label)))?;
                 let private = state.store.key_private(vault, &key_id).await?;
-                let key = hopr_ssh::keys::load(&private)?;
+                let key = hopsh_ssh::keys::load(&private)?;
                 let mut c = Vec::with_capacity(2);
                 // A certificate for the key goes first; the bare key stays as a fallback. (A
                 // security key signs for itself only.)
-                if !hopr_ssh::on_device(&key)
+                if !hopsh_ssh::on_device(&key)
                     && let Some(text) = state.store.key_certificate(&key_id).await?
                 {
                     let public = key.public_key().to_openssh().unwrap_or_default();
-                    match hopr_ssh::keys::parse_certificate(&text, &public) {
+                    match hopsh_ssh::keys::parse_certificate(&text, &public) {
                         Ok((cert, _)) => c.push(Credential::Certificate {
                             key: key.clone(),
                             cert: Box::new(cert),
                         }),
                         Err(e) => eprintln!(
-                            "hopr: ignoring the certificate of {}: {}",
+                            "hopsh: ignoring the certificate of {}: {}",
                             h.label, e.message
                         ),
                     }
@@ -201,7 +201,7 @@ pub(super) async fn host_hop(
                 .set_host_password(&vault, &id, pw.expose_secret())
                 .await
             {
-                eprintln!("hopr: failed to save password: {e}");
+                eprintln!("hopsh: failed to save password: {e}");
             }
         });
     });
@@ -291,7 +291,7 @@ fn route_of(chain: &[Host], hops: Vec<Hop>, proxy: Option<Proxy>) -> HostRoute {
         agent_forwarding: chain.last().is_some_and(|h| h.agent_forwarding),
         agent_path: options.agent_path,
         keep_alive: match options.keep_alive_secs {
-            None => Some(hopr_ssh::KEEP_ALIVE),
+            None => Some(hopsh_ssh::KEEP_ALIVE),
             Some(0) => None,
             Some(s) => Some(Duration::from_secs(s.into())),
         },
@@ -460,7 +460,7 @@ pub(super) fn build_params(
                     vec![hop],
                     false,
                     None,
-                    Some(hopr_ssh::KEEP_ALIVE),
+                    Some(hopsh_ssh::KEEP_ALIVE),
                     None,
                     None,
                 )
@@ -477,7 +477,7 @@ pub(super) fn build_params(
                     route.hops,
                     false,
                     None,
-                    Some(hopr_ssh::KEEP_ALIVE),
+                    Some(hopsh_ssh::KEEP_ALIVE),
                     None,
                     route.proxy_command,
                 )

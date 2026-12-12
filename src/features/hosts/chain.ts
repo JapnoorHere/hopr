@@ -1,6 +1,6 @@
 import type { Host } from "$lib/ipc";
 
-/** Most hops the backend allows (hopr-store MAX_HOPS). */
+/** Most hops the backend allows (hopsh-store MAX_HOPS). */
 export const MAX_HOPS = 5;
 
 /** Hosts dialed to reach `host`, outermost jump first, ending with `host`. Stops at loops,
@@ -34,7 +34,7 @@ function target(h: Host): string {
   return `${h.username}@${h.hostname}`;
 }
 
-/** The OpenSSH command that reaches `host` the way Hopr does (jumps become `-J`). */
+/** The OpenSSH command that reaches `host` the way Hopsh does (jumps become `-J`). */
 export function sshCommand(host: Host, all: Host[]): string {
   if (host.protocol === "telnet") return `telnet ${host.hostname} ${host.port}`;
   if (host.protocol === "serial") return host.hostname;

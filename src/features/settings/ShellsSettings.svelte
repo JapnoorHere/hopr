@@ -61,7 +61,7 @@ async function choose(id: string) {
           <label class="field">
             <span class="text-sm text-muted">Colours</span>
             <select class="input" value={o.theme ?? ""} onchange={(e) => shellOptions.update(s.id, { theme: e.currentTarget.value || null })}>
-              <option value="">Same as Hopr</option>
+              <option value="">Same as Hopsh</option>
               {#each TERMINAL_CHOICES as t (t.id)}<option value={t.id}>{t.name}</option>{/each}
             </select>
           </label>

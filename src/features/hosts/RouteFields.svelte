@@ -1,5 +1,5 @@
 <script lang="ts">
-/** How Hopr gets to a host: straight, through another host, a proxy or a command. */
+/** How Hopsh gets to a host: straight, through another host, a proxy or a command. */
 import type { Host } from "$lib/ipc";
 import { expand } from "$lib/motion";
 import FieldError from "$lib/ui/FieldError.svelte";

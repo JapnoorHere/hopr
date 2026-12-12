@@ -8,9 +8,9 @@ use std::sync::Arc;
 
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
-use hopr_core::cast::{CastHeader, CastWriter, summary};
-use hopr_core::model::Recording;
-use hopr_core::{AppError, ErrorCode};
+use hopsh_core::cast::{CastHeader, CastWriter, summary};
+use hopsh_core::model::Recording;
+use hopsh_core::{AppError, ErrorCode};
 use serde::Deserialize;
 use specta::Type;
 use tauri::{AppHandle, State};
@@ -338,7 +338,7 @@ mod tests {
 
     #[test]
     fn prune_deletes_the_oldest_until_under_the_limit() {
-        let dir = std::env::temp_dir().join(format!("hopr-rec-{}", uuid::Uuid::new_v4().simple()));
+        let dir = std::env::temp_dir().join(format!("hopsh-rec-{}", uuid::Uuid::new_v4().simple()));
         std::fs::create_dir_all(&dir).unwrap();
         for (i, name) in ["a.cast", "b.cast", "c.cast"].iter().enumerate() {
             std::fs::write(dir.join(name), vec![b'x'; 100]).unwrap();

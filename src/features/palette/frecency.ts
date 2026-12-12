@@ -8,7 +8,7 @@ export interface Use {
 
 export type Uses = Record<string, Use>;
 
-const KEY = "hopr.palette.frecency";
+const KEY = "hopsh.palette.frecency";
 const DAY = 86_400_000;
 
 export function score(use: Use | undefined, now = Date.now()): number {

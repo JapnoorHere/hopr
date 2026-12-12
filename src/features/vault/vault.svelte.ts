@@ -18,7 +18,7 @@ export function wrap<T>(
 const ACTIVITY_PING_MS = 30_000;
 
 /** Remembers "Just give me a terminal" for this profile. */
-const GUEST_KEY = "hopr.guest";
+const GUEST_KEY = "hopsh.guest";
 
 class VaultStore {
   /** `null` until the first status call returns. */
@@ -52,7 +52,7 @@ class VaultStore {
     writeText(GUEST_KEY, "1");
   }
 
-  /** The vault was made, or the last terminal closed: from here on it's the usual Hopr. */
+  /** The vault was made, or the last terminal closed: from here on it's the usual Hopsh. */
   endGuest() {
     this.guest = false;
     this.showRecovery = false;

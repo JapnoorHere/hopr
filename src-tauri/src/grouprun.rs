@@ -6,8 +6,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use hopr_core::model::{Host, Protocol};
-use hopr_core::{AppError, ErrorCode};
+use hopsh_core::model::{Host, Protocol};
+use hopsh_core::{AppError, ErrorCode};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use tauri::{AppHandle, Manager, State};
@@ -124,10 +124,10 @@ async fn run_one(ctx: Arc<Ctx>, h: Host) {
     let _ = ev.clone().emit(&ctx.app);
     let started = Instant::now();
     let result = if h.protocol == Protocol::Ssh {
-        match sessions::quiet_params(&ctx.state, &h.id, hopr_ssh::SessionHooks::default()).await {
+        match sessions::quiet_params(&ctx.state, &h.id, hopsh_ssh::SessionHooks::default()).await {
             Ok(params) => {
                 let command = command_for(&ctx.command, &h);
-                tokio::time::timeout(PER_HOST_TIMEOUT, hopr_ssh::exec(params, &command, &[]))
+                tokio::time::timeout(PER_HOST_TIMEOUT, hopsh_ssh::exec(params, &command, &[]))
                     .await
                     .unwrap_or_else(|_| {
                         Err(AppError::new(

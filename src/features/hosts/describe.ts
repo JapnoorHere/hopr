@@ -38,7 +38,7 @@ export function address(h: Host): string {
   return h.port === standard ? h.hostname : `${h.hostname}:${h.port}`;
 }
 
-/** How Hopr logs in: "Key: laptop", "Password (saved)", "SSH agent". */
+/** How Hopsh logs in: "Key: laptop", "Password (saved)", "SSH agent". */
 export function signIn(h: Host, keys: SshKeyInfo[]): string {
   const codes = h.hasTotp ? " + one-time code" : "";
   if (h.auth === "key")

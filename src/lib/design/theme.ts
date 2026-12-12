@@ -52,7 +52,7 @@ export interface Appearance {
 }
 
 export const DEFAULT_APPEARANCE: Appearance = {
-  theme: "hopr",
+  theme: "hopsh",
   mode: "system",
   black: false,
   safe: false,
@@ -63,12 +63,12 @@ export const DEFAULT_APPEARANCE: Appearance = {
   motion: "system",
 };
 
-/** Hopr's look (device-wide): one for every profile, the profile picker and the quick terminal. */
-const APP_KEY = "hopr.appearance.app";
-/** Where each profile kept a look of its own, before Hopr had one for all of them. */
-const OLD_KEY = "hopr.appearance";
+/** Hopsh's look (device-wide): one for every profile, the profile picker and the quick terminal. */
+const APP_KEY = "hopsh.appearance.app";
+/** Where each profile kept a look of its own, before Hopsh had one for all of them. */
+const OLD_KEY = "hopsh.appearance";
 /** Per profile: a theme its owner made there was looked for. */
-const MOVED_KEY = "hopr.appearance.moved";
+const MOVED_KEY = "hopsh.appearance.moved";
 
 function isDensity(v: unknown): v is Density {
   return typeof v === "string" && Object.hasOwn(DENSITIES, v);
@@ -87,7 +87,7 @@ export function systemPrefersReduced(): boolean {
   }
 }
 
-/** The system's dark mode. (While Hopr picks light or dark itself, its web view reports that.) */
+/** The system's dark mode. (While Hopsh picks light or dark itself, its web view reports that.) */
 export function systemPrefersDark(): boolean {
   try {
     return globalThis.matchMedia?.("(prefers-color-scheme: dark)").matches ?? true;
@@ -106,15 +106,16 @@ export function activeSpec(a: Appearance, systemDark: boolean): ThemeSpec {
   const spec =
     a.theme === "custom" && a.custom
       ? customSpec(a.custom, shade)
-      : familySpec(family(isFamilyId(a.theme) ? a.theme : "hopr"), shade);
+      : familySpec(family(isFamilyId(a.theme) ? a.theme : "hopsh"), shade);
   return a.contrast === "high" ? strong(spec) : spec;
 }
 
-/** The light themes of Hopr before it had one theme in two shades. */
+/** The light themes of Hopsh before it had one theme in two shades. */
 const OLD_LIGHT = /(light|latte|dawn|day)$|^paper$/;
 
-/** The theme an older Hopr called something else, by how its name starts. */
+/** The theme an older Hopsh called something else, by how its name starts. */
 const RENAMED: [RegExp, FamilyId][] = [
+  [/^hopr$/, "hopsh"],
   [/^amber$/, "ember"],
   [/^forest$/, "moss"],
   [/^ocean$/, "tide"],
@@ -127,15 +128,15 @@ const RENAMED: [RegExp, FamilyId][] = [
 const renamed = (id: unknown): unknown =>
   RENAMED.find(([was]) => typeof id === "string" && was.test(id))?.[1] ?? id;
 
-/** Looks saved by an older Hopr: its light themes become light, the others dark. */
+/** Looks saved by an older Hopsh: its light themes become light, the others dark. */
 function fromOld(r: Record<string, unknown>): Partial<Record<keyof Appearance, unknown>> {
   if (r.mode !== undefined || (r.theme === undefined && r.match === undefined)) return r;
   const id = typeof r.theme === "string" ? r.theme : "";
   return {
     ...r,
-    theme: r.match === true && id === "custom" ? "hopr" : id,
+    theme: r.match === true && id === "custom" ? "hopsh" : id,
     mode: r.match === true ? "system" : OLD_LIGHT.test(id) ? "light" : "dark",
-    black: id === "midnight" || id === "hopr-contrast-dark",
+    black: id === "midnight" || id === "hopsh-contrast-dark",
     safe: id.includes("colorblind"),
     contrast: id.includes("contrast") ? "high" : r.contrast,
   };
@@ -176,7 +177,7 @@ export function applyAppearance(a: Appearance, root: HTMLElement = document.docu
   root.dataset.motion = resolveMotion(a.motion, systemPrefersReduced());
 }
 
-/** Hopr's look. The first time, it starts as the original profile's, so nothing changes. */
+/** Hopsh's look. The first time, it starts as the original profile's, so nothing changes. */
 export function loadAppearance(storage = safeStorage()): Appearance {
   const fresh = { ...DEFAULT_APPEARANCE };
   const saved = readText(APP_KEY, storage) !== null;

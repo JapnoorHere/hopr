@@ -1,5 +1,5 @@
 <script lang="ts">
-/** Settings > Profiles: the same tiles as the picker, and what opens when Hopr starts. */
+/** Settings > Profiles: the same tiles as the picker, and what opens when Hopsh starts. */
 
 import Choice from "$features/settings/ui/Choice.svelte";
 import Group from "$features/settings/ui/Group.svelte";
@@ -69,7 +69,7 @@ function setStart(v: string) {
 </Group>
 
 <Group>
-  <Choice label="When Hopr starts, open" help={profiles.list.length < 2 ? "With one profile there is nothing to ask." : undefined} name="Profile at start" value={start} options={starts} onchange={setStart} />
+  <Choice label="When Hopsh starts, open" help={profiles.list.length < 2 ? "With one profile there is nothing to ask." : undefined} name="Profile at start" value={start} options={starts} onchange={setStart} />
 </Group>
 
 {#if editing}

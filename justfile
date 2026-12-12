@@ -1,4 +1,4 @@
-# Hopr task runner. `just --list` shows everything.
+# Hopsh task runner. `just --list` shows everything.
 set windows-shell := ["powershell.exe", "-NoLogo", "-NoProfile", "-Command"]
 
 # Install JS deps and fetch Rust crates.
@@ -14,7 +14,7 @@ dev:
 # can't load the webview DLLs), so they run here with --lib.
 test:
     cargo test --workspace
-    cargo test -p hopr --lib
+    cargo test -p hopsh --lib
     pnpm test
 
 # Lint, typecheck, format checks. CI runs exactly this.
@@ -26,7 +26,7 @@ lint:
 
 # Regenerate src/lib/ipc/bindings.ts from the Rust command definitions.
 bindings:
-    cargo run -q -p hopr -- --export-bindings
+    cargo run -q -p hopsh -- --export-bindings
 
 # Production bundle for the current OS.
 build:

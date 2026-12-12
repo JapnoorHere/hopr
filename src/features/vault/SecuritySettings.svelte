@@ -1,5 +1,5 @@
 <script lang="ts">
-/** When Hopr locks, how it unlocks, the master password, and the log of what happened. */
+/** When Hopsh locks, how it unlocks, the master password, and the log of what happened. */
 import AuditLog from "$features/settings/AuditLog.svelte";
 import Choice from "$features/settings/ui/Choice.svelte";
 import Group from "$features/settings/ui/Group.svelte";
@@ -72,12 +72,12 @@ function close() {
 
 {#if inTauri}
   <Group title="Locking">
-    <Choice label="Lock when nobody is using Hopr" help="Sessions keep running behind the lock." name="Lock after inactivity" value={s?.autoLockMinutes ?? 15} options={AUTO_LOCK} onchange={(m) => save(vault.setAutoLock(m))} />
+    <Choice label="Lock when nobody is using Hopsh" help="Sessions keep running behind the lock." name="Lock after inactivity" value={s?.autoLockMinutes ?? 15} options={AUTO_LOCK} onchange={(m) => save(vault.setAutoLock(m))} />
     {#if s?.helloReady}
       <Switch label="Unlock with Windows Hello" help="Your face, fingerprint or PIN instead of the master password. The password always works too." checked={s.hello} disabled={vault.asking} onchange={(on) => save(vault.setHello(on))} />
     {/if}
     {#if s?.remembered && !s.hello}
-      <Row label="This computer opens Hopr without the password" help="You ticked “Remember on this device” when you unlocked.">
+      <Row label="This computer opens Hopsh without the password" help="You ticked “Remember on this device” when you unlocked.">
         <button type="button" class="btn-secondary" onclick={() => vault.forgetDevice()}>Ask again</button>
       </Row>
     {/if}
@@ -86,7 +86,7 @@ function close() {
 
   <Group title="Passwords">
     <Choice label="Clear copied passwords from the clipboard" value={s?.clipboardClearSecs ?? 30} options={CLIPBOARD} onchange={(sec) => save(vault.setClipboardClear(sec))} />
-    <Row label="Master password" help="Only you know it: Hopr can't show or reset it.">
+    <Row label="Master password" help="Only you know it: Hopsh can't show or reset it.">
       {#if !changing}<button type="button" class="btn-secondary" onclick={() => (changing = true)}>Change…</button>{/if}
     </Row>
     {#if changing}

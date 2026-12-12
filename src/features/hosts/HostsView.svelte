@@ -214,8 +214,8 @@ async function newGroup() {
 async function exportHosts(format: ExportFormat, ids: string[]) {
   const res = await library.exportHosts(format, ids);
   if (!res.ok) return library.flash(res.error.message, "error");
-  if (format === "ssh_config") saveText("hopr_ssh_config", res.data);
-  else saveText("hopr-hosts.csv", res.data, "text/csv");
+  if (format === "ssh_config") saveText("hopsh_ssh_config", res.data);
+  else saveText("hopsh-hosts.csv", res.data, "text/csv");
   const n = ids.length || library.hosts.length;
   library.flash(`Exported ${n} server${n === 1 ? "" : "s"}`);
 }

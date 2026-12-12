@@ -13,7 +13,7 @@ import { appearance } from "$lib/design/appearance.svelte";
 import { FAMILIES } from "$lib/design/theme";
 import { familySpec, isDark } from "$lib/design/themes";
 import { CheckCircle, DownloadSimple, HardDrives, Plus } from "$lib/icons";
-import HoprMark from "$lib/icons/HoprMark.svelte";
+import HopshMark from "$lib/icons/HopshMark.svelte";
 import type { ForeignSource } from "$lib/ipc";
 import { appear, stagger } from "$lib/motion";
 import FieldError from "$lib/ui/FieldError.svelte";
@@ -22,7 +22,7 @@ import Title from "$lib/ui/Title.svelte";
 import VaultForm from "./VaultForm.svelte";
 import { vault } from "./vault.svelte";
 
-// The vault is there already when Hopr reloaded between the steps.
+// The vault is there already when Hopsh reloaded between the steps.
 let at = $state(vault.status?.exists ? 1 : 0);
 /** Another profile than the first one: say whose this is, with the way back to the others. */
 const extra = $derived(profiles.list.length > 1 ? profiles.active : undefined);
@@ -31,7 +31,7 @@ const steps = $derived(
 );
 const step = $derived(steps[at]);
 /** Two rows, so that Continue stays in sight. */
-const LOOKS = ["hopr", "ember", "moss", "tide", "plum", "blush", "catppuccin", "tokyo-night"];
+const LOOKS = ["hopsh", "ember", "moss", "tide", "plum", "blush", "catppuccin", "tokyo-night"];
 const looks = FAMILIES.filter((f) => LOOKS.includes(f.id));
 
 const im = new Importing();
@@ -71,16 +71,16 @@ function addOne() {
               <button type="button" class="btn-secondary btn-sm" onclick={() => profiles.pick()}>Switch profile</button>
             </div>
           {:else}
-            <span class="mark"><HoprMark size={52} animated /></span>
+            <span class="mark"><HopshMark size={52} animated /></span>
           {/if}
-          <Title text={extra ? `Set up ${profileName(extra)}` : "Welcome to Hopr"} />
+          <Title text={extra ? `Set up ${profileName(extra)}` : "Welcome to Hopsh"} />
           <p>Your servers, passwords and keys live in a vault on this computer. One password opens it, and only you know it.</p>
           <div class="form">
             <VaultForm ondone={() => (at = 1)} other={{ label: "Just give me a terminal", run: () => vault.startGuest() }} />
           </div>
         {:else if step === "look"}
           <Title text="Pick a look" />
-          <p>Hopr and its terminals change as you click. There are more in Settings.</p>
+          <p>Hopsh and its terminals change as you click. There are more in Settings.</p>
           <div class="themes" role="radiogroup" aria-label="Theme">
             {#each looks as f (f.id)}
               <ThemeCard theme={familySpec(f, { dark: isDark(appearance.spec) })} note={f.feel} selected={appearance.current.theme === f.id} onpick={() => appearance.update({ theme: f.id })} />
@@ -89,7 +89,7 @@ function addOne() {
           <footer><button type="button" class="btn-primary" onclick={() => at++}>Continue</button></footer>
         {:else}
           <Title text="Bring your servers" />
-          <p>{im.found === null ? "Looking on this computer…" : found.length ? "Hopr found these on this computer. Passwords stay where they are; Hopr asks when you first connect." : "Add the first one now, or later from Home."}</p>
+          <p>{im.found === null ? "Looking on this computer…" : found.length ? "Hopsh found these on this computer. Passwords stay where they are; Hopsh asks when you first connect." : "Add the first one now, or later from Home."}</p>
           <ul>
             {#each found as f, i (f.source)}
               <li in:appear={{ y: 6, delay: stagger(i) }}>
@@ -106,7 +106,7 @@ function addOne() {
           <FieldError message={im.error} />
           <footer>
             <button type="button" class="btn-secondary" onclick={addOne}><Plus size={18} /> Add a server</button>
-            <button type="button" class="btn-primary" onclick={finish}>Open Hopr</button>
+            <button type="button" class="btn-primary" onclick={finish}>Open Hopsh</button>
           </footer>
         {/if}
       </div>

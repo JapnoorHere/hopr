@@ -4,11 +4,11 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use hopr_core::model::Protocol;
-use hopr_core::session::{
+use hopsh_core::model::Protocol;
+use hopsh_core::session::{
     BatchConfig, FlowControl, OUTPUT_CAPACITY, PromptAnswer, SessionHandle, run_batcher,
 };
-use hopr_core::{AppError, CloseReason, ErrorCode, HostKeyDecision, SessionId, SessionState};
+use hopsh_core::{AppError, CloseReason, ErrorCode, HostKeyDecision, SessionId, SessionState};
 use secrecy::SecretString;
 use tauri::ipc::Channel;
 use tauri::{AppHandle, Manager, State};
@@ -45,7 +45,7 @@ pub async fn session_open(
     let mut pid = None;
     let handle = match target {
         // A local shell runs as the user on this computer and uses nothing from the vault, so
-        // it opens while Hopr is locked (the quick terminal keeps working through auto-lock).
+        // it opens while Hopsh is locked (the quick terminal keeps working through auto-lock).
         ConnectTarget::Local {
             shell_id,
             cwd,
@@ -53,7 +53,7 @@ pub async fn session_open(
             spaced,
             light,
         } => {
-            let shells = tokio::task::spawn_blocking(hopr_term::detect_shells)
+            let shells = tokio::task::spawn_blocking(hopsh_term::detect_shells)
                 .await
                 .map_err(|e| AppError::internal("Shell detection failed", e))?;
             let shell = shells
@@ -61,14 +61,14 @@ pub async fn session_open(
                 .find(|s| s.id == shell_id)
                 .ok_or_else(|| AppError::invalid("That shell is no longer available"))?;
             local_name = Some(shell.name.clone());
-            let start = hopr_term::LocalStart {
+            let start = hopsh_term::LocalStart {
                 cwd,
                 integrate,
                 spaced,
                 light,
             };
             let (handle, shell_pid) =
-                hopr_term::spawn_local(id.clone(), shell, &start, cols, rows, tx, flow.clone())?;
+                hopsh_term::spawn_local(id.clone(), shell, &start, cols, rows, tx, flow.clone())?;
             pid = shell_pid;
             handle
         }
@@ -81,7 +81,7 @@ pub async fn session_open(
                     audit_target = Some(plan.audit_target(&state).await);
                     let params =
                         build_params(state.inner().clone(), plan, None, cols, rows).await?;
-                    hopr_ssh::spawn_session(id.clone(), params, tx, flow.clone())
+                    hopsh_ssh::spawn_session(id.clone(), params, tx, flow.clone())
                 }
                 Protocol::Telnet | Protocol::Serial => {
                     let target = AuditTarget {
@@ -90,7 +90,7 @@ pub async fn session_open(
                     };
                     let handle = if host.protocol == Protocol::Telnet {
                         target.record(&state, "session.connect", "Telnet (unencrypted)");
-                        hopr_term::telnet::spawn_telnet(
+                        hopsh_term::telnet::spawn_telnet(
                             id.clone(),
                             host.hostname.clone(),
                             host.port,
@@ -102,7 +102,7 @@ pub async fn session_open(
                         )
                     } else {
                         let cfg = host.serial.unwrap_or_default();
-                        let h = hopr_term::serial::spawn_serial(
+                        let h = hopsh_term::serial::spawn_serial(
                             id.clone(),
                             &host.hostname,
                             &cfg,
@@ -138,13 +138,13 @@ pub async fn session_open(
             let password = password.filter(|p| !p.is_empty()).map(SecretString::from);
             audit_target = Some(plan.audit_target(&state).await);
             let params = build_params(state.inner().clone(), plan, password, cols, rows).await?;
-            hopr_ssh::spawn_session(id.clone(), params, tx, flow.clone())
+            hopsh_ssh::spawn_session(id.clone(), params, tx, flow.clone())
         }
         ConnectTarget::Config { alias } => {
             let plan = SshPlan::Config { alias };
             audit_target = Some(plan.audit_target(&state).await);
             let params = build_params(state.inner().clone(), plan, None, cols, rows).await?;
-            hopr_ssh::spawn_session(id.clone(), params, tx, flow.clone())
+            hopsh_ssh::spawn_session(id.clone(), params, tx, flow.clone())
         }
     };
     let who = match (&audit_target, local_name) {
@@ -173,7 +173,7 @@ pub async fn session_open(
     if app.state::<crate::history::HistoryState>().get().record_all
         && let Err(e) = crate::recording::start(&state, &live, "")
     {
-        eprintln!("hopr: couldn't start recording: {}", e.message);
+        eprintln!("hopsh: couldn't start recording: {}", e.message);
     }
     let batch_live = live.clone();
     tauri::async_runtime::spawn(run_batcher(
@@ -251,7 +251,7 @@ pub(super) fn forward_state(
                             *c = Some(cid);
                         }
                     }
-                    Err(e) => eprintln!("hopr: connection history: {e}"),
+                    Err(e) => eprintln!("hopsh: connection history: {e}"),
                 }
             }
             if terminal {

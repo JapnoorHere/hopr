@@ -19,7 +19,7 @@ describe("remembered snippet values", () => {
   });
 
   it("survives damaged storage", () => {
-    localStorage.setItem("hopr.snippet.values", "{oops");
+    localStorage.setItem("hopsh.snippet.values", "{oops");
     expect(recall("a")).toEqual({});
   });
 });

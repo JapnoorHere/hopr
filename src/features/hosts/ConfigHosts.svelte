@@ -1,5 +1,5 @@
 <script lang="ts">
-/** The servers of ~/.ssh/config that aren't saved in Hopr, below the ones that are. */
+/** The servers of ~/.ssh/config that aren't saved in Hopsh, below the ones that are. */
 import { CaretRight, Plus, TerminalWindow } from "$lib/icons";
 import type { ConfigHost } from "$lib/ipc";
 import { expand } from "$lib/motion";
@@ -35,7 +35,7 @@ const folded = $derived(hostlist.folded.has(ID) && !query.trim());
             <span class="address">{@render marked(configAddress(c))}</span>
           </button>
           <div class="actions">
-            <IconButton label="Save in Hopr" size={36} tip="top" onclick={() => configs.save(c)}><Plus size={18} /></IconButton>
+            <IconButton label="Save in Hopsh" size={36} tip="top" onclick={() => configs.save(c)}><Plus size={18} /></IconButton>
             <IconButton label="Connect" size={36} tip="top" onclick={() => configs.connect(c)}><TerminalWindow size={18} /></IconButton>
           </div>
         </div>

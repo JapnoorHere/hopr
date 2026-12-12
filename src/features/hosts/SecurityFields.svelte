@@ -20,7 +20,7 @@ const key = $derived(f.auth === "key" ? library.keys.find((k) => k.id === f.keyI
       spellcheck="false"
       autocomplete="off"
     />
-    <span class="hint">Hopr then answers "Verification code" for you. It is the long key shown next to the QR code.</span>
+    <span class="hint">Hopsh then answers "Verification code" for you. It is the long key shown next to the QR code.</span>
   </label>
   {#if existing?.hasTotp}
     <label class="check text-sm"><input type="checkbox" bind:checked={f.clearTotp} /> Forget the setup key</label>

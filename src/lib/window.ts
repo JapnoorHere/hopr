@@ -1,4 +1,4 @@
-/** Which Hopr window this web view is: every window loads the same app. */
+/** Which Hopsh window this web view is: every window loads the same app. */
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { inTauri } from "./ipc";
 

@@ -1,4 +1,4 @@
-# Hopr
+# Hopsh
 
 A fast SSH client for Windows, built with Tauri 2, Rust and Svelte 5. Servers, terminals, files and tunnels in one quiet window.
 
@@ -14,7 +14,7 @@ A fast SSH client for Windows, built with Tauri 2, Rust and Svelte 5. Servers, t
 - **Quick terminal:** Ctrl+` opens a small one in the middle of the screen from any app, and hides it again.
 - **Looks:** fifteen themes, each light and dark (Rosé Pine, Catppuccin, Tokyo Night, Gruvbox and more), or make your own from one colour.
 
-The look and why it is that way: [docs/FEEL-PLAN.md](docs/FEEL-PLAN.md), built on [docs/NEW-LOOK-PLAN.md](docs/NEW-LOOK-PLAN.md). The original product plan: [HOPR_PLAN.md](HOPR_PLAN.md).
+The look and why it is that way: [docs/FEEL-PLAN.md](docs/FEEL-PLAN.md), built on [docs/NEW-LOOK-PLAN.md](docs/NEW-LOOK-PLAN.md). The original product plan: [HOPSH_PLAN.md](HOPSH_PLAN.md).
 
 ## Develop
 
@@ -23,9 +23,9 @@ Prerequisites: Rust (stable), Node 24, pnpm, and on Windows the MSVC C++ Build T
 ```sh
 pnpm install
 pnpm tauri dev        # run the app
-cargo test --workspace && cargo test -p hopr --lib && pnpm test
+cargo test --workspace && cargo test -p hopsh --lib && pnpm test
 pnpm lint && pnpm check
-cargo run -q -p hopr -- --export-bindings   # regenerate src/lib/ipc/bindings.ts
+cargo run -q -p hopsh -- --export-bindings   # regenerate src/lib/ipc/bindings.ts
 ```
 
 With [just](https://github.com/casey/just) installed: `just dev`, `just test`, `just lint`, `just bindings`.
@@ -36,7 +36,7 @@ With [just](https://github.com/casey/just) installed: `just dev`, `just test`, `
 
 ## Layout
 
-- `crates/`: Rust domain crates (`hopr-core`, `hopr-ssh`, `hopr-vault`, …)
+- `crates/`: Rust domain crates (`hopsh-core`, `hopsh-ssh`, `hopsh-vault`, …)
 - `src-tauri/`: thin Tauri glue (commands only)
 - `src/`: Svelte app, organized by feature (`src/features/*`), with shared code in `src/lib`
 - `docs/adr/`: architecture decision records

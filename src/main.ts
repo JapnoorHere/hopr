@@ -19,7 +19,7 @@ import { readText, safeSessionStorage, writeText } from "./lib/storage";
 import { isQuickWindow } from "./lib/window";
 
 /** Set once this window has been shown at start-up (survives reloads, not restarts). */
-const SHOWN_KEY = "hopr.shown";
+const SHOWN_KEY = "hopsh.shown";
 
 watchProblems();
 
@@ -28,9 +28,9 @@ await profiles.load().catch(() => undefined);
 appearance.init();
 void initSessionEvents();
 setOnSaved((r) => memory.add(r));
-// Another Hopr window (quick terminal, main, torn-off tabs) changed a setting: follow it here.
+// Another Hopsh window (quick terminal, main, torn-off tabs) changed a setting: follow it here.
 window.addEventListener("storage", (e) => {
-  if (e.key !== null && !e.key.startsWith("hopr.")) return;
+  if (e.key !== null && !e.key.startsWith("hopsh.")) return;
   appearance.reload();
   prefs.reload();
   layout.reload();

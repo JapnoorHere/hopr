@@ -10,7 +10,7 @@ const ENDED: Record<string, string> = {
   remote_exited: "The shell ended",
   connection_lost: "Connection lost",
   failed: "Couldn't connect",
-  unknown: "Hopr quit",
+  unknown: "Hopsh quit",
 };
 
 const length = (c: ConnectionRecord) =>

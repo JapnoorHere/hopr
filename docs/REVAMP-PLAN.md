@@ -1,6 +1,6 @@
-# Hopr revamp plan
+# Hopsh revamp plan
 
-The goal: Hopr looks and feels like a product from a large software company, stays light, and is the easiest SSH tool to understand. This plan is based on running the app (every page, 17 themes), measuring it, and the published guidelines of companies that do this well. The bugs are in [RELEASE-ISSUES.md](RELEASE-ISSUES.md); numbers like **#12** point there.
+The goal: Hopsh looks and feels like a product from a large software company, stays light, and is the easiest SSH tool to understand. This plan is based on running the app (every page, 17 themes), measuring it, and the published guidelines of companies that do this well. The bugs are in [RELEASE-ISSUES.md](RELEASE-ISSUES.md); numbers like **#12** point there.
 
 **Contents:** [1. Verdict](#1-verdict) · [2. Principles](#2-principles-and-where-they-come-from) · [3. Foundation](#3-foundation) · [4. Components](#4-components) · [5. App shell and tabs](#5-app-shell-and-tab-flows) · [6. Screens](#6-screen-by-screen) · [7. Features](#7-features-to-add) · [8. Phases](#8-phases) · [9. Decisions for you](#9-decisions-for-you) · [Sources](#sources)
 
@@ -17,7 +17,7 @@ The goal: Hopr looks and feels like a product from a large software company, sta
 | Ten unlabelled icons | The rail has no text; Fluent's Nav has no icon-only layout | Sidebar with labels, collapsible (§5.1) |
 | Buttons that look like text | "Lock now", "Back up now", "Export settings" have no shape | Three button levels (§4) |
 | Small and spaced-out capitals everywhere | 11 px all-caps mono labels; 12 px is the smallest step on Microsoft's type ramp | Type scale, sentence case (§3.2) |
-| The brand colour isn't the default | The logo is blue, the default theme (Ember) is orange | "Hopr Dark" and "Hopr Light" as defaults (§3.1) |
+| The brand colour isn't the default | The logo is blue, the default theme (Ember) is orange | "Hopsh Dark" and "Hopsh Light" as defaults (§3.1) |
 | Moving tabs takes aim and patience | See §5.3 | Chrome-like flow (§5.3) |
 
 ## 2. Principles, and where they come from
@@ -55,9 +55,9 @@ The goal: Hopr looks and feels like a product from a large software company, sta
 
 | New theme | Type | Why |
 |---|---|---|
-| **Hopr Dark** (default), **Hopr Light** | Original | Brand: neutral greys, logo blue. Light follows the system setting |
-| **Hopr High Contrast** dark and light | Original | GitHub ships high-contrast themes aimed at 7:1 [GH1] |
-| **Hopr Colour-blind** dark and light | Original | Blue and orange instead of green and red, as GitHub does [GH1] |
+| **Hopsh Dark** (default), **Hopsh Light** | Original | Brand: neutral greys, logo blue. Light follows the system setting |
+| **Hopsh High Contrast** dark and light | Original | GitHub ships high-contrast themes aimed at 7:1 [GH1] |
+| **Hopsh Colour-blind** dark and light | Original | Blue and orange instead of green and red, as GitHub does [GH1] |
 | Catppuccin Macchiato, Frappé | Port | Completes the family |
 | Rosé Pine Moon | Port | Completes the family |
 | Tokyo Night Storm, Day | Port | Day gives the family a light one |
@@ -210,7 +210,7 @@ One source for each; no page styles its own copy.
 
 **What Chrome and Edge do** (Microsoft copied it for Windows 11's own tab control): the window appears *as soon as the tab leaves the strip*, moves with the pointer, can be snapped to a screen edge in the same drag, and joins another window the moment it is over that window's strip. [M5] [M6]
 
-**What Hopr does now**
+**What Hopsh does now**
 
 | Step | Now | Problem |
 |---|---|---|
@@ -228,7 +228,7 @@ One source for each; no page styles its own copy.
 2. **Inside the strip:** reorder. A gap shows the landing place.
 3. **Leave the strip by 24 px:** the tab becomes a small **live preview card**, drawn by a native, click-through, always-on-top window. It follows the pointer anywhere, on any monitor, at no cost to the page.
 4. **Over a terminal:** five zones. The outer quarter of each side shows where the split will be, with its label ("Split right"). **The middle means "New window"** and shows a window outline. So a maximised window needs no special target, and *every* release does something sensible.
-5. **Over another Hopr strip:** that strip opens a gap at the pointer; release drops the tab exactly there.
+5. **Over another Hopsh strip:** that strip opens a gap at the pointer; release drops the tab exactly there.
 6. **Anywhere else:** a new window under the pointer, the size of the one it left, with the tab where you hold it. Screen edges snap as for any window.
 7. **Esc**, or Alt+Tab, returns the tab to where it was, animated.
 8. **A window with one tab:** dragging its tab *or its title bar* moves the window; over another strip it offers to join.
@@ -380,7 +380,7 @@ Solid panel, 640 px. Opens with *Open tabs*, *Recent hosts*, *Suggested*, not an
 | Keyboard | Grouped by task, search by pressing keys, clashes shown in red with both names, *Reset all* |
 | Workspaces | Saved layouts as small pictures |
 | Files & transfers | Download folder, editor for remote files, speed, how many at once |
-| History & recording | Plain "What Hopr remembers" with *Clear* |
+| History & recording | Plain "What Hopsh remembers" with *Clear* |
 | Profiles | As cards, same as the picker |
 | Sync | Steps instead of four boxes; then status, devices, "Last synced 2 min ago" |
 | Security | Lock, clipboard, remembered device, *Change password*, audit log |
@@ -406,7 +406,7 @@ Build what the text promises: slides from the top of the screen the pointer is o
 ### 6.19 Full screen, updates, audit log
 
 - **Full screen:** the top bar appears at the edge after 150 ms; "Press F11 to exit" for 3 s the first time.
-- **Update:** a dot on Settings and one quiet toast, "Hopr 0.2 is ready · Restart · What's new". Never over a terminal you are typing in.
+- **Update:** a dot on Settings and one quiet toast, "Hopsh 0.2 is ready · Restart · What's new". Never over a terminal you are typing in.
 - **Audit log:** a table under Settings → Security, sentences instead of codes: "Copied the password of db-primary".
 
 ## 7. Features to add
@@ -423,7 +423,7 @@ Build what the text promises: slides from the top of the screen the pointer is o
 | Kitty keyboard protocol, so Shift+Enter and Ctrl+Enter reach apps; Windows Terminal added it in 1.25 [T3] | 0.2 |
 | Pictures in the terminal (Sixel, iTerm2) through xterm's image add-on | 0.3 |
 | Screen reader mode | 0.2 |
-| "Open Hopr here" in Explorer; `hopr` command with `hopr ssh web-01` | 0.2 |
+| "Open Hopsh here" in Explorer; `hopsh` command with `hopsh ssh web-01` | 0.2 |
 
 **Expected of an SSH tool**
 
@@ -436,14 +436,14 @@ Build what the text promises: slides from the top of the screen the pointer is o
 | Reconnect into `tmux` or `screen` so work survives a drop | 0.3 |
 | Port knocking, wake-on-LAN, start commands | 0.3 |
 
-**What could make Hopr the best** (after the basics)
+**What could make Hopsh the best** (after the basics)
 
 | Idea | Why |
 |---|---|
 | **Autocomplete** from history, snippets and folders, also over SSH | Termius and Warp both lead with it [TM2] [WA2] |
 | **Quick fixes:** port busy → offer to stop it; `git push` rejected → offer the right command. Rules on this computer, no cloud | VS Code does it [VS1] |
 | **Server glance:** CPU, memory, disk in the details panel, on request, over the same connection | Saves opening `htop` |
-| **Named server workspaces:** "Shop production" opens three hosts, two tunnels and a folder at once | Hopr has all the parts already |
+| **Named server workspaces:** "Shop production" opens three hosts, two tunnels and a folder at once | Hopsh has all the parts already |
 | **Session timeline:** jump through a recording by command | Recording and blocks both exist |
 | **Safe production mode:** colour, slower paste, confirm on `rm -rf`, `DROP`, `shutdown` | No tool does this well |
 | Share a session, read-only | Needs a server; decide later |
@@ -455,7 +455,7 @@ Each phase ends in something you can ship. Size is relative: S, M, L.
 | Phase | Contents | Size | Done when |
 |---|---|---|---|
 | **0. Safe to release** | Issues #1–#10; #12–#22, #26, #28–#33, #35–#38; themes repaired; CI green on three systems; release candidate installed and updated | M | No "Must fix" left; `v0.1.0` published |
-| **1. Foundation** | §3 tokens, type, motion; Hopr Dark, Light, High Contrast; components of §4 with a test page; contrast and size budgets in CI; code split | M | Every theme passes the contrast test; no page changed yet |
+| **1. Foundation** | §3 tokens, type, motion; Hopsh Dark, Light, High Contrast; components of §4 with a test page; contrast and size budgets in CI; code split | M | Every theme passes the contrast test; no page changed yet |
 | **2. Shell and tabs** | Sidebar, pages instead of drawers, title bar, status bar, tab strip, **new detach, attach and split** | L | Every drag ends in something sensible; new window ≤ 300 ms on a release build |
 | **3. Terminal** | Pane header, blocks, right-click menu, scroll marks, session restore, keyboard protocol, connecting states | L | Terminal checks in the e2e suite; flood test still smooth |
 | **4. Hosts** | Hosts, editor, import, details panel, palette | M | A new user connects in under a minute without help |
@@ -470,7 +470,7 @@ Each phase ends in something you can ship. Size is relative: S, M, L.
 
 ## 9. Decisions for you
 
-1. **Default theme:** change from Ember (orange) to a blue "Hopr Dark"? *Recommended:* yes, it matches the logo. People who picked a theme keep it.
+1. **Default theme:** change from Ember (orange) to a blue "Hopsh Dark"? *Recommended:* yes, it matches the logo. People who picked a theme keep it.
 2. **Click on a host:** select, or connect at once as now? *Recommended:* select, with connect-on-click as a setting.
 3. **Release now or after the redesign?** *Recommended:* ship 0.1 after phase 0 and redesign in the open; real users will reorder this list.
 4. **Vault-free start** ("Just give me a terminal"): *recommended:* yes. It removes the biggest wall for a first try.

@@ -205,7 +205,7 @@ async function save(e: SubmitEvent) {
       </details>
 
       <label class="switch-row">
-        <span class="text-fg">Start when Hopr opens</span>
+        <span class="text-fg">Start when Hopsh opens</span>
         <input type="checkbox" role="switch" bind:checked={autoStart} />
       </label>
     </div>

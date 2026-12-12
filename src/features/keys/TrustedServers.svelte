@@ -1,5 +1,5 @@
 <script lang="ts">
-/** Servers whose identity you accepted. Hopr warns when one answers with another key. */
+/** Servers whose identity you accepted. Hopsh warns when one answers with another key. */
 
 import { onMount } from "svelte";
 import { library } from "$features/hosts/library.svelte";

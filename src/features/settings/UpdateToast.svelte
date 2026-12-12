@@ -18,9 +18,9 @@ function news() {
 
 <div class="update" data-foot role="status" aria-label="Update available" in:rise={{ y: 8 }}>
   <span class="text">
-    {#if updates.phase === "downloading"}Downloading Hopr {version}…
-    {:else if updates.phase === "installing"}Installing. Hopr restarts by itself.
-    {:else}Hopr {version} is out{/if}
+    {#if updates.phase === "downloading"}Downloading Hopsh {version}…
+    {:else if updates.phase === "installing"}Installing. Hopsh restarts by itself.
+    {:else}Hopsh {version} is out{/if}
     {#if updates.message}<span class="wrong">{updates.message}</span>{/if}
   </span>
   {#if !busy}

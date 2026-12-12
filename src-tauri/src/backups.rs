@@ -1,11 +1,11 @@
 //! Backup IPC: daily automatic encrypted backups (keep 7), back up now, and restore from a
-//! saved backup or a `.hopr` file. A restore is staged and applied at the next start.
+//! saved backup or a `.hopsh` file. A restore is staged and applied at the next start.
 
 use std::path::Path;
 use std::sync::Arc;
 
-use hopr_core::{AppError, ErrorCode};
-use hopr_store::backup::{self, BackupHeader};
+use hopsh_core::{AppError, ErrorCode};
+use hopsh_store::backup::{self, BackupHeader};
 use secrecy::SecretString;
 use serde::{Deserialize, Serialize};
 use specta::Type;
@@ -78,13 +78,13 @@ pub async fn write_backup(state: &AppState, automatic: bool) -> Result<BackupInf
     let db = state.store.snapshot_bytes().await?;
     let sealed = backup::seal(&vault, &header, &db)?;
     let dir = state.backups_dir();
-    std::fs::create_dir_all(&dir).map_err(hopr_store::StoreError::from)?;
+    std::fs::create_dir_all(&dir).map_err(hopsh_store::StoreError::from)?;
     let prefix = if automatic { "auto" } else { "manual" };
     let path = dir.join(format!(
-        "{prefix}-{}.hopr",
+        "{prefix}-{}.hopsh",
         stamp(OffsetDateTime::now_utc())
     ));
-    std::fs::write(&path, &sealed).map_err(hopr_store::StoreError::from)?;
+    std::fs::write(&path, &sealed).map_err(hopsh_store::StoreError::from)?;
     if automatic {
         backup::prune(&dir, KEEP_AUTO);
     }
@@ -106,7 +106,7 @@ pub fn spawn_auto_backup(state: Arc<AppState>) {
                 .unwrap_or(true),
         };
         if due && let Err(e) = write_backup(&state, true).await {
-            eprintln!("hopr: automatic backup failed: {}", e.message);
+            eprintln!("hopsh: automatic backup failed: {}", e.message);
         }
     });
 }
@@ -139,7 +139,7 @@ pub async fn backup_now(state: S<'_>) -> Result<BackupInfo, AppError> {
 }
 
 /// Stage a restore from a saved backup (`name`) or a file's bytes, after checking the
-/// master password it was made with. Takes effect when Hopr restarts.
+/// master password it was made with. Takes effect when Hopsh restarts.
 #[tauri::command]
 #[specta::specta]
 pub async fn backup_restore(
@@ -150,7 +150,8 @@ pub async fn backup_restore(
 ) -> Result<(), AppError> {
     let (file, source) = match (name, bytes) {
         (Some(name), None) => {
-            if name.contains(['/', '\\']) || !name.ends_with(".hopr") {
+            if name.contains(['/', '\\']) || !(name.ends_with(".hopsh") || name.ends_with(".hopr"))
+            {
                 return Err(AppError::invalid("Unknown backup"));
             }
             let data = std::fs::read(state.backups_dir().join(&name))
@@ -161,7 +162,7 @@ pub async fn backup_restore(
             if bytes.len() > 512 * 1024 * 1024 {
                 return Err(AppError::invalid("That file is too large"));
             }
-            (bytes, "a .hopr file".to_owned())
+            (bytes, "a .hopsh file".to_owned())
         }
         _ => return Err(AppError::invalid("Choose one backup to restore")),
     };

@@ -5,9 +5,9 @@
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::sync::{Arc, Mutex};
 
-use hopr_core::{AppError, ErrorCode};
-use hopr_sftp::Sftp;
-use hopr_ssh::ConnectParams;
+use hopsh_core::{AppError, ErrorCode};
+use hopsh_sftp::Sftp;
+use hopsh_ssh::ConnectParams;
 use tauri::{AppHandle, Manager};
 use tokio::sync::Semaphore;
 
@@ -25,7 +25,7 @@ use edit::Edit;
 use transfers::Job;
 pub use transfers::{CONCURRENCY_KEY, LIMIT_KEY, Transfer, TransferSettings};
 
-/// Transfers running at once (HOPR_PLAN §4).
+/// Transfers running at once (HOPSH_PLAN §4).
 const CONCURRENCY: usize = 3;
 /// Attempts per transfer before it is marked failed.
 const ATTEMPTS: u32 = 3;
@@ -46,7 +46,7 @@ pub struct Files {
     slots: Arc<Semaphore>,
     edits: Mutex<HashMap<String, Edit>>,
     concurrency: std::sync::atomic::AtomicUsize,
-    throttle: Arc<hopr_sftp::Throttle>,
+    throttle: Arc<hopsh_sftp::Throttle>,
     /// Hosts nothing shows any more, whose session closes when their last transfer ends.
     close_when_idle: Mutex<HashSet<String>>,
 }
@@ -62,7 +62,7 @@ impl Default for Files {
             slots: Arc::new(Semaphore::new(CONCURRENCY)),
             edits: Mutex::new(HashMap::new()),
             concurrency: std::sync::atomic::AtomicUsize::new(CONCURRENCY),
-            throttle: Arc::new(hopr_sftp::Throttle::default()),
+            throttle: Arc::new(hopsh_sftp::Throttle::default()),
             close_when_idle: Mutex::new(HashSet::new()),
         }
     }
@@ -116,7 +116,7 @@ async fn close_session(app: &AppHandle, host_id: &str) {
 
 async fn params_for(state: &Arc<AppState>, host_id: &str) -> Result<ConnectParams, AppError> {
     let route = sessions::host_route(state, host_id, None).await?;
-    Ok(route.quiet(hopr_ssh::SessionHooks::default()))
+    Ok(route.quiet(hopsh_ssh::SessionHooks::default()))
 }
 
 /// The SFTP session for a host, opening (or reopening a dropped) one as needed.
@@ -139,7 +139,7 @@ async fn sftp(app: &AppHandle, host_id: &str) -> Result<Arc<Sftp>, AppError> {
         old.close().await;
     }
     let params = params_for(&state, host_id).await?;
-    let s = Arc::new(hopr_sftp::connect_throttled(params, files.throttle.clone()).await?);
+    let s = Arc::new(hopsh_sftp::connect_throttled(params, files.throttle.clone()).await?);
     let mut map = files.sessions.lock().await;
     if files.era.load(std::sync::atomic::Ordering::SeqCst) != era {
         drop(map);

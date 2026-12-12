@@ -5,7 +5,7 @@
 use std::hash::{BuildHasher, RandomState};
 use std::time::Duration;
 
-use hopr_core::AppError;
+use hopsh_core::AppError;
 
 /// Settings key: seconds before a copied secret is cleared (0 = never).
 pub const CLEAR_KEY: &str = "security.clipboard_clear_secs";

@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
-  <!-- Hopr favicon: the small cut of the app icon (src-tauri/icons/source/hopr-icon-small.svg). -->
+  <!-- Hopsh favicon: the small cut of the app icon (src-tauri/icons/source/hopsh-icon-small.svg). -->
   <defs>
     <radialGradient id="lit" cx="0" cy="0" r="0.8"><stop offset="0" stop-color="#e2f27c" /><stop offset="1" stop-color="#e2f27c" stop-opacity="0" /></radialGradient>
     <radialGradient id="far" cx="1" cy="1" r="0.9"><stop offset="0" stop-color="#55c77d" /><stop offset="1" stop-color="#55c77d" stop-opacity="0" /></radialGradient>

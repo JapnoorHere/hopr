@@ -3,8 +3,8 @@
 
 use std::sync::Arc;
 
-use hopr_core::AppError;
-use hopr_vault::{KdfParams, VaultError, VaultHeader};
+use hopsh_core::AppError;
+use hopsh_vault::{KdfParams, VaultError, VaultHeader};
 use secrecy::{ExposeSecret, SecretString};
 use serde::{Deserialize, Serialize};
 use specta::Type;
@@ -101,7 +101,7 @@ pub async fn vault_status(state: S<'_>) -> Result<VaultStatus, AppError> {
 }
 
 /// Shared tail of every successful unlock.
-fn unlocked(state: &S<'_>, vault: hopr_vault::UnlockedVault, how: &str) {
+fn unlocked(state: &S<'_>, vault: hopsh_vault::UnlockedVault, how: &str) {
     state.set_vault(vault);
     state.audit("vault.unlock", None, how.to_owned());
     backups::spawn_auto_backup(state.inner().clone());
@@ -123,13 +123,13 @@ pub async fn vault_create(
     }
     check_new_password(&password)?;
     let password = SecretString::from(password);
-    let nv = blocking(move || hopr_vault::create(&password, KdfParams::DEFAULT))
+    let nv = blocking(move || hopsh_vault::create(&password, KdfParams::DEFAULT))
         .await?
         .map_err(vault_err)?;
     state.store.save_vault_header(&nv.header).await?;
     let recovery = nv.recovery_key.expose_secret().to_owned();
     if remember && !keychain::store(&nv.vault.export_dek()) {
-        eprintln!("hopr: could not store the vault key in the OS keychain");
+        eprintln!("hopsh: could not store the vault key in the OS keychain");
     }
     state.set_vault(nv.vault);
     let _ = VaultUnlockedEvent.emit(&app);
@@ -147,7 +147,7 @@ pub async fn vault_unlock(
 ) -> Result<(), AppError> {
     let header = header(&state).await?;
     let password = SecretString::from(password);
-    let vault = blocking(move || hopr_vault::unlock(&header, &password))
+    let vault = blocking(move || hopsh_vault::unlock(&header, &password))
         .await?
         .map_err(|e| {
             if matches!(e, VaultError::WrongPassword) {
@@ -159,7 +159,7 @@ pub async fn vault_unlock(
     let remember = remember || hello_on(&state).await;
     if remember {
         if !keychain::store(&vault.export_dek()) {
-            eprintln!("hopr: could not store the vault key in the OS keychain");
+            eprintln!("hopsh: could not store the vault key in the OS keychain");
         }
     } else {
         keychain::forget();
@@ -190,9 +190,9 @@ pub async fn vault_unlock_remembered(
         .ok_or_else(|| AppError::invalid("This device doesn't remember the vault key"))?;
     let guarded = hello_on(&state).await;
     if guarded {
-        hello::verify(&window, "Unlock Hopr").await?;
+        hello::verify(&window, "Unlock Hopsh").await?;
     }
-    match hopr_vault::unlock_with_dek(&header, &dek) {
+    match hopsh_vault::unlock_with_dek(&header, &dek) {
         Ok(v) => {
             let how = if guarded {
                 "Windows Hello"
@@ -226,7 +226,7 @@ pub async fn vault_recover(
     let rk = SecretString::from(recovery_key);
     let np = SecretString::from(new_password);
     let (vault, new_header) = blocking(move || {
-        let v = hopr_vault::unlock_with_recovery(&header, &rk)?;
+        let v = hopsh_vault::unlock_with_recovery(&header, &rk)?;
         let h = v.rewrap(&header, &np)?;
         Ok::<_, VaultError>((v, h))
     })
@@ -257,7 +257,7 @@ pub async fn vault_change_password(
     let cur = SecretString::from(current);
     let np = SecretString::from(new_password);
     let new_header = blocking(move || {
-        let v = hopr_vault::unlock(&header, &cur)?;
+        let v = hopsh_vault::unlock(&header, &cur)?;
         v.rewrap(&header, &np)
     })
     .await?
@@ -306,7 +306,7 @@ pub async fn vault_set_hello(
 ) -> Result<(), AppError> {
     let vault = state.vault()?;
     if on {
-        hello::verify(&window, "Use Windows Hello to unlock Hopr").await?;
+        hello::verify(&window, "Use Windows Hello to unlock Hopsh").await?;
         if !keychain::store(&vault.export_dek()) {
             return Err(AppError::invalid(
                 "This computer's credential store didn't take the key",

@@ -6,9 +6,9 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use data_encoding::BASE64;
-use hopr_core::AppError;
-use hopr_store::sync;
-use hopr_vault::KdfParams;
+use hopsh_core::AppError;
+use hopsh_store::sync;
+use hopsh_vault::KdfParams;
 use secrecy::{ExposeSecret, SecretString};
 use serde::{Deserialize, Serialize};
 use specta::Type;
@@ -148,14 +148,14 @@ pub async fn sync_enable(
     .await
     .map_err(|e| AppError::internal("Sync setup failed", e))?
     .map_err(|e| match e {
-        hopr_store::StoreError::Vault(_) => {
+        hopsh_store::StoreError::Vault(_) => {
             AppError::invalid("That passphrase doesn't open this sync folder")
         }
         other => AppError::from(other),
     })?;
     let sealed = vault
         .encrypt(KEY_AAD, &key.export_dek())
-        .map_err(|e| AppError::from(hopr_store::StoreError::from(e)))?;
+        .map_err(|e| AppError::from(hopsh_store::StoreError::from(e)))?;
     state
         .store
         .set_setting(KEY_KEY, &BASE64.encode(&sealed))
@@ -206,7 +206,7 @@ async fn run(state: &Arc<AppState>, lock: &SyncLock) -> Result<SyncReport, AppEr
         .map_err(|_| AppError::invalid("The saved sync key is damaged; turn sync on again"))?;
     let dek: Zeroizing<Vec<u8>> = vault
         .decrypt(KEY_AAD, &raw)
-        .map_err(|e| AppError::from(hopr_store::StoreError::from(e)))?;
+        .map_err(|e| AppError::from(hopsh_store::StoreError::from(e)))?;
     let folder = PathBuf::from(&cfg.folder);
     let result = async {
         let key = sync::open_folder_with_key(&folder, &dek)?;

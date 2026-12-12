@@ -15,7 +15,7 @@ import type { TerminalSession } from "./terminal-session.svelte";
 import { TypedLine } from "./typed";
 
 /** How often a suggestion was taken: the key is shown until it is known. */
-const TAKEN_KEY = "hopr.suggest.taken";
+const TAKEN_KEY = "hopsh.suggest.taken";
 const LEARNED = 3;
 
 export interface Held {

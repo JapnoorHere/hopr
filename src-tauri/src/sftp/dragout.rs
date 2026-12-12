@@ -2,8 +2,8 @@
 //! their names at once and asks for the contents only when they are dropped: then each file
 //! is downloaded and handed over as a stream, while Explorer shows its copy window.
 
-use hopr_core::AppError;
-use hopr_core::model::RemoteKind;
+use hopsh_core::AppError;
+use hopsh_core::model::RemoteKind;
 use tauri::AppHandle;
 
 use super::{check_path, sftp};
@@ -122,7 +122,7 @@ mod native {
     use std::sync::Arc;
     use std::sync::atomic::{AtomicBool, Ordering};
 
-    use hopr_core::AppError;
+    use hopsh_core::AppError;
     use tauri::AppHandle;
     use windows::Win32::Foundation::{
         CloseHandle, DATA_S_SAMEFORMATETC, DRAGDROP_S_CANCEL, DRAGDROP_S_DROP,
@@ -305,7 +305,7 @@ mod native {
                 };
                 match got.await {
                     Ok(_) => good.store(true, Ordering::Release),
-                    Err(e) => eprintln!("hopr: dragging {remote} out: {}", e.message),
+                    Err(e) => eprintln!("hopsh: dragging {remote} out: {}", e.message),
                 }
                 // SAFETY: the handle lives as long as this Arc.
                 let _ = unsafe { SetEvent(done.0) };
@@ -408,7 +408,7 @@ mod native {
         }
     }
 
-    /// Lets Explorer copy in the background, so neither it nor Hopr stands still.
+    /// Lets Explorer copy in the background, so neither it nor Hopsh stands still.
     impl IDataObjectAsyncCapability_Impl for Dragged_Impl {
         fn SetAsyncMode(&self, _: BOOL) -> windows::core::Result<()> {
             Ok(())

@@ -1,13 +1,13 @@
 [package]
-name = "hopr"
-description = "Hopr desktop app (thin Tauri glue)"
+name = "hopsh"
+description = "Hopsh desktop app (thin Tauri glue)"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 publish = false
 
 [lib]
-name = "hopr_lib"
+name = "hopsh_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 # Test binaries can't load the webview DLLs on Windows (no app manifest); logic lives in crates/.
 test = false
@@ -17,14 +17,14 @@ doctest = false
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-hopr-core.workspace = true
+hopsh-core.workspace = true
 data-encoding = "2"
-hopr-import = { path = "../crates/hopr-import" }
-hopr-ssh = { path = "../crates/hopr-ssh" }
-hopr-sftp = { path = "../crates/hopr-sftp" }
-hopr-store = { path = "../crates/hopr-store" }
-hopr-term = { path = "../crates/hopr-term" }
-hopr-vault = { path = "../crates/hopr-vault" }
+hopsh-import = { path = "../crates/hopsh-import" }
+hopsh-ssh = { path = "../crates/hopsh-ssh" }
+hopsh-sftp = { path = "../crates/hopsh-sftp" }
+hopsh-store = { path = "../crates/hopsh-store" }
+hopsh-term = { path = "../crates/hopsh-term" }
+hopsh-vault = { path = "../crates/hopsh-vault" }
 keyring = { version = "3", features = ["windows-native", "apple-native", "sync-secret-service", "crypto-rust"] }
 secrecy = "0.10"
 base64 = "0.22"
@@ -49,7 +49,7 @@ tauri-plugin-single-instance = "2"
 
 [target."cfg(windows)".dependencies]
 winreg = "0.55"
-# The quick terminal's own taskbar identity (pinnable, relaunches `hopr --quick`).
+# The quick terminal's own taskbar identity (pinnable, relaunches `hopsh --quick`).
 windows-future = "0.3"
 windows-core = "0.62"
 windows = { version = "0.62", features = [
@@ -79,6 +79,6 @@ windows = { version = "0.62", features = [
 workspace = true
 
 [[bin]]
-name = "hopr"
+name = "hopsh"
 path = "src/main.rs"
 test = false

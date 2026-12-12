@@ -8,7 +8,7 @@ export type Read = { ok: true; rows: FileRow[] } | { ok: false; message: string 
 /** A name being typed in the list: for something new, or for a file that has one. */
 export type Naming = { kind: "folder" | "file" } | { kind: "rename"; path: string };
 
-const HIDDEN = "hopr.files.hidden";
+const HIDDEN = "hopsh.files.hidden";
 /** How long typed letters add up while jumping to a file. */
 const TYPING = 700;
 

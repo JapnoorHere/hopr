@@ -3,7 +3,7 @@
 **Status:** Accepted · 2026-10-16
 
 ## Context
-Hopr's core promise is "lightweight and fast". Electron bundles Chromium, which means 150 MB+ idle RAM and large installers.
+Hopsh's core promise is "lightweight and fast". Electron bundles Chromium, which means 150 MB+ idle RAM and large installers.
 
 ## Decision
 Use Tauri 2 (stable line, not the 3.x alpha). It uses the OS webview (WebView2, WKWebView, WebKitGTK), has a Rust backend, and supports mobile targets for Phase 8.

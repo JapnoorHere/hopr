@@ -17,8 +17,8 @@ import { baseName, countOf, parentPath } from "./format";
 import { Pane, type Read } from "./pane.svelte";
 import { type FileRow, fromRemote } from "./rows";
 
-const BOOKMARKS_KEY = "hopr.sftp.bookmarks";
-const VIEW_KEY = "hopr.files.view";
+const BOOKMARKS_KEY = "hopsh.sftp.bookmarks";
+const VIEW_KEY = "hopsh.files.view";
 
 type Res<T> = { status: "ok"; data: T } | { status: "error"; error: AppError };
 type Answers = Record<string, ConflictPolicy>;

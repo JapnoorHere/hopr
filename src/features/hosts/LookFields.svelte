@@ -76,12 +76,12 @@ const more = $derived.by(() => {
 <div class="field">
   <span class="label">Environment</span>
   <Segmented label="Environment" options={ENVS} value={f.environment} onchange={(e) => (f.environment = e)} />
-  <span class="hint">Production gets a red edge everywhere, and Hopr asks before risky pastes.</span>
+  <span class="hint">Production gets a red edge everywhere, and Hopsh asks before risky pastes.</span>
 </div>
 <label class="field">
   <span class="label">Terminal colours</span>
   <select class="input" bind:value={f.theme}>
-    <option value="">Same as Hopr</option>
+    <option value="">Same as Hopsh</option>
     {#each TERMINAL_CHOICES as t (t.id)}<option value={t.id}>{t.name}</option>{/each}
   </select>
 </label>

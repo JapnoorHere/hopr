@@ -1,5 +1,5 @@
 /**
- * Commands that are hard to take back. On a production host Hopr asks before one runs
+ * Commands that are hard to take back. On a production host Hopsh asks before one runs
  * (Terminal.svelte), and never suggests one. This catches slips, not intent: a script can still
  * do anything.
  */
