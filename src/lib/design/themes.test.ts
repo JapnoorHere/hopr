@@ -76,6 +76,52 @@ describe("every theme can be read", () => {
   });
 });
 
+describe("a theme is coloured by itself", () => {
+  const hueOf = (css: string) => {
+    const [, , C, H] = /^oklch\(([\d.]+) ([\d.]+) ([\d.]+)/.exec(css) ?? [];
+    return { C: Number(C), H: Number(H) };
+  };
+  const apart = (a: number, b: number) => Math.abs(((a - b + 540) % 360) - 180);
+  const own = LOOKS.filter(([name]) => !name.includes("safe"));
+
+  it.each(own)("%s", (_, spec) => {
+    const t = themeTokens(spec);
+    const mine = [spec.accent, spec.fill ?? spec.accent, ...(spec.mesh ?? [])].map(hexToOklch);
+    for (const k of ["live", "success", "accent", "primary"] as const) {
+      const { C, H } = hueOf(t[k]);
+      // Grey, or plain text where the theme's own colour looks like an error.
+      if (C < 0.03 || t[k] === t.text) continue;
+      expect(Math.min(...mine.map(([, , h]) => apart(h, H))), k).toBeLessThan(4);
+    }
+  });
+
+  it("is green only where the theme is", () => {
+    const green = (dark: boolean) =>
+      FAMILIES.filter((f) => {
+        const { C, H } = hueOf(themeTokens(familySpec(f, { dark })).live);
+        return C > 0.03 && H > 115 && H < 165;
+      }).map((f) => f.id);
+    for (const id of [...green(true), ...green(false)])
+      expect(["hopr", "moss", "everforest"]).toContain(id);
+  });
+
+  it("never says it worked in the colour of an error", () => {
+    for (const [name, spec] of own) {
+      const t = themeTokens(spec);
+      const [a, b] = [hueOf(t.success), hueOf(t.danger)];
+      if (a.C > 0.03 && t.success !== t.text) expect(apart(a.H, b.H), name).toBeGreaterThan(24);
+    }
+  });
+
+  it("keeps blue for good where colours have to be safe", () => {
+    for (const f of FAMILIES)
+      for (const dark of [true, false]) {
+        const { H } = hueOf(themeTokens(familySpec(f, { dark, safe: true })).success);
+        expect(H, f.name).toBeGreaterThan(200);
+      }
+  });
+});
+
 const COLOURS: [string, ThemeSpec][] = [
   ...LOOKS.filter(([name]) => !name.includes("contrast")),
   ...TERMINAL_SETS.map((s): [string, ThemeSpec] => [s.name, s]),

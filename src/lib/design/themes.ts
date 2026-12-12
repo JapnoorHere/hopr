@@ -38,7 +38,7 @@ export const TOKENS = [
   // Small notes over everything (tips, toasts): the other way round from the page.
   "inverse",
   "inverse-fg",
-  // Something is running or healthy: dots, lines, switches. Never words.
+  // Something is running, healthy or on: dots, lines, switches. Never words. The theme's own colour.
   "live",
   // The soft fill of what is active: a corner, the body, a light spot, the far corner.
   "mesh-1",
@@ -50,7 +50,10 @@ export const TOKENS = [
   // The small label on something that just worked.
   "badge",
   "badge-fg",
+  // Something worked: ticks and short words. The theme's own colour too.
   "success",
+  // Lines that are new in a comparison of two files: green everywhere, next to the red ones.
+  "added",
   "warning",
   "danger",
   "danger-soft",
@@ -80,6 +83,8 @@ export interface ThemeSpec {
   badge?: string;
   /** Selected things are plain grey, so that colour only means "running". */
   calm?: boolean;
+  /** Blue and orange say good and bad, for colour blindness, in every theme. */
+  safe?: boolean;
   ansi: Ansi16;
   /** Chroma and hue of the surfaces around the page (the page itself can be plain white). */
   tint?: readonly [number, number];
@@ -130,6 +135,7 @@ export function familySpec(f: Family, { dark, black = false, safe = false }: Sha
     mesh: f.mesh?.[dark ? "dark" : "light"],
     badge: f.badge,
     calm: f.calm,
+    safe,
   };
   if (!dark) {
     const c = f.light * LIGHT_TINT;
@@ -304,9 +310,14 @@ export function themeTokens(spec: ThemeSpec): Tokens {
   const m = (i: number) => lch(...(mesh[i] as [number, number, number]));
   const badge = hexToOklch(spec.badge ?? meshOf(fC, fH, false)[0]);
   const [gL, gC, gH] = hexToOklch(spec.ansi.green);
+  // "Running" is the theme's main colour, as bright as a small dot needs it.
+  const [liveL, liveC, liveH] = spec.safe ? [gL, gC, gH] : [fL0, fC, fH];
   const [, dC, dH] = hexToOklch(spec.ansi.red);
   const soft = { l: dark ? 0.3 : 0.945, c: Math.min(dC, dark ? 0.06 : 0.025) };
   const [rL, rC] = hexToOklch(spec.ansi.red);
+  // Where the theme's own colour looks like the one for errors, what worked is plain text.
+  const apart = Math.abs(((aH - dH + 540) % 360) - 180);
+  const worked = aC > 0.02 && apart < 25 ? lch(tL, tC, tH) : lch(aL, aC, aH);
   return {
     bg: css(spec.bg),
     "surface-1": surface[0] as string,
@@ -341,7 +352,7 @@ export function themeTokens(spec: ThemeSpec): Tokens {
       ? dark
         ? lch(aL, aC, aH)
         : m(3)
-      : lch(dark ? Math.max(gL, 0.78) : 0.7, Math.min(gC, 0.16), gH),
+      : lch(dark ? Math.max(liveL, 0.78) : 0.7, Math.min(liveC, 0.16), liveH),
     "mesh-1": m(0),
     "mesh-2": m(1),
     "mesh-3": m(2),
@@ -350,7 +361,8 @@ export function themeTokens(spec: ThemeSpec): Tokens {
     glow: m(dark ? 1 : 2),
     badge: lch(...badge),
     "badge-fg": "oklch(0.18 0 0)",
-    success: status(spec.ansi.green),
+    success: spec.safe ? status(spec.ansi.green) : worked,
+    added: status(spec.ansi.green),
     warning: status(spec.ansi.yellow),
     danger: lch(
       Math[dark ? "max" : "min"](

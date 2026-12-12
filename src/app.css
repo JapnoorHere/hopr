@@ -651,8 +651,8 @@ input[type="checkbox"]:disabled {
   opacity: 0.45;
 }
 
-/* On and off: `<input type="checkbox" role="switch">`. Grey is off. On, the track turns green and
- * the knob dark while it slides. */
+/* On and off: `<input type="checkbox" role="switch">`. Grey is off. On, the track takes the
+ * theme's colour and the knob turns dark while it slides. */
 input[type="checkbox"][role="switch"] {
   position: relative;
   display: inline-block;

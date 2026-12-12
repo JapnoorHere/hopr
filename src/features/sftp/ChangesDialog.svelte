@@ -99,7 +99,7 @@ const SIGN = { mine: "+", theirs: "−", same: " ", gap: "" };
     user-select: none;
   }
   .mine {
-    background: color-mix(in oklab, var(--success) 18%, transparent);
+    background: color-mix(in oklab, var(--added) 18%, transparent);
   }
   .theirs {
     background: color-mix(in oklab, var(--danger) 18%, transparent);

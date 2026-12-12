@@ -83,7 +83,9 @@ const share = (t: number) => (duration > 0 ? (t / duration) * 100 : 0);
     border-radius: 1px;
     transition: scale var(--dur-fast) var(--ease-out);
   }
+  /* Taller too, so it never depends on colour alone. */
   .tick.bad::before {
+    inset: 0 4.5px;
     background: var(--danger);
   }
   .tick:hover::before {

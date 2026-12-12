@@ -103,7 +103,8 @@
   --glow: oklch(0.4022 0.0669 156.2936);
   --badge: oklch(0.9201 0.1525 112.6607);
   --badge-fg: oklch(0.18 0 0);
-  --success: oklch(0.7862 0.1281 152.5428);
+  --success: oklch(0.8458 0.1255 147.691);
+  --added: oklch(0.7862 0.1281 152.5428);
   --warning: oklch(0.8462 0.1115 82.943);
   --danger: oklch(0.7386 0.1608 16.7019);
   --danger-soft: oklch(0.3 0.06 16.7019);
