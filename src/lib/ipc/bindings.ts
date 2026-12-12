@@ -170,6 +170,9 @@ export const commands = {
 	sessionWrite: (id: string, data: number[]) => typedError<null, AppError>(__TAURI_INVOKE("session_write", { id, data })),
 	/**  Family names, sorted, each once. */
 	fontsList: () => __TAURI_INVOKE<string[]>("fonts_list"),
+	/**  Go to full screen, or back to the window as it was. */
+	windowSetFullScreen: (on: boolean) => typedError<null, AppError>(__TAURI_INVOKE("window_set_full_screen", { on })),
+	windowIsFullScreen: () => __TAURI_INVOKE<boolean>("window_is_full_screen"),
 	/**  Take what is waiting to be opened (a window that can open it asks). */
 	launchTake: () => __TAURI_INVOKE<LaunchAsk[]>("launch_take"),
 	/**  What is set up now. */

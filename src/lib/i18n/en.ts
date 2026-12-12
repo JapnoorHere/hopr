@@ -13,6 +13,7 @@ export const en = {
   "rail.palette": "Search",
   "rail.new": "New connection",
   "rail.open": "Open",
+  "rail.more": "More",
   "rail.openMore": "Open something else",
   "rail.lock": "Lock",
   "rail.settings": "Settings",

@@ -2,7 +2,8 @@
 /**
  * The side menu: new connection, search, Hopr's sections, the open terminals, then settings.
  * It folds to pictures (by itself in a narrow window, where it opens over the page), sits on
- * either side, and can hide until the pointer touches its edge of the window.
+ * either side, and can hide until the pointer touches its edge of the window. Sections that
+ * don't fit a low window wait under "More".
  */
 import { type Component, tick } from "svelte";
 import { grouprun } from "$features/grouprun/grouprun.svelte";
@@ -24,6 +25,7 @@ import {
   ArrowsLeftRight,
   ClockCounterClockwise,
   Code,
+  DotsThree,
   FolderSimple,
   GearSix,
   House,
@@ -36,10 +38,12 @@ import {
   SidebarSimple,
 } from "$lib/icons";
 import HoprMark from "$lib/icons/HoprMark.svelte";
+import { formatShortcut } from "$lib/platform";
 import Kbd from "$lib/ui/Kbd.svelte";
-import Menu from "$lib/ui/Menu.svelte";
+import Menu, { type MenuTriggerProps } from "$lib/ui/Menu.svelte";
 import { isTornOffWindow } from "$lib/window";
 import { layout } from "./layout.svelte";
+import { sectionsThatFit } from "./rail-room";
 import { type DrawerId, shell } from "./shell.state.svelte";
 
 /** How long the pointer may be away before a hiding menu slides out. */
@@ -95,21 +99,72 @@ function go(id: SectionId) {
   sessions.showHome();
 }
 
-// One pill that slides from item to item instead of jumping.
 let nav = $state<HTMLElement>();
+
+/** How many sections there is room for; the rest go under "More". */
+let fits = $state(SECTIONS.length);
+const inSight = $derived(SECTIONS.slice(0, fits));
+const rest = $derived(SECTIONS.slice(fits));
+const restHasCurrent = $derived(rest.some((s) => s.id === current));
+let moreOpen = $state(false);
+$effect(() => {
+  if (rest.length === 0) moreOpen = false;
+});
+const waiting = $derived(layout.current.tabsOnTop ? 0 : sessions.sessionTabs.length);
+function makeRoom() {
+  const item = nav?.querySelector<HTMLElement>(".item");
+  if (!nav || !item) return;
+  const outer = (el: Element) => {
+    const style = getComputedStyle(el);
+    if (style.position === "absolute") return 0;
+    return (
+      (el as HTMLElement).offsetHeight +
+      Number.parseFloat(style.marginTop) +
+      Number.parseFloat(style.marginBottom)
+    );
+  };
+  const style = getComputedStyle(nav);
+  let room =
+    nav.clientHeight - Number.parseFloat(style.paddingTop) - Number.parseFloat(style.paddingBottom);
+  for (const el of nav.children) {
+    if (!el.matches("[data-section], [role=tablist], .drag")) room -= outer(el);
+  }
+  const tab = nav.querySelector<HTMLElement>("[data-tab]");
+  fits = sectionsThatFit({
+    room,
+    each: item.offsetHeight + 3,
+    sections: SECTIONS.length,
+    terminals: waiting,
+    terminal: (tab?.offsetHeight ?? 44) + 3,
+  });
+}
+$effect(() => {
+  void [waiting, folded, right, vault.unlocked, profiles.list.length, profiles.picking];
+  void tick().then(makeRoom);
+});
+
+// One pill that slides from item to item instead of jumping.
 let pill = $state<{ y: number; w: number; h: number } | null>(null);
 function measure() {
   const on = nav?.querySelector<HTMLElement>(".item.active");
-  pill = on ? { y: on.offsetTop, w: on.offsetWidth, h: on.offsetHeight } : null;
+  // Not offsetTop: "More" sits in a box of its own.
+  const y = on && nav ? on.getBoundingClientRect().top - nav.getBoundingClientRect().top : 0;
+  pill = on ? { y, w: on.offsetWidth, h: on.offsetHeight } : null;
 }
 $effect(() => {
-  void [current, folded, right];
+  void [current, folded, right, fits];
   void tick().then(measure);
 });
 $effect(() => {
   if (!nav) return;
-  const ro = new ResizeObserver(() => measure());
+  const ro = new ResizeObserver(() => {
+    makeRoom();
+    void tick().then(measure);
+  });
   ro.observe(nav);
+  // Its items change their height with the density.
+  const item = nav.querySelector(".item");
+  if (item) ro.observe(item);
   return () => ro.disconnect();
 });
 
@@ -137,15 +192,17 @@ let opening = $state(false);
 const news = $derived(updates.available ? `Hopr ${updates.available.version} is out` : "");
 </script>
 
-{#snippet item(label: string, Icon: Component<IconProps>, onclick: () => void, o: { keys?: string; active?: boolean; count?: number; news?: string } = {})}
+{#snippet item(label: string, Icon: Component<IconProps>, onclick: () => void, o: { keys?: string; active?: boolean; count?: number; news?: string; section?: boolean; menu?: MenuTriggerProps } = {})}
   <button
     type="button"
     class="item"
     class:active={o.active}
     aria-label={label}
     aria-current={o.active ? "page" : undefined}
+    data-section={o.section || undefined}
     {onclick}
     onpointerup={(e) => e.currentTarget.blur()}
+    {...o.menu}
   >
     <Icon size={20} />
     <span class="name">{label}</span>
@@ -196,11 +253,28 @@ const news = $derived(updates.available ? `Hopr ${updates.available.version} is 
   {#if vault.unlocked}{@render item(t("rail.new"), Plus, () => ((over = false), library.newHost()))}{/if}
   {@render item(t("rail.palette"), MagnifyingGlass, () => ((over = false), palette.show()), { keys: "Ctrl+Shift+P" })}
   <div class="gap"></div>
-  {#each SECTIONS as s (s.id)}
-    {@render item(t(s.label), s.icon, () => go(s.id), { keys: s.keys, active: current === s.id, count: s.id === "tunnels" ? live : 0 })}
+  {#each inSight as s (s.id)}
+    {@render item(t(s.label), s.icon, () => go(s.id), { keys: s.keys, active: current === s.id, count: s.id === "tunnels" ? live : 0, section: true })}
   {/each}
+  {#if rest.length > 0}
+    <div class="more" data-section>
+      <Menu open={moreOpen} onopenchange={(o) => (moreOpen = o)} label={t("rail.more")} align={right ? "end" : "start"} width="260px" floating>
+        {#snippet trigger(props)}
+          {@render item(t("rail.more"), DotsThree, () => {}, { active: restHasCurrent, count: rest.some((s) => s.id === "tunnels") ? live : 0, menu: props })}
+        {/snippet}
+        {#each rest as s (s.id)}
+          <button type="button" role="menuitem" class="menu-item" class:here={current === s.id} aria-current={current === s.id ? "page" : undefined} onclick={() => go(s.id)}>
+            <s.icon size={20} />
+            <span class="flex-1">{t(s.label)}</span>
+            {#if s.id === "tunnels" && live}<span class="count tabular">{live}</span>{/if}
+            {#if s.keys}<span class="text-sm text-muted">{formatShortcut(s.keys)}</span>{/if}
+          </button>
+        {/each}
+      </Menu>
+    </div>
+  {/if}
   {#if layout.current.tabsOnTop}
-    <div class="flex-1" data-tauri-drag-region></div>
+    <div class="drag flex-1" data-tauri-drag-region></div>
   {:else}
     <div class="heading">
       <h2>{t("rail.open")}</h2>
@@ -295,8 +369,16 @@ const news = $derived(updates.available ? `Hopr ${updates.available.version} is 
   }
   /* Neighbours never touch: the one under the pointer beside the one you are on. */
   .item + .item,
-  .pill + .item {
+  .pill + .item,
+  .item + .more {
     margin-top: 3px;
+  }
+  .rail:not(.folded) .more .item {
+    width: 100%;
+  }
+  .here {
+    color: var(--tonal-fg);
+    background: var(--tonal);
   }
   .item :global(svg) {
     flex-shrink: 0;
@@ -434,7 +516,7 @@ const news = $derived(updates.available ? `Hopr ${updates.available.version} is 
   .rail:not(.folded) .tip:not(:has(:global(kbd))) {
     display: none;
   }
-  .item:is(:hover, :focus-visible) .tip {
+  .item:is(:hover, :focus-visible):not([aria-expanded="true"]) .tip {
     opacity: 1;
     transition-delay: 500ms;
   }
@@ -506,34 +588,18 @@ const news = $derived(updates.available ? `Hopr ${updates.available.version} is 
       height: 4px;
     }
   }
-  /* The smallest windows: everything still fits, with Settings and Lock always in sight. */
+  /* The smallest windows: Settings and Lock share a line where there is room for names. */
   @media (max-height: 540px) {
-    .top {
-      height: var(--head);
-      padding-top: 0;
-    }
-    .item {
-      height: 28px;
-      min-height: 0;
-    }
-    .item + .item,
-    .pill + .item {
-      margin-top: 2px;
-    }
-    .heading {
-      height: 34px;
-    }
-    .folded .heading {
-      display: none;
-    }
-    .folded .gap {
-      height: 2px;
-    }
     .rail {
       padding-bottom: 8px;
     }
-    .rail.right {
-      overflow-y: auto;
+    .right .top {
+      height: calc(var(--head) + 44px);
+      padding-top: 44px;
+    }
+    .heading {
+      height: 34px;
+      padding-top: 0;
     }
     .bottom {
       padding-top: 4px;

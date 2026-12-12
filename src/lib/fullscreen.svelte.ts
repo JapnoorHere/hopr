@@ -1,31 +1,32 @@
-/** Native fullscreen state and keyboard handling for the current Hopr window. */
+/** Full screen of the current Hopr window: its state, its key, and the switch. */
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { inTauri } from "./ipc";
+import { flushSync } from "svelte";
+import { commands, inTauri } from "./ipc";
 import { matches, shortcuts } from "./shortcuts";
 import { toast } from "./ui/toast.svelte";
+
+/** A window that already had the size of the screen never says it changed. */
+const NO_RESIZE_MS = 200;
 
 class FullScreen {
   on = $state(false);
   #busy = false;
-  #restoreMaximized = false;
-  #revision = 0;
 
   listen() {
     if (!inTauri) return;
     const win = getCurrentWindow();
-    const sync = async () => {
-      if (this.#busy) return;
-      const revision = ++this.#revision;
-      const on = await win.isFullscreen();
-      if (revision !== this.#revision) return;
-      if (this.on && !on) this.#restoreMaximized = false;
-      this.on = on;
-    };
-    const refresh = () => void sync().catch(() => undefined);
+    // Windows can end it too, for instance when the window is snapped to a side.
+    const refresh = () => void this.#sync().catch(() => undefined);
     refresh();
     void win.onResized(refresh).catch(() => undefined);
     void win.onFocusChanged(refresh).catch(() => undefined);
     window.addEventListener("keydown", this.#onKey, true);
+  }
+
+  async #sync() {
+    if (this.#busy) return;
+    const on = await commands.windowIsFullScreen();
+    if (!this.#busy) this.on = on;
   }
 
   #onKey = (event: KeyboardEvent) => {
@@ -40,33 +41,33 @@ class FullScreen {
 
   async toggle() {
     if (!inTauri || this.#busy) return;
-    const win = getCurrentWindow();
     this.#busy = true;
-    this.#revision++;
+    const next = !this.on;
+    // The layout changes in the very frame that has the new size, so neither shows alone.
+    let stop = () => {};
+    const resized = new Promise<void>((done) => {
+      const apply = () => {
+        stop();
+        flushSync(() => (this.on = next));
+        done();
+      };
+      const timer = setTimeout(apply, NO_RESIZE_MS);
+      stop = () => {
+        clearTimeout(timer);
+        window.removeEventListener("resize", apply, true);
+      };
+      window.addEventListener("resize", apply, true);
+    });
     try {
-      const next = !(await win.isFullscreen());
-      // On Windows, Tao reserves taskbar space for maximized frameless windows even
-      // after entering fullscreen. Leave maximized mode before asking for monitor bounds.
-      if (next && /Windows/.test(navigator.userAgent) && (await win.isMaximized())) {
-        await win.toggleMaximize();
-        this.#restoreMaximized = true;
-      }
-      await win.setFullscreen(next);
-      this.on = await win.isFullscreen();
-      if (!this.on && this.#restoreMaximized) {
-        await win.toggleMaximize();
-        this.#restoreMaximized = false;
-      }
+      const r = await commands.windowSetFullScreen(next);
+      if (r.status === "error") throw new Error(r.error.message);
+      await resized;
     } catch {
-      if (this.#restoreMaximized && !(await win.isFullscreen().catch(() => true))) {
-        this.#restoreMaximized = false;
-        if (!(await win.isMaximized().catch(() => true))) {
-          await win.toggleMaximize().catch(() => undefined);
-        }
-      }
-      toast.error("Could not change fullscreen mode");
+      stop();
+      toast.error("Could not change full screen");
     } finally {
       this.#busy = false;
+      await this.#sync().catch(() => undefined);
     }
   }
 }

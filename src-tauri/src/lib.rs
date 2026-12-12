@@ -5,6 +5,7 @@ mod clipboard;
 mod commands;
 mod device;
 mod fonts;
+mod fullscreen;
 mod glance;
 mod grouprun;
 mod hello;
@@ -105,6 +106,8 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             sessions::commands::session_open,
             sessions::commands::session_write,
             fonts::fonts_list,
+            fullscreen::window_set_full_screen,
+            fullscreen::window_is_full_screen,
             launch::launch_take,
             launch::outside_get,
             launch::outside_set_explorer,

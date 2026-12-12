@@ -47,6 +47,8 @@ function connectAll() {
   for (const h of list) library.connect(h);
 }
 
+const run = () => grouprun.show(hosts.filter((h) => h.protocol === "ssh").map((h) => h.id));
+
 function addTag(e: SubmitEvent) {
   e.preventDefault();
   const add = tag
@@ -72,7 +74,7 @@ async function remove() {
   <button type="button" class="btn-primary" onclick={connectAll}>
     <TerminalWindow size={18} />{sure ? `Open ${hosts.length} terminals?` : "Connect all"}
   </button>
-  <button type="button" class="btn-ghost wide" onclick={() => grouprun.show(hosts.filter((h) => h.protocol === "ssh").map((h) => h.id))}>
+  <button type="button" class="btn-ghost wide" onclick={run}>
     Run a command
   </button>
   <Menu label="Move to group" floating align="start" open={menu === "move"} onopenchange={toggle("move")}>
@@ -122,6 +124,10 @@ async function remove() {
         <DotsThree size={20} weight="bold" />
       </button>
     {/snippet}
+    <div class="slim">
+      <button type="button" role="menuitem" class="menu-item w-full" onclick={run}>Run a command</button>
+      <hr class="menu-sep" />
+    </div>
     <p class="menu-head">Stage</p>
     {#each Object.entries(ENVIRONMENTS) as [id, label] (id)}
       <button type="button" role="menuitem" class="menu-item" onclick={() => bulk({ environment: id as Environment }, `Set ${label}`)}>{label}</button>
@@ -167,9 +173,15 @@ async function remove() {
     display: grid;
     width: 18px;
   }
+  .slim {
+    display: none;
+  }
   @container hosts (max-width: 780px) {
     .wide {
       display: none;
+    }
+    .slim {
+      display: block;
     }
   }
   @container hosts (max-width: 640px) {

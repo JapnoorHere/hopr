@@ -93,7 +93,7 @@ fn drops_down(app: &AppHandle) -> bool {
 
 /// A maximized or full-screen window keeps its place.
 fn free_size(w: &WebviewWindow) -> bool {
-    !w.is_maximized().unwrap_or(false) && !w.is_fullscreen().unwrap_or(false)
+    !w.is_maximized().unwrap_or(false) && !crate::fullscreen::is_on(w)
 }
 
 /// Where a window of this inner size (logical) goes to sit in the middle of a screen, never

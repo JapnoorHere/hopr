@@ -12,6 +12,7 @@ export const de: Messages = {
   "rail.palette": "Suchen",
   "rail.new": "Neue Verbindung",
   "rail.open": "Geöffnet",
+  "rail.more": "Mehr",
   "rail.openMore": "Etwas anderes öffnen",
   "rail.lock": "Sperren",
   "rail.settings": "Einstellungen",

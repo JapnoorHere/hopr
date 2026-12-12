@@ -1,4 +1,4 @@
-import { getCurrentWindow } from "@tauri-apps/api/window";
+import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { inTauri } from "$lib/ipc";
 import {
   type Appearance,
@@ -100,20 +100,23 @@ class AppearanceStore {
     root.dataset.spread = "";
   }
 
-  /** Match the window frame to the theme's light or dark. */
+  /**
+   * Match the window to the theme: its frame to light or dark, and the colour Windows fills
+   * new room with until the page has drawn there (a window that grows would flash).
+   */
   async #windowTheme() {
     if (!inTauri) return;
     try {
-      const win = getCurrentWindow();
+      const win = getCurrentWebviewWindow();
       // Following the system: hand the choice back to it, and hear when it changes.
       if (this.current.mode === "system") {
         await win.setTheme(null);
         this.systemDark = systemPrefersDark();
         applyAppearance(this.current);
-        return;
+      } else {
+        await win.setTheme(this.tokens.scheme === "light" ? "light" : "dark");
       }
-      const dark = this.tokens.scheme !== "light";
-      await win.setTheme(dark ? "dark" : "light");
+      await win.setBackgroundColor(this.spec.bg as `#${string}`);
     } catch {
       // Older Windows: the frame keeps its default.
     }

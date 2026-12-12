@@ -46,9 +46,11 @@ let {
 let root = $state<HTMLElement>();
 let panel = $state<HTMLElement>();
 
-const items = () => [
-  ...(panel?.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled)') ?? []),
-];
+/** Those in sight: some are only there in a narrow window. */
+const items = () =>
+  [
+    ...(panel?.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled)') ?? []),
+  ].filter((i) => i.checkVisibility?.() ?? true);
 
 const triggerElement = () => root?.querySelector<HTMLElement>('[aria-haspopup="menu"]');
 

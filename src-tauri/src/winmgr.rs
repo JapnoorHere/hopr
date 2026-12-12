@@ -497,7 +497,7 @@ pub fn moved(app: &AppHandle, label: &str) {
 /// The size a tab's new window gets: that of the window it left, unless that one fills the
 /// screen.
 pub(crate) fn detached_size(source: &WebviewWindow) -> (f64, f64) {
-    let filled = source.is_maximized().unwrap_or(false) || source.is_fullscreen().unwrap_or(false);
+    let filled = source.is_maximized().unwrap_or(false) || crate::fullscreen::is_on(source);
     match source.inner_size() {
         Ok(size) if !filled => {
             let scale = source.scale_factor().unwrap_or(1.0);

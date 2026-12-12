@@ -161,7 +161,7 @@ function onkeydown(e: KeyboardEvent) {
     --under: var(--surface-1);
 
     flex: 1;
-    min-height: 40px;
+    min-height: 0;
     /* Room above the first, and never cut through the last. */
     padding-block: 2px;
     scroll-padding-block: 2px;
