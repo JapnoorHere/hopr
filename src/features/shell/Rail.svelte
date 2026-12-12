@@ -15,6 +15,7 @@ import { updates } from "$features/settings/updates.svelte";
 import OpenList from "$features/terminal/OpenList.svelte";
 import PlaceItems from "$features/terminal/PlaceItems.svelte";
 import { sessions } from "$features/terminal/session.svelte";
+import { slidesWidth } from "$features/terminal/steady.svelte";
 import { tunnels } from "$features/tunnels/tunnels.svelte";
 import { vault } from "$features/vault/vault.svelte";
 import type { MessageKey } from "$lib/i18n/en";
@@ -172,6 +173,7 @@ const news = $derived(updates.available ? `Hopr ${updates.available.version} is 
   class:ontop={layout.current.tabsOnTop}
   aria-label={t("rail.primary")}
   bind:this={nav}
+  use:slidesWidth={"rail"}
   onpointerenter={auto ? show : undefined}
   onpointerleave={auto ? hideSoon : undefined}
   onfocusin={auto ? show : undefined}

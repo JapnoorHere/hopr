@@ -3,6 +3,7 @@ import Leave from "$lib/ui/Leave.svelte";
 import { toast } from "$lib/ui/toast.svelte";
 import "@xterm/xterm/css/xterm.css";
 import { Terminal } from "@xterm/xterm";
+import { drawNow } from "$features/terminal/gpu";
 import { prefs } from "$features/terminal/prefs.svelte";
 import { wrap } from "$features/vault/vault.svelte";
 import { appearance } from "$lib/design/appearance.svelte";
@@ -27,6 +28,10 @@ const MAX_IDLE = 1;
 /** Text stays readable in a theme other than the one it was recorded in. */
 const MIN_CONTRAST = 4.5;
 const FONT = { min: 7, max: 20 };
+const [SHOW_LATER, SHOW_NOW] = ["\x1b[?2026h", "\x1b[?2026l"];
+/** Back to an empty screen: main screen, modes, then the text and what scrolled away. A full
+ *  reset (ESC c) would empty the picture at once, before the new one is there. */
+const EMPTY = "\x1b[?1049l\x1b[!p\x1b[m\x1b[H\x1b[2J\x1b[3J";
 
 let host: HTMLDivElement;
 let stage: HTMLDivElement;
@@ -69,7 +74,7 @@ function size() {
 
 /** Write every event up to `t` that hasn't been written yet. */
 function writeUntil(t: number) {
-  if (!term) return;
+  if (!term || seeking) return;
   let chunk = "";
   while (next < events.length) {
     const e = events[next];
@@ -109,14 +114,31 @@ function hop(dir: -1 | 1) {
   seek(to?.at ?? (dir > 0 ? duration : 0));
 }
 
+/** A jump is being written, and where to go after it: the last place asked for while it was. */
+let seeking = false;
+let wanted: number | null = null;
+
 function seek(t: number) {
   if (!term) return;
-  const at = outputUntil(events, t, size());
-  term.reset();
-  term.resize(at.cols, at.rows);
-  term.write(at.text);
-  next = at.next;
   pos = Math.min(Math.max(0, t), duration);
+  if (seeking) {
+    wanted = pos;
+    return;
+  }
+  const at = outputUntil(events, t, size());
+  seeking = true;
+  next = at.next;
+  term.resize(at.cols, at.rows);
+  // Cleared and filled in one go, shown when it is done (mode 2026): dragging along the time
+  // line goes from picture to picture, with no empty screen in between.
+  term.write(`${SHOW_LATER}${EMPTY}${SHOW_LATER}${at.text}${SHOW_NOW}`, () => {
+    seeking = false;
+    if (term) drawNow(term);
+    if (wanted === null) return writeUntil(pos);
+    const to = wanted;
+    wanted = null;
+    seek(to);
+  });
 }
 
 function step(now: number) {

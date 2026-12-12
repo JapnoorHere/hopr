@@ -3,6 +3,7 @@
 
 import EnvTag from "$features/hosts/EnvTag.svelte";
 import { sessions } from "$features/terminal/session.svelte";
+import { steady } from "$features/terminal/steady.svelte";
 import { Broadcast, CaretDown } from "$lib/icons";
 import { expand } from "$lib/motion";
 import Menu from "$lib/ui/Menu.svelte";
@@ -24,7 +25,14 @@ $effect(() => {
 </script>
 
 {#if broadcast.active}
-  <div class="wrap" transition:expand={{ duration: 160 }}>
+  <div
+    class="wrap"
+    transition:expand={{ duration: 160 }}
+    onintrostart={() => steady.start("broadcast")}
+    onintroend={() => steady.end("broadcast")}
+    onoutrostart={() => steady.start("broadcast")}
+    onoutroend={() => steady.end("broadcast")}
+  >
     {#if asked}
       <div class="banner warn" role="alertdialog" aria-label="Confirm broadcast">
         <Broadcast size={18} weight="fill" />

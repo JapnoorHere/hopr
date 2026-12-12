@@ -1,6 +1,7 @@
 <script lang="ts">
 /** The quick terminal's side menu: Hopr's own, with only what a terminal at hand needs. */
 import OpenList from "$features/terminal/OpenList.svelte";
+import { slidesWidth } from "$features/terminal/steady.svelte";
 import { vault } from "$features/vault/vault.svelte";
 import { t } from "$lib/i18n/i18n.svelte";
 import { CaretDown, GearSix, House, LockSimple, Plus, SidebarSimple } from "$lib/icons";
@@ -43,7 +44,7 @@ function fold() {
 
 <svelte:window bind:innerWidth={width} />
 
-<nav class="rail" class:folded class:right aria-label={t("rail.primary")} bind:this={nav}>
+<nav class="rail" class:folded class:right aria-label={t("rail.primary")} bind:this={nav} use:slidesWidth={"rail"}>
   <div class="top" data-tauri-drag-region>
     {#if !folded || narrow}<span class="logo" data-tauri-drag-region><HoprMark size={22} />{#if !folded}Hopr{/if}</span>{/if}
     {#if !narrow}

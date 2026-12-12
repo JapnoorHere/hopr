@@ -391,6 +391,52 @@ check(
   `${size0} → ${bigger} → ${reset}`,
 );
 
+// The terminal never shows an empty frame while its size changes (it used to blink at every step
+// of the side menu's slide). Looked at last thing before each frame is shown: resize observers
+// run then, and ones made in that frame, on deeper elements, run after all others.
+await evaluate(`(() => {
+  const wiped = new Map(); const b = (window.__blink = { on: false, frames: 0, empty: 0 });
+  const width = Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype, "width");
+  Object.defineProperty(HTMLCanvasElement.prototype, "width", { ...width, set(v) {
+    width.set.call(this, v); if (wiped.has(this)) wiped.set(this, true); } });
+  const draw = WebGL2RenderingContext.prototype.drawElementsInstanced;
+  WebGL2RenderingContext.prototype.drawElementsInstanced = function (...a) {
+    wiped.set(this.canvas, false); return draw.apply(this, a); };
+  let el = document.body; const deep = [];
+  for (let i = 0; i < 64; i++) { const d = document.createElement("div");
+    d.style.cssText = i ? "width:1px;height:1px" : "position:fixed;top:-9px;width:1px;height:1px";
+    el.append(d); el = d; if (i >= 60) deep.push(d); }
+  const look = () => { b.frames++; for (const [c, w] of wiped)
+    if (w && c.isConnected && c.checkVisibility({ visibilityProperty: true })) { b.empty++; break; } };
+  const step = (i) => { const o = new ResizeObserver(() => { o.disconnect(); i < 3 ? step(i + 1) : look(); });
+    o.observe(deep[i]); };
+  const frame = () => { if (b.on) step(0); requestAnimationFrame(frame); }; frame();
+})()`);
+const emptyFrames = async (act) => {
+  await evaluate("__blink.frames = __blink.empty = 0; __blink.on = true; 0");
+  for (const a of [act].flat()) {
+    await evaluate(a);
+    await sleep(700);
+  }
+  return evaluate("(__blink.on = false, [__blink.empty, __blink.frames])");
+};
+const foldMenu = `document.querySelector("nav.rail .fold").click()`;
+const stillThere = {
+  "side menu": await emptyFrames([foldMenu, foldMenu]),
+  "text size": await emptyFrames([
+    "__hopr.setPrefs({ fontSize: __hopr.fontSize() + 1 }); 0",
+    "__hopr.setPrefs({ fontSize: __hopr.fontSize() - 1 }); 0",
+  ]),
+  settings: await emptyFrames(['__hopr.drawer("settings"); 0', "__hopr.drawer(null); 0"]),
+};
+check(
+  "the terminal never blinks while its size changes",
+  Object.values(stillThere).every(([empty, frames]) => empty === 0 && frames > 20),
+  Object.entries(stillThere)
+    .map(([what, [empty, frames]]) => `${what}: ${empty} of ${frames} frames empty`)
+    .join(", "),
+);
+
 await evaluate(
   `__hopr.type('[Console]::Write([char]27 + "]52;c;aG9wci1jbGlw" + [char]7)' + String.fromCharCode(13))`,
 );

@@ -9,7 +9,9 @@ import { WebLinksAddon } from "@xterm/addon-web-links";
 import { type ITerminalOptions, Terminal } from "@xterm/xterm";
 import { untrack } from "svelte";
 import { broadcast } from "$features/broadcast/broadcast.svelte";
+import { grouprun } from "$features/grouprun/grouprun.svelte";
 import HistoryPicker from "$features/history/HistoryPicker.svelte";
+import { history } from "$features/history/history.svelte";
 import { shell as chrome } from "$features/shell/shell.state.svelte";
 import SnippetPicker from "$features/snippets/SnippetPicker.svelte";
 import { snippets } from "$features/snippets/snippets.svelte";
@@ -30,7 +32,7 @@ import DangerAsk from "./DangerAsk.svelte";
 import FixBar from "./FixBar.svelte";
 import { FastSearch } from "./fast-search";
 import { attachGlideCursor, type GlideCursor } from "./glidecursor";
-import { GPU_RELEASE_MS, GpuRenderer } from "./gpu";
+import { drawNow, GPU_RELEASE_MS, GpuRenderer } from "./gpu";
 import { attachShellIntegration, type ShellIntegration } from "./integration";
 import { attachKeys } from "./keys";
 import LatestButton from "./LatestButton.svelte";
@@ -47,6 +49,7 @@ import { prefs } from "./prefs.svelte";
 import SearchBar from "./SearchBar.svelte";
 import SelectionBar from "./SelectionBar.svelte";
 import SuggestList from "./SuggestList.svelte";
+import { steady } from "./steady.svelte";
 import { Suggesting } from "./suggesting.svelte";
 import TerminalDrop from "./TerminalDrop.svelte";
 import TerminalMenu from "./TerminalMenu.svelte";
@@ -163,14 +166,28 @@ function xtermTheme(p: TerminalPrefs) {
 
 let gpu: GpuRenderer | null = null;
 
+/** A page lies over the terminals. The room behind it is not the one they come back to. */
+const covered = $derived(!!chrome.page || grouprun.open || history.replaying !== null);
+/** Not the moment for a new size: nobody sees this terminal, or the room for it still changes. */
+const keeps = $derived(!shown || covered || steady.on);
+
+/** Fit the grid to the pane, once it is the pane's real size. */
+function fitNow() {
+  const t = term;
+  if (!t || keeps || !host || host.clientWidth === 0 || host.clientHeight === 0) return;
+  const { cols, rows } = t;
+  fitter?.fit();
+  if (t.cols !== cols || t.rows !== rows) drawNow(t);
+}
+
 /** Fit the grid to the pane and repaint every row. Whatever went stale (a resize missed
  *  while minimized or hidden, a renderer swapped, a GPU context lost) is put right here,
  *  as a minimize and restore would. */
 function redraw() {
   const t = term;
   if (!t || !host || host.clientWidth === 0 || host.clientHeight === 0) return;
-  fitter?.fit();
-  t.refresh(0, t.rows - 1);
+  fitNow();
+  drawNow(t);
 }
 
 /** One repaint on the next frame, however many asks come in before it. */
@@ -189,15 +206,16 @@ $effect(() => {
   const t = term;
   if (!t) return;
   if (shown) {
-    untrack(() => {
-      gpu?.use();
-      // Back in front: catch up on a size missed while hidden, and paint a new renderer.
-      redrawSoon();
-    });
+    untrack(() => gpu?.use());
     return;
   }
   const timer = setTimeout(() => gpu?.drop(), GPU_RELEASE_MS);
   return () => clearTimeout(timer);
+});
+
+// Back in front, uncovered, or done sliding: catch up on the size, in this same frame.
+$effect(() => {
+  if (term && !keeps) untrack(redraw);
 });
 
 function bell() {
@@ -286,10 +304,7 @@ $effect(() => {
     gpu = new GpuRenderer(t, redraw);
     if (shown) gpu.use();
 
-    const fitIfVisible = () => {
-      if (host && host.clientWidth > 0 && host.clientHeight > 0) fit.fit();
-    };
-    fitIfVisible();
+    if (host.clientWidth > 0 && host.clientHeight > 0) fit.fit();
 
     const shell = attachShellIntegration(t, host, session);
     shellMarks = shell;
@@ -378,7 +393,8 @@ $effect(() => {
       return true;
     });
 
-    observer = new ResizeObserver(() => requestAnimationFrame(fitIfVisible));
+    // Before this frame is shown, and so at most once in each.
+    observer = new ResizeObserver(fitNow);
     observer.observe(host);
     // The window coming back (restored, shown again, focused) repaints: a hidden or
     // minimized window can miss frames and sizes the screen then never catches up on.
@@ -425,10 +441,7 @@ $effect(() => {
   const o = options(prefs.current);
   if (!term) return;
   Object.assign(term.options, o);
-  const fit = fitter;
-  requestAnimationFrame(() => {
-    if (host && host.clientWidth > 0) fit?.fit();
-  });
+  redrawSoon();
 });
 
 $effect(() => {
