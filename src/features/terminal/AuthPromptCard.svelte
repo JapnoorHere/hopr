@@ -15,9 +15,9 @@ let {
 let values = $state<string[]>(prompt.fields.map(() => ""));
 let remember = $state(false);
 
-/** A prompt that comes back after a wrong answer ("Incorrect password…") shakes once. */
+/** A prompt that comes back after a wrong answer ("That password didn't work…") shakes once. */
 function retried(node: HTMLElement) {
-  if (/incorrect|try again|denied|wrong/i.test(prompt.instructions)) {
+  if (/incorrect|didn't work|try again|denied|wrong/i.test(prompt.instructions)) {
     requestAnimationFrame(() => shake(node, 7));
   }
 }

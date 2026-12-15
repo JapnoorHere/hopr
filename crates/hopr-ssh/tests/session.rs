@@ -692,7 +692,7 @@ async fn password_prompt_retries_and_remembers() {
     else {
         unreachable!()
     };
-    assert!(prompt.instructions.contains("Incorrect"));
+    assert!(prompt.instructions.contains("didn't work"));
     session
         .try_prompt_response(Some(PromptAnswer {
             responses: vec![pw("secret")],

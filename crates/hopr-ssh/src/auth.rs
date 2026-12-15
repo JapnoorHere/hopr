@@ -132,7 +132,8 @@ impl Auth<'_> {
                 .await?
                 .success()),
             Credential::Agent => Ok(agent::authenticate(self.handle, &user).await),
-            Credential::PromptPassword => self.prompt_password().await,
+            Credential::PromptPassword => self.prompt_password(false).await,
+            Credential::RetypePassword => self.prompt_password(true).await,
             Credential::KeyboardInteractive {
                 password,
                 totp_seed,
@@ -152,16 +153,17 @@ impl Auth<'_> {
         rx.await.ok().flatten().ok_or(Abort::Cancelled)
     }
 
-    async fn prompt_password(&mut self) -> Result<bool, Abort> {
+    /// `rejected`: a password was tried already, so the first question says it was wrong.
+    async fn prompt_password(&mut self, rejected: bool) -> Result<bool, Abort> {
         let hop = self.hop;
         for attempt in 0..3 {
             let answer = self
                 .ask(AuthPrompt {
                     title: format!("Password for {}@{}", hop.username, hop.host),
-                    instructions: if attempt == 0 {
+                    instructions: if attempt == 0 && !rejected {
                         String::new()
                     } else {
-                        "Incorrect password, try again.".into()
+                        "That password didn't work. Try again.".into()
                     },
                     fields: vec![PromptField {
                         label: "Password".into(),

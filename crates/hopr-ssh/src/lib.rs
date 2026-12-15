@@ -65,12 +65,14 @@ pub enum Credential {
     },
     /// Ask the user for a password (no saved one).
     PromptPassword,
+    /// The password that was known didn't work: ask for it again.
+    RetypePassword,
 }
 
 impl Credential {
     fn name(&self) -> &'static str {
         match self {
-            Self::Password(_) | Self::PromptPassword => "password",
+            Self::Password(_) | Self::PromptPassword | Self::RetypePassword => "password",
             Self::Key(_) => "publickey",
             Self::Certificate { .. } => "certificate",
             Self::Agent => "agent",

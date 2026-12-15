@@ -276,6 +276,34 @@ async fn establish(
     Ok(Connection { handles, channel })
 }
 
+/// The reason a connection couldn't be opened, in plain words, when it is a known one.
+fn why(e: &std::io::Error, port: u16) -> Option<String> {
+    use std::io::ErrorKind;
+    match e.kind() {
+        ErrorKind::ConnectionRefused => Some(format!(
+            "nothing is listening on port {port}. Is the SSH server running there?"
+        )),
+        ErrorKind::NetworkUnreachable | ErrorKind::HostUnreachable => {
+            Some("the network can't reach it. Are you online, or on the right VPN?".into())
+        }
+        ErrorKind::TimedOut => {
+            Some("no answer. It may be off, or a firewall may be in the way.".into())
+        }
+        _ => {
+            let text = e.to_string().to_lowercase();
+            [
+                "lookup address",
+                "no such host",
+                "name or service",
+                "nodename",
+            ]
+            .iter()
+            .any(|w| text.contains(w))
+            .then(|| "that name doesn't exist. Check the spelling.".into())
+        }
+    }
+}
+
 /// Dial and authenticate every hop, outermost first. The first hop goes through the proxy
 /// when one is set.
 pub(crate) async fn dial_chain(
@@ -360,7 +388,12 @@ pub(crate) async fn dial_chain(
                         return Err(SessionState::Failed {
                             error: AppError::new(
                                 ErrorCode::ConnectFailed,
-                                format!("Couldn't connect to {}{via}", target(hop)),
+                                match why(&e, hop.port) {
+                                    Some(reason) if params.proxy.is_none() => {
+                                        format!("Couldn't connect to {}: {reason}", target(hop))
+                                    }
+                                    _ => format!("Couldn't connect to {}{via}", target(hop)),
+                                },
                             )
                             .with_detail(e.to_string()),
                         });
