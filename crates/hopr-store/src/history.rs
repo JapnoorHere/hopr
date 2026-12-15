@@ -383,7 +383,13 @@ mod tests {
         ] {
             assert!(is_excluded(cmd, false, &[]), "{cmd}");
         }
-        for cmd in ["ls -la", "git push", "mysql -u root db", "ssh me@box", "docker ps"] {
+        for cmd in [
+            "ls -la",
+            "git push",
+            "mysql -u root db",
+            "ssh me@box",
+            "docker ps",
+        ] {
             assert!(!is_excluded(cmd, false, &[]), "{cmd}");
         }
     }

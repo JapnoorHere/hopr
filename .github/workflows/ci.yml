@@ -37,23 +37,28 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
 
-      - name: Rust format + clippy
-        run: |
-          cargo fmt --all --check
-          cargo clippy --workspace --all-targets -- -D warnings
+      # One command per step: on Windows a step of several reports only the last one's result.
+      - name: Rust format
+        run: cargo fmt --all --check
+
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
 
       - name: Bindings are up to date
+        shell: bash
         run: |
           cargo run -q -p hopr -- --export-bindings
           git diff --exit-code src/lib/ipc/bindings.ts
 
       - name: Rust tests
-        # The app crate turns its tests off by default (webview DLLs), so they run with --lib.
-        run: |
-          cargo test --workspace
-          cargo test -p hopr --lib
+        run: cargo test --workspace
+
+      # The app crate turns its tests off by default (webview DLLs), so they run with --lib.
+      - name: Rust tests (app)
+        run: cargo test -p hopr --lib
 
       - name: Frontend lint, typecheck, tests, build
+        shell: bash
         run: |
           pnpm lint
           pnpm check
