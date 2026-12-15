@@ -17,7 +17,11 @@ const CACHES: [&str; 3] = ["Cache", "Code Cache", "GPUCache"];
 
 /// Where the web views keep their data: dev builds use their own folder, so the many
 /// separate files the dev server serves never fill the installed app's cache.
+/// A custom data folder keeps its web data with it, away from the installed app's.
 pub fn data_dir<R: Runtime>(app: &AppHandle<R>) -> Option<PathBuf> {
+    if let Some(root) = std::env::var_os("HOPR_DATA_DIR") {
+        return Some(PathBuf::from(root).join("webview"));
+    }
     let base = app.path().app_local_data_dir().ok()?;
     Some(if cfg!(debug_assertions) {
         base.join("dev")

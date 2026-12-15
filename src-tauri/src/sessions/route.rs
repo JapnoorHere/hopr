@@ -320,7 +320,7 @@ pub(super) fn build_params(
             on_trust: Some(trust_hook(state, target.clone())),
             ..SessionHooks::default()
         };
-        let (hops, agent_forwarding, proxy, proxy_command) = match plan {
+        let (mut hops, agent_forwarding, proxy, proxy_command) = match plan {
             SshPlan::Host { host_id } => {
                 let route = host_route(state, host_id, None).await?;
                 let store = state.store.clone();
@@ -366,6 +366,17 @@ pub(super) fn build_params(
                 (vec![hop], false, None, None)
             }
         };
+        // Someone is watching this connection: a known password that is refused is asked for
+        // again, instead of ending in an error that needs the host edited.
+        for hop in &mut hops {
+            if hop
+                .credentials
+                .iter()
+                .any(|c| matches!(c, Credential::Password(_)))
+            {
+                hop.credentials.push(Credential::RetypePassword);
+            }
+        }
 
         let reconnect: Reconnect = {
             let state = state.clone();

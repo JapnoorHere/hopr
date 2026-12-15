@@ -15,6 +15,8 @@ const FILE: &str = "device.json";
 #[serde(rename_all = "camelCase")]
 pub struct DeviceSettings {
     pub close_to_tray: Option<bool>,
+    /// The "still running in the tray" notice was shown.
+    pub tray_notice: Option<bool>,
     pub hotkey: Option<String>,
     pub transfer_concurrency: Option<u32>,
     pub transfer_limit_kbps: Option<u32>,

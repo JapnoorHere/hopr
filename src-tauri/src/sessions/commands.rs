@@ -42,10 +42,15 @@ pub async fn session_open(
     let mut local_name = None;
     // "telnet" / "serial" for those hosts (history shows the kind).
     let mut plain_kind: Option<&'static str> = None;
+    let mut pid = None;
     let handle = match target {
         // A local shell runs as the user on this computer and uses nothing from the vault, so
         // it opens while Hopr is locked (the quick terminal keeps working through auto-lock).
-        ConnectTarget::Local { shell_id } => {
+        ConnectTarget::Local {
+            shell_id,
+            cwd,
+            integrate,
+        } => {
             let shells = tokio::task::spawn_blocking(hopr_term::detect_shells)
                 .await
                 .map_err(|e| AppError::internal("Shell detection failed", e))?;
@@ -54,7 +59,11 @@ pub async fn session_open(
                 .find(|s| s.id == shell_id)
                 .ok_or_else(|| AppError::invalid("That shell is no longer available"))?;
             local_name = Some(shell.name.clone());
-            hopr_term::spawn_local(id.clone(), shell, cols, rows, tx, flow.clone())?
+            let start = hopr_term::LocalStart { cwd, integrate };
+            let (handle, shell_pid) =
+                hopr_term::spawn_local(id.clone(), shell, &start, cols, rows, tx, flow.clone())?;
+            pid = shell_pid;
+            handle
         }
         ConnectTarget::Host { host_id } => {
             state.require_unlocked()?;
@@ -145,6 +154,7 @@ pub async fn session_open(
         bytes_out: AtomicU64::new(0),
         size: Mutex::new((cols, rows)),
         who,
+        pid,
         conn_id: Mutex::new(None),
     });
     if app.state::<crate::history::HistoryState>().get().record_all
@@ -289,6 +299,33 @@ pub fn session_write(
             .fetch_add(data.len() as u64, Ordering::Relaxed);
     }
     handle.try_write(data)
+}
+
+/// The local sessions with a program running in them (asked before closing tabs).
+#[tauri::command]
+#[specta::specta]
+pub async fn sessions_running(
+    manager: State<'_, SessionManager>,
+    ids: Vec<String>,
+) -> Result<Vec<Running>, AppError> {
+    let shells: Vec<_> = ids
+        .into_iter()
+        .filter_map(|id| {
+            let pid = manager.live(&id).ok()?.pid?;
+            Some((id, pid))
+        })
+        .collect();
+    tokio::task::spawn_blocking(move || {
+        shells
+            .into_iter()
+            .filter_map(|(id, pid)| {
+                let program = crate::procs::running_under(pid)?;
+                Some(Running { id, program })
+            })
+            .collect()
+    })
+    .await
+    .map_err(|e| AppError::internal("Couldn't check what is running", e))
 }
 
 /// Propagate a terminal resize.

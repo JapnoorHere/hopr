@@ -38,9 +38,16 @@ pub struct EditEvent {
     pub message: Option<String>,
 }
 
-/// Where local copies of remote files live while they are edited.
+/// Where local copies of remote files live while they are edited. Copies of Hopr that can run
+/// side by side (dev builds, custom data folders) each get their own: starting one must never
+/// delete the files another has open.
 fn temp_root() -> PathBuf {
-    std::env::temp_dir().join("hopr-edit")
+    let own = match crate::state::keychain::scope() {
+        Some(scope) => format!("hopr-edit-{scope}"),
+        None if cfg!(debug_assertions) => "hopr-edit-dev".to_owned(),
+        None => "hopr-edit".to_owned(),
+    };
+    std::env::temp_dir().join(own)
 }
 
 /// Delete every local copy: at startup (left from a crash or a previous run) and on exit.

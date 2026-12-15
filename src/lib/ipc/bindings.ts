@@ -155,6 +155,8 @@ export const commands = {
 	sessionWrite: (id: string, data: number[]) => typedError<null, AppError>(__TAURI_INVOKE("session_write", { id, data })),
 	/**  Propagate a terminal resize. */
 	sessionResize: (id: string, cols: number, rows: number) => typedError<null, AppError>(__TAURI_INVOKE("session_resize", { id, cols, rows })),
+	/**  The local sessions with a program running in them (asked before closing tabs). */
+	sessionsRunning: (ids: string[]) => typedError<Running[], AppError>(__TAURI_INVOKE("sessions_running", { ids })),
 	/**  The UI rendered `bytes` of output (flow control). */
 	sessionAck: (id: string, bytes: number) => typedError<null, AppError>(__TAURI_INVOKE("session_ack", { id, bytes })),
 	/**  Answer a host key prompt. */
@@ -623,7 +625,11 @@ password: string | null } |
 /**  A local shell. */
 { kind: "local"; 
 /**  Shell profile id from `shells_list`. */
-shellId: string };
+shellId: string; 
+/**  Folder to start in (the home folder if it is gone). */
+cwd: string | null; 
+/**  Have the shell report its folder and commands. */
+integrate: boolean };
 
 /**  One connection, from ready to closed (connection history, §9.19). */
 export type ConnectionRecord = {
@@ -1229,6 +1235,14 @@ export type RunMode =
 "paste_enter" | 
 /**  Show it, run on confirmation. */
 "confirm";
+
+/**  A program still running in a session. */
+export type Running = {
+	/**  Session id. */
+	id: string,
+	/**  Its name, e.g. "node". */
+	program: string,
+};
 
 /**  How an edit treats a secret field. */
 export type SecretChange = 

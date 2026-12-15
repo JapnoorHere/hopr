@@ -217,6 +217,11 @@ pub mod keychain {
         let _ = SCOPE.set(fingerprint(&root.to_string_lossy().to_lowercase()));
     }
 
+    /// A custom data folder's short name, for other per-copy folders. None for the install.
+    pub fn scope() -> Option<&'static str> {
+        SCOPE.get().map(String::as_str)
+    }
+
     /// FNV-1a: a short, stable fingerprint of the folder path (same every run and build).
     fn fingerprint(text: &str) -> String {
         let hash = text.bytes().fold(0xcbf2_9ce4_8422_2325_u64, |h, b| {

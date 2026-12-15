@@ -9,6 +9,7 @@ mod grouprun;
 mod history;
 mod library;
 mod platform;
+mod procs;
 mod profiles;
 mod recording;
 mod sessions;
@@ -89,6 +90,7 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             sessions::commands::session_open,
             sessions::commands::session_write,
             sessions::commands::session_resize,
+            sessions::commands::sessions_running,
             sessions::commands::session_ack,
             sessions::commands::session_host_key_decision,
             sessions::commands::session_prompt_response,

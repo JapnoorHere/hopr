@@ -464,7 +464,9 @@ pub async fn window_close(window: WebviewWindow) -> Result<(), AppError> {
     let platform = app.state::<Platform>();
     if window.label() == "main" {
         if platform.close_to_tray.load(Ordering::Relaxed) {
-            return window.hide().map_err(internal);
+            window.hide().map_err(internal)?;
+            tray_notice(app);
+            return Ok(());
         }
         if app.webview_windows().keys().any(|label| label != "main") {
             platform.main_closed.store(true, Ordering::Relaxed);
@@ -477,6 +479,21 @@ pub async fn window_close(window: WebviewWindow) -> Result<(), AppError> {
         }
     }
     window.destroy().map_err(internal)
+}
+
+/// The first time closing the window only hides it, say where Hopr went.
+fn tray_notice(app: &AppHandle) {
+    let device = app.state::<Device>();
+    if device.get().tray_notice == Some(true) {
+        return;
+    }
+    let _ = device.update(|d| d.tray_notice = Some(true));
+    let _ = crate::history::notify(
+        app.clone(),
+        "Hopr is still running".into(),
+        "Your sessions stay open. Find Hopr in the tray, or turn this off in Settings → App."
+            .into(),
+    );
 }
 
 pub fn on_window_event(window: &Window, event: &WindowEvent) {

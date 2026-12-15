@@ -62,6 +62,8 @@ pub(crate) struct Live {
     /// Current grid size (a recording starts with it).
     pub size: Mutex<(u32, u32)>,
     pub who: Who,
+    /// The local shell's process, to see whether something runs in it.
+    pid: Option<u32>,
     /// Connection history row, once the session was ready.
     conn_id: Mutex<Option<String>>,
 }
@@ -209,6 +211,10 @@ pub enum ConnectTarget {
     Local {
         /// Shell profile id from `shells_list`.
         shell_id: String,
+        /// Folder to start in (the home folder if it is gone).
+        cwd: Option<String>,
+        /// Have the shell report its folder and commands.
+        integrate: bool,
     },
 }
 
@@ -220,6 +226,16 @@ pub struct PromptReply {
     pub responses: Vec<String>,
     /// Save the typed password to the vault after a successful login.
     pub remember: bool,
+}
+
+/// A program still running in a session.
+#[derive(Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct Running {
+    /// Session id.
+    pub id: SessionId,
+    /// Its name, e.g. "node".
+    pub program: String,
 }
 
 /// Emitted on every session state transition.
