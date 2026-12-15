@@ -3,6 +3,7 @@
 
 #![warn(missing_docs)]
 
+mod integration;
 pub mod serial;
 pub mod telnet;
 
@@ -171,15 +172,40 @@ fn pty_error(e: impl std::fmt::Display) -> AppError {
     AppError::internal("Couldn't start the local shell", e)
 }
 
-/// Start a local shell in a PTY. Output goes to `output` (bounded).
+/// How a local shell starts.
+#[derive(Debug, Clone, Default)]
+pub struct LocalStart {
+    /// Folder to start in, as a shell reported it; the home folder when missing or gone.
+    pub cwd: Option<String>,
+    /// Have the shell report its folder and commands (see [`integration`]).
+    pub integrate: bool,
+}
+
+/// A folder a shell reported ("C:/x", "/c/x" from Git Bash) as one this system can open.
+fn usable_dir(raw: &str) -> Option<PathBuf> {
+    let git_bash = cfg!(windows)
+        .then(|| {
+            let mut c = raw.strip_prefix('/')?.chars();
+            let drive = c.next().filter(char::is_ascii_alphabetic)?;
+            let rest = c.as_str();
+            (rest.is_empty() || rest.starts_with('/')).then(|| format!("{drive}:{rest}/"))
+        })
+        .flatten();
+    let dir = PathBuf::from(git_bash.as_deref().unwrap_or(raw));
+    (dir.is_absolute() && dir.is_dir()).then_some(dir)
+}
+
+/// Start a local shell in a PTY. Output goes to `output` (bounded). Also returns the
+/// shell's process id.
 pub fn spawn_local(
     id: SessionId,
     shell: &ShellProfile,
+    start: &LocalStart,
     cols: u32,
     rows: u32,
     output: mpsc::Sender<Vec<u8>>,
     flow: Arc<FlowControl>,
-) -> Result<SessionHandle, AppError> {
+) -> Result<(SessionHandle, Option<u32>), AppError> {
     let pair = native_pty_system()
         .openpty(pty_size(cols, rows))
         .map_err(pty_error)?;
@@ -187,10 +213,32 @@ pub fn spawn_local(
     cmd.args(&shell.args);
     cmd.env("TERM", "xterm-256color");
     cmd.env("COLORTERM", "truecolor");
-    if let Some(home) = std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" }) {
-        cmd.cwd(home);
+    cmd.env("TERM_PROGRAM", "Hopr");
+    cmd.env("TERM_PROGRAM_VERSION", env!("CARGO_PKG_VERSION"));
+    if start.integrate {
+        let extra = integration::for_shell(&shell.id);
+        cmd.args(&extra.args);
+        for (key, value) in &extra.env {
+            cmd.env(key, value);
+        }
+    }
+    if shell.id.starts_with("wsl:") {
+        // The folder is inside the distro, so WSL opens it itself.
+        let dir = start.cwd.as_deref().filter(|d| d.starts_with('/'));
+        cmd.args(["--cd", dir.unwrap_or("~")]);
+    }
+    let home = || std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" });
+    if let Some(dir) = start
+        .cwd
+        .as_deref()
+        .and_then(usable_dir)
+        .map(PathBuf::into_os_string)
+        .or_else(home)
+    {
+        cmd.cwd(dir);
     }
     let mut child = pair.slave.spawn_command(cmd).map_err(pty_error)?;
+    let pid = child.process_id();
     drop(pair.slave);
     let mut reader = pair.master.try_clone_reader().map_err(pty_error)?;
     let writer = pair.master.take_writer().map_err(pty_error)?;
@@ -273,7 +321,7 @@ pub fn spawn_local(
         }
         .instrument(span),
     );
-    Ok(SessionHandle::new(id, cmd_tx, state_rx, flow))
+    Ok((SessionHandle::new(id, cmd_tx, state_rx, flow), pid))
 }
 
 #[cfg(test)]
@@ -288,6 +336,16 @@ mod tests {
             .collect();
         assert_eq!(parse_wsl_list(&utf16), vec!["Ubuntu", "Debian"]);
         assert_eq!(parse_wsl_list(b"Ubuntu\n\n"), vec!["Ubuntu"]);
+    }
+
+    #[test]
+    fn only_real_folders_are_used() {
+        let here = std::env::temp_dir();
+        assert_eq!(usable_dir(&here.to_string_lossy()), Some(here.clone()));
+        assert_eq!(usable_dir("relative"), None);
+        assert_eq!(usable_dir("/no/such/folder/anywhere"), None);
+        #[cfg(windows)]
+        assert!(usable_dir("/c/Windows").is_some_and(|d| d.is_absolute()));
     }
 
     #[test]
@@ -308,15 +366,17 @@ mod tests {
             )
         };
         let (tx, mut rx) = mpsc::channel(64);
-        let handle = spawn_local(
+        let (handle, pid) = spawn_local(
             "t".into(),
             &shell,
+            &LocalStart::default(),
             80,
             24,
             tx,
             Arc::new(FlowControl::default()),
         )
         .unwrap();
+        assert!(pid.is_some());
         let mut got = Vec::new();
         let deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(15);
         let mut answered = false;

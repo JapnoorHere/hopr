@@ -6,7 +6,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use hopr_core::session::FlowControl;
-use hopr_term::{detect_shells, spawn_local};
+use hopr_term::{LocalStart, detect_shells, spawn_local};
 use tokio::sync::mpsc;
 
 async fn read_until(rx: &mut mpsc::Receiver<Vec<u8>>, needle: &str) -> String {
@@ -28,9 +28,13 @@ async fn read_until(rx: &mut mpsc::Receiver<Vec<u8>>, needle: &str) -> String {
 async fn local_shell_echoes_a_command() {
     let shell = detect_shells().into_iter().next().expect("a shell");
     let (tx, mut rx) = mpsc::channel(64);
-    let handle = spawn_local(
+    let (handle, _) = spawn_local(
         "t".into(),
         &shell,
+        &LocalStart {
+            cwd: None,
+            integrate: true,
+        },
         100,
         30,
         tx,
