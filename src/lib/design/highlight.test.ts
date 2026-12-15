@@ -17,21 +17,21 @@ describe("search highlight", () => {
       });
 
       it(`${theme.id} (lift ${lift}): text on a match stays readable`, () => {
-        // AA, or most of the theme's own contrast when the theme itself is near AA.
-        const min = Math.min(MIN_TEXT_ON_HIGHLIGHT, contrast(bg, c.foreground) * 0.9);
-        expect(contrast(h.matchBackground, c.foreground)).toBeGreaterThanOrEqual(min);
-        expect(contrast(h.activeMatchBackground, c.foreground)).toBeGreaterThanOrEqual(min);
+        // Each fill has its own text colour, so this holds whatever colour the text had.
+        expect(contrast(h.matchBackground, h.matchForeground)).toBeGreaterThanOrEqual(
+          MIN_TEXT_ON_HIGHLIGHT,
+        );
+        expect(contrast(h.activeMatchBackground, h.activeMatchForeground)).toBeGreaterThanOrEqual(
+          MIN_TEXT_ON_HIGHLIGHT,
+        );
       });
 
       it(`${theme.id} (lift ${lift}): matches stand out from the page and from each other`, () => {
         expect(contrast(h.matchBorder, bg)).toBeGreaterThanOrEqual(MIN_OUTLINE);
         expect(contrast(h.activeMatchBorder, bg)).toBeGreaterThanOrEqual(4.5);
-        expect(h.matchBackground).not.toBe(bg);
-        expect(h.activeMatchBackground).not.toBe(h.matchBackground);
-        // The current match is the stronger wash.
-        expect(contrast(h.activeMatchBackground, bg)).toBeGreaterThan(
-          contrast(h.matchBackground, bg),
-        );
+        // The current match is the stronger block, and differs in lightness, not only hue.
+        expect(contrast(h.activeMatchBackground, bg)).toBeGreaterThan(MIN_OUTLINE);
+        expect(contrast(h.activeMatchBackground, h.matchBackground)).toBeGreaterThan(1.7);
       });
     }
   }

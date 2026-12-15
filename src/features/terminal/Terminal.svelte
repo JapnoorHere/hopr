@@ -467,7 +467,7 @@ function closeSearch() {
 }
 </script>
 
-<div class="relative h-full w-full" class:flash style:--find-glow={highlight.activeMatchBorder}>
+<div class="relative h-full w-full" class:flash>
   <div class="h-full w-full" bind:this={host} onpastecapture={onPaste}></div>
   {#if searching && search}
     {#key searchKey}
@@ -554,8 +554,8 @@ function closeSearch() {
       transform 80ms cubic-bezier(0.2, 0.8, 0.2, 1),
       opacity 120ms ease-out;
   }
-  /* Find highlights: the addon sets the fill and a 1px outline; round them, and give the
-     current match a brighter ring with a soft glow so it is the first thing the eye finds. */
+  /* Find highlights: the search sets the fill, text colour and a 1px outline; round them, and
+     give the current match a thicker ring so it is the first thing the eye finds. */
   :global(.xterm-find-result-decoration) {
     border-radius: 2px;
   }
@@ -564,7 +564,6 @@ function closeSearch() {
     outline-width: 2px !important;
     outline-offset: 0;
     border-radius: 3px;
-    box-shadow: 0 0 12px 1px color-mix(in oklab, var(--find-glow) 55%, transparent);
     animation: find-pulse 420ms var(--ease-out);
   }
   @keyframes find-pulse {

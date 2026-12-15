@@ -22,7 +22,7 @@ export interface FindOptions {
 export interface FindResults {
   /** The selected match, -1 for none. */
   resultIndex: number;
-  /** Every match in the scrollback (only the first `limit` are highlighted). */
+  /** Every match in the scrollback (`limit` of them, around the view, are highlighted). */
   resultCount: number;
 }
 
@@ -37,7 +37,8 @@ interface Match {
 const SLICE_MS = 6;
 /** New output re-runs the search no more often than this. */
 const RESCAN_MS = 900;
-/** Matches whose positions are kept for stepping through; the count goes on beyond it. */
+/** Matches whose positions are kept for stepping through, the latest ones; the count goes on
+ *  beyond it. */
 const MAX_KEPT = 20_000;
 
 const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -63,8 +64,13 @@ export class FastSearch {
   #generation = 0;
   #scanning = false;
   #anchor: IMarker | undefined;
-  #decorations: IDecoration[] = [];
+  /** Ordinary highlights, by match index. */
+  #decorations = new Map<number, IDecoration[]>();
   #active: IDecoration[] = [];
+  /** The match `#active` is on. */
+  #activeAt = -1;
+  /** The matches highlighted now: [from, to) in `#matches`. */
+  #painted: [number, number] = [0, 0];
   #rescan: ReturnType<typeof setTimeout> | undefined;
   #lastScan = 0;
   #cell: IBufferCell | undefined;
@@ -75,7 +81,10 @@ export class FastSearch {
   constructor(term: Terminal, limit: number) {
     this.#term = term;
     this.#limit = limit;
-    this.#subs = [term.onWriteParsed(() => this.#outputArrived())];
+    this.#subs = [
+      term.onWriteParsed(() => this.#outputArrived()),
+      term.onRender(() => this.#followView()),
+    ];
   }
 
   onDidChangeResults(cb: (r: FindResults) => void): IDisposable {
@@ -205,7 +214,7 @@ export class FastSearch {
         return;
       }
       this.#scanning = false;
-      this.#matches = found;
+      this.#matches = found.length > MAX_KEPT ? found.slice(-MAX_KEPT) : found;
       this.#total = total;
       this.#settle(previous);
     };
@@ -243,17 +252,17 @@ export class FastSearch {
         continue;
       }
       n++;
-      if (out.length < MAX_KEPT) {
-        const at = this.#cellOf(first, rows, m.index);
-        const to = this.#cellOf(first, rows, m.index + m[0].length);
-        if (at && to) {
-          const cols = this.#term.cols;
-          out.push({
-            rel: at.row - anchorLine,
-            col: at.col,
-            size: (to.row - at.row) * cols + to.col - at.col,
-          });
-        }
+      const at = this.#cellOf(first, rows, m.index);
+      const to = this.#cellOf(first, rows, m.index + m[0].length);
+      if (at && to) {
+        const cols = this.#term.cols;
+        out.push({
+          rel: at.row - anchorLine,
+          col: at.col,
+          size: (to.row - at.row) * cols + to.col - at.col,
+        });
+        // Over twice the limit: drop the oldest half in one go.
+        if (out.length > MAX_KEPT * 2) out.splice(0, MAX_KEPT);
       }
     }
     count(n);
@@ -332,29 +341,42 @@ export class FastSearch {
 
   #paint(reveal: boolean) {
     this.#clearHighlights();
-    const deco = this.#opts.decorations;
-    const anchor = this.#anchor;
-    if (deco && anchor) {
-      const seenRows = new Set<number>();
-      for (const m of this.#matches.slice(0, this.#limit)) {
-        this.#decorations.push(
-          ...this.#decorate(
-            m,
-            deco.matchBackground,
-            deco.matchBorder,
-            false,
-            seenRows.has(m.rel) ? undefined : deco.matchOverviewRuler,
-          ),
-        );
-        seenRows.add(m.rel);
-      }
+    if (this.#opts.decorations && this.#anchor) {
+      this.#painted = this.#aroundView();
+      for (let i = this.#painted[0]; i < this.#painted[1]; i++) this.#paintMatch(i);
     }
     this.#paintActive(reveal);
+  }
+
+  /** The ordinary highlight on one match (the current one has its own instead). */
+  #paintMatch(i: number) {
+    const m = this.#matches[i];
+    const deco = this.#opts.decorations;
+    if (!m || !deco || i === this.#index || this.#decorations.has(i)) return;
+    this.#decorations.set(
+      i,
+      this.#decorate(
+        m,
+        deco.matchBackground,
+        deco.matchForeground,
+        deco.matchBorder,
+        false,
+        // One mark per row.
+        this.#matches[i - 1]?.rel === m.rel ? undefined : deco.matchOverviewRuler,
+      ),
+    );
   }
 
   #paintActive(reveal: boolean) {
     for (const d of this.#active) d.dispose();
     this.#active = [];
+    // The match left behind goes back to an ordinary highlight; the new one gives its up, as
+    // two highlights on the same cells would fight over their colour.
+    const [from, to] = this.#painted;
+    if (this.#activeAt >= from && this.#activeAt < to) this.#paintMatch(this.#activeAt);
+    for (const d of this.#decorations.get(this.#index) ?? []) d.dispose();
+    this.#decorations.delete(this.#index);
+    this.#activeAt = this.#index;
     const m = this.#matches[this.#index];
     const anchor = this.#anchor;
     if (!m || !anchor) return;
@@ -364,6 +386,7 @@ export class FastSearch {
       this.#active = this.#decorate(
         m,
         deco.activeMatchBackground,
+        deco.activeMatchForeground,
         deco.activeMatchBorder,
         true,
         deco.activeMatchColorOverviewRuler,
@@ -379,10 +402,42 @@ export class FastSearch {
     }
   }
 
+  /** Index of the first match on or below an absolute row. */
+  #firstFrom(row: number): number {
+    const rel = row - (this.#anchor?.line ?? 0);
+    let lo = 0;
+    let hi = this.#matches.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if ((this.#matches[mid] as Match).rel < rel) lo = mid + 1;
+      else hi = mid;
+    }
+    return lo;
+  }
+
+  /** The matches to highlight: up to the limit, centred on what is on screen. */
+  #aroundView(): [number, number] {
+    const n = this.#matches.length;
+    if (n <= this.#limit) return [0, n];
+    const at = this.#firstFrom(this.#term.buffer.active.viewportY);
+    const from = Math.max(0, Math.min(at - (this.#limit >> 1), n - this.#limit));
+    return [from, from + this.#limit];
+  }
+
+  /** Scrolled past the highlighted matches (there are more than the limit): move them along. */
+  #followView() {
+    if (this.#matches.length <= this.#limit || this.#scanning || !this.#anchor) return;
+    const top = this.#term.buffer.active.viewportY;
+    const [from, to] = this.#painted;
+    if (this.#firstFrom(top) >= from && this.#firstFrom(top + this.#term.rows) <= to) return;
+    this.#paint(false);
+  }
+
   /** Decorations covering a match, one per row it spans. */
   #decorate(
     m: Match,
     background: string,
+    foreground: string,
     border: string,
     active: boolean,
     ruler: string | undefined,
@@ -404,6 +459,9 @@ export class FastSearch {
         x: col,
         width,
         backgroundColor: background,
+        foregroundColor: foreground,
+        // Over the selection, which would otherwise paint its own colour on the current match.
+        layer: "top",
         overviewRulerOptions:
           ruler && out.length === 0 ? { color: ruler, position: "center" } : undefined,
       });
@@ -426,14 +484,21 @@ export class FastSearch {
   }
 
   #clearHighlights() {
-    for (const d of this.#decorations) d.dispose();
+    for (const ds of this.#decorations.values()) for (const d of ds) d.dispose();
     for (const d of this.#active) d.dispose();
-    this.#decorations = [];
+    this.#decorations.clear();
     this.#active = [];
+    this.#activeAt = -1;
+    this.#painted = [0, 0];
   }
 
   #emit() {
-    const r = { resultIndex: this.#index, resultCount: this.#total };
+    // Positions of the oldest matches may have been dropped: count them all the same.
+    const dropped = this.#total - this.#matches.length;
+    const r = {
+      resultIndex: this.#index < 0 ? -1 : this.#index + dropped,
+      resultCount: this.#total,
+    };
     for (const cb of this.#listeners) cb(r);
   }
 }

@@ -1,6 +1,11 @@
 import { Terminal } from "@xterm/xterm";
 import { describe, expect, it } from "vitest";
+import { searchHighlight } from "$lib/design/highlight";
+import { builtIn, terminalColors } from "$lib/design/themes";
 import { FastSearch, type FindResults, patternFor } from "./fast-search";
+
+const THEME = builtIn("ember");
+const HIGHLIGHT = searchHighlight(terminalColors(THEME), THEME.accent);
 
 describe("patternFor", () => {
   it("matches literally unless regex is on", () => {
@@ -73,5 +78,41 @@ describe("FastSearch", () => {
   it("reports nothing found", async () => {
     const { search, results } = await setUp("nothing to see\r\n");
     expect(await results(() => search.search("zzz"))).toEqual({ resultIndex: -1, resultCount: 0 });
+  });
+
+  it("gives the current match its own highlight and the one before its old one back", async () => {
+    const { term, search, results } = await setUp("x\r\nx\r\nx\r\n");
+    const live = new Map<number, string[]>();
+    const register = term.registerDecoration.bind(term);
+    term.registerDecoration = (o) => {
+      const row = o.marker.line;
+      const fill = o.backgroundColor ?? "";
+      live.set(row, [...(live.get(row) ?? []), fill]);
+      const d = register(o);
+      d?.onDispose(() => live.get(row)?.splice(live.get(row)?.indexOf(fill) ?? 0, 1));
+      return d;
+    };
+    const o = { decorations: HIGHLIGHT };
+    const { matchBackground: match, activeMatchBackground: active } = HIGHLIGHT;
+    await results(() => search.search("x", o));
+    expect([0, 1, 2].map((r) => live.get(r))).toEqual([[match], [match], [active]]);
+    search.findPrevious("x", o);
+    expect([0, 1, 2].map((r) => live.get(r))).toEqual([[match], [active], [match]]);
+  });
+
+  it("highlights the matches in view when there are more than the limit", async () => {
+    // 300 matches, 100 highlighted: the view sits at the bottom, on the newest ones.
+    const lines = Array.from({ length: 300 }, (_, i) => `x ${i}`).join("\r\n");
+    const { term, search, results } = await setUp(lines);
+    const rows: number[] = [];
+    const register = term.registerDecoration.bind(term);
+    term.registerDecoration = (o) => {
+      rows.push(o.marker.line);
+      return register(o);
+    };
+    const r = await results(() => search.search("x", { decorations: HIGHLIGHT }));
+    expect(r).toEqual({ resultIndex: 299, resultCount: 300 });
+    const top = term.buffer.active.viewportY;
+    for (let row = top; row < top + term.rows; row++) expect(rows).toContain(row);
   });
 });
