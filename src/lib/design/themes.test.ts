@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { contrast, hexToOklch, oklchToHex } from "./palettes";
+import { contrast, hexToOklch, oklchToHex, terminalTheme } from "./palettes";
 import {
   customFrom,
   isDark,
@@ -64,9 +64,29 @@ describe("terminal colours", () => {
     expect(c.background).toBe("#2e3440");
     expect(c.foreground).toBe("#d8dee9");
     expect(c.cursor).toBe("#88c0d0");
-    expect(c.ansi).toBe(spec.ansi);
+    expect(c.ansi.red).toMatch(/^#[0-9a-f]{6}$/);
     expect(c.faint).toMatch(/^#[0-9a-f]{6}$/);
   });
+});
+
+describe("terminal text reads in every theme", () => {
+  for (const th of THEMES) {
+    it(th.name, () => {
+      const c = terminalColors(th);
+      const x = terminalTheme(c);
+      const min = isDark(th) ? 3 : 4.5;
+      const skip = isDark(th) ? ["black"] : ["white", "brightWhite"];
+      for (const [name, hex] of Object.entries(c.ansi)) {
+        if (!skip.includes(name)) {
+          expect(contrast(hex, c.background), name).toBeGreaterThanOrEqual(min - 0.05);
+        }
+      }
+      // Selected text can be found, in this pane or another one, and read.
+      expect(contrast(x.selectionBackground as string, c.background)).toBeGreaterThan(1.6);
+      expect(contrast(x.selectionInactiveBackground as string, c.background)).toBeGreaterThan(1.5);
+      expect(contrast(x.selectionBackground as string, c.foreground)).toBeGreaterThan(3.4);
+    });
+  }
 });
 
 describe("custom themes", () => {

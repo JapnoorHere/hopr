@@ -144,15 +144,27 @@ export interface TerminalColors {
   ansi: Ansi16;
 }
 
-/** xterm theme from a theme's colours. Selection is a translucent wash of the cursor colour. */
+/** `tint` mixed into the background until it stands out by `min`, as long as text reads on it. */
+function selection(c: TerminalColors, tint: string, min: number): string {
+  const bg = c.background.slice(0, 7);
+  const a = hexToRgb(bg);
+  const b = hexToRgb(tint);
+  const at = (k: number) => rgbToHex(a.map((v, i) => v + ((b[i] as number) - v) * k) as Rgb);
+  let k = 0.2;
+  while (k < 0.8 && contrast(at(k), bg) < min) k += 0.02;
+  while (k > 0.2 && contrast(at(k), c.foreground) < 4) k -= 0.02;
+  return at(k);
+}
+
+/** xterm theme from a theme's colours. Selection is a wash of the cursor colour. */
 export function terminalTheme(c: TerminalColors): ITheme {
   return {
     background: c.background,
     foreground: c.foreground,
     cursor: c.cursor,
     cursorAccent: c.background.slice(0, 7),
-    selectionBackground: `${c.cursor}4d`,
-    selectionInactiveBackground: `${c.faint}40`,
+    selectionBackground: selection(c, c.cursor, 2),
+    selectionInactiveBackground: selection(c, c.faint, 1.7),
     scrollbarSliderBackground: `${c.faint}40`,
     scrollbarSliderHoverBackground: `${c.faint}66`,
     scrollbarSliderActiveBackground: `${c.faint}80`,

@@ -190,6 +190,24 @@ export function terminalBackground(spec: ThemeSpec, lift = 0): string {
   return oklchToHex(L + (target - L) * (lift / 100), C, H);
 }
 
+/** Least contrast of the 16 colours on the theme's background. */
+const MIN_ANSI = { dark: 3, light: 4.5 } as const;
+
+/** The theme's 16 colours, each moved just enough to be read. The darkest colour of a dark
+ *  theme and the whites of a light one are backgrounds by design and stay as they are. */
+export function readableAnsi(spec: ThemeSpec): Ansi16 {
+  const dark = isDark(spec);
+  const keep: (keyof Ansi16)[] = dark ? ["black"] : ["white", "brightWhite"];
+  const out = { ...spec.ansi };
+  for (const k of ANSI_KEYS) {
+    if (keep.includes(k)) continue;
+    const [L, C, H] = hexToOklch(spec.ansi[k]);
+    const l = readable(L, C, H, spec.bg, MIN_ANSI[dark ? "dark" : "light"], dark);
+    if (l !== L) out[k] = oklchToHex(l, C, H);
+  }
+  return out;
+}
+
 /** The terminal's colours for a theme. */
 export function terminalColors(spec: ThemeSpec, lift = 0): TerminalColors {
   const [L] = hexToOklch(spec.bg);
@@ -205,7 +223,7 @@ export function terminalColors(spec: ThemeSpec, lift = 0): TerminalColors {
       tC,
       tH,
     ),
-    ansi: spec.ansi,
+    ansi: readableAnsi(spec),
   };
 }
 
