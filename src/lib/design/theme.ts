@@ -2,10 +2,12 @@
 
 import { readJson, readText, safeStorage, scoped, writeJson, writeText } from "$lib/storage";
 import {
+  type Contrast,
   type CustomTheme,
   isThemeId,
   parseCustom,
   type ThemeId,
+  type ThemeSpec,
   TOKENS,
   themeSpec,
   themeTokens,
@@ -23,8 +25,14 @@ export type MotionPref = (typeof MOTIONS)[number];
 export type MotionLevel = Exclude<MotionPref, "system">;
 
 export interface Appearance {
-  /** A built-in theme id, or "custom". */
+  /** A built-in theme id, or "custom". Not used while `match` is on. */
   theme: ThemeId | "custom";
+  /** Follow the system's light or dark mode, with a theme for each. */
+  match: boolean;
+  light: ThemeId;
+  dark: ThemeId;
+  /** "high" makes any theme's text and edges stand out more. */
+  contrast: Contrast;
   /** The custom theme's colours, kept even while a built-in theme is in use. */
   custom: CustomTheme | null;
   density: Density;
@@ -32,7 +40,11 @@ export interface Appearance {
 }
 
 export const DEFAULT_APPEARANCE: Appearance = {
-  theme: "ember",
+  theme: "hopr-dark",
+  match: false,
+  light: "hopr-light",
+  dark: "hopr-dark",
+  contrast: "normal",
   custom: null,
   density: "comfortable",
   motion: "system",
@@ -62,6 +74,21 @@ export function systemPrefersReduced(): boolean {
   }
 }
 
+/** The system's dark mode. (While Hopr picks light or dark itself, its web view reports that.) */
+export function systemPrefersDark(): boolean {
+  try {
+    return globalThis.matchMedia?.("(prefers-color-scheme: dark)").matches ?? true;
+  } catch {
+    return true;
+  }
+}
+
+/** The theme an appearance shows: the chosen one, or the light or dark one of the pair. */
+export function activeSpec(a: Appearance, systemDark: boolean): ThemeSpec {
+  const spec = themeSpec(a.match ? (systemDark ? a.dark : a.light) : a.theme, a.custom);
+  return a.contrast === "high" ? { ...spec, contrast: "high" } : spec;
+}
+
 export function resolveMotion(pref: MotionPref, systemReduced: boolean): MotionLevel {
   if (pref !== "system") return pref;
   return systemReduced ? "reduced" : "full";
@@ -77,6 +104,10 @@ export function parseAppearance(raw: unknown): Appearance {
       isThemeId(r.theme) || (r.theme === "custom" && custom)
         ? (r.theme as ThemeId | "custom")
         : DEFAULT_APPEARANCE.theme,
+    match: r.match === true,
+    light: isThemeId(r.light) ? r.light : DEFAULT_APPEARANCE.light,
+    dark: isThemeId(r.dark) ? r.dark : DEFAULT_APPEARANCE.dark,
+    contrast: r.contrast === "high" ? "high" : "normal",
     custom,
     density: isDensity(r.density) ? r.density : DEFAULT_APPEARANCE.density,
     motion: isMotion(r.motion) ? r.motion : DEFAULT_APPEARANCE.motion,
@@ -85,7 +116,7 @@ export function parseAppearance(raw: unknown): Appearance {
 
 export function applyAppearance(a: Appearance, root: HTMLElement = document.documentElement) {
   root.dataset.theme = a.theme;
-  const tokens = themeTokens(themeSpec(a.theme, a.custom));
+  const tokens = themeTokens(activeSpec(a, systemPrefersDark()));
   for (const k of TOKENS) root.style.setProperty(`--${k}`, tokens[k]);
   root.style.setProperty("--density", String(DENSITIES[a.density]));
   root.dataset.motion = resolveMotion(a.motion, systemPrefersReduced());

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { setStorageScope } from "$lib/storage";
 import {
+  activeSpec,
   applyAppearance,
   DEFAULT_APPEARANCE,
   loadAppAppearance,
@@ -34,8 +35,8 @@ describe("parseAppearance", () => {
       parseAppearance({ theme: "moss", density: "compact", motion: "off", backdrop: "mica" }),
     ).toEqual(parseAppearance({ theme: "moss", density: "compact", motion: "off" }));
     expect(parseAppearance({ theme: "moss", density: "compact", motion: "off" })).toEqual({
+      ...DEFAULT_APPEARANCE,
       theme: "moss",
-      custom: null,
       density: "compact",
       motion: "off",
     });
@@ -43,8 +44,7 @@ describe("parseAppearance", () => {
 
   it("falls back per field on invalid input", () => {
     expect(parseAppearance({ theme: "neon", density: "spacious", motion: "wild" })).toEqual({
-      theme: "ember",
-      custom: null,
+      ...DEFAULT_APPEARANCE,
       density: "spacious",
       motion: "system",
     });
@@ -56,7 +56,7 @@ describe("parseAppearance", () => {
     const custom = customFrom("nord");
     expect(parseAppearance({ theme: "custom", custom }).theme).toBe("custom");
     expect(parseAppearance({ theme: "custom", custom: { ...custom, bg: "red" } })).toMatchObject({
-      theme: "ember",
+      theme: DEFAULT_APPEARANCE.theme,
       custom: null,
     });
   });
@@ -66,8 +66,8 @@ describe("storage round trip", () => {
   it("saves and loads", () => {
     const s = memoryStorage();
     const a = {
+      ...DEFAULT_APPEARANCE,
       theme: "paper",
-      custom: null,
       density: "spacious",
       motion: "reduced",
     } as const;
@@ -77,7 +77,7 @@ describe("storage round trip", () => {
 
   it("starts Hopr's look from the original profile's, so nothing changes", () => {
     const s = memoryStorage();
-    const a = { theme: "paper", custom: null, density: "compact", motion: "off" } as const;
+    const a = { ...DEFAULT_APPEARANCE, theme: "paper", density: "compact", motion: "off" } as const;
     setStorageScope("default");
     saveAppearance(a, s);
     expect(loadAppAppearance(s)).toEqual(a);
@@ -112,11 +112,26 @@ describe("storage round trip", () => {
 describe("applyAppearance", () => {
   it("sets theme attribute and density variable", () => {
     const el = document.createElement("div");
-    applyAppearance({ theme: "tide", custom: null, density: "compact", motion: "off" }, el);
+    applyAppearance(
+      { ...DEFAULT_APPEARANCE, theme: "tide", density: "compact", motion: "off" },
+      el,
+    );
     expect(el.dataset.theme).toBe("tide");
     expect(el.style.getPropertyValue("--bg")).toBe("oklch(0.16 0.015 225)");
     expect(el.style.getPropertyValue("--density")).toBe("0.8");
     expect(el.dataset.motion).toBe("off");
+  });
+});
+
+describe("activeSpec", () => {
+  it("shows the light or dark theme of the pair when it follows the system", () => {
+    const a = { ...DEFAULT_APPEARANCE, match: true, light: "paper", dark: "nord" } as const;
+    expect(activeSpec(a, true).id).toBe("nord");
+    expect(activeSpec(a, false).id).toBe("paper");
+    expect(activeSpec({ ...a, match: false, theme: "moss" }, false).id).toBe("moss");
+  });
+  it("raises contrast on any theme", () => {
+    expect(activeSpec({ ...DEFAULT_APPEARANCE, contrast: "high" }, true).contrast).toBe("high");
   });
 });
 

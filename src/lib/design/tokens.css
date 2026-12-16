@@ -1,7 +1,7 @@
 /*
  * Hopr design tokens. The ONLY place raw colors live (enforced by scripts/check-tokens.mjs).
  * Surfaces step up in OKLCH lightness: base -> raised -> overlay -> popover.
- * Theme colours come from themes.ts (set on the root at start-up); Ember here is the first paint.
+ * Theme colours come from themes.ts (set on the root at start-up); Hopr Dark here is the first paint.
  */
 
 :root {
@@ -9,16 +9,18 @@
   --radius: 8px;
   --radius-sm: calc(var(--radius) - 2px);
   --radius-lg: calc(var(--radius) + 4px);
-  --blur: 12px;
   /* Floating layers: toasts and banners, and drawers stacked over the page. */
-  --shadow-pop: 0 8px 24px rgb(0 0 0 / 0.35);
+  --shadow-pop:
+    0 0 0 0.5px rgb(0 0 0 / 0.3), 0 4px 10px rgb(0 0 0 / 0.16), 0 16px 40px rgb(0 0 0 / 0.28);
+  /* Behind dialogs. Dimming alone: blurring the whole window costs frames. */
+  --scrim: rgb(0 0 0 / 0.5);
   --shadow-drawer: -12px 0 32px rgb(0 0 0 / 0.35);
 
   /* Motion: one scale for the whole app (see the motion plan). Exits run ~30% shorter. */
-  --dur-instant: 90ms;
-  --dur-fast: 140ms;
-  --dur: 180ms;
-  --dur-slow: 240ms;
+  --dur-instant: 80ms;
+  --dur-fast: 120ms;
+  --dur: 160ms;
+  --dur-slow: 220ms;
   --dur-spring: 380ms;
   --dur-story: 600ms;
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -82,25 +84,26 @@
 
   --font-ui: "Geist Variable", system-ui, sans-serif;
   --font-mono: "Commit Mono", "Geist Mono Variable", ui-monospace, monospace;
-  --font-label: "Departure Mono", "Geist Mono Variable", ui-monospace, monospace;
+  --font-label: var(--font-ui);
 }
 
 :root {
-  --bg: oklch(0.165 0.006 60);
-  --surface-1: oklch(0.19 0.007 60);
-  --surface-2: oklch(0.215 0.008 60);
-  --surface-3: oklch(0.245 0.009 60);
-  --surface-4: oklch(0.275 0.01 60);
-  --border: oklch(1 0 0 / 0.08);
-  --border-strong: oklch(1 0 0 / 0.14);
-  --text: oklch(0.93 0.01 80);
-  --text-muted: oklch(0.74 0.012 75);
-  --text-faint: oklch(0.58 0.012 70);
-  --accent: oklch(0.78 0.15 70);
-  --accent-fg: oklch(0.2 0.02 60);
-  --success: oklch(0.78 0.16 145);
-  --warning: oklch(0.85 0.15 95);
-  --danger: oklch(0.66 0.19 28);
+  --bg: oklch(0.1779 0.0064 271.0422);
+  --surface-1: oklch(0.2529 0.0064 271.0422);
+  --surface-2: oklch(0.2879 0.0064 271.0422);
+  --surface-3: oklch(0.3079 0.0064 271.0422);
+  --surface-4: oklch(0.3429 0.0064 271.0422);
+  --border: oklch(1 0 0 / 0.09);
+  --border-strong: oklch(1 0 0 / 0.17);
+  --border-control: oklch(0.5029 0.0071 268.5456);
+  --text: oklch(0.937 0.0071 268.5456);
+  --text-muted: oklch(0.7572 0.0071 268.5456);
+  --text-faint: oklch(0.6754 0.0071 268.5456);
+  --accent: oklch(0.7448 0.132 258.854);
+  --accent-fg: oklch(0.2 0.0198 258.854);
+  --success: oklch(0.7862 0.1281 152.5428);
+  --warning: oklch(0.8462 0.1115 82.943);
+  --danger: oklch(0.7386 0.1608 16.7019);
   --scheme: dark;
 }
 

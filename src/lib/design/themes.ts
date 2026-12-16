@@ -14,6 +14,7 @@ export const TOKENS = [
   "surface-4",
   "border",
   "border-strong",
+  "border-control",
   "text",
   "text-muted",
   "text-faint",
@@ -27,6 +28,8 @@ export const TOKENS = [
 export type Token = (typeof TOKENS)[number];
 export type Tokens = Record<Token, string>;
 
+export type Contrast = "normal" | "high";
+
 export interface ThemeSpec {
   id: string;
   name: string;
@@ -36,6 +39,8 @@ export interface ThemeSpec {
   text: string;
   accent: string;
   ansi: Ansi16;
+  /** "high" pushes text and edges much further apart. */
+  contrast?: Contrast;
   /** Exact tokens that win over the computed ones (the original hand-tuned themes). */
   tokens?: Partial<Tokens>;
 }
@@ -86,9 +91,15 @@ const lch = (L: number, C: number, H: number, alpha?: number) =>
 const css = (hex: string) => lch(...hexToOklch(hex));
 
 /** Minimum contrast against the panels text sits on (WCAG 2 ratios). */
-const MIN = { text: 7, muted: 6, faint: 4.5, status: 3.5, accent: 3, onAccent: 4.5 } as const;
-/** How far each panel layer must stand out from the page (dark: lighter, light: deeper). */
-const PANEL_STEP = [1.1, 1.2, 1.32, 1.45] as const;
+const FLOORS = {
+  normal: { text: 7, muted: 6, faint: 4.5, status: 4.5, accent: 3, onAccent: 4.5, control: 2.2 },
+  high: { text: 14, muted: 10, faint: 7.5, status: 7, accent: 7, onAccent: 7, control: 4.5 },
+} as const;
+const MIN = FLOORS.normal;
+/** How far each layer must stand out from the page: the frame around it, cards, floating
+ *  panels, and what is highlighted on them. The first step is the one that separates
+ *  navigation from content, so it is a clear one. */
+const PANEL_STEP = { dark: [1.18, 1.3, 1.42, 1.62], light: [1.11, 1.2] } as const;
 
 /**
  * Move a colour's lightness away from `against` (towards light on dark themes, towards dark on
@@ -113,24 +124,31 @@ export function themeTokens(spec: ThemeSpec): Tokens {
   const clampL = (v: number) => Math.min(1, Math.max(0, v));
   // Panels step away from the page by at least a visible amount: on near-black a fixed
   // lightness step is invisible, so each layer is pushed until it reaches its contrast step.
+  // On light themes floating panels are the lightest thing; what is highlighted on them is deeper.
   const surfaceL = dark
-    ? [1, 2, 3, 4].map((i) =>
-        readable(clampL(L + 0.025 * i), C, H, spec.bg, PANEL_STEP[i - 1] as number, true),
+    ? PANEL_STEP.dark.map((step, i) =>
+        readable(clampL(L + 0.025 * (i + 1)), C, H, spec.bg, step, true),
       )
-    : [-0.025, -0.05, 0.015, 0.03].map((d) => clampL(L + d));
+    : [
+        ...PANEL_STEP.light.map((step) => readable(L, C, H, spec.bg, step, false)),
+        clampL(L + 0.02),
+        readable(L, C, H, spec.bg, 1.14, false),
+      ];
   const surface = surfaceL.map((l) => lch(l, C, H));
   // Text is checked against the panel it usually sits on (cards, menus), not just the page.
-  const panel = oklchToHex(surfaceL[1] as number, C, H);
+  const panel = oklchToHex(surfaceL[dark ? 2 : 1] as number, C, H);
+  const min = FLOORS[spec.contrast ?? "normal"];
+  const high = spec.contrast === "high";
   const page = spec.bg;
-  const legible = (l: number, c: number, h: number, min: number, against = panel) =>
-    lch(readable(l, c, h, against, min, dark), c, h);
-  const tL = readable(tL0, tC, tH, panel, MIN.text, dark);
+  const legible = (l: number, c: number, h: number, floor: number, against = panel) =>
+    lch(readable(l, c, h, against, floor, dark), c, h);
+  const tL = readable(tL0, tC, tH, panel, min.text, dark);
   const status = (hex: string) => {
     const [l, c, h] = hexToOklch(hex);
-    return legible(l, c, h, MIN.status);
+    return legible(l, c, h, min.status);
   };
   // The accent shows as text and as a fill; it must stand out from the page and carry text.
-  let aL = readable(aL0, aC, aH, page, MIN.accent, dark);
+  let aL = readable(aL0, aC, aH, page, min.accent, dark);
   const ink = { l: 0.2, c: aC * 0.15 };
   const paperInk = { l: 0.98, c: 0.01 };
   const onAccent = (l: number) => {
@@ -144,7 +162,7 @@ export function themeTokens(spec: ThemeSpec): Tokens {
   // Still weak: move the accent away from its text colour until the label reads.
   for (
     let i = 0;
-    i < 100 && contrast(oklchToHex(aL, aC, aH), oklchToHex(fgInk.l, fgInk.c, aH)) < MIN.onAccent;
+    i < 100 && contrast(oklchToHex(aL, aC, aH), oklchToHex(fgInk.l, fgInk.c, aH)) < min.onAccent;
     i++
   ) {
     aL = fgInk === ink ? Math.min(1, aL + 0.005) : Math.max(0, aL - 0.005);
@@ -157,11 +175,15 @@ export function themeTokens(spec: ThemeSpec): Tokens {
     "surface-2": surface[1] as string,
     "surface-3": surface[2] as string,
     "surface-4": surface[3] as string,
-    border: dark ? "oklch(1 0 0 / 0.1)" : lch(0.2, 0.02, H, 0.13),
-    "border-strong": dark ? "oklch(1 0 0 / 0.18)" : lch(0.2, 0.02, H, 0.22),
+    border: dark ? `oklch(1 0 0 / ${high ? 0.4 : 0.09})` : lch(0.2, 0.02, H, high ? 0.55 : 0.12),
+    "border-strong": dark
+      ? `oklch(1 0 0 / ${high ? 0.6 : 0.17})`
+      : lch(0.2, 0.02, H, high ? 0.7 : 0.22),
+    // Edges you need to see to use something: fields, boxes, switches.
+    "border-control": legible(L, Math.min(tC, 0.02), tH, min.control),
     text: lch(tL, tC, tH),
-    "text-muted": legible(L + (tL - L) * 0.75, tC, tH, MIN.muted),
-    "text-faint": legible(L + (tL - L) * 0.55, tC, tH, MIN.faint),
+    "text-muted": legible(L + (tL - L) * 0.75, tC, tH, min.muted),
+    "text-faint": legible(L + (tL - L) * 0.55, tC, tH, min.faint),
     accent: lch(aL, aC, aH),
     "accent-fg": fg,
     success: status(spec.ansi.green),
@@ -169,7 +191,8 @@ export function themeTokens(spec: ThemeSpec): Tokens {
     danger: status(spec.ansi.red),
     scheme: dark ? "dark" : "light",
   };
-  return { ...computed, ...spec.tokens };
+  // Hand-tuned values are for normal contrast.
+  return high ? computed : { ...computed, ...spec.tokens };
 }
 
 /** Inline CSS variables for a theme: the window root, or a preview card. */
@@ -288,7 +311,7 @@ export const PROFILE_COLORS = [
 
 /** A profile's saved colours as a theme (the picker draws each profile in its own look). */
 export function lookSpec(look: { bg: string; text: string; accent: string } | null): ThemeSpec {
-  const base = builtIn("ember");
+  const base = builtIn("hopr-dark");
   if (!look) return base;
   return {
     ...base,

@@ -7,6 +7,7 @@ import {
   parseCustom,
   THEMES,
   TOKENS,
+  type Token,
   terminalBackground,
   terminalColors,
   themeSpec,
@@ -52,8 +53,9 @@ describe("computed tokens", () => {
 
   it("takes status colours from the terminal palette", () => {
     const spec = themeSpec("gruvbox-material", null);
-    const [L] = hexToOklch(spec.ansi.red);
-    expect(themeTokens(spec).danger.startsWith(`oklch(${Number(L.toFixed(4))} `)).toBe(true);
+    // The same hue; its lightness may move to stay readable.
+    const [, , H] = hexToOklch(spec.ansi.red);
+    expect(themeTokens(spec).danger.endsWith(` ${Number(H.toFixed(4))})`)).toBe(true);
   });
 });
 
@@ -67,6 +69,34 @@ describe("terminal colours", () => {
     expect(c.ansi.red).toMatch(/^#[0-9a-f]{6}$/);
     expect(c.faint).toMatch(/^#[0-9a-f]{6}$/);
   });
+});
+
+describe("the interface reads in every theme", () => {
+  const hex = (css: string) => {
+    const [, L, C, H] = /^oklch\(([\d.]+) ([\d.]+) ([\d.]+)\)$/.exec(css) ?? [];
+    return oklchToHex(Number(L), Number(C), Number(H));
+  };
+  for (const base of THEMES) {
+    for (const th of [base, { ...base, contrast: "high" as const }]) {
+      it(`${th.name}${th === base ? "" : ", high contrast"}`, () => {
+        const t = themeTokens(th);
+        const on = (a: Token, b: Token) => contrast(hex(t[a]), hex(t[b]));
+        const high = "contrast" in th && th.contrast === "high";
+        // Navigation is clearly a different layer from the page.
+        expect(on("surface-1", "bg")).toBeGreaterThan(1.09);
+        for (const layer of ["bg", "surface-1", "surface-2", "surface-3"] as const) {
+          expect(on("text", layer), `text on ${layer}`).toBeGreaterThan(high ? 8 : 5.5);
+          expect(on("text-muted", layer), `muted on ${layer}`).toBeGreaterThan(high ? 8 : 4.9);
+          expect(on("text-faint", layer), `faint on ${layer}`).toBeGreaterThan(high ? 6.5 : 4.4);
+          expect(on("danger", layer), `danger on ${layer}`).toBeGreaterThan(high ? 6 : 3.6);
+          expect(on("border-control", layer), `control on ${layer}`).toBeGreaterThan(
+            high ? 4 : 1.9,
+          );
+        }
+        expect(on("accent-fg", "accent")).toBeGreaterThanOrEqual(4.45);
+      });
+    }
+  }
 });
 
 describe("terminal text reads in every theme", () => {
@@ -97,8 +127,8 @@ describe("custom themes", () => {
     expect(terminalColors(spec).cursor).toBe("#ff0080");
   });
 
-  it("fall back to Ember when the custom colours are missing", () => {
-    expect(themeSpec("custom", null).id).toBe("ember");
+  it("fall back to Hopr Dark when the custom colours are missing", () => {
+    expect(themeSpec("custom", null).id).toBe("hopr-dark");
   });
 
   it("parse only complete, valid colours", () => {

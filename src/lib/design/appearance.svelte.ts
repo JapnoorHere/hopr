@@ -3,6 +3,7 @@ import { setThemedWindowIcon } from "$lib/icons/window-icon";
 import { inTauri } from "$lib/ipc";
 import {
   type Appearance,
+  activeSpec,
   applyAppearance,
   loadAppAppearance,
   loadAppearance,
@@ -10,8 +11,9 @@ import {
   saveAppAppearance,
   saveAppearance,
   setProfileOwn,
+  systemPrefersDark,
 } from "./theme";
-import { themeSpec, themeTokens } from "./themes";
+import { themeTokens } from "./themes";
 
 /** Whose look Settings is changing: Hopr's, or the open profile's. */
 export type LookTarget = "app" | "profile";
@@ -33,13 +35,15 @@ class AppearanceStore {
   appOnly = $state(false);
   /** Whose look Settings is changing (the window previews it). */
   editing = $state<LookTarget>("app");
+  /** The system is in dark mode (for looks that follow it). */
+  systemDark = $state(systemPrefersDark());
   /** The theme in use, and its tokens: computed, so readers never wait on the DOM. */
-  spec = $derived(themeSpec(this.current.theme, this.current.custom));
+  spec = $derived(activeSpec(this.current, this.systemDark));
   tokens = $derived(themeTokens(this.spec));
   /** Hopr's theme (the "Same as Hopr" card shows it). */
-  appSpec = $derived(themeSpec(this.app.theme, this.app.custom));
+  appSpec = $derived(activeSpec(this.app, this.systemDark));
   /** The open profile's theme (its picker tile shows it). */
-  profileSpec = $derived(themeSpec(this.profile.theme, this.profile.custom));
+  profileSpec = $derived(activeSpec(this.profile, this.systemDark));
   /** Changes go to Hopr's look (else to this profile's own). */
   editsApp = $derived(this.appOnly || this.editing === "app");
 
@@ -53,6 +57,10 @@ class AppearanceStore {
       globalThis
         .matchMedia?.("(prefers-reduced-motion: reduce)")
         .addEventListener("change", () => applyAppearance(this.current));
+      globalThis.matchMedia?.("(prefers-color-scheme: dark)").addEventListener("change", (e) => {
+        this.systemDark = e.matches;
+        if (this.current.match) this.#show(this.current, true);
+      });
     } catch {
       // No matchMedia (tests): the setting is read once.
     }
@@ -106,8 +114,7 @@ class AppearanceStore {
     this.#show(next);
   }
 
-  #show(next: Appearance) {
-    const themeChanged = next.theme !== this.current.theme;
+  #show(next: Appearance, themeChanged = next.theme !== this.current.theme) {
     this.current = next;
     const apply = () => applyAppearance(this.current);
     // A new theme cross-fades the whole window instead of flashing (View Transitions).
@@ -128,6 +135,13 @@ class AppearanceStore {
     if (!inTauri) return;
     try {
       const win = getCurrentWindow();
+      // Following the system: hand the choice back to it, and hear when it changes.
+      if (this.current.match) {
+        await win.setTheme(null);
+        this.systemDark = systemPrefersDark();
+        applyAppearance(this.current);
+        return;
+      }
       const dark = this.tokens.scheme !== "light";
       await win.setTheme(dark ? "dark" : "light");
     } catch {

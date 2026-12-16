@@ -21,17 +21,31 @@ import {
   type ThemeSpec,
   themeStyle,
 } from "$lib/design/themes";
+import Segmented from "$lib/ui/Segmented.svelte";
 import { toast } from "$lib/ui/toast.svelte";
 
 const DARK = THEMES.filter((th) => isDark(th));
 const LIGHT = THEMES.filter((th) => !isDark(th));
 const cur = $derived(appearance.current);
 /** The theme the custom one starts from when there is none yet. */
-const startId = $derived<ThemeId>(isThemeId(cur.theme) ? cur.theme : "ember");
+const startId = $derived<ThemeId>(isThemeId(cur.theme) ? cur.theme : "hopr-dark");
 const custom = $derived<CustomTheme>(cur.custom ?? customFrom(startId));
-const editing = $derived(cur.theme === "custom");
+const editing = $derived(cur.theme === "custom" && !cur.match);
 /** A theme card can be the chosen one (not while the profile follows Hopr's: that card is). */
 const chosen = $derived(appearance.editsApp || appearance.own);
+
+/** Pick a card: the theme itself, or the light or dark one of the pair that follows the system. */
+function pick(th: (typeof THEMES)[number]) {
+  if (!cur.match) appearance.update({ theme: th.id });
+  else appearance.update(isDark(th) ? { dark: th.id } : { light: th.id });
+}
+const picked = (th: (typeof THEMES)[number]) =>
+  chosen && th.id === (cur.match ? (isDark(th) ? cur.dark : cur.light) : cur.theme);
+
+const CONTRASTS = [
+  { id: "normal", label: "Normal" },
+  { id: "high", label: "High" },
+] as const;
 
 const INTERFACE = [
   { key: "bg", label: "Background" },
@@ -113,8 +127,24 @@ const dots = (s: ThemeSpec) => [
 {/snippet}
 
 <div class="group">
-  <h3 class="label-caps mb-1 text-faint">Theme</h3>
+  <h3 class="section-label mb-1 text-faint">Theme</h3>
   <p class="mb-3 text-xs text-muted">Colours the whole app and every terminal.</p>
+  <div class="mb-4 flex flex-col gap-1">
+    <label class="switch-row">
+      <span class="min-w-0">
+        <span class="block text-sm text-fg">Match the system</span>
+        <span class="block text-xs text-muted">Switch between a light and a dark theme with your computer.</span>
+      </span>
+      <input type="checkbox" role="switch" checked={cur.match} onchange={(e) => appearance.update({ match: e.currentTarget.checked })} />
+    </label>
+    <div class="switch-row">
+      <span class="min-w-0">
+        <span class="block text-sm text-fg">Contrast</span>
+        <span class="block text-xs text-muted">High makes text and edges of any theme stand out more.</span>
+      </span>
+      <Segmented label="Contrast" compact options={CONTRASTS} value={cur.contrast} onchange={(contrast) => appearance.update({ contrast })} />
+    </div>
+  </div>
   <div role="radiogroup" aria-label="Theme" class="flex flex-col gap-3">
     {#if !appearance.editsApp}
       <!-- The profile's theme: following Hopr's is a choice like any other. -->
@@ -130,18 +160,18 @@ const dots = (s: ThemeSpec) => [
       </div>
     {/if}
     <div>
-      <p class="sub">Dark</p>
+      <p class="sub">{cur.match ? "When the system is dark" : "Dark"}</p>
       <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {#each DARK as th (th.id)}
-          {@render card(th, chosen && cur.theme === th.id, () => appearance.update({ theme: th.id }))}
+          {@render card(th, picked(th), () => pick(th))}
         {/each}
       </div>
     </div>
     <div>
-      <p class="sub">Light</p>
+      <p class="sub">{cur.match ? "When the system is light" : "Light"}</p>
       <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {#each LIGHT as th (th.id)}
-          {@render card(th, chosen && cur.theme === th.id, () => appearance.update({ theme: th.id }))}
+          {@render card(th, picked(th), () => pick(th))}
         {/each}
       </div>
     </div>
@@ -165,7 +195,7 @@ const dots = (s: ThemeSpec) => [
 {#if editing}
   <div class="group">
     <div class="mb-3 flex flex-wrap items-center gap-2">
-      <h3 class="label-caps flex-1 text-faint">Custom theme</h3>
+      <h3 class="section-label flex-1 text-faint">Custom theme</h3>
       <button type="button" class="btn-ghost" onclick={copyJson}><Copy size={14} /> Copy JSON</button>
       <button type="button" class="btn-ghost" onclick={pasteJson}><ClipboardText size={14} /> Paste JSON</button>
     </div>
@@ -234,7 +264,7 @@ const dots = (s: ThemeSpec) => [
                   value={custom.ansi[k]}
                   oninput={(e) => setAnsi(k, (e.currentTarget as HTMLInputElement).value)}
                 />
-                <span class="text-[10.5px] text-faint">{ANSI_NAMES[i]}</span>
+                <span class="text-xs text-faint">{ANSI_NAMES[i]}</span>
               </label>
             {/each}
           {/each}
@@ -247,7 +277,7 @@ const dots = (s: ThemeSpec) => [
 <style>
   .sub {
     margin-bottom: 6px;
-    font-size: 11.5px;
+    font-size: 12px;
     color: var(--text-muted);
   }
   .card {
@@ -350,7 +380,7 @@ const dots = (s: ThemeSpec) => [
   }
   .row-label {
     padding-right: 6px;
-    font-size: 11.5px;
+    font-size: 12px;
     color: var(--text-muted);
   }
   .ansi-cell {
