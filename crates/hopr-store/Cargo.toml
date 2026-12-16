@@ -4,6 +4,7 @@ description = "Hopr persistence: SQLite via sqlx, migrations, repositories (secr
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+publish = false
 
 [dependencies]
 hopr-core.workspace = true

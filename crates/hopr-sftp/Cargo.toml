@@ -4,6 +4,7 @@ description = "Hopr SFTP: browsing, file operations and resumable transfers over
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+publish = false
 
 [features]
 # A local-filesystem SFTP server, for tests and hopr-devsshd. Never part of the app.

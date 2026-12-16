@@ -4,6 +4,7 @@ description = "Hopr desktop app (thin Tauri glue)"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+publish = false
 
 [lib]
 name = "hopr_lib"

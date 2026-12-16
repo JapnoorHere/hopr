@@ -4,6 +4,7 @@ description = "Hopr SSH transport: russh-based session actor, auth, host keys, k
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+publish = false
 
 [dependencies]
 data-encoding = "2"

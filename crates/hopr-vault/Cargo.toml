@@ -4,6 +4,7 @@ description = "Hopr vault: Argon2id-derived KEK wrapping a random DEK, XChaCha20
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+publish = false
 
 [dependencies]
 argon2 = "0.5"

@@ -4,6 +4,7 @@ description = "Hopr local terminals: PTY session actor and shell detection"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+publish = false
 
 [dependencies]
 hopr-core.workspace = true

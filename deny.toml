@@ -4,6 +4,19 @@ all-features = true
 [advisories]
 version = 2
 yanked = "deny"
+# Checked on 2026-12-23: Hopr isn't exposed to these, and no compatible fix exists yet.
+# Look at each again when the crate named in its reason has a new release.
+ignore = [
+  { id = "RUSTSEC-2023-0071", reason = "rsa timing: no fixed release. Hopr signs logins with the user's own key on their computer, and offers Ed25519 first" },
+  { id = "RUSTSEC-2026-0495", reason = "russh agent *server*: Hopr only talks to an agent as a client. Fixed in russh 0.65" },
+  { id = "RUSTSEC-2026-0459", reason = "SQLite with a crafted -wal file beside the database: Hopr only opens its own. Needs sqlx 0.9" },
+  { id = "RUSTSEC-2026-0367", reason = "zip, through tauri-plugin-updater: only unpacks updates whose signature was verified" },
+  { id = "RUSTSEC-2026-0368", reason = "zip, as above" },
+  { id = "RUSTSEC-2026-0369", reason = "zip, as above" },
+  { id = "RUSTSEC-2026-0429", reason = "zip, as above" },
+  { id = "RUSTSEC-2026-0545", reason = "zip, as above" },
+  { id = "RUSTSEC-2026-0548", reason = "zip, as above" },
+]
 
 [licenses]
 version = 2
