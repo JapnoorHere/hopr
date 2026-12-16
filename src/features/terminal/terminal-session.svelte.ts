@@ -15,12 +15,13 @@ import {
   type RawBytes,
   type SessionState,
 } from "$lib/ipc";
+import { prefs } from "./prefs.svelte";
 
 /** What a tab connects to. Never holds secrets. */
 export type TabTarget =
   | { kind: "host"; hostId: string; label: string; environment: Environment; trail: string[] }
   | { kind: "quick"; host: string; port: number; username: string }
-  | { kind: "local"; shellId: string; label: string };
+  | { kind: "local"; shellId: string; label: string /** Folder to start in. */; cwd?: string };
 
 /** Prefill for the quick-connect form. */
 export interface QuickDraft {
@@ -120,6 +121,12 @@ export class TerminalSession {
   #adopted: Adopted | null = null;
   /** Working directory reported by the shell (OSC 7). */
   cwd = $state<string | null>(null);
+  /** Title set by the program in it (OSC 0/2), cleaned up for a tab. */
+  title = $state<string | null>(null);
+  /** The command running now, when the shell reports commands. */
+  running = $state<string | null>(null);
+  /** A full-screen program (vim, htop) has the terminal. */
+  fullScreen = $state(false);
   /** The shell sends shell-integration marks (OSC 133). */
   integrated = $state(false);
   /** Recording file name while recording. */
@@ -141,6 +148,12 @@ export class TerminalSession {
 
   get label(): string {
     return this.target.kind === "quick" ? this.target.host : this.target.label;
+  }
+
+  /** This target again, in the folder the shell is in now (a split, a duplicate). */
+  get here(): TabTarget {
+    const t = this.target;
+    return t.kind === "local" && this.cwd ? { ...t, cwd: this.cwd } : t;
   }
 
   /** Hops after the origin, outermost first (the jump chain for saved hosts). */
@@ -176,7 +189,12 @@ export class TerminalSession {
       case "host":
         return { kind: "host", hostId: t.hostId };
       case "local":
-        return { kind: "local", shellId: t.shellId };
+        return {
+          kind: "local",
+          shellId: t.shellId,
+          cwd: t.cwd ?? null,
+          integrate: prefs.current.shellIntegration,
+        };
       case "quick":
         return {
           kind: "quick",

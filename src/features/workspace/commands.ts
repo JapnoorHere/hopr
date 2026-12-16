@@ -10,6 +10,7 @@ import { palette } from "$features/palette/palette-state.svelte";
 import { files } from "$features/sftp/files.svelte";
 import { layout } from "$features/shell/layout.svelte";
 import { shell } from "$features/shell/shell.state.svelte";
+import { closing } from "$features/terminal/closing.svelte";
 import { prefs } from "$features/terminal/prefs.svelte";
 import { sessions } from "$features/terminal/session.svelte";
 import { SHELL_NAMES, type ShellKind, SNIPPETS } from "$features/terminal/shellint";
@@ -270,7 +271,7 @@ export function registerAppCommands(): () => void {
       when: hasTab,
       run: () => {
         const s = sessions.active;
-        if (s) sessions.open(s.target);
+        if (s) sessions.open(s.here);
       },
     },
     {
@@ -301,7 +302,7 @@ export function registerAppCommands(): () => void {
       when: hasTab,
       run: () => {
         const s = sessions.active;
-        if (s) void sessions.close(s);
+        if (s) void closing.pane(s);
       },
     },
     {
@@ -311,7 +312,7 @@ export function registerAppCommands(): () => void {
       when: hasTab,
       run: () => {
         const t = sessions.activeTab;
-        if (t) void sessions.closeTab(t);
+        if (t) void closing.tab(t);
       },
     },
     {

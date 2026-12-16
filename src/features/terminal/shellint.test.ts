@@ -1,7 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { CommandTracker, parse133, parse633, parseOsc7, SNIPPETS, unescape633 } from "./shellint";
+import {
+  CommandTracker,
+  parse133,
+  parse633,
+  parseOsc7,
+  parseOsc9,
+  SNIPPETS,
+  unescape633,
+} from "./shellint";
 
 describe("shell integration parsing", () => {
+  it("reads the folder Windows shells report (OSC 9;9)", () => {
+    expect(parseOsc9("9;C:\\Users\\me")).toBe("C:/Users/me");
+    expect(parseOsc9('9;"D:\\a b"')).toBe("D:/a b");
+    expect(parseOsc9("4;1;50")).toBeNull();
+  });
   it("reads OSC 133 marks", () => {
     expect(parse133("A")).toEqual({ kind: "prompt" });
     expect(parse133("A;cl=m;aid=3")).toEqual({ kind: "prompt" });

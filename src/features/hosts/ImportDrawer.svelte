@@ -23,6 +23,8 @@ let error = $state<string | null>(null);
 let busy = $state(false);
 let summary = $state<ImportSummary | null>(null);
 
+let noConfig = $state(false);
+
 function fail(message: string) {
   error = message;
   toast.error(message);
@@ -40,7 +42,8 @@ $effect(() => {
 async function load() {
   const res = wrap(await commands.importSshConfigPreview());
   if (!res.ok) {
-    fail(res.error.message);
+    // Not having an OpenSSH config is normal: the section says so, no alarm.
+    noConfig = true;
     return;
   }
   preview = res.data;
@@ -161,6 +164,9 @@ function describe(s: ImportSummary): string {
 <Drawer title={t("import.title")} onclose={() => shell.close()}>
   <section class="pt-2">
     <h3 class="label-caps mb-1 text-faint">{t("import.fromConfig")}</h3>
+    {#if noConfig}
+      <p class="text-sm text-muted">No OpenSSH config on this computer. Nothing to bring over here.</p>
+    {/if}
     {#if preview}
       {#if preview.hosts.length}
         <div class="flex flex-col gap-1">

@@ -230,6 +230,18 @@ class FilesStore {
     await this.#queue((policy) => commands.transfersUpload(host, localPaths, remoteDir, policy));
   }
 
+  /** Upload to a host that may not be the one shown: `dir`, or its home folder. */
+  async sendTo(host: string, localPaths: string[], dir: string | null) {
+    const open = wrap(await commands.sftpOpen(host));
+    if (!open.ok) {
+      this.flash(open.error.message, "error");
+      return;
+    }
+    const to = dir ?? open.data;
+    await this.#queue((policy) => commands.transfersUpload(host, localPaths, to, policy));
+    if (host === this.hostId && to === this.cwd) await this.refresh();
+  }
+
   async showPreview(entry: RemoteEntry) {
     if (!this.hostId) return;
     const res = wrap(await commands.sftpPreview(this.hostId, entry.path));

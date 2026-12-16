@@ -1,6 +1,8 @@
 <script lang="ts">
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { CaretDown, GearSix, LockSimple, Plus } from "phosphor-svelte";
+import CloseGuard from "$features/terminal/CloseGuard.svelte";
+import { closing } from "$features/terminal/closing.svelte";
 import { sessions } from "$features/terminal/session.svelte";
 import TabStrip from "$features/terminal/TabStrip.svelte";
 import { vault } from "$features/vault/vault.svelte";
@@ -56,8 +58,10 @@ $effect(() => {
     })
     .then((u) => unlisten.push(u));
   void win
-    .onCloseRequested((event) => {
-      if (sessions.tabs.some((tab) => tab.moving)) event.preventDefault();
+    .onCloseRequested(async (event) => {
+      event.preventDefault();
+      if (sessions.tabs.some((tab) => tab.moving)) return;
+      if (await closing.allowed(sessions.list)) await win.destroy();
     })
     .then((u) => unlisten.push(u));
   let disposed = false;
@@ -131,6 +135,7 @@ const terminalFullscreen = $derived(
 
 <svelte:window {onkeydown} />
 <Toaster />
+<CloseGuard />
 
 {#snippet newTab()}
   <div class="mb-1 ml-1 flex shrink-0 items-center">

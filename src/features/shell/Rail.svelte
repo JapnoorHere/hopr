@@ -118,7 +118,7 @@ $effect(() => {
     label={t("rail.hosts")}
     shortcut="Ctrl+Shift+N"
     {tip}
-    active={sessions.activeKey === null}
+    active={sessions.selectedTab?.isHome ?? true}
     onclick={() => sessions.showHome()}
   >
     <HardDrives size={18} weight="light" />

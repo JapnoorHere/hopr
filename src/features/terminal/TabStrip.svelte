@@ -29,6 +29,7 @@ function ringing(node: HTMLElement, _at: number) {
 
 import { type Snippet, tick } from "svelte";
 import IconButton from "$lib/ui/IconButton.svelte";
+import { closing } from "./closing.svelte";
 import { NativeTabDrag } from "./native-tab-drag";
 import { sessions, type Tab } from "./session.svelte";
 import { describeState } from "./state";
@@ -50,7 +51,7 @@ let { tearOff = true, acceptDrop = true, newTab }: Props = $props();
 function middleClose(e: MouseEvent, tab: (typeof sessions.tabs)[number]) {
   if (e.button !== 1) return;
   e.preventDefault();
-  void sessions.closeTab(tab);
+  void closing.tab(tab);
 }
 
 let strip: HTMLDivElement | undefined = $state();
@@ -226,10 +227,10 @@ function grow(node: HTMLElement, { out = false } = {}): TransitionConfig {
 <div class="tab-scroll flex min-w-0 items-center gap-1" role="tablist" aria-label="Tabs" bind:this={strip}>
   {#each sessions.tabs as tab (tab.key)}
     {@const s = sessions.session(tab.focused)}
-    {@const label = s?.label ?? "New Tab"}
+    {@const label = s?.title ?? s?.label ?? "New tab"}
     {@const count = sessions.panesOf(tab).length}
     {@const info = s ? describeState(s.state) : null}
-    {@const parts = s ? crumbs([s.origin, ...s.hops]) : [label]}
+    {@const parts = s && !s.title ? crumbs([s.origin, ...s.hops]) : [label]}
     {@const active = tab.key === sessions.activeKey}
     <div
       class="tab"
@@ -296,7 +297,7 @@ function grow(node: HTMLElement, { out = false } = {}): TransitionConfig {
           <ArrowSquareOut size={12} />
         </button>
       {/if}
-      <button type="button" class="close" aria-label="Close {label}" disabled={tab.moving} onclick={() => sessions.closeTab(tab)}>
+      <button type="button" class="close" aria-label="Close {label}" disabled={tab.moving} onclick={() => closing.tab(tab)}>
         <X size={12} />
       </button>
     </div>

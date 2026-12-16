@@ -20,6 +20,7 @@ import { commands, inTauri, type WindowEntry } from "$lib/ipc";
 import { blurFade, sink } from "$lib/motion";
 import { formatShortcut } from "$lib/platform";
 import { shortcuts } from "$lib/shortcuts";
+import { closing } from "./closing.svelte";
 import { sessions, type Tab } from "./session.svelte";
 
 interface Props {
@@ -180,12 +181,12 @@ function title(w: WindowEntry): string {
     {/if}
   {/if}
   <hr class="menu-sep" />
-  {@render item("Close", X, () => sessions.closeTab(tab))}
+  {@render item("Close", X, () => closing.tab(tab))}
   {#if others}
-    {@render item("Close other tabs", null, () => sessions.closeOthers(tab))}
+    {@render item("Close other tabs", null, () => closing.others(tab))}
   {/if}
   {#if right}
-    {@render item("Close tabs to the right", null, () => sessions.closeRight(tab))}
+    {@render item("Close tabs to the right", null, () => closing.right(tab))}
   {/if}
 </div>
 

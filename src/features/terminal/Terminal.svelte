@@ -13,7 +13,7 @@ import { readClipboard } from "$lib/clipboard";
 import { appearance } from "$lib/design/appearance.svelte";
 import { searchHighlight } from "$lib/design/highlight";
 import { INVISIBLE, terminalTheme } from "$lib/design/palettes";
-import { terminalColors } from "$lib/design/themes";
+import { isDark, terminalColors } from "$lib/design/themes";
 import { inTauri } from "$lib/ipc";
 import { isMac, motionLevel } from "$lib/platform";
 import { shortcuts } from "$lib/shortcuts";
@@ -26,7 +26,9 @@ import { checkPaste, smartKey } from "./paste";
 import { decodeOsc52, type TerminalPrefs } from "./prefs";
 import { prefs } from "./prefs.svelte";
 import SearchBar from "./SearchBar.svelte";
+import TerminalDrop from "./TerminalDrop.svelte";
 import type { TerminalSession } from "./terminal-session.svelte";
+import { cleanTitle } from "./title";
 
 let {
   session,
@@ -65,6 +67,8 @@ function options(p: TerminalPrefs): ITerminalOptions {
     cursorStyle: p.cursorStyle,
     cursorBlink: p.cursorBlink,
     scrollback: p.scrollback,
+    // Programs pick colours for a black or a white screen; on light themes most need more help.
+    minimumContrastRatio: p.minContrast || (isDark(appearance.spec) ? 3 : 4.5),
     // Matte look: bold stays its colour, an unfocused pane shows a hollow cursor.
     drawBoldTextInBrightColors: false,
     cursorInactiveStyle: "outline",
@@ -141,11 +145,19 @@ $effect(() => {
   return () => clearTimeout(timer);
 });
 
+/** Whether pasting this needs a yes: several lines would each run, unless the program said it
+ *  tells pasted text from typed text (bracketed paste). */
+function pasteNeedsOk(text: string): { lines: number } | null {
+  const check = checkPaste(text);
+  const safe = term?.modes.bracketedPasteMode && session.environment !== "prod";
+  return check.confirm && prefs.current.confirmPaste && !safe ? check : null;
+}
+
 /** Capture-phase paste guard: runs before xterm's own textarea handler. */
 function onPaste(e: ClipboardEvent) {
   const text = e.clipboardData?.getData("text/plain") ?? "";
-  const check = checkPaste(text);
-  if (!check.confirm || !prefs.current.confirmPaste) return;
+  const check = pasteNeedsOk(text);
+  if (!check) return;
   e.preventDefault();
   e.stopPropagation();
   pendingPaste = { text, lines: check.lines };
@@ -154,8 +166,8 @@ function onPaste(e: ClipboardEvent) {
 async function pasteFromClipboard() {
   const text = await readClipboard();
   if (!text) return;
-  const check = checkPaste(text);
-  if (check.confirm && prefs.current.confirmPaste) pendingPaste = { text, lines: check.lines };
+  const check = pasteNeedsOk(text);
+  if (check) pendingPaste = { text, lines: check.lines };
   else term?.paste(text);
 }
 
@@ -208,6 +220,16 @@ function onZoomWheel(e: WheelEvent) {
   }
 }
 
+/** The link under the pointer: named links (OSC 8) can hide where they go, so it is shown. */
+let link = $state<{ uri: string; x: number; y: number } | null>(null);
+function hoverLink(e: MouseEvent, uri: string) {
+  const r = host.getBoundingClientRect();
+  link = { uri, x: e.clientX - r.left, y: e.clientY - r.top };
+}
+const leaveLink = () => {
+  link = null;
+};
+
 function openLink(event: MouseEvent, uri: string) {
   // Links open on Ctrl/Cmd+click only, so plain clicks still select text.
   if (!(isMac ? event.metaKey : event.ctrlKey)) return;
@@ -253,6 +275,7 @@ $effect(() => {
 
     const t = new Terminal({
       ...options(p),
+      linkHandler: { activate: openLink, hover: hoverLink, leave: leaveLink },
       allowProposedApi: true,
       macOptionIsMeta: true,
       theme: xtermTheme(prefs.current),
@@ -263,7 +286,7 @@ $effect(() => {
     t.loadAddon(fit);
     t.loadAddon(serializer);
     t.loadAddon(new Unicode11Addon());
-    t.loadAddon(new WebLinksAddon(openLink));
+    t.loadAddon(new WebLinksAddon(openLink, { hover: hoverLink, leave: leaveLink }));
     t.unicode.activeVersion = "11";
     t.open(host);
     // App shortcuts (registry) go to the app, not the shell.
@@ -297,6 +320,12 @@ $effect(() => {
         session.jumpPrompt(e.key === "ArrowUp" ? -1 : 1);
         return false;
       }
+      // xterm sends nothing for Ctrl+/ (undo in readline, comment in vim).
+      if (e.type === "keydown" && e.ctrlKey && !e.altKey && !e.shiftKey && e.key === "/") {
+        e.preventDefault();
+        t.input("\x1f");
+        return false;
+      }
       const smart = smartKey(e, prefs.current.smartCopyPaste, t.hasSelection());
       if (smart) {
         e.preventDefault();
@@ -310,6 +339,11 @@ $effect(() => {
     // Ctrl + wheel, and a touchpad pinch (which arrives as Ctrl + wheel), zoom this text.
     host.addEventListener("wheel", onZoomWheel, { capture: true, passive: false });
     host.addEventListener("contextmenu", (e) => {
+      // The program uses the mouse (vim, htop): the click is its own. Shift asks for ours.
+      if (t.modes.mouseTrackingMode !== "none" && !e.shiftKey) {
+        e.preventDefault();
+        return;
+      }
       if (!prefs.current.rightClickCopyPaste) return;
       e.preventDefault();
       if (!copySelection()) void pasteFromClipboard();
@@ -358,6 +392,9 @@ $effect(() => {
     t.onBinary((s) => session.write(Uint8Array.from(s, (c) => c.charCodeAt(0) & 0xff)));
     t.onResize(({ cols, rows }) => session.resize(cols, rows));
     t.onBell(bell);
+    t.onTitleChange((title) => {
+      session.title = cleanTitle(title);
+    });
     t.onSelectionChange(() => {
       if (!prefs.current.copyOnSelect) return;
       const text = t.getSelection();
@@ -469,6 +506,13 @@ function closeSearch() {
 
 <div class="relative h-full w-full" class:flash>
   <div class="h-full w-full" bind:this={host} onpastecapture={onPaste}></div>
+  <TerminalDrop {session} paste={(text) => term?.paste(text)} />
+  {#if link}
+    <div class="link-tip" style:left="{link.x}px" style:top="{link.y}px" role="tooltip">
+      <span class="truncate font-mono text-xs text-fg">{link.uri}</span>
+      <span class="shrink-0 text-xs text-muted">{isMac ? "⌘" : "Ctrl"}+click to open</span>
+    </div>
+  {/if}
   {#if searching && search}
     {#key searchKey}
       <SearchBar
@@ -521,6 +565,20 @@ function closeSearch() {
 </div>
 
 <style>
+  .link-tip {
+    position: absolute;
+    z-index: 8;
+    display: flex;
+    gap: 10px;
+    max-width: min(560px, 90%);
+    padding: 5px 10px;
+    pointer-events: none;
+    background: var(--surface-3);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    box-shadow: var(--shadow-pop);
+    transform: translate(min(0px, -8px), 18px);
+  }
   .strip {
     position: absolute;
     left: 0;

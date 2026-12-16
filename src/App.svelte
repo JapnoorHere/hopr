@@ -37,6 +37,8 @@ import TitleBar from "$features/shell/TitleBar.svelte";
 import SnippetsDrawer from "$features/snippets/SnippetsDrawer.svelte";
 import { snippets } from "$features/snippets/snippets.svelte";
 import { syncStore } from "$features/sync/sync.svelte";
+import CloseGuard from "$features/terminal/CloseGuard.svelte";
+import { closing } from "$features/terminal/closing.svelte";
 import { sessions } from "$features/terminal/session.svelte";
 import TunnelsDrawer from "$features/tunnels/TunnelsDrawer.svelte";
 import { tunnels } from "$features/tunnels/tunnels.svelte";
@@ -178,6 +180,9 @@ $effect(() => {
         return;
       }
       event.preventDefault();
+      // Closing the main window may only hide it in the tray: nothing stops then.
+      const hides = isMainWindow && (await commands.desktopPrefs()).closeToTray;
+      if (!hides && !(await closing.allowed(sessions.list))) return;
       if (vault.unlocked && !profiles.switching) {
         await workspaces.flush(JSON.stringify(sessions.snapshot()));
       }
@@ -395,5 +400,6 @@ function onkeydown(e: KeyboardEvent) {
   {#if isMainWindow && updates.available && !updates.dismissed}<UpdateToast />{/if}
   {#if vault.unlocked && !onboarding}<TransferPill />{/if}
   <Toaster />
+  <CloseGuard />
   <SelectMenu />
 </div>

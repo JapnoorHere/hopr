@@ -137,7 +137,7 @@ class SessionsStore {
     const tab = this.activeTab;
     const from = this.active;
     if (!tab || !from || tab.moving) return;
-    const session = new TerminalSession(from.target);
+    const session = new TerminalSession(from.here);
     this.#sessions.set(session.key, session);
     tab.layout = split(tab.layout, from.key, dir, session.key);
     tab.zoomed = null;
@@ -222,7 +222,7 @@ class SessionsStore {
         if (tab.zoomed === session.key) tab.zoomed = null;
         if (tab.focused === session.key) tab.focused = panes(layout)[0] ?? "";
       } else {
-        this.#forget(tab, session.target);
+        this.#forget(tab, session.here);
       }
     }
     await session.close();
@@ -233,7 +233,7 @@ class SessionsStore {
     if (tab.moving) return;
     const members = this.panesOf(tab);
     for (const s of members) this.#sessions.delete(s.key);
-    this.#forget(tab, members.find((s) => s.key === tab.focused)?.target ?? members[0]?.target);
+    this.#forget(tab, members.find((s) => s.key === tab.focused)?.here ?? members[0]?.here);
     await Promise.all(members.map((s) => s.close()));
   }
 
@@ -246,7 +246,7 @@ class SessionsStore {
         tab.layout,
         tab.focused,
         tab.zoomed,
-        (k) => this.#sessions.get(k)?.target,
+        (k) => this.#sessions.get(k)?.here,
       );
       if (!saved) continue;
       if (tab.key === this.activeKey) active = tabs.length;
@@ -314,7 +314,7 @@ class SessionsStore {
   duplicate(tab: Tab) {
     const from = this.session(tab.focused);
     if (!from) return;
-    this.open(from.target, null, false);
+    this.open(from.here, null, false);
     const made = this.tabs.at(-1);
     if (made) this.moveTab(made, this.tabs.indexOf(tab) + 1);
   }
@@ -433,7 +433,7 @@ class SessionsStore {
       // Let output already in flight to this window land before taking the snapshot.
       await new Promise((r) => setTimeout(r, 60));
       const byKey = new Map(members.map((s) => [s.key, s]));
-      const saved = saveTab(tab.layout, tab.focused, tab.zoomed, (k) => byKey.get(k)?.target);
+      const saved = saveTab(tab.layout, tab.focused, tab.zoomed, (k) => byKey.get(k)?.here);
       if (!saved) return false;
       const keys = panes(tab.layout).filter((k) => byKey.has(k));
       const adopted = keys.map((k) => {

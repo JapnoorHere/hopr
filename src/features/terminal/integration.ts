@@ -6,7 +6,7 @@
 import type { IMarker, Terminal } from "@xterm/xterm";
 import { readLines } from "./buffer";
 import { prefs } from "./prefs.svelte";
-import { CommandTracker, type Mark, parse133, parse633, parseOsc7 } from "./shellint";
+import { CommandTracker, type Mark, parse133, parse633, parseOsc7, parseOsc9 } from "./shellint";
 import type { TerminalSession } from "./terminal-session.svelte";
 
 /** Prompt marks kept for jumping (older ones are dropped with their scrollback anyway). */
@@ -186,9 +186,11 @@ export function attachShellIntegration(
     const done = tracker.mark(m);
     session.integrated = tracker.integrated;
     if (m.kind === "exec") {
+      session.running = tracker.command;
       inputAt = null;
       outAt = t.registerMarker(0) ?? null;
     }
+    if (done || m.kind === "prompt") session.running = null;
     if (done) {
       if (promptAt && done.command) {
         addBlock({
@@ -213,6 +215,14 @@ export function attachShellIntegration(
     const path = parseOsc7(data);
     return onMark(path ? { kind: "cwd", path } : null);
   });
+  t.parser.registerOscHandler(9, (data) => {
+    const path = parseOsc9(data);
+    // Other OSC 9 uses (progress, notifications) aren't ours.
+    return path ? onMark({ kind: "cwd", path }) : false;
+  });
+  t.buffer.onBufferChange((b) => {
+    session.fullScreen = b.type === "alternate";
+  });
 
   // Without shell integration, commands are read back from what was typed: from the
   // first key after a prompt to Enter (approximate: no exit code, no full-screen apps).
@@ -226,7 +236,8 @@ export function attachShellIntegration(
     if (s === "\r") {
       const command = typedAt ? readFrom(typedAt) : "";
       forgetTyped();
-      if (command)
+      // A masked password prompt echoes only marks: nothing worth keeping.
+      if (command && !/^[*•]+$/.test(command))
         session.commandFinished({ command, exit: null, cwd: session.cwd, durationMs: 0 }, false);
     } else if (s.includes("\r") || s === "\x03" || s === "\x04") {
       forgetTyped(); // pasted lines, Ctrl+C, Ctrl+D

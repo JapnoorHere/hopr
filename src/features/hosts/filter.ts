@@ -74,7 +74,9 @@ export function sectionHosts(
   showRecentHosts = false,
 ): HostSection[] {
   const visible = hosts.filter((h) => matchesQuery(h, query));
-  if (query.trim()) return [{ id: "results", title: "Results", hosts: visible }];
+  if (query.trim()) {
+    return visible.length ? [{ id: "results", title: "Results", hosts: visible }] : [];
+  }
 
   const recent = showRecentHosts
     ? visible

@@ -26,6 +26,12 @@ export interface TerminalPrefs {
   bgLift: number;
   /** What a remote program writing the clipboard (OSC 52) may do. */
   osc52: "deny" | "ask" | "allow";
+  /** Local shells report their folder and commands to Hopr (nothing is written to disk). */
+  shellIntegration: boolean;
+  /** Ask before closing a tab, pane or window that still runs something. */
+  confirmClose: boolean;
+  /** Lift text colours to at least this contrast; 0 picks by theme, 1 leaves them alone. */
+  minContrast: 0 | 1 | 3 | 4.5 | 7;
   /** Command blocks (needs shell integration): separators, exit chips, pinned command. */
   blocks: "off" | "separators" | "full";
 }
@@ -41,14 +47,18 @@ export const DEFAULT_PREFS: TerminalPrefs = {
   copyOnSelect: false,
   smartCopyPaste: true,
   rightClickCopyPaste: true,
-  confirmPaste: false,
+  confirmPaste: true,
   wheelZoom: true,
   bell: "visual",
   osc52: "ask",
+  shellIntegration: true,
+  confirmClose: true,
+  minContrast: 0,
   blocks: "full",
   bgLift: 0,
 };
 
+export const MIN_CONTRASTS = [0, 1, 3, 4.5, 7] as const;
 export const FONT_SIZE = { min: 8, max: 32 };
 export const SCROLLBACK = { min: 1_000, max: 100_000 };
 
@@ -77,6 +87,9 @@ export function parsePrefs(raw: unknown): TerminalPrefs {
     wheelZoom: bool(r.wheelZoom, d.wheelZoom),
     bell: oneOf(r.bell, ["none", "visual", "sound"] as const, d.bell),
     osc52: oneOf(r.osc52, ["deny", "ask", "allow"] as const, d.osc52),
+    shellIntegration: bool(r.shellIntegration, d.shellIntegration),
+    confirmClose: bool(r.confirmClose, d.confirmClose),
+    minContrast: MIN_CONTRASTS.find((v) => v === r.minContrast) ?? d.minContrast,
     blocks: oneOf(r.blocks, ["off", "separators", "full"] as const, d.blocks),
     bgLift: Math.round(clamp(r.bgLift, 0, 100, d.bgLift)),
   };

@@ -1,5 +1,4 @@
 <script lang="ts">
-import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { open as pickFiles } from "@tauri-apps/plugin-dialog";
 import {
   ArrowClockwise,
@@ -19,7 +18,9 @@ import {
 import { untrack } from "svelte";
 import { library } from "$features/hosts/library.svelte";
 import { shell } from "$features/shell/shell.state.svelte";
-import { inTauri, type RemoteEntry } from "$lib/ipc";
+import { sessions } from "$features/terminal/session.svelte";
+import { fileDrop } from "$lib/filedrop.svelte";
+import type { RemoteEntry } from "$lib/ipc";
 import { blurFade, expand, sink } from "$lib/motion";
 import ConfirmBar from "$lib/ui/ConfirmBar.svelte";
 import Drawer from "$lib/ui/Drawer.svelte";
@@ -48,7 +49,8 @@ let menu = $state<string | null>(null);
 let naming = $state<Naming | null>(null);
 let confirmDelete = $state<string[] | null>(null);
 let perms = $state<RemoteEntry | null>(null);
-let dropping = $state(false);
+let listArea = $state<HTMLElement>();
+const dropping = $derived(!!listArea && fileDrop.over === listArea);
 // Going into a folder slides the listing in from the right; going up, from the left.
 let slide = $state(12);
 let lastCwd = "";
@@ -69,29 +71,10 @@ $effect(() => () => {
   if (shell.drawer !== "files" && !files.dual) files.release();
 });
 
-// Open the first host if none is chosen yet.
+// Follow the terminal in front. Never log in to a host nobody picked.
 $effect(() => {
-  if (!files.hostId && library.hosts[0]) void files.open(library.hosts[0].id);
-});
-
-// Files dragged in from the OS upload into the current folder.
-$effect(() => {
-  if (!inTauri) return;
-  let unlisten: (() => void) | undefined;
-  void getCurrentWebview()
-    .onDragDropEvent((e) => {
-      const p = e.payload;
-      if (p.type === "enter" || p.type === "over") dropping = true;
-      else if (p.type === "leave") dropping = false;
-      else if (p.type === "drop") {
-        dropping = false;
-        void files.upload(p.paths);
-      }
-    })
-    .then((u) => {
-      unlisten = u;
-    });
-  return () => unlisten?.();
+  const t = untrack(() => sessions.active?.target);
+  if (!files.hostId && t?.kind === "host") void files.open(t.hostId);
 });
 
 function pickHost(e: Event) {
@@ -135,10 +118,11 @@ async function submitName(e: SubmitEvent) {
         ? "Pick another name"
         : null;
   if (nameError) return;
+  // The field stays bound until the form has left, so it closes last.
+  if (n.kind === "folder") await files.mkdir(v);
+  else if (n.kind === "file") await files.touch(v);
+  else if (n.entry) await files.rename(n.entry, v);
   naming = null;
-  if (n.kind === "folder") await files.mkdir(n.value);
-  else if (n.kind === "file") await files.touch(n.value);
-  else if (n.entry) await files.rename(n.entry, n.value);
 }
 
 async function upload() {
@@ -209,8 +193,13 @@ function editPath() {
   width="520px"
   onclose={() => shell.close()}
 >
-  <div class="relative flex h-full flex-col gap-2 pt-1">
+  <div
+    class="relative flex h-full flex-col gap-2 pt-1"
+    bind:this={listArea}
+    use:fileDrop.zone={() => ({ ondrop: (paths) => void files.upload(paths), accepts: () => !!files.hostId })}
+  >
     <select class="input" value={hostId} onchange={pickHost} aria-label="Host">
+      <option value="" disabled>Choose a host…</option>
       {#each library.hosts as h (h.id)}
         <option value={h.id}>{h.label} ({h.username}@{h.hostname})</option>
       {/each}
@@ -431,7 +420,7 @@ function editPath() {
           </div>
         {:else}
           <p class="p-3 text-sm text-muted">
-            {files.filter ? `Nothing matches “${files.filter}”.` : "This folder is empty. Drop files here to upload."}
+            {!hostId ? "Choose a host above to see its files." : files.filter ? `Nothing matches “${files.filter}”.` : "This folder is empty. Drop files here to upload."}
           </p>
         {/each}
         </div>

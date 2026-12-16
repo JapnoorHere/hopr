@@ -49,7 +49,6 @@ $effect(() => {
   void commands.localHome().then((home) => {
     if (!localCwd) void goLocal(home);
   });
-  if (!files.hostId && library.hosts[0]) void files.open(library.hosts[0].id);
 });
 
 function pick(list: string[], path: string, additive: boolean): string[] {
@@ -111,6 +110,7 @@ function pickHost(e: Event) {
   <header class="flex items-center gap-2 border-b border-border px-4 py-2">
     <h2 class="text-sm font-medium">Files</h2>
     <select class="input host" value={files.hostId ?? ""} onchange={pickHost} aria-label="Remote host">
+      <option value="" disabled>Choose a host…</option>
       {#each library.hosts as h (h.id)}
         <option value={h.id}>{h.label}</option>
       {/each}

@@ -1,5 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { checkPaste, LONG_PASTE_CHARS, smartKey } from "./paste";
+import { checkPaste, LONG_PASTE_CHARS, quotePaths, smartKey } from "./paste";
+
+describe("quotePaths", () => {
+  it("leaves simple paths alone and quotes the rest for the shell", () => {
+    expect(quotePaths(["C:\\a\\b.txt"], "pwsh")).toBe("C:\\a\\b.txt");
+    expect(quotePaths(["C:\\my files\\it's.txt"], "pwsh")).toBe("'C:\\my files\\it''s.txt'");
+    expect(quotePaths(["C:\\my files\\a.txt", "C:\\b.txt"], "cmd")).toBe(
+      '"C:\\my files\\a.txt" C:\\b.txt',
+    );
+  });
+  it("translates drives for Git Bash and WSL", () => {
+    expect(quotePaths(["C:\\a b\\c.txt"], "git-bash")).toBe("'/c/a b/c.txt'");
+    expect(quotePaths(["D:\\x.txt"], "wsl:Ubuntu")).toBe("/mnt/d/x.txt");
+  });
+});
 
 describe("checkPaste", () => {
   it("lets single-line pastes through", () => {

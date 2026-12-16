@@ -71,6 +71,12 @@ export function parseOsc7(data: string): string | null {
   return /^\/[A-Za-z]:\//.test(path) ? path.slice(1) : path;
 }
 
+/** OSC 9 payload "9;<path>" (ConEmu's folder report, used by Windows shells) → the path. */
+export function parseOsc9(data: string): string | null {
+  const m = /^9;"?([^"]+)"?$/.exec(data.trim());
+  return m?.[1] ? m[1].replaceAll("\\", "/") : null;
+}
+
 /** A command that finished, as shell integration reported it. */
 export interface Finished {
   command: string;
@@ -97,6 +103,11 @@ export class CommandTracker {
   constructor(readInput: () => string, now: () => number = Date.now) {
     this.#readInput = readInput;
     this.#now = now;
+  }
+
+  /** The command line that is running (or ran last). */
+  get command(): string {
+    return this.#command;
   }
 
   get running(): boolean {

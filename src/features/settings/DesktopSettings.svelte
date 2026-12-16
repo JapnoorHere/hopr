@@ -120,7 +120,7 @@ function record(e: KeyboardEvent) {
         {/if}
       </div>
       <span class="text-xs text-faint">
-        Slides a local shell down from the top of the screen, from any app.
+        Opens a local terminal from any app, and hides it again.
       </span>
     </div>
 

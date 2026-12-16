@@ -1,5 +1,5 @@
 <script lang="ts">
-import { FONT_SIZE, FONTS, SCROLLBACK } from "$features/terminal/prefs";
+import { FONT_SIZE, FONTS, MIN_CONTRASTS, SCROLLBACK } from "$features/terminal/prefs";
 import { prefs } from "$features/terminal/prefs.svelte";
 import { appearance } from "$lib/design/appearance.svelte";
 import { terminalColors } from "$lib/design/themes";
@@ -50,6 +50,17 @@ function on(e: Event): boolean {
     <input type="range" min="0" max="100" step="5" value={p.bgLift} oninput={(e) => prefs.update({ bgLift: num(e) })} />
   </label>
   <p class="-mt-1 text-xs text-faint">Lifts a very dark background towards charcoal (or deepens a light one).</p>
+  <label class="field">
+    <span class="text-xs text-muted">Minimum contrast</span>
+    <select class="input" value={String(p.minContrast)} onchange={(e) => prefs.update({ minContrast: MIN_CONTRASTS.find((v) => v === num(e)) ?? 0 })}>
+      <option value="0">Automatic (recommended)</option>
+      <option value="1">Off: programs' exact colours</option>
+      <option value="3">Readable (3:1)</option>
+      <option value="4.5">Clear (4.5:1)</option>
+      <option value="7">High (7:1)</option>
+    </select>
+  </label>
+  <p class="-mt-1 text-xs text-faint">Lightens or darkens text that would be too faint to read, like grey timestamps.</p>
 </div>
 
 <div class="group flex flex-col gap-3">
@@ -94,6 +105,21 @@ function on(e: Event): boolean {
 </div>
 
 <div class="group flex flex-col gap-3">
+  <h3 class="label-caps text-faint">Shells</h3>
+  <label class="check">
+    <input type="checkbox" checked={p.shellIntegration} onchange={(e) => prefs.update({ shellIntegration: on(e) })} />
+    Local shells tell Hopr their folder and commands
+  </label>
+  <p class="-mt-1 pl-6 text-xs text-faint">
+    New splits open in the same folder, and commands show their result. Applies to new terminals; your shell's own files aren't changed.
+  </p>
+  <label class="check">
+    <input type="checkbox" checked={p.confirmClose} onchange={(e) => prefs.update({ confirmClose: on(e) })} />
+    Ask before closing a terminal that is still running something
+  </label>
+</div>
+
+<div class="group flex flex-col gap-3">
   <h3 class="label-caps text-faint">Command blocks</h3>
   <label class="field">
     <span class="text-xs text-muted">Separators and exit chips between commands (needs shell integration)</span>
@@ -131,7 +157,7 @@ function on(e: Event): boolean {
     Ask before pasting several lines
   </label>
   <p class="-mt-1 pl-6 text-xs text-faint">
-    A pasted line break runs the command. When on, multi-line or very long pastes wait for you to confirm.
+    A pasted line break runs the command. Programs that can tell pasted text apart (vim, Claude Code) aren't asked about.
   </p>
   <label class="field">
       <span class="text-xs text-muted">Let servers copy to my clipboard</span>
