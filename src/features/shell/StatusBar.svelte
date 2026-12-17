@@ -2,7 +2,7 @@
 import { sessions } from "$features/terminal/session.svelte";
 import { describeState } from "$features/terminal/state";
 import { type AppInfo, commands, inTauri } from "$lib/ipc";
-import { blurFade } from "$lib/motion";
+import { appear } from "$lib/motion";
 
 let info = $state<AppInfo | null>(null);
 const active = $derived(sessions.active);
@@ -27,7 +27,7 @@ $effect(() => {
     ></span>
     {#if active && status}
       {#key status.label}
-        <span class="truncate" in:blurFade={{ y: 4, blur: 2, duration: 180 }}>{status.label}</span>
+        <span class="truncate" in:appear={{ y: 4, duration: 180 }}>{status.label}</span>
       {/key}
       <span class="tabular truncate text-faint">
         {active.address ?? `${active.origin} › ${active.label}`}

@@ -1,7 +1,7 @@
 <script lang="ts">
 import { X } from "phosphor-svelte";
 import type { Snippet } from "svelte";
-import { blurFade, sink, springIn } from "$lib/motion";
+import { appear, sink, springIn } from "$lib/motion";
 import { readText, removeKey, writeText } from "$lib/storage";
 import IconButton from "./IconButton.svelte";
 
@@ -100,7 +100,7 @@ function resetWidth() {
       <X size={15} />
     </IconButton>
   </header>
-  <div class="min-h-0 flex-1 overflow-y-auto px-4 pb-4" in:blurFade={{ delay: 70, y: 6, blur: 2, duration: 220 }}>
+  <div class="min-h-0 flex-1 overflow-y-auto px-4 pb-4" in:appear={{ delay: 70, y: 6, duration: 220 }}>
     {@render children()}
   </div>
 </aside>

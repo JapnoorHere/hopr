@@ -22,7 +22,7 @@ const target = $derived(prompt.port === 22 ? prompt.host : `${prompt.host}:${pro
       </div>
     </div>
     <div class="fp">
-      <span class="label-caps text-faint">{prompt.keyType}</span>
+      <span class="section-label text-faint">{prompt.keyType}</span>
       <code class="font-mono text-xs break-all text-fg select-text" data-testid="host-fingerprint"
         >{prompt.fingerprint}</code
       >
@@ -49,11 +49,11 @@ const target = $derived(prompt.port === 22 ? prompt.host : `${prompt.host}:${pro
       </div>
     </div>
     <div class="fp">
-      <span class="label-caps text-faint">Trusted before</span>
+      <span class="section-label text-faint">Trusted before</span>
       {#each prompt.previous as fp (fp)}
         <code class="font-mono text-xs break-all text-muted line-through select-text">{fp}</code>
       {/each}
-      <span class="label-caps mt-2 text-faint">Presented now ({prompt.keyType})</span>
+      <span class="section-label mt-2 text-faint">Presented now ({prompt.keyType})</span>
       <code class="font-mono text-xs break-all text-fg select-text">{prompt.fingerprint}</code>
     </div>
     <label class="check">

@@ -44,7 +44,7 @@ function reset(id: string) {
 </script>
 
 <section class="mt-5 flex flex-col gap-2">
-  <h3 class="label-caps text-faint">Keyboard</h3>
+  <h3 class="section-label text-faint">Keyboard</h3>
   <input class="input" bind:value={filter} placeholder="Filter commands" aria-label="Filter commands" />
   <p class="text-xs text-faint">Click a shortcut, then press the new keys. Backspace unbinds, Esc cancels.</p>
   <div class="flex flex-col">

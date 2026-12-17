@@ -14,8 +14,8 @@ import { toast } from "./toast.svelte";
       role={t.kind === "error" ? "alert" : "status"}
       onpointerenter={() => toast.hold(t.id)}
       onpointerleave={() => toast.release(t.id)}
-      in:springIn={{ y: 18, scale: 0.97 }}
-      out:sink={{ y: 8, scale: 0.97 }}
+      in:springIn={{ x: 16 }}
+      out:sink={{ x: 12 }}
       animate:flip={{ duration: motion(220) }}
     >
       <span class="icon" in:pop={{ delay: 90 }}>
@@ -49,15 +49,14 @@ import { toast } from "./toast.svelte";
 <style>
   .toaster {
     position: fixed;
-    left: 50%;
-    bottom: 40px;
+    right: 16px;
+    bottom: 44px;
     z-index: 60;
     display: flex;
     flex-direction: column;
-    align-items: center;
-    gap: 6px;
-    width: min(440px, calc(100vw - 32px));
-    transform: translateX(-50%);
+    align-items: flex-end;
+    gap: 8px;
+    width: min(380px, calc(100vw - 32px));
     pointer-events: none;
   }
   .toast {
@@ -65,10 +64,9 @@ import { toast } from "./toast.svelte";
     align-items: center;
     gap: 8px;
     width: 100%;
-    padding: 6px 6px 6px 12px;
+    padding: 8px 8px 8px 12px;
     background: var(--surface-3);
-    border: 1px solid var(--border);
-    border-left: 2px solid var(--accent);
+    border: 1px solid var(--border-strong);
     border-radius: var(--radius);
     box-shadow: var(--shadow-pop);
     pointer-events: auto;
@@ -103,12 +101,6 @@ import { toast } from "./toast.svelte";
   }
   :global(:root[data-motion="off"]) .life {
     display: none;
-  }
-  .toast[data-kind="success"] {
-    border-left-color: var(--success);
-  }
-  .toast[data-kind="error"] {
-    border-left-color: var(--danger);
   }
   .icon {
     display: flex;

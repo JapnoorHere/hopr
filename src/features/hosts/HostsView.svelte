@@ -20,7 +20,7 @@ import { workspaces } from "$features/workspace/workspaces.svelte";
 import { saveText } from "$lib/download";
 import HoprMark from "$lib/icons/HoprMark.svelte";
 import { commands, type ExportFormat, type Host, inTauri, type ShellProfile } from "$lib/ipc";
-import { blurFade, expand, flash, pop, stagger } from "$lib/motion";
+import { appear, expand, flash, pop, stagger } from "$lib/motion";
 import { motion } from "$lib/platform";
 import { readText, scoped, writeText } from "$lib/storage";
 import Count from "$lib/ui/Count.svelte";
@@ -252,7 +252,7 @@ const ENV_LABEL = { none: "", dev: "dev", staging: "staging", prod: "prod" } as 
       {/each}
     </div>
   {:else if empty}
-    <div class="m-auto flex max-w-sm flex-col items-center gap-4 px-6 text-center" in:blurFade={{ y: 10 }}>
+    <div class="m-auto flex max-w-sm flex-col items-center gap-4 px-6 text-center" in:appear={{ y: 10 }}>
       <span class="text-faint"><HoprMark size={40} animated /></span>
       <p class="text-lg text-fg">No saved hosts yet</p>
       <p class="text-sm text-muted">
@@ -279,7 +279,7 @@ const ENV_LABEL = { none: "", dev: "dev", staging: "staging", prod: "prod" } as 
       </div>
       {#each sections as section (section.id)}
         <section class="mb-5">
-          <h3 class="label-caps mb-2 flex items-center px-1 text-faint">
+          <h3 class="section-label mb-2 flex items-center px-1 text-faint">
             {#if library.groups.some((g) => g.id === section.id)}
               <InlineRename
                 value={section.title}
@@ -296,7 +296,7 @@ const ENV_LABEL = { none: "", dev: "dev", staging: "staging", prod: "prod" } as 
               class:prod={h.environment === "prod"}
               class:picked={selected.has(h.id)}
               data-host-id={h.id}
-              in:blurFade={{ delay: stagger(i), y: 6, blur: 2, duration: 220 }}
+              in:appear={{ delay: stagger(i), y: 6, duration: 220 }}
               out:expand={{ duration: 180 }}
               animate:flip={{ duration: motion(220) }}
             >
@@ -331,7 +331,7 @@ const ENV_LABEL = { none: "", dev: "dev", staging: "staging", prod: "prod" } as 
                   </span>
                 </span>
                 {#if library.reach[h.id]?.status === "reachable"}
-                  <span class="shrink-0 text-xs text-faint" in:blurFade={{ y: 0, blur: 2, duration: 200 }}>
+                  <span class="shrink-0 text-xs text-faint" in:appear={{ y: 0, duration: 200 }}>
                     <Count value={library.reach[h.id]?.ms ?? 0} format={(v) => `${Math.round(v)} ms`} />
                   </span>
                 {/if}
@@ -555,7 +555,7 @@ const ENV_LABEL = { none: "", dev: "dev", staging: "staging", prod: "prod" } as 
   .tag {
     flex-shrink: 0;
     padding: 1px 6px;
-    font-size: 11px;
+    font-size: 12px;
     color: var(--text-muted);
     background: var(--surface-3);
     border-radius: 4px;

@@ -10,7 +10,7 @@ import { sessions } from "$features/terminal/session.svelte";
 import { lookSpec, themeStyle } from "$lib/design/themes";
 import HoprMark from "$lib/icons/HoprMark.svelte";
 import type { Profile } from "$lib/ipc";
-import { blurFade, stagger } from "$lib/motion";
+import { appear, stagger } from "$lib/motion";
 import { motion } from "$lib/platform";
 import ConfirmBar from "$lib/ui/ConfirmBar.svelte";
 import Menu from "$lib/ui/Menu.svelte";
@@ -80,15 +80,15 @@ $effect(() => {
   {/if}
 
   <div class="inner">
-    <span class="text-accent" in:blurFade={{ y: 6 }}><HoprMark size={34} animated /></span>
-    <h1 class="mt-4 text-2xl font-semibold text-fg" in:blurFade={{ y: 8, delay: 40 }}>Choose a profile</h1>
-    <p class="mt-1 text-sm text-muted" in:blurFade={{ y: 8, delay: 80 }}>
+    <span class="text-accent" in:appear={{ y: 6 }}><HoprMark size={34} animated /></span>
+    <h1 class="mt-4 text-2xl font-semibold text-fg" in:appear={{ y: 8, delay: 40 }}>Choose a profile</h1>
+    <p class="mt-1 text-sm text-muted" in:appear={{ y: 8, delay: 80 }}>
       Each profile keeps its own hosts, keys, history and password.
     </p>
 
     <div class="tiles" bind:this={grid} role="listbox" aria-label="Profiles">
       {#each profiles.list as p, i (p.id)}
-        <div class="tile-wrap" in:blurFade={{ y: 10, delay: 120 + stagger(i), duration: 260 }}>
+        <div class="tile-wrap" in:appear={{ y: 10, delay: 120 + stagger(i), duration: 260 }}>
           <button
             type="button"
             role="option"
@@ -131,7 +131,7 @@ $effect(() => {
           </div>
         </div>
       {/each}
-      <div class="tile-wrap" in:blurFade={{ y: 10, delay: 120 + stagger(profiles.list.length), duration: 260 }}>
+      <div class="tile-wrap" in:appear={{ y: 10, delay: 120 + stagger(profiles.list.length), duration: 260 }}>
         <button type="button" class="tile add" data-tile onclick={() => (editing = "new")}>
           <span class="plus"><Plus size={26} /></span>
           <span class="name">Add profile</span>
@@ -265,7 +265,7 @@ $effect(() => {
     text-overflow: ellipsis;
   }
   .meta {
-    font-size: 11.5px;
+    font-size: 12px;
     color: var(--text-faint);
   }
   .tile.add {

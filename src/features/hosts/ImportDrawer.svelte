@@ -12,7 +12,7 @@ import {
   type ImportSummary,
   inTauri,
 } from "$lib/ipc";
-import { blurFade, stagger } from "$lib/motion";
+import { appear, stagger } from "$lib/motion";
 import Drawer from "$lib/ui/Drawer.svelte";
 import { toast } from "$lib/ui/toast.svelte";
 import { library } from "./library.svelte";
@@ -163,7 +163,7 @@ function describe(s: ImportSummary): string {
 
 <Drawer title={t("import.title")} onclose={() => shell.close()}>
   <section class="pt-2">
-    <h3 class="label-caps mb-1 text-faint">{t("import.fromConfig")}</h3>
+    <h3 class="section-label mb-1 text-faint">{t("import.fromConfig")}</h3>
     {#if noConfig}
       <p class="text-sm text-muted">No OpenSSH config on this computer. Nothing to bring over here.</p>
     {/if}
@@ -171,7 +171,7 @@ function describe(s: ImportSummary): string {
       {#if preview.hosts.length}
         <div class="flex flex-col gap-1">
           {#each preview.hosts as h, i (h.alias)}
-            <label class="item" in:blurFade={{ delay: stagger(i, 18, 12), y: 4, blur: 0, duration: 180 }}>
+            <label class="item" in:appear={{ delay: stagger(i, 18, 12), y: 4, duration: 180 }}>
               <input type="checkbox" bind:checked={selected[h.alias]} />
               <span class="min-w-0 flex-1">
                 <span class="block truncate text-sm text-fg">{h.alias}</span>
@@ -203,7 +203,7 @@ function describe(s: ImportSummary): string {
   </section>
 
   <section class="mt-5" aria-label="From another app">
-    <h3 class="label-caps mb-1 text-faint">{t("import.fromApp")}</h3>
+    <h3 class="section-label mb-1 text-faint">{t("import.fromApp")}</h3>
     <select
       class="input w-full"
       bind:value={source}
@@ -227,7 +227,7 @@ function describe(s: ImportSummary): string {
       {#if foreignPreview.hosts.length}
         <div class="mt-2 flex flex-col gap-1" aria-label="Sessions found">
           {#each foreignPreview.hosts as h, i (`${h.label}-${i}`)}
-            <label class="item" in:blurFade={{ delay: stagger(i, 18, 12), y: 4, blur: 0, duration: 180 }}>
+            <label class="item" in:appear={{ delay: stagger(i, 18, 12), y: 4, duration: 180 }}>
               <input type="checkbox" bind:checked={foreignSelected[h.label]} />
               <span class="min-w-0 flex-1">
                 <span class="block truncate text-sm text-fg">{h.label}</span>
@@ -252,7 +252,7 @@ function describe(s: ImportSummary): string {
   </section>
 
   <section class="mt-5">
-    <h3 class="label-caps mb-1 text-faint">{t("import.fromKnownHosts")}</h3>
+    <h3 class="section-label mb-1 text-faint">{t("import.fromKnownHosts")}</h3>
     <p class="mb-2 text-xs text-muted">{t("import.knownHint")}</p>
     <button type="button" class="btn-ghost w-full" disabled={busy} onclick={importKnown}>{t("import.knownButton")}</button>
   </section>

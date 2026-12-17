@@ -108,7 +108,7 @@ const away = $derived(tabDrag.tab !== null && tabDrag.target.kind !== "strip");
   }
   .hint {
     padding: 0 5px;
-    font-size: 10px;
+    font-size: 12px;
     font-weight: 600;
     color: var(--accent-fg);
     background: var(--accent);

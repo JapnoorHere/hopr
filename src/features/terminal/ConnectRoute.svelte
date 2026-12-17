@@ -86,7 +86,7 @@ const nodes = $derived(names.map((name, i) => ({ name, i: i + 1 })));
   .name {
     max-width: 96px;
     overflow: hidden;
-    font-size: 11px;
+    font-size: 12px;
     color: var(--text-faint);
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -203,7 +203,7 @@ const nodes = $derived(names.map((name, i) => ({ name, i: i + 1 })));
     left: 50%;
     bottom: 8px;
     transform: translateX(-50%);
-    font-size: 10.5px;
+    font-size: 12px;
     color: var(--text-faint);
     white-space: nowrap;
   }

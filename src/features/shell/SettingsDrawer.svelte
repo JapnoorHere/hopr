@@ -231,7 +231,7 @@ $effect(() => {
         <div class="group"><ThemeScope /></div>
         <ThemePicker />
         <div class="group">
-          <h3 class="label-caps mb-2 text-faint">{t("settings.density")}</h3>
+          <h3 class="section-label mb-2 text-faint">{t("settings.density")}</h3>
           <div class="max-w-[420px]">
             <Segmented
               label="Density"
@@ -242,7 +242,7 @@ $effect(() => {
           </div>
         </div>
         <div class="group">
-          <h3 class="label-caps mb-2 text-faint">{t("settings.motion")}</h3>
+          <h3 class="section-label mb-2 text-faint">{t("settings.motion")}</h3>
           <div class="max-w-[420px]">
             <Segmented
               label="Motion"
@@ -254,7 +254,7 @@ $effect(() => {
           <p class="mt-2 text-xs text-muted">{t("settings.motionHint")}</p>
         </div>
         <div class="group">
-          <h3 class="label-caps mb-2 text-faint">{t("settings.language")}</h3>
+          <h3 class="section-label mb-2 text-faint">{t("settings.language")}</h3>
           <select
             class="input w-full max-w-sm"
             value={i18n.pref}
@@ -267,7 +267,7 @@ $effect(() => {
           <p class="mt-2 text-xs text-muted">{t("settings.languageHint")}</p>
         </div>
         <div class="group">
-          <h3 class="label-caps mb-2 text-faint">{t("settings.hostList")}</h3>
+          <h3 class="section-label mb-2 text-faint">{t("settings.hostList")}</h3>
           <label class="check">
             <input
               type="checkbox"
@@ -385,7 +385,7 @@ $effect(() => {
   }
   .count {
     flex-shrink: 0;
-    font-size: 11px;
+    font-size: 12px;
     font-variant-numeric: tabular-nums;
     color: var(--text-faint);
   }

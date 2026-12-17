@@ -73,7 +73,7 @@ function startChange() {
 
 {#if inTauri}
   <section class="mt-5">
-    <h3 class="label-caps mb-2 text-faint">Security</h3>
+    <h3 class="section-label mb-2 text-faint">Security</h3>
     <label class="field">
       <span class="text-xs text-muted">Lock after inactivity</span>
       <select class="input" value={vault.status?.autoLockMinutes ?? 15} onchange={setAutoLock}>

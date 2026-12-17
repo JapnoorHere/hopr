@@ -82,7 +82,7 @@ async function deploy(e: SubmitEvent) {
       folder and file permissions. Running it again changes nothing.
     </p>
     <label class="field">
-      <span class="label-caps text-faint">Key</span>
+      <span class="section-label text-faint">Key</span>
       {#if library.keys.length}
         <select class="input" bind:value={keyId} aria-label="Key to deploy">
           {#each library.keys as k (k.id)}
@@ -98,7 +98,7 @@ async function deploy(e: SubmitEvent) {
       {/if}
     </label>
     <label class="field">
-      <span class="label-caps text-faint">Host</span>
+      <span class="section-label text-faint">Host</span>
       <select class="input" bind:value={hostId} aria-label="Host to deploy to">
         {#each library.hosts as h (h.id)}
           <option value={h.id}>{h.label} ({h.username}@{h.hostname})</option>
@@ -107,7 +107,7 @@ async function deploy(e: SubmitEvent) {
     </label>
     {#if needsPassword}
       <label class="field">
-        <span class="label-caps text-faint">Password for {host?.username}@{host?.hostname}</span>
+        <span class="section-label text-faint">Password for {host?.username}@{host?.hostname}</span>
         <PasswordInput
           bind:value={password}
           aria-label="Host password"

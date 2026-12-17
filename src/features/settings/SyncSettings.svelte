@@ -76,7 +76,7 @@ function ago(iso: string | null): string {
 
 {#if inTauri}
   <section class="mt-5 flex flex-col gap-2" aria-label="Sync">
-    <h3 class="label-caps text-faint">Sync</h3>
+    <h3 class="section-label text-faint">Sync</h3>
     {#if syncStore.status?.enabled}
       {@const s = syncStore.status}
       <p class="text-sm text-fg" role="status">
@@ -175,7 +175,7 @@ function ago(iso: string | null): string {
 <style>
   .device {
     padding: 1px 8px;
-    font-size: 11px;
+    font-size: 12px;
     color: var(--text-muted);
     background: var(--surface-3);
     border-radius: 999px;

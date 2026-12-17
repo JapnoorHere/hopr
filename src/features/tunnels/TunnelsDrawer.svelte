@@ -3,7 +3,7 @@ import { PencilSimple, Plus, Trash } from "phosphor-svelte";
 import { library } from "$features/hosts/library.svelte";
 import { shell } from "$features/shell/shell.state.svelte";
 import { commands, type Tunnel, type TunnelKind } from "$lib/ipc";
-import { blurFade, stagger } from "$lib/motion";
+import { appear, stagger } from "$lib/motion";
 import Drawer from "$lib/ui/Drawer.svelte";
 import FieldError from "$lib/ui/FieldError.svelte";
 import { type FieldErrors, focusFirstInvalid, hasErrors, parsePort } from "$lib/ui/form";
@@ -159,7 +159,7 @@ const hostName = $derived(library.host(hostId)?.label ?? "host");
           {/if}
         </p>
         <label class="field">
-          <span class="label-caps text-faint">Through host</span>
+          <span class="section-label text-faint">Through host</span>
           <select class="input" bind:value={hostId} aria-label="Tunnel host" aria-invalid={!!errors.hostId} onchange={fix("hostId")}>
             {#each sshHosts as h (h.id)}<option value={h.id}>{h.label}</option>{/each}
           </select>
@@ -167,7 +167,7 @@ const hostName = $derived(library.host(hostId)?.label ?? "host");
         </label>
         <div class="grid grid-cols-[1fr_96px] gap-2">
           <label class="field">
-            <span class="label-caps text-faint">{kind === "remote" ? "Listen on (host)" : "Listen on"}</span>
+            <span class="section-label text-faint">{kind === "remote" ? "Listen on (host)" : "Listen on"}</span>
             <input
               class="input font-mono text-xs"
               bind:value={bindAddr}
@@ -178,7 +178,7 @@ const hostName = $derived(library.host(hostId)?.label ?? "host");
             />
           </label>
           <label class="field">
-            <span class="label-caps text-faint">Port</span>
+            <span class="section-label text-faint">Port</span>
             <input
               class="input tabular"
               bind:value={bindPort}
@@ -207,7 +207,7 @@ const hostName = $derived(library.host(hostId)?.label ?? "host");
         {#if kind !== "dynamic"}
           <div class="grid grid-cols-[1fr_96px] gap-2">
             <label class="field">
-              <span class="label-caps text-faint">
+              <span class="section-label text-faint">
                 {kind === "local" ? "Destination (as the host sees it)" : "Destination (as this computer sees it)"}
               </span>
               <input
@@ -220,7 +220,7 @@ const hostName = $derived(library.host(hostId)?.label ?? "host");
               />
             </label>
             <label class="field">
-              <span class="label-caps text-faint">Port</span>
+              <span class="section-label text-faint">Port</span>
               <input
                 class="input tabular"
                 bind:value={destPort}
@@ -235,7 +235,7 @@ const hostName = $derived(library.host(hostId)?.label ?? "host");
           <FieldError message={errors.destPort} />
         {/if}
         <label class="field">
-          <span class="label-caps text-faint">Name (optional)</span>
+          <span class="section-label text-faint">Name (optional)</span>
           <input class="input" bind:value={label} placeholder="Postgres" aria-label="Tunnel name" aria-invalid={!!errors.label} oninput={fix("label")} />
           <FieldError message={errors.label} />
         </label>
@@ -257,7 +257,7 @@ const hostName = $derived(library.host(hostId)?.label ?? "host");
 
     {#each groups as [hid, list] (hid)}
       <section aria-label="Tunnels via {hostLabel(hid)}">
-        <h3 class="label-caps mb-1 text-faint">{hostLabel(hid)}</h3>
+        <h3 class="section-label mb-1 text-faint">{hostLabel(hid)}</h3>
         {#each list as t, i (t.id)}
           {@const s = tunnels.statusOf(t.id)}
           {@const on = s.state === "running"}
@@ -268,7 +268,7 @@ const hostName = $derived(library.host(hostId)?.label ?? "host");
             class:beam-border={on}
             data-tunnel={t.label || describe(t, null)}
             data-state={s.state}
-            in:blurFade={{ delay: stagger(i), y: 6, blur: 0, duration: 200 }}
+            in:appear={{ delay: stagger(i), y: 6, duration: 200 }}
           >
             <button
               type="button"
@@ -317,7 +317,7 @@ const hostName = $derived(library.host(hostId)?.label ?? "host");
   .badge {
     width: 18px;
     font-family: var(--font-mono);
-    font-size: 11px;
+    font-size: 12px;
     text-align: center;
     color: var(--text-muted);
     border: 1px solid var(--border);
@@ -384,7 +384,7 @@ const hostName = $derived(library.host(hostId)?.label ?? "host");
   }
   .diagram {
     font-family: var(--font-mono);
-    font-size: 11px;
+    font-size: 12px;
     color: var(--text-muted);
   }
   .diagram span {

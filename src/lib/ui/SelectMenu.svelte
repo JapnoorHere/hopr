@@ -6,7 +6,7 @@
  */
 import { Check } from "phosphor-svelte";
 import { tick } from "svelte";
-import { blurFade, sink } from "$lib/motion";
+import { appear, sink } from "$lib/motion";
 
 interface Item {
   value: string;
@@ -197,10 +197,9 @@ function onKeyDown(e: KeyboardEvent) {
     style:min-width="{pos.width}px"
     style:max-height="{pos.maxHeight}px"
     class:above={pos.above}
-    in:blurFade={{
+    in:appear={{
       y: pos.above ? 6 : -6,
       scale: 0.98,
-      blur: 2,
       duration: 160,
       base: pos.above ? "translateY(-100%)" : "",
     }}
@@ -240,7 +239,6 @@ function onKeyDown(e: KeyboardEvent) {
     padding: 4px;
     overflow-y: auto;
     background: color-mix(in oklab, var(--surface-3) 97%, transparent);
-    backdrop-filter: blur(var(--blur));
     border: 1px solid var(--border-strong, var(--border));
     border-radius: var(--radius);
     box-shadow: var(--shadow-pop);
@@ -251,7 +249,7 @@ function onKeyDown(e: KeyboardEvent) {
   .group {
     padding: 8px 10px 4px;
     font-family: var(--font-label);
-    font-size: 10.5px;
+    font-size: 12px;
     letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--text-faint);

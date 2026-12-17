@@ -121,7 +121,7 @@ function size(bytes: number): string {
 </script>
 
 <section class="mt-5 flex flex-col gap-2">
-  <h3 class="label-caps text-faint">Backup</h3>
+  <h3 class="section-label text-faint">Backup</h3>
   {#if inTauri}
     <p class="text-xs text-muted">
       Your whole vault, encrypted with your master password. Hopr makes one every day and keeps the last 7.

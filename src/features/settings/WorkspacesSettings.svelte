@@ -51,7 +51,7 @@ function summary(json: string): string {
 
 {#if inTauri && isMainWindow}
   <section class="mt-5 flex flex-col gap-2">
-    <h3 class="label-caps text-faint">Workspaces</h3>
+    <h3 class="section-label text-faint">Workspaces</h3>
     <form class="flex flex-col gap-1" onsubmit={save} novalidate>
       <div class="flex gap-2">
         <input

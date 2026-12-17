@@ -3,7 +3,7 @@ import { revealItemInDir } from "@tauri-apps/plugin-opener";
 import { ArrowDown, ArrowUp, Check } from "phosphor-svelte";
 import { flip } from "svelte/animate";
 import type { Transfer } from "$lib/ipc";
-import { blurFade, pop, sink, springIn } from "$lib/motion";
+import { appear, pop, sink, springIn } from "$lib/motion";
 import { motion } from "$lib/platform";
 import Count from "$lib/ui/Count.svelte";
 import { formatSize, formatSpeed } from "./format";
@@ -39,7 +39,7 @@ function pct(t: Transfer): number {
             class="item"
             data-status={t.status}
             data-transfer={t.name}
-            in:blurFade={{ y: 6, blur: 0, duration: 180 }}
+            in:appear={{ y: 6, duration: 180 }}
             animate:flip={{ duration: motion(200) }}
           >
             <span class="text-faint">
@@ -99,7 +99,7 @@ function pct(t: Transfer): number {
       {:else if s.failed}
         {s.failed} failed
       {:else}
-        <span class="inline-flex items-center gap-1" in:blurFade={{ y: 0, blur: 2 }}>Transfers done</span>
+        <span class="inline-flex items-center gap-1" in:appear={{ y: 0 }}>Transfers done</span>
       {/if}
     </button>
   {/if}

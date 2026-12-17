@@ -175,7 +175,7 @@ function onkeydown(e: KeyboardEvent) {
     place-items: center;
     padding: 0 4px;
     font-family: var(--font-mono);
-    font-size: 11px;
+    font-size: 12px;
     color: var(--text-faint);
     border-radius: 4px;
   }

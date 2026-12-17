@@ -10,6 +10,7 @@
   --color-surface-4: var(--surface-4);
   --color-border: var(--border);
   --color-border-strong: var(--border-strong);
+  --color-control: var(--border-control);
   --color-fg: var(--text);
   --color-muted: var(--text-muted);
   --color-faint: var(--text-faint);
@@ -67,6 +68,11 @@
     outline-offset: 2px;
   }
 
+  ::selection {
+    color: var(--accent-fg);
+    background: var(--accent);
+  }
+
   button {
     cursor: default;
   }
@@ -112,11 +118,11 @@
   font-variant-numeric: tabular-nums;
 }
 
-@utility label-caps {
-  font-family: var(--font-label);
-  font-size: 11px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+/* The name of a group on a page: quiet, sentence case, shown as it was typed. */
+@utility section-label {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
 }
 
 /* Shared controls. Components compose these instead of restyling buttons and inputs. */
@@ -129,8 +135,12 @@
     align-items: center;
     justify-content: center;
     gap: 6px;
-    padding: 6px 12px;
+    min-height: 32px;
+    padding: 5px 12px;
     font-size: 13px;
+    font-weight: 500;
+    white-space: nowrap;
+    border: 1px solid transparent;
     border-radius: var(--radius-sm);
     transition:
       background var(--dur-fast) var(--ease-out),
@@ -142,29 +152,28 @@
   .btn-secondary:active:not(:disabled),
   .btn-primary:active:not(:disabled),
   .btn-danger:active:not(:disabled) {
-    transform: scale(0.97);
+    transform: scale(0.98);
   }
+  /* Quiet: a faint fill says "button" without competing with the primary one. */
   .btn-ghost {
-    color: var(--text-muted);
+    color: var(--text);
+    background: color-mix(in oklab, var(--text) 7%, transparent);
   }
   .btn-ghost:hover {
-    color: var(--text);
-    background: var(--surface-3);
+    background: color-mix(in oklab, var(--text) 14%, transparent);
   }
   /* A visible but quiet action: bordered, for secondary choices inside forms. */
   .btn-secondary {
     color: var(--text);
-    background: var(--surface-2);
-    border: 1px solid var(--border);
+    background: transparent;
+    border: 1px solid var(--border-control);
   }
   .btn-secondary:hover {
-    background: var(--surface-3);
-    border-color: color-mix(in oklab, var(--accent) 45%, var(--border));
+    background: color-mix(in oklab, var(--text) 8%, transparent);
   }
   .btn-primary {
     color: var(--accent-fg);
     background: var(--accent);
-    font-weight: 500;
   }
   .btn-primary:hover {
     background: color-mix(in oklab, var(--accent) 88%, var(--text));
@@ -191,21 +200,28 @@
   }
   .input {
     width: 100%;
-    padding: 7px 10px;
+    min-height: 32px;
+    padding: 5px 10px;
     font-size: 13px;
     color: var(--text);
-    background: var(--surface-1);
-    border: 1px solid var(--border);
+    background: color-mix(in oklab, var(--bg) 60%, var(--surface-1));
+    border: 1px solid var(--border-control);
     border-radius: var(--radius-sm);
     outline: none;
     user-select: text;
-    transition: border-color var(--dur-fast) var(--ease-out);
+    transition:
+      border-color var(--dur-fast) var(--ease-out),
+      box-shadow var(--dur-fast) var(--ease-out);
+  }
+  .input:hover:not(:disabled, :focus) {
+    border-color: color-mix(in oklab, var(--text) 25%, var(--border-control));
   }
   .input::placeholder {
     color: var(--text-faint);
   }
   .input:focus {
     border-color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent);
   }
   /* Set by forms that found a problem with this field (shown by FieldError). */
   .input[aria-invalid="true"] {
@@ -245,6 +261,14 @@
     background-image:
       linear-gradient(135deg, transparent 50%, var(--text) 50%),
       linear-gradient(45deg, var(--text) 50%, transparent 50%);
+  }
+  /* A switch takes effect at once; a checkbox is an answer in a form. */
+  .switch-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    min-height: 32px;
   }
   .check {
     display: inline-flex;
@@ -429,7 +453,7 @@
 
 /* The window comes into view once at launch. */
 #app {
-  animation: hopr-app-in 360ms var(--ease-out) 1 backwards;
+  animation: hopr-app-in 240ms var(--ease-out) 1 backwards;
 }
 /* After switching profile the page reloads behind a cover: no second start-up animation. */
 :root[data-switched] #app {
@@ -438,7 +462,6 @@
 @keyframes hopr-app-in {
   from {
     opacity: 0;
-    filter: blur(6px);
     transform: translateY(4px);
   }
 }
@@ -469,8 +492,8 @@ input[type="checkbox"] {
   height: 16px;
   margin: 0;
   cursor: pointer;
-  background: var(--surface-1);
-  border: 1.5px solid var(--border-strong, var(--text-faint));
+  background: transparent;
+  border: 1.5px solid var(--border-control);
   border-radius: 5px;
   transition:
     background var(--dur-fast) var(--ease-out),
@@ -508,6 +531,40 @@ input[type="checkbox"]:focus-visible {
 input[type="checkbox"]:disabled {
   cursor: default;
   opacity: 0.45;
+}
+
+/* On and off: `<input type="checkbox" role="switch">`. The knob slides; the fill says on. */
+input[type="checkbox"][role="switch"] {
+  position: relative;
+  display: inline-block;
+  width: 36px;
+  height: 20px;
+  background: color-mix(in oklab, var(--text) 12%, transparent);
+  border-radius: 999px;
+}
+input[type="checkbox"][role="switch"]::before {
+  position: absolute;
+  top: 50%;
+  left: 3px;
+  width: 11px;
+  height: 11px;
+  background: var(--text-muted);
+  border: 0;
+  border-radius: 999px;
+  transform: translateY(-50%);
+  transition:
+    transform var(--dur) var(--ease-spring),
+    background var(--dur-fast) var(--ease-out);
+}
+input[type="checkbox"][role="switch"]:checked {
+  background: var(--accent);
+}
+input[type="checkbox"][role="switch"]:checked::before {
+  background: var(--accent-fg);
+  transform: translate(16px, -50%) scale(1.15);
+}
+input[type="checkbox"][role="switch"]:active:not(:disabled) {
+  transform: none;
 }
 
 /*
@@ -595,11 +652,9 @@ input[type="range"]:focus-visible::-webkit-slider-thumb {
 }
 .menu-head {
   padding: 6px 10px 4px;
-  font-family: var(--font-label);
-  font-size: 10.5px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--text-faint);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
 }
 .menu-note {
   padding: 4px 10px;

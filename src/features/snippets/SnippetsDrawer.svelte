@@ -112,7 +112,7 @@ const missing = $derived(secretsIn(body).filter((n) => !snippets.secrets.include
           >
             {#each p.fields as f (f.key)}
               <label class="field">
-                <span class="label-caps text-faint">{f.label}</span>
+                <span class="section-label text-faint">{f.label}</span>
                 {#if f.kind === "choice"}
                   <select class="input" bind:value={p.values[f.key]} aria-label={f.label}>
                     {#each f.options as o (o)}<option value={o}>{o}</option>{/each}
@@ -213,7 +213,7 @@ const missing = $derived(secretsIn(body).filter((n) => !snippets.secrets.include
     {/if}
     {#each groups as [dir, list] (dir)}
       <section aria-label={dir || "Snippets"}>
-        {#if dir}<h3 class="label-caps mb-1 text-faint">{dir}</h3>{/if}
+        {#if dir}<h3 class="section-label mb-1 text-faint">{dir}</h3>{/if}
         {#each list as s (s.id)}
           <div class="row" data-snippet={s.name}>
             <button
@@ -241,7 +241,7 @@ const missing = $derived(secretsIn(body).filter((n) => !snippets.secrets.include
     {/each}
 
     <section class="mt-3" aria-label="Secrets">
-      <h3 class="label-caps mb-1 text-faint">Secrets</h3>
+      <h3 class="section-label mb-1 text-faint">Secrets</h3>
       <p class="mb-2 text-xs text-muted">
         Use as {"{{secret:name}}"}. Stored encrypted and typed straight into the terminal.
       </p>

@@ -13,7 +13,7 @@ import {
   type SecretChange,
   type SerialFlow,
 } from "$lib/ipc";
-import { blurFade, expand } from "$lib/motion";
+import { appear, expand } from "$lib/motion";
 import Drawer from "$lib/ui/Drawer.svelte";
 import FieldError from "$lib/ui/FieldError.svelte";
 import { type FieldErrors, focusFirstInvalid, hasErrors, parsePort } from "$lib/ui/form";
@@ -294,7 +294,7 @@ function onsubmit(e: SubmitEvent) {
       <div class="field">
         <div class="grid grid-cols-[1fr_76px] gap-2">
           <label class="field">
-            <span class="label-caps text-faint">Hostname or IP</span>
+            <span class="section-label text-faint">Hostname or IP</span>
             <!-- svelte-ignore a11y_autofocus -->
             <input
               class="input"
@@ -307,7 +307,7 @@ function onsubmit(e: SubmitEvent) {
             />
           </label>
           <label class="field">
-            <span class="label-caps text-faint">Port</span>
+            <span class="section-label text-faint">Port</span>
             <input
               class="input tabular"
               bind:value={port}
@@ -322,7 +322,7 @@ function onsubmit(e: SubmitEvent) {
         <FieldError message={errors.port} />
       </div>
       <label class="field">
-        <span class="label-caps text-faint">Username{protocol === "telnet" ? " (optional)" : ""}</span>
+        <span class="section-label text-faint">Username{protocol === "telnet" ? " (optional)" : ""}</span>
         <input
           class="input"
           bind:value={username}
@@ -341,14 +341,14 @@ function onsubmit(e: SubmitEvent) {
       </p>
     {/if}
     <label class="field">
-      <span class="label-caps text-faint">Label</span>
+      <span class="section-label text-faint">Label</span>
       <input class="input" bind:value={label} placeholder={hostname || "prod-db"} aria-invalid={!!errors.label} oninput={fix("label")} />
       <FieldError message={errors.label} />
     </label>
 
     {#if protocol === "ssh"}
     <div class="field">
-      <span class="label-caps text-faint">Authentication</span>
+      <span class="section-label text-faint">Authentication</span>
       <Segmented
         label="Authentication"
         options={AUTHS}
@@ -361,9 +361,9 @@ function onsubmit(e: SubmitEvent) {
     </div>
 
     {#if auth === "password"}
-      <div class="field" in:blurFade={{ y: 4, blur: 0, duration: 180 }}>
+      <div class="field" in:appear={{ y: 4, duration: 180 }}>
         <label class="field">
-          <span class="label-caps text-faint">Password</span>
+          <span class="section-label text-faint">Password</span>
           <PasswordInput
             bind:value={password}
             placeholder={existing?.hasPassword && !clearPassword ? "Saved (leave blank to keep)" : "Ask when connecting"}
@@ -374,8 +374,8 @@ function onsubmit(e: SubmitEvent) {
         {/if}
       </div>
     {:else if auth === "key"}
-      <div class="field" in:blurFade={{ y: 4, blur: 0, duration: 180 }}>
-        <span class="label-caps text-faint">Key</span>
+      <div class="field" in:appear={{ y: 4, duration: 180 }}>
+        <span class="section-label text-faint">Key</span>
         {#if library.keys.length}
           <select class="input" bind:value={keyId} aria-label="Key" aria-invalid={!!errors.key} onchange={fix("key")}>
             {#each library.keys as k (k.id)}
@@ -403,14 +403,14 @@ function onsubmit(e: SubmitEvent) {
         {/if}
       </div>
     {:else}
-      <p class="text-xs text-muted" in:blurFade={{ y: 4, blur: 0, duration: 180 }}>
+      <p class="text-xs text-muted" in:appear={{ y: 4, duration: 180 }}>
         Uses keys loaded in your SSH agent (the Windows OpenSSH agent or Pageant; SSH_AUTH_SOCK elsewhere).
       </p>
     {/if}
 
     <div class="field">
       <label class="field">
-        <span class="label-caps text-faint">Connect through</span>
+        <span class="section-label text-faint">Connect through</span>
         <select class="input" bind:value={jumpHostId}>
           <option value="">Directly</option>
           {#each jumpOptions as j (j.id)}
@@ -421,7 +421,7 @@ function onsubmit(e: SubmitEvent) {
       <span class="text-xs text-faint">A saved host to jump through first (like ProxyJump).</span>
     </div>
     <label class="field">
-      <span class="label-caps text-faint">ProxyCommand (optional)</span>
+      <span class="section-label text-faint">ProxyCommand (optional)</span>
       <input
         class="input font-mono text-xs"
         bind:value={proxyCommand}
@@ -453,7 +453,7 @@ function onsubmit(e: SubmitEvent) {
 
     <div class="field">
       <label class="field">
-        <span class="label-caps text-faint">TOTP seed (optional)</span>
+        <span class="section-label text-faint">TOTP seed (optional)</span>
         <input
           class="input font-mono"
           bind:value={totp}
@@ -468,13 +468,13 @@ function onsubmit(e: SubmitEvent) {
     {/if}
 
     <div class="field">
-      <span class="label-caps text-faint">Environment</span>
+      <span class="section-label text-faint">Environment</span>
       <Segmented label="Environment" options={ENVS} value={environment} onchange={(e) => (environment = e)} />
     </div>
 
     <div class="field">
       <label class="field">
-        <span class="label-caps text-faint">Group</span>
+        <span class="section-label text-faint">Group</span>
         <select class="input" bind:value={groupId}>
           <option value="">No group</option>
           {#each library.groups as g (g.id)}
@@ -499,11 +499,11 @@ function onsubmit(e: SubmitEvent) {
       {/if}
     </div>
     <label class="field">
-      <span class="label-caps text-faint">Tags</span>
+      <span class="section-label text-faint">Tags</span>
       <input class="input" bind:value={tags} placeholder="db, eu-west" spellcheck="false" />
     </label>
     <label class="field">
-      <span class="label-caps text-faint">Notes</span>
+      <span class="section-label text-faint">Notes</span>
       <textarea class="input" bind:value={notes} rows="3" aria-invalid={!!errors.notes} oninput={fix("notes")}></textarea>
       <FieldError message={errors.notes} />
     </label>

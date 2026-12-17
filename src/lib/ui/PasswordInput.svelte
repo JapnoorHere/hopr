@@ -214,7 +214,7 @@ function readCaps(e: KeyboardEvent) {
     display: flex;
     align-items: center;
     gap: 5px;
-    font-size: 11px;
+    font-size: 12px;
     color: var(--warning);
   }
   .meter {
@@ -244,7 +244,7 @@ function readCaps(e: KeyboardEvent) {
     background: var(--success);
   }
   .label {
-    font-size: 11px;
+    font-size: 12px;
     color: var(--text-muted);
     min-width: 7ch;
     text-align: right;

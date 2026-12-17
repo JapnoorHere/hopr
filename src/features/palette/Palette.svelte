@@ -6,7 +6,7 @@ import { library } from "$features/hosts/library.svelte";
 import { sessions } from "$features/terminal/session.svelte";
 import { parseTarget } from "$features/terminal/target";
 import { fuzzy } from "$lib/fuzzy";
-import { blurFade, sink, stagger } from "$lib/motion";
+import { appear, sink, stagger } from "$lib/motion";
 import { motion } from "$lib/platform";
 import { shortcuts } from "$lib/shortcuts";
 import Kbd from "$lib/ui/Kbd.svelte";
@@ -152,7 +152,7 @@ function onkeydown(e: KeyboardEvent) {
 <Modal label="Command palette" onclose={() => palette.close()} place="top" layer={40}>
   <div
     class="box"
-    in:blurFade={{ y: -10, scale: 0.98, blur: 4, duration: 200 }}
+    in:appear={{ y: -10, scale: 0.98, duration: 200 }}
     out:sink={{ y: -6, scale: 0.98, duration: 120 }}
   >
     <input
@@ -181,7 +181,7 @@ function onkeydown(e: KeyboardEvent) {
           class:sel={i === index}
           onmousemove={() => (index = i)}
           onclick={() => choose(item)}
-          in:blurFade={{ delay: stagger(i, 18, 8), y: 4, blur: 0, duration: 160 }}
+          in:appear={{ delay: stagger(i, 18, 8), y: 4, duration: 160 }}
           animate:flip={{ duration: motion(160) }}
         >
           <span class="shrink-0 text-faint">
@@ -207,7 +207,6 @@ function onkeydown(e: KeyboardEvent) {
     height: fit-content;
     overflow: hidden;
     background: color-mix(in oklab, var(--surface-4) 92%, transparent);
-    backdrop-filter: blur(var(--blur));
     border: 1px solid var(--border-strong);
     border-radius: var(--radius-lg);
   }

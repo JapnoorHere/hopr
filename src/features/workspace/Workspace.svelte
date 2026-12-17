@@ -2,7 +2,7 @@
 import { untrack } from "svelte";
 import { sessions, type Tab } from "$features/terminal/session.svelte";
 import TerminalPane from "$features/terminal/TerminalPane.svelte";
-import { blurFade } from "$lib/motion";
+import { appear } from "$lib/motion";
 import { motionLevel } from "$lib/platform";
 import { type Divider, dividers, ratioFor, rects } from "./layout";
 
@@ -110,7 +110,7 @@ function drag(e: PointerEvent, d: Divider) {
       onfocusin={() => sessions.focus(s)}
       onpointerdown={() => sessions.focus(s)}
       data-pane-key={s.key}
-      in:blurFade={{ scale: 0.98, y: 0, blur: 3, duration: 220 }}
+      in:appear={{ scale: 0.98, y: 0, duration: 220 }}
       use:track={s.key}
     >
       <div class="card">

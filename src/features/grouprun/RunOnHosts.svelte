@@ -258,7 +258,7 @@ function stamp() {
   }
   .prod {
     padding: 0 4px;
-    font-size: 10px;
+    font-size: 12px;
     color: var(--danger);
     border: 1px solid currentColor;
     border-radius: 3px;
@@ -312,7 +312,7 @@ function stamp() {
     margin: 0;
     padding: 8px;
     font-family: var(--font-mono);
-    font-size: 11px;
+    font-size: 12px;
     white-space: pre-wrap;
     background: var(--surface-1);
     border-radius: var(--radius-sm);

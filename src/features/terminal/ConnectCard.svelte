@@ -1,6 +1,6 @@
 <script lang="ts">
 import { onDestroy } from "svelte";
-import { blurFade } from "$lib/motion";
+import { appear } from "$lib/motion";
 import Kbd from "$lib/ui/Kbd.svelte";
 import ConnectRoute from "./ConnectRoute.svelte";
 import { type Progress, STEPS, stageLabel, stepState } from "./connect";
@@ -28,9 +28,9 @@ onDestroy(() => clearInterval(tick));
   <div class="flex min-h-10 flex-col items-center justify-center gap-0.5 text-center">
     {#key label}
       {#if progress.stage === "ready"}
-        <p class="text-sm font-medium text-success" in:blurFade={{ y: 4, blur: 2, duration: 200 }}>{label}</p>
+        <p class="text-sm font-medium text-success" in:appear={{ y: 4, duration: 200 }}>{label}</p>
       {:else}
-        <p class="shimmer-text text-sm font-medium" in:blurFade={{ y: 4, blur: 2, duration: 200 }}>{label}…</p>
+        <p class="shimmer-text text-sm font-medium" in:appear={{ y: 4, duration: 200 }}>{label}…</p>
       {/if}
     {/key}
     {#if address}<p class="tabular text-xs text-faint">{address}</p>{/if}
@@ -48,9 +48,9 @@ onDestroy(() => clearInterval(tick));
   <div class="flex items-center gap-2">
     <span class="flex-1 text-xs text-faint">
       {#if elapsed >= 8}
-        <span in:blurFade>Still trying after {elapsed} s. The server may be busy, or a firewall may block it.</span>
+        <span in:appear>Still trying after {elapsed} s. The server may be busy, or a firewall may block it.</span>
       {:else if elapsed >= 3}
-        <span class="tabular" in:blurFade>{elapsed} s</span>
+        <span class="tabular" in:appear>{elapsed} s</span>
       {/if}
     </span>
     <button type="button" class="btn-ghost inline-flex items-center gap-2" title="Cancel (Esc)" onclick={oncancel}>
@@ -79,7 +79,7 @@ onDestroy(() => clearInterval(tick));
     flex-direction: column;
     align-items: center;
     gap: 6px;
-    font-size: 10.5px;
+    font-size: 12px;
     color: var(--text-faint);
     transition: color var(--dur) var(--ease-out);
   }

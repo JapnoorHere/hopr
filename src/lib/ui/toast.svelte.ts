@@ -17,8 +17,9 @@ export interface Toast {
 }
 
 /** At most this many on screen; the oldest goes first. */
-const MAX = 4;
-const LIFETIME: Record<ToastKind, number> = { success: 3500, info: 4000, error: 7000 };
+const MAX = 3;
+/** An error stays until it is closed: you may be looking elsewhere when it happens. */
+const LIFETIME: Record<ToastKind, number> = { success: 4000, info: 5000, error: 0 };
 
 class Toasts {
   list = $state<Toast[]>([]);
@@ -40,7 +41,7 @@ class Toasts {
 
   /** A toast with an action (Undo) stays up longer, so there's time to use it. */
   #life(id: number, kind: ToastKind): number {
-    return this.list.find((t) => t.id === id)?.action ? 8000 : LIFETIME[kind];
+    return kind !== "error" && this.list.find((t) => t.id === id)?.action ? 8000 : LIFETIME[kind];
   }
 
   success = (text: string, action?: Toast["action"]) => this.show(text, "success", action);
@@ -66,6 +67,7 @@ class Toasts {
   #arm(id: number, kind: ToastKind) {
     clearTimeout(this.#timers.get(id));
     const life = this.#life(id, kind);
+    if (!life) return;
     this.#timers.set(
       id,
       setTimeout(() => this.dismiss(id), life),

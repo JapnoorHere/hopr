@@ -91,8 +91,7 @@ function trapTab(e: KeyboardEvent) {
     display: grid;
     place-items: center;
     padding: 24px;
-    background: color-mix(in oklab, var(--bg) 55%, transparent);
-    backdrop-filter: blur(3px);
+    background: var(--scrim);
   }
   .scrim.top {
     place-items: start center;

@@ -1,7 +1,7 @@
 <script lang="ts">
 import { LockSimple, LockSimpleOpen } from "phosphor-svelte";
 import HoprMark from "$lib/icons/HoprMark.svelte";
-import { blurFade, pop } from "$lib/motion";
+import { appear, pop } from "$lib/motion";
 import FieldError from "$lib/ui/FieldError.svelte";
 import { type FieldErrors, focusFirstInvalid } from "$lib/ui/form";
 import PasswordInput from "$lib/ui/PasswordInput.svelte";
@@ -84,8 +84,8 @@ function switchMode(m: typeof mode) {
   role="dialog"
   aria-modal="true"
   aria-label="Unlock Hopr"
-  in:blurFade={{ y: 0, scale: 0.985, blur: 8, duration: 260 }}
-  out:blurFade={{ y: 0, scale: 1.03, blur: 8, duration: 280 }}
+  in:appear={{ y: 0, scale: 0.985, duration: 260 }}
+  out:appear={{ y: 0, scale: 1.03, duration: 280 }}
 >
   <div class="m-auto flex w-full max-w-sm flex-col gap-6 px-6">
     <span class="text-accent"><HoprMark size={40} animated /></span>
@@ -107,7 +107,7 @@ function switchMode(m: typeof mode) {
           {/if}
         </div>
         <label class="field">
-          <span class="label-caps text-faint">Master password</span>
+          <span class="section-label text-faint">Master password</span>
           <PasswordInput
             bind:value={password}
             aria-label="Master password"
@@ -137,7 +137,7 @@ function switchMode(m: typeof mode) {
           <p class="mt-1 text-sm text-muted">Enter the recovery key you saved, then choose a new password.</p>
         </div>
         <label class="field">
-          <span class="label-caps text-faint">Recovery key</span>
+          <span class="section-label text-faint">Recovery key</span>
           <!-- svelte-ignore a11y_autofocus -->
           <input
             class="input font-mono"
@@ -152,7 +152,7 @@ function switchMode(m: typeof mode) {
           <FieldError message={errors.recoveryKey} />
         </label>
         <label class="field">
-          <span class="label-caps text-faint">New master password</span>
+          <span class="section-label text-faint">New master password</span>
           <PasswordInput
             bind:value={newPassword}
             aria-label="New master password"
@@ -164,7 +164,7 @@ function switchMode(m: typeof mode) {
           <FieldError message={errors.newPassword} />
         </label>
         <label class="field">
-          <span class="label-caps text-faint">Confirm</span>
+          <span class="section-label text-faint">Confirm</span>
           <PasswordInput
             bind:value={confirm}
             aria-label="Confirm new master password"

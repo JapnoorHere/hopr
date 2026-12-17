@@ -21,7 +21,7 @@ import { shell } from "$features/shell/shell.state.svelte";
 import { sessions } from "$features/terminal/session.svelte";
 import { fileDrop } from "$lib/filedrop.svelte";
 import type { RemoteEntry } from "$lib/ipc";
-import { blurFade, expand, sink } from "$lib/motion";
+import { appear, expand, sink } from "$lib/motion";
 import ConfirmBar from "$lib/ui/ConfirmBar.svelte";
 import Drawer from "$lib/ui/Drawer.svelte";
 import FieldError from "$lib/ui/FieldError.svelte";
@@ -232,7 +232,7 @@ function editPath() {
         <nav class="crumbs min-w-0 flex-1" aria-label="Path" ondblclick={editPath}>
           {#each crumbs(files.cwd) as c, i (c.path)}
             {#if i > 1}<span class="text-faint">/</span>{/if}
-            <button type="button" class="crumb" onclick={() => files.go(c.path)} in:blurFade={{ x: 8, y: 0, blur: 0, duration: 160 }}>{c.name}</button>
+            <button type="button" class="crumb" onclick={() => files.go(c.path)} in:appear={{ x: 8, y: 0, duration: 160 }}>{c.name}</button>
           {/each}
           <button type="button" class="crumb text-faint" title="Type a path" onclick={editPath}>…</button>
         </nav>
@@ -367,7 +367,7 @@ function editPath() {
         <p class="p-3 text-sm text-danger" role="alert">{files.error}</p>
       {:else}
         {#key files.cwd}
-        <div in:blurFade={{ x: slide, y: 0, blur: 2, duration: 200 }}>
+        <div in:appear={{ x: slide, y: 0, duration: 200 }}>
         {#each files.shown as entry (entry.path)}
           <div
             class="row"
@@ -436,7 +436,7 @@ function editPath() {
     </footer>
 
     {#if dropping}
-      <div class="drop" aria-hidden="true" in:blurFade={{ scale: 0.98, y: 0, blur: 0, duration: 140 }} out:sink={{ duration: 120 }}>
+      <div class="drop" aria-hidden="true" in:appear={{ scale: 0.98, y: 0, duration: 140 }} out:sink={{ duration: 120 }}>
         Drop to upload to {files.cwd}
       </div>
     {/if}
@@ -493,7 +493,7 @@ function editPath() {
   }
   .chip {
     padding: 1px 8px;
-    font-size: 11px;
+    font-size: 12px;
     color: var(--text-muted);
     background: var(--surface-4);
     border-radius: 999px;
@@ -506,7 +506,7 @@ function editPath() {
     padding: 0 4px 0 8px;
   }
   .head {
-    font-size: 11px;
+    font-size: 12px;
     color: var(--text-faint);
   }
   .head button {

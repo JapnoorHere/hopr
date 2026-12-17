@@ -97,7 +97,7 @@ const recording = $derived(focusMode && sessions.list.some((session) => session.
     gap: 10px;
     margin-inline-start: auto;
     padding-inline: 8px;
-    font-size: 11px;
+    font-size: 12px;
   }
   .exit-fullscreen {
     display: grid;

@@ -1,7 +1,7 @@
 <script lang="ts">
 /** "Are you sure?" in place: a message, Cancel, and the action. Danger for things that can't be undone. */
 import type { Snippet } from "svelte";
-import { blurFade } from "$lib/motion";
+import { appear } from "$lib/motion";
 
 interface Props {
   tone?: "warning" | "danger";
@@ -17,7 +17,7 @@ interface Props {
 let { tone = "warning", label, confirmLabel, onconfirm, oncancel, children }: Props = $props();
 </script>
 
-<div class="bar" class:danger={tone === "danger"} role="alertdialog" aria-label={label} in:blurFade={{ y: -2, duration: 140 }}>
+<div class="bar" class:danger={tone === "danger"} role="alertdialog" aria-label={label} in:appear={{ y: -2, duration: 140 }}>
   <span class="msg">{@render children()}</span>
   <span class="actions">
     <button type="button" class="btn-ghost" onclick={oncancel}>Cancel</button>

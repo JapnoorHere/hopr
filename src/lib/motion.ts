@@ -1,7 +1,8 @@
 /**
  * Shared motion (see the motion plan): Svelte transitions and one-shot effects that follow
  * Settings > Motion. Full moves; reduced keeps short fades and drops movement; off is instant.
- * Animate only transform, opacity and filter, so nothing triggers layout.
+ * Animate only transform and opacity: they run off the main thread, so motion stays smooth
+ * while a terminal is printing.
  */
 import { cubicIn, cubicOut } from "svelte/easing";
 import type { TransitionConfig } from "svelte/transition";
@@ -38,8 +39,6 @@ interface MoveOpts {
   y?: number;
   /** Starting scale. */
   scale?: number;
-  /** Starting blur in px. */
-  blur?: number;
   /** A transform the element already has (e.g. translateX(-50%)), kept in front. */
   base?: string;
 }
@@ -60,18 +59,17 @@ function moved(t: number, u: number, o: MoveOpts): string {
   return parts.join(" ").trim() || "none";
 }
 
-/** Fade in with a small rise and a blur that clears: the default entrance. */
-export function blurFade(_node: Element, o: MoveOpts = {}): TransitionConfig {
-  const duration = o.duration ?? 240;
+/** Fade in with a small rise: the default entrance. */
+export function appear(_node: Element, o: MoveOpts = {}): TransitionConfig {
+  const duration = o.duration ?? 200;
   const reduced = calm(duration);
   if (reduced) return reduced;
-  const opts = { y: 6, blur: 4, ...o };
+  const opts = { y: 4, ...o };
   return {
     delay: o.delay ?? 0,
     duration,
     easing: cubicOut,
-    css: (t, u) =>
-      `opacity: ${t}; transform: ${moved(t, u, opts)}; filter: blur(${u * (opts.blur ?? 0)}px)`,
+    css: (t, u) => `opacity: ${t}; transform: ${moved(t, u, opts)}`,
   };
 }
 
@@ -104,7 +102,7 @@ export function sink(_node: Element, o: MoveOpts = {}): TransitionConfig {
 
 /** Rise from below: strips, banners, list rows. */
 export function rise(node: Element, o: MoveOpts = {}): TransitionConfig {
-  return blurFade(node, { y: 8, blur: 0, duration: 180, ...o });
+  return appear(node, { y: 8, duration: 180, ...o });
 }
 
 /** Grow or collapse a block's height (sections that appear, rows that are removed). */

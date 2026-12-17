@@ -20,7 +20,7 @@ function on(e: Event): boolean {
 </script>
 
 <div class="group flex flex-col gap-3">
-  <h3 class="label-caps text-faint">Colours</h3>
+  <h3 class="section-label text-faint">Colours</h3>
   <p class="-mt-1 text-xs text-muted">The terminal uses your theme's colours. Pick or make one in Appearance.</p>
   <!-- Live preview: the theme's colours, font and cursor on a small sample session. -->
   <div
@@ -44,7 +44,7 @@ function on(e: Event): boolean {
 </div>
 
 <div class="group flex flex-col gap-3">
-  <h3 class="label-caps text-faint">Background</h3>
+  <h3 class="section-label text-faint">Background</h3>
   <label class="field">
     <span class="text-xs text-muted">Brightness ({p.bgLift ? `+${p.bgLift}%` : "theme's own"})</span>
     <input type="range" min="0" max="100" step="5" value={p.bgLift} oninput={(e) => prefs.update({ bgLift: num(e) })} />
@@ -64,7 +64,7 @@ function on(e: Event): boolean {
 </div>
 
 <div class="group flex flex-col gap-3">
-  <h3 class="label-caps text-faint">Text</h3>
+  <h3 class="section-label text-faint">Text</h3>
   <label class="field">
     <span class="text-xs text-muted">Font</span>
     <select class="input" value={p.fontFamily} onchange={(e) => prefs.update({ fontFamily: str(e) })}>
@@ -88,7 +88,7 @@ function on(e: Event): boolean {
 </div>
 
 <div class="group flex flex-col gap-3">
-  <h3 class="label-caps text-faint">Cursor</h3>
+  <h3 class="section-label text-faint">Cursor</h3>
   <label class="field">
       <span class="text-xs text-muted">Shape</span>
       <select class="input" value={p.cursorStyle} onchange={(e) => prefs.update({ cursorStyle: str(e) })}>
@@ -105,7 +105,7 @@ function on(e: Event): boolean {
 </div>
 
 <div class="group flex flex-col gap-3">
-  <h3 class="label-caps text-faint">Shells</h3>
+  <h3 class="section-label text-faint">Shells</h3>
   <label class="check">
     <input type="checkbox" checked={p.shellIntegration} onchange={(e) => prefs.update({ shellIntegration: on(e) })} />
     Local shells tell Hopr their folder and commands
@@ -120,7 +120,7 @@ function on(e: Event): boolean {
 </div>
 
 <div class="group flex flex-col gap-3">
-  <h3 class="label-caps text-faint">Command blocks</h3>
+  <h3 class="section-label text-faint">Command blocks</h3>
   <label class="field">
     <span class="text-xs text-muted">Separators and exit chips between commands (needs shell integration)</span>
     <select class="input" value={p.blocks} onchange={(e) => prefs.update({ blocks: str(e) })}>
@@ -132,7 +132,7 @@ function on(e: Event): boolean {
 </div>
 
 <div class="group flex flex-col gap-3">
-  <h3 class="label-caps text-faint">Copy &amp; paste</h3>
+  <h3 class="section-label text-faint">Copy &amp; paste</h3>
   <label class="check"><input type="checkbox" checked={p.copyOnSelect} onchange={(e) => prefs.update({ copyOnSelect: on(e) })} /> Copy on select</label>
   <label class="check">
     <input type="checkbox" checked={p.smartCopyPaste} onchange={(e) => prefs.update({ smartCopyPaste: on(e) })} />
@@ -170,7 +170,7 @@ function on(e: Event): boolean {
 </div>
 
 <div class="group flex flex-col gap-3">
-  <h3 class="label-caps text-faint">Bell</h3>
+  <h3 class="section-label text-faint">Bell</h3>
     <label class="field">
       <span class="text-xs text-muted">When a program rings the bell</span>
       <select class="input" value={p.bell} onchange={(e) => prefs.update({ bell: str(e) })}>

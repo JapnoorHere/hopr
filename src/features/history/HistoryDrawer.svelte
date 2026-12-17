@@ -280,7 +280,7 @@ const uptime = $derived.by(() => {
     min-width: 22px;
     padding: 0 5px;
     font-family: var(--font-mono);
-    font-size: 11px;
+    font-size: 12px;
     text-align: center;
     color: var(--success);
     border: 1px solid currentColor;

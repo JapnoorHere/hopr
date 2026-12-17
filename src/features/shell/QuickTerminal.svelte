@@ -158,7 +158,7 @@ const terminalFullscreen = $derived(
         {#each shells as shell (shell.id)}
           <button type="button" role="menuitem" class="menu-item" onclick={() => open(shell)}>
             <span class="flex-1 truncate">{shell.name}</span>
-            {#if shell.id === preferred?.id}<span class="text-[10px] text-faint">default</span>{/if}
+            {#if shell.id === preferred?.id}<span class="text-xs text-faint">default</span>{/if}
           </button>
         {/each}
       </Menu>

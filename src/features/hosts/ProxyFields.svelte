@@ -39,7 +39,7 @@ let {
 
 <div class="field">
   <label class="field">
-    <span class="label-caps text-faint">Proxy</span>
+    <span class="section-label text-faint">Proxy</span>
     <select class="input" bind:value={protocol} aria-label="Proxy">
       <option value="">None</option>
       <option value="socks5">SOCKS5</option>

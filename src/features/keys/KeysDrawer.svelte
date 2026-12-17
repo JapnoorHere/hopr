@@ -12,7 +12,7 @@ import {
   type KeyAlgorithm,
   type KnownHost,
 } from "$lib/ipc";
-import { blurFade, flash, pop } from "$lib/motion";
+import { appear, flash, pop } from "$lib/motion";
 import { motion } from "$lib/platform";
 import Drawer from "$lib/ui/Drawer.svelte";
 import FieldError from "$lib/ui/FieldError.svelte";
@@ -200,12 +200,12 @@ function knownName(k: KnownHost): string {
     </div>
 
     <section class="mt-4">
-      <h3 class="label-caps mb-2 text-faint">Your keys</h3>
+      <h3 class="section-label mb-2 text-faint">Your keys</h3>
       {#each library.keys as k, i (k.id)}
         <div
           class="item"
           data-key-id={k.id}
-          in:blurFade={{ delay: i < 8 ? i * 20 : 0, y: 6, blur: 0, duration: 200 }}
+          in:appear={{ delay: i < 8 ? i * 20 : 0, y: 6, duration: 200 }}
           animate:flip={{ duration: motion(200) }}
         >
           <div class="min-w-0 flex-1">
@@ -279,7 +279,7 @@ function knownName(k: KnownHost): string {
     </section>
 
     <section class="mt-5">
-      <h3 class="label-caps mb-2 text-faint">Trusted host keys</h3>
+      <h3 class="section-label mb-2 text-faint">Trusted host keys</h3>
       {#each known as k (k.id)}
         <div class="item">
           <div class="min-w-0 flex-1">
@@ -298,7 +298,7 @@ function knownName(k: KnownHost): string {
   {:else if mode === "generate"}
     <form class="flex flex-col gap-4 pt-2" onsubmit={generate} novalidate bind:this={form}>
       <label class="field">
-        <span class="label-caps text-faint">Name</span>
+        <span class="section-label text-faint">Name</span>
         <!-- svelte-ignore a11y_autofocus -->
         <input
           class="input"
@@ -311,7 +311,7 @@ function knownName(k: KnownHost): string {
         <FieldError message={errors.genLabel} />
       </label>
       <label class="field">
-        <span class="label-caps text-faint">Type</span>
+        <span class="section-label text-faint">Type</span>
         <select class="input" bind:value={genAlgorithm}>
           <option value="ed25519">Ed25519 (recommended)</option>
           <option value="ecdsa_p256">ECDSA P-256</option>
@@ -320,7 +320,7 @@ function knownName(k: KnownHost): string {
         </select>
       </label>
       <label class="field">
-        <span class="label-caps text-faint">Comment</span>
+        <span class="section-label text-faint">Comment</span>
         <input class="input" bind:value={genComment} placeholder="me@laptop" />
       </label>
       <div class="flex justify-end gap-2">
@@ -331,7 +331,7 @@ function knownName(k: KnownHost): string {
   {:else}
     <form class="flex flex-col gap-4 pt-2" onsubmit={importKey} novalidate bind:this={form}>
       <label class="field">
-        <span class="label-caps text-faint">Name</span>
+        <span class="section-label text-faint">Name</span>
         <!-- svelte-ignore a11y_autofocus -->
         <input
           class="input"
@@ -344,11 +344,11 @@ function knownName(k: KnownHost): string {
         <FieldError message={errors.impLabel} />
       </label>
       <label class="field">
-        <span class="label-caps text-faint">Private key file</span>
+        <span class="section-label text-faint">Private key file</span>
         <input class="input" type="file" onchange={readFile} aria-invalid={!!errors.impText && !impText} />
       </label>
       <label class="field">
-        <span class="label-caps text-faint">Or paste it</span>
+        <span class="section-label text-faint">Or paste it</span>
         <textarea
           class="input"
           bind:value={impText}
@@ -362,7 +362,7 @@ function knownName(k: KnownHost): string {
       </label>
       {#if needsPassphrase}
         <label class="field">
-          <span class="label-caps text-faint">Passphrase</span>
+          <span class="section-label text-faint">Passphrase</span>
           <PasswordInput
             icon="key"
             bind:value={impPassphrase}

@@ -13,7 +13,7 @@ export interface MenuTriggerProps {
  * Items are `<button role="menuitem" class="menu-item">` (styles in app.css).
  */
 import type { Snippet } from "svelte";
-import { blurFade, sink } from "$lib/motion";
+import { appear, sink } from "$lib/motion";
 
 interface Props {
   open: boolean;
@@ -172,7 +172,7 @@ function onclick(e: MouseEvent) {
       bind:this={panel}
       {onkeydown}
       {onclick}
-      in:blurFade={{ y: -4, scale: 0.97, blur: 2, duration: floating ? 0 : 160 }}
+      in:appear={{ y: -4, scale: 0.97, duration: floating ? 0 : 160 }}
       out:sink={{ y: -4, scale: 0.97, duration: floating ? 0 : 100 }}
     >
       {@render children()}
@@ -189,8 +189,7 @@ function onclick(e: MouseEvent) {
     display: flex;
     flex-direction: column;
     padding: 4px;
-    background: color-mix(in oklab, var(--surface-3) 97%, transparent);
-    backdrop-filter: blur(var(--blur));
+    background: var(--surface-3);
     border: 1px solid var(--border-strong);
     border-radius: var(--radius);
     box-shadow: var(--shadow-pop);

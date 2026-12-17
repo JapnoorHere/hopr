@@ -8,7 +8,7 @@ import { shell } from "$features/shell/shell.state.svelte";
 import { snippets } from "$features/snippets/snippets.svelte";
 import { appearance } from "$lib/design/appearance.svelte";
 import { terminalBackground } from "$lib/design/themes";
-import { blurFade, rise, shake, sink, springIn } from "$lib/motion";
+import { appear, rise, shake, sink, springIn } from "$lib/motion";
 import { motion, motionLevel } from "$lib/platform";
 import { toast } from "$lib/ui/toast.svelte";
 import AuthPromptCard from "./AuthPromptCard.svelte";
@@ -187,7 +187,7 @@ function onStripKey(e: KeyboardEvent) {
       aria-label="Command actions"
       style:left="{Math.min(bm.x, window.innerWidth - 220)}px"
       style:top="{Math.min(bm.y + 6, window.innerHeight - 180)}px"
-      in:blurFade={{ y: -4, scale: 0.97, blur: 2, duration: 150 }}
+      in:appear={{ y: -4, scale: 0.97, duration: 150 }}
     >
       <p class="truncate px-2 pt-1 pb-1.5 font-mono text-xs text-faint">{bm.command}</p>
       <button type="button" role="menuitem" onclick={() => copyText(bm.command, "Command")}>Copy command</button>
@@ -199,12 +199,12 @@ function onStripKey(e: KeyboardEvent) {
     </div>
   {/if}
   {#if sizeBadge !== null}
-    <span class="size-badge" in:blurFade={{ y: 0, scale: 0.9, blur: 2, duration: 160 }} out:sink={{ duration: 160 }}>
+    <span class="size-badge" in:appear={{ y: 0, scale: 0.9, duration: 160 }} out:sink={{ duration: 160 }}>
       {sizeBadge} px
     </span>
   {/if}
   {#if prodBadge}
-    <span class="prod-badge" in:blurFade={{ x: 12, y: 0, blur: 2 }} out:sink={{ x: 8, duration: 200 }}>Production</span>
+    <span class="prod-badge" in:appear={{ x: 12, y: 0 }} out:sink={{ x: 8, duration: 200 }}>Production</span>
   {/if}
 
   {#if busy || celebrating}
@@ -333,10 +333,9 @@ function onStripKey(e: KeyboardEvent) {
     border: 1px solid var(--border);
     border-radius: var(--radius);
     box-shadow: var(--shadow-pop);
-    backdrop-filter: blur(var(--blur));
   }
   .sticky .exit {
-    font-size: 11px;
+    font-size: 12px;
     color: var(--success);
   }
   .sticky .exit.bad {
@@ -395,7 +394,7 @@ function onStripKey(e: KeyboardEvent) {
     right: 14px;
     z-index: 6;
     padding: 2px 8px;
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 600;
     color: var(--danger);
     background: color-mix(in oklab, var(--danger) 14%, var(--surface-2));

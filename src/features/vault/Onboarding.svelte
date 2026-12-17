@@ -23,7 +23,7 @@ import { appearance } from "$lib/design/appearance.svelte";
 import { builtIn, PROFILE_COLORS, type ThemeId, themeStyle } from "$lib/design/themes";
 import HoprMark from "$lib/icons/HoprMark.svelte";
 import { commands, inTauri, type Profile } from "$lib/ipc";
-import { blurFade } from "$lib/motion";
+import { appear } from "$lib/motion";
 import { readText, writeText } from "$lib/storage";
 import ColorSwatches from "$lib/ui/ColorSwatches.svelte";
 import FieldError from "$lib/ui/FieldError.svelte";
@@ -243,7 +243,7 @@ const nextLabel = $derived(
       }}
     >
       {#key step}
-        <div class="pane" in:blurFade={{ x: 18 * dir, y: 0, blur: 3, duration: 260 }}>
+        <div class="pane" in:appear={{ x: 18 * dir, y: 0, duration: 260 }}>
           {#if step === "welcome"}
             <div class="hero">
               <HoprMark size={64} animated />
@@ -287,7 +287,7 @@ const nextLabel = $derived(
               <ProfileAvatar profile={preview} size={56} />
               <div class="flex-1">
                 <label class="field">
-                  <span class="label-caps text-faint">Name</span>
+                  <span class="section-label text-faint">Name</span>
                   <!-- svelte-ignore a11y_autofocus -->
                   <input class="input" bind:value={name} maxlength="40" placeholder="Name this profile" autofocus aria-invalid={!!nameError} oninput={() => (nameError = null)} />
                 </label>
@@ -300,7 +300,7 @@ const nextLabel = $derived(
           {:else if step === "secure"}
             <header><ShieldCheck size={20} /><div><h2>Lock it with a master password</h2><p>It encrypts your hosts, passwords and keys. Hopr never sees it or sends it anywhere.</p></div></header>
             <label class="field">
-              <span class="label-caps text-faint">Master password</span>
+              <span class="section-label text-faint">Master password</span>
               <PasswordInput
                 bind:value={password}
                 aria-label="Master password"
@@ -313,7 +313,7 @@ const nextLabel = $derived(
               <FieldError message={errors.password} />
             </label>
             <label class="field">
-              <span class="label-caps text-faint">Confirm</span>
+              <span class="section-label text-faint">Confirm</span>
               <PasswordInput
                 bind:value={confirm}
                 aria-label="Confirm master password"
@@ -428,7 +428,7 @@ const nextLabel = $derived(
   }
   .lbl {
     overflow: hidden;
-    font-size: 10.5px;
+    font-size: 12px;
     letter-spacing: 0.04em;
     color: var(--text-faint);
     text-overflow: ellipsis;

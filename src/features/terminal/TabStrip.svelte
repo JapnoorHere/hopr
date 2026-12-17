@@ -280,7 +280,7 @@ function grow(node: HTMLElement, { out = false } = {}): TransitionConfig {
             {/if}
           {/each}
         </span>
-        {#if count > 1}<span class="tabular shrink-0 rounded px-1 text-[10px] text-faint" title="{count} panes">{count}</span>{/if}
+        {#if count > 1}<span class="tabular shrink-0 rounded px-1 text-xs text-faint" title="{count} panes">{count}</span>{/if}
         {#if sessions.panesOf(tab).some((p) => p.recording)}
           <span class="rec" title="Recording (output only)" aria-label="Recording">REC</span>
         {/if}
@@ -337,7 +337,7 @@ function grow(node: HTMLElement, { out = false } = {}): TransitionConfig {
   .rec {
     flex-shrink: 0;
     padding: 0 4px;
-    font-size: 9px;
+    font-size: 11px;
     font-weight: 600;
     letter-spacing: 0.04em;
     color: var(--danger);

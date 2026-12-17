@@ -33,7 +33,7 @@ async function open(p: Profile) {
 
 <div class="group flex flex-col gap-3">
   <div class="flex items-center gap-2">
-    <h3 class="label-caps flex-1 text-faint">Profiles</h3>
+    <h3 class="section-label flex-1 text-faint">Profiles</h3>
     <button type="button" class="btn-ghost" onclick={() => (editing = "new")}><Plus size={14} /> New profile</button>
   </div>
   <p class="-mt-1 text-xs text-muted">

@@ -53,7 +53,7 @@ const canType = $derived(sessions.active?.state.kind === "ready");
 
 {#if inTauri}
   <section class="mt-5 flex flex-col gap-2">
-    <h3 class="label-caps text-faint">History &amp; recording</h3>
+    <h3 class="section-label text-faint">History &amp; recording</h3>
     <label class="flex items-center gap-2 text-sm">
       <input
         type="checkbox"
@@ -110,7 +110,7 @@ const canType = $derived(sessions.active?.state.kind === "ready");
       </select>
     </label>
 
-    <h3 class="label-caps mt-3 text-faint">Shell integration</h3>
+    <h3 class="section-label mt-3 text-faint">Shell integration</h3>
     <p class="text-xs text-muted">
       Lets Hopr see each command and where you are, for exact history, exit codes and jumping between commands.
     </p>

@@ -17,7 +17,7 @@ import {
 } from "phosphor-svelte";
 import { tick } from "svelte";
 import { commands, inTauri, type WindowEntry } from "$lib/ipc";
-import { blurFade, sink } from "$lib/motion";
+import { appear, sink } from "$lib/motion";
 import { formatShortcut } from "$lib/platform";
 import { shortcuts } from "$lib/shortcuts";
 import { closing } from "./closing.svelte";
@@ -141,7 +141,7 @@ function title(w: WindowEntry): string {
   bind:this={panel}
   {onkeydown}
   oncontextmenu={(e) => e.preventDefault()}
-  in:blurFade={{ y: -4, scale: 0.97, blur: 2, duration: 140 }}
+  in:appear={{ y: -4, scale: 0.97, duration: 140 }}
   out:sink={{ y: -4, scale: 0.97, duration: 90 }}
 >
   {@render item("New tab", Plus, () => shortcuts.get("tab.new")?.run(), "Ctrl+Shift+T")}
@@ -169,7 +169,7 @@ function title(w: WindowEntry): string {
           <CaretRight size={12} class="text-faint" />
         </button>
         {#if sub}
-          <div class="tab-menu sub" role="menu" aria-label="Windows" transition:blurFade={{ x: -4, scale: 0.98, blur: 2, duration: 120 }}>
+          <div class="tab-menu sub" role="menu" aria-label="Windows" transition:appear={{ x: -4, scale: 0.98, duration: 120 }}>
             {#each windows as w (w.label)}
               <button type="button" role="menuitem" class="menu-item" onclick={() => run(() => sessions.sendTo(tab, w.label))}>
                 <span class="truncate">{title(w)}</span>
@@ -199,7 +199,6 @@ function title(w: WindowEntry): string {
     width: 280px;
     padding: 4px;
     background: color-mix(in oklab, var(--surface-3) 97%, transparent);
-    backdrop-filter: blur(var(--blur));
     border: 1px solid var(--border-strong);
     border-radius: var(--radius);
     box-shadow: var(--shadow-pop);
@@ -222,7 +221,7 @@ function title(w: WindowEntry): string {
     color: var(--text-muted);
   }
   .keys {
-    font-size: 11px;
+    font-size: 12px;
     color: var(--text-faint);
   }
 </style>
