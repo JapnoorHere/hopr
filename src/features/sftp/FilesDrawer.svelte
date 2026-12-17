@@ -17,13 +17,13 @@ import {
 } from "phosphor-svelte";
 import { untrack } from "svelte";
 import { library } from "$features/hosts/library.svelte";
+import PagePanel from "$features/shell/PagePanel.svelte";
 import { shell } from "$features/shell/shell.state.svelte";
 import { sessions } from "$features/terminal/session.svelte";
 import { fileDrop } from "$lib/filedrop.svelte";
 import type { RemoteEntry } from "$lib/ipc";
 import { appear, expand, sink } from "$lib/motion";
 import ConfirmBar from "$lib/ui/ConfirmBar.svelte";
-import Drawer from "$lib/ui/Drawer.svelte";
 import FieldError from "$lib/ui/FieldError.svelte";
 import Menu from "$lib/ui/Menu.svelte";
 import ClashBar from "./ClashBar.svelte";
@@ -188,11 +188,7 @@ function editPath() {
 }
 </script>
 
-<Drawer
-  title="Files"
-  width="520px"
-  onclose={() => shell.close()}
->
+<PagePanel title="Files" about="Browse, move and edit files on your hosts." wide>
   <div
     class="relative flex h-full flex-col gap-2 pt-1"
     bind:this={listArea}
@@ -447,7 +443,7 @@ function editPath() {
   {/if}
 
   <FilePreview />
-</Drawer>
+</PagePanel>
 
 <style>
   .tool {

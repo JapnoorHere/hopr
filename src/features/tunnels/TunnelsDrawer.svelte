@@ -1,10 +1,10 @@
 <script lang="ts">
 import { PencilSimple, Plus, Trash } from "phosphor-svelte";
 import { library } from "$features/hosts/library.svelte";
+import PagePanel from "$features/shell/PagePanel.svelte";
 import { shell } from "$features/shell/shell.state.svelte";
 import { commands, type Tunnel, type TunnelKind } from "$lib/ipc";
 import { appear, stagger } from "$lib/motion";
-import Drawer from "$lib/ui/Drawer.svelte";
 import FieldError from "$lib/ui/FieldError.svelte";
 import { type FieldErrors, focusFirstInvalid, hasErrors, parsePort } from "$lib/ui/form";
 import Segmented from "$lib/ui/Segmented.svelte";
@@ -131,12 +131,17 @@ const groups = $derived.by(() => {
 const hostName = $derived(library.host(hostId)?.label ?? "host");
 </script>
 
-<Drawer title="Tunnels" width="480px" onclose={() => shell.close()}>
+{#snippet actions()}
+  {#if tunnels.editing === null}
+    <button type="button" class="btn-primary" disabled={sshHosts.length === 0} onclick={() => edit(null)}>
+      <Plus size={14} /> New tunnel
+    </button>
+  {/if}
+{/snippet}
+
+<PagePanel title="Tunnels" about="Reach a port on the other side of a host as if it were local." {actions}>
   <div class="flex flex-col gap-3 pt-1">
     {#if tunnels.editing === null}
-      <button type="button" class="btn-primary self-start" disabled={sshHosts.length === 0} onclick={() => edit(null)}>
-        <Plus size={14} /> New tunnel
-      </button>
       {#if sshHosts.length === 0}
         <p class="text-xs text-muted">Tunnels run through a saved SSH host. Add one from Hosts first.</p>
       {/if}
@@ -304,7 +309,7 @@ const hostName = $derived(library.host(hostId)?.label ?? "host");
       </section>
     {/each}
   </div>
-</Drawer>
+</PagePanel>
 
 <style>
   .row {

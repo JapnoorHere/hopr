@@ -1,8 +1,8 @@
 <script lang="ts">
 import { Key, PencilSimple, Play, Plus, Trash } from "phosphor-svelte";
+import PagePanel from "$features/shell/PagePanel.svelte";
 import { shell } from "$features/shell/shell.state.svelte";
 import type { RunMode, Snippet } from "$lib/ipc";
-import Drawer from "$lib/ui/Drawer.svelte";
 import FieldError from "$lib/ui/FieldError.svelte";
 import { type FieldErrors, focusFirstInvalid, hasErrors } from "$lib/ui/form";
 import PasswordInput from "$lib/ui/PasswordInput.svelte";
@@ -94,7 +94,7 @@ const groups = $derived.by(() => {
 const missing = $derived(secretsIn(body).filter((n) => !snippets.secrets.includes(n)));
 </script>
 
-<Drawer title="Snippets" width="480px" onclose={() => shell.close()}>
+<PagePanel title="Snippets" about="Commands you use often, with blanks to fill in.">
   <div class="flex flex-col gap-3 pt-1">
     {#if snippets.pending}
       {@const p = snippets.pending}
@@ -281,7 +281,7 @@ const missing = $derived(secretsIn(body).filter((n) => !snippets.secrets.include
       </form>
     </section>
   </div>
-</Drawer>
+</PagePanel>
 
 <style>
   .row {

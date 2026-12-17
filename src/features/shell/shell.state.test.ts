@@ -19,4 +19,24 @@ describe("shell state", () => {
     expect(shell.drawer).toBeNull();
     expect(shell.closeTop()).toBe(false);
   });
+
+  it("opens a section as a page, or beside a terminal", () => {
+    shell.toggle("tunnels");
+    expect(shell.page).toBe("tunnels");
+    shell.leavePage();
+    expect(shell.drawer).toBeNull();
+    shell.beside = true;
+    shell.toggle("snippets");
+    expect(shell.page).toBeNull();
+    shell.leavePage();
+    expect(shell.drawer).toBe("snippets");
+    // The sidebar asks for the page, whatever is on screen.
+    shell.openPage("snippets");
+    expect(shell.page).toBe("snippets");
+  });
+
+  it("never makes a page of a dialog", () => {
+    shell.openPage("settings");
+    expect(shell.page).toBeNull();
+  });
 });

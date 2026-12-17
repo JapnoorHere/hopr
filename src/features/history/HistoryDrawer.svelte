@@ -2,12 +2,12 @@
 import { BookmarkSimple, Copy, FilmStrip, Play, Trash } from "phosphor-svelte";
 import { library } from "$features/hosts/library.svelte";
 import { formatSize } from "$features/sftp/format";
+import PagePanel from "$features/shell/PagePanel.svelte";
 import { shell } from "$features/shell/shell.state.svelte";
 import { snippets } from "$features/snippets/snippets.svelte";
 import { t } from "$lib/i18n/i18n.svelte";
 import type { ConnectionRecord } from "$lib/ipc";
 import { slidingPill } from "$lib/motion";
-import Drawer from "$lib/ui/Drawer.svelte";
 import { type HistoryTab, history } from "./history.svelte";
 
 const TABS: HistoryTab[] = ["commands", "connections", "recordings"];
@@ -64,11 +64,7 @@ const uptime = $derived.by(() => {
 });
 </script>
 
-<Drawer
-  title={t("history.title")}
-  width="480px"
-  onclose={() => shell.close()}
->
+<PagePanel title={t("history.title")} about="Commands you ran, connections you made, and recorded sessions.">
   <div class="flex flex-col gap-2 pt-1">
     <div class="tabs" role="tablist" aria-label="History" use:slidingPill>
       {#each TABS as tab (tab)}
@@ -231,7 +227,7 @@ const uptime = $derived.by(() => {
       {#if history.recordings.length === 0}<p class="py-6 text-center text-sm text-muted">No recordings yet.</p>{/if}
     {/if}
   </div>
-</Drawer>
+</PagePanel>
 
 <style>
   .tabs {

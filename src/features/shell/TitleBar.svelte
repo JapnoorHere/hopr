@@ -15,10 +15,10 @@ let {
 </script>
 
 <header
-  class="frame flex h-10 shrink-0 items-stretch border-b border-border bg-surface-1"
+  class="frame flex h-11 shrink-0 items-stretch border-b border-border bg-surface-1"
   data-tauri-drag-region={fullscreen.on ? undefined : ""}
 >
-  <div class="grid w-12 shrink-0 place-items-center text-accent" data-tauri-drag-region={fullscreen.on ? undefined : ""}>
+  <div class="grid w-14 shrink-0 place-items-center text-accent" data-tauri-drag-region={fullscreen.on ? undefined : ""}>
     <HoprMark size={20} />
   </div>
   <!-- The profile chip shows outside terminal mode (the hosts and lock screens), once there

@@ -7,11 +7,18 @@ export interface LayoutPrefs {
   railSide: RailSide;
   /** Hidden until the pointer touches that edge of the window. */
   railAutoHide: boolean;
+  /** Icons only. (A narrow window shows icons only whatever this says.) */
+  railCompact: boolean;
   showRecentHosts: boolean;
 }
 
 const KEY = "hopr.layout";
-const DEFAULTS: LayoutPrefs = { railSide: "left", railAutoHide: false, showRecentHosts: false };
+const DEFAULTS: LayoutPrefs = {
+  railSide: "left",
+  railAutoHide: false,
+  railCompact: false,
+  showRecentHosts: false,
+};
 
 export function parseLayout(raw: unknown): LayoutPrefs {
   const r = (raw && typeof raw === "object" ? raw : {}) as Partial<
@@ -20,6 +27,7 @@ export function parseLayout(raw: unknown): LayoutPrefs {
   return {
     railSide: r.railSide === "right" ? "right" : "left",
     railAutoHide: typeof r.railAutoHide === "boolean" ? r.railAutoHide : DEFAULTS.railAutoHide,
+    railCompact: r.railCompact === true,
     showRecentHosts: r.showRecentHosts === true,
   };
 }

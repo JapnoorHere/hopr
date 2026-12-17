@@ -298,6 +298,16 @@ $effect(() => {
   });
 });
 
+// A section opens beside a terminal or an open form, not over it.
+$effect(() => {
+  shell.beside = !!sessions.active || library.editing !== null || library.deploying !== null;
+});
+// Going to another tab leaves the page.
+$effect(() => {
+  void sessions.activeKey;
+  untrack(() => shell.leavePage());
+});
+
 function inTerminal(e: KeyboardEvent): boolean {
   return e.target instanceof Element && e.target.closest(".xterm") !== null;
 }
@@ -369,6 +379,7 @@ function onkeydown(e: KeyboardEvent) {
             {#each sessions.sessionTabs as tab (tab.key)}
               <Workspace {tab} visible={tab.key === sessions.activeKey} immersive={terminalFullscreen} />
             {/each}
+            {#if shell.page}{@render drawer()}{/if}
             {#if files.dual}<DualPane />{/if}
             {#if grouprun.open}<RunOnHosts />{/if}
             <BroadcastBanner />
@@ -387,7 +398,7 @@ function onkeydown(e: KeyboardEvent) {
           {:else if library.deploying}
             <DeployKeyDrawer hostId={library.deploying.hostId} keyId={library.deploying.keyId} />
           {/if}
-          {@render drawer()}
+          {#if !shell.page}{@render drawer()}{/if}
         </div>
       {/if}
       {#if !vault.unlocked}

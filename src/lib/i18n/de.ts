@@ -4,7 +4,7 @@ import type { Messages } from "./en";
 export const de: Messages = {
   "rail.primary": "Hauptnavigation",
   "rail.hosts": "Hosts",
-  "rail.files": "Dateien (SFTP)",
+  "rail.files": "Dateien",
   "rail.history": "Verlauf",
   "rail.tunnels": "Tunnel",
   "rail.snippets": "Snippets",
@@ -12,6 +12,9 @@ export const de: Messages = {
   "rail.palette": "Befehlspalette",
   "rail.lock": "Sperren",
   "rail.settings": "Einstellungen",
+  "rail.collapse": "Einklappen",
+  "rail.expand": "Seitenleiste ausklappen",
+  "rail.keepShown": "Eingeblendet lassen",
 
   "settings.title": "Einstellungen",
   "settings.theme": "Design",

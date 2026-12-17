@@ -10,10 +10,12 @@ interface Props {
   onclose: () => void;
   /** Starting width; people can drag the left edge, and their width is remembered. */
   width?: string;
+  /** Extra buttons before Close. */
+  tools?: Snippet;
   children: Snippet;
 }
 
-let { title, onclose, width = "340px", children }: Props = $props();
+let { title, onclose, width = "400px", tools, children }: Props = $props();
 
 // Resizable: drag the left edge. The width is kept per drawer (by title) on this device.
 // svelte-ignore state_referenced_locally
@@ -96,6 +98,7 @@ function resetWidth() {
   <div class="grip" title="Drag to resize · double-click to reset" onpointerdown={startResize} ondblclick={resetWidth}></div>
   <header class="flex items-center gap-1 py-2 pr-2 pl-4">
     <h2 class="min-w-0 flex-1 truncate text-sm font-medium">{title}</h2>
+    {@render tools?.()}
     <IconButton label="Close" shortcut="Esc" size={28} tip="bottom-end" onclick={onclose}>
       <X size={15} />
     </IconButton>

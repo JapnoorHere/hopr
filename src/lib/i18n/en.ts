@@ -5,7 +5,7 @@
 export const en = {
   "rail.primary": "Primary",
   "rail.hosts": "Hosts",
-  "rail.files": "Files (SFTP)",
+  "rail.files": "Files",
   "rail.history": "History",
   "rail.tunnels": "Tunnels",
   "rail.snippets": "Snippets",
@@ -13,6 +13,9 @@ export const en = {
   "rail.palette": "Command palette",
   "rail.lock": "Lock",
   "rail.settings": "Settings",
+  "rail.collapse": "Collapse",
+  "rail.expand": "Expand the sidebar",
+  "rail.keepShown": "Keep shown",
 
   "settings.title": "Settings",
   "settings.theme": "Theme",

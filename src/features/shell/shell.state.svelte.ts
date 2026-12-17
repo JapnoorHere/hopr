@@ -1,4 +1,4 @@
-/** Window-level UI state: which drawer is open. Drawers dock beside the content. */
+/** Window-level UI state: which section or panel is open, and whether it fills the page. */
 
 export type DrawerId =
   | "settings"
@@ -10,8 +10,16 @@ export type DrawerId =
   | "tunnels"
   | "snippets";
 
+/** Sections that can fill the page; the others are always a panel or a dialog. */
+const PAGES: ReadonlySet<DrawerId> = new Set(["files", "tunnels", "snippets", "history", "keys"]);
+
 class ShellState {
-  drawer = $state<DrawerId | null>(null);
+  #drawer = $state<DrawerId | null>(null);
+  /** The open section fills the page instead of docking beside the content. */
+  wide = $state(false);
+  /** Something is on screen that a section should open beside, not over: a terminal it works
+   *  with, or a form being filled in. The app keeps this up to date. */
+  beside = $state(false);
   /** The open drawer was opened over the host editor, so it sits on top and Esc closes it first. */
   overEditor = $state(false);
   /** Which Keys panel to show the next time the Keys drawer opens. */
@@ -19,6 +27,32 @@ class ShellState {
 
   /** Settings opens scrolled to this section (then it is cleared). */
   settingsSection = $state<string | null>(null);
+
+  get drawer(): DrawerId | null {
+    return this.#drawer;
+  }
+
+  /** Opening a section picks its place: beside a terminal or a form, else the whole page. */
+  set drawer(id: DrawerId | null) {
+    if (id !== this.#drawer) this.wide = id !== null && PAGES.has(id) && !this.beside;
+    this.#drawer = id;
+  }
+
+  /** The section filling the page, if any. */
+  get page(): DrawerId | null {
+    return this.wide ? this.#drawer : null;
+  }
+
+  /** The sidebar: a section always opens as a page. */
+  openPage(id: DrawerId) {
+    this.#drawer = id;
+    this.wide = PAGES.has(id);
+  }
+
+  /** Back to the tabs: a page closes, a docked panel stays. */
+  leavePage() {
+    if (this.wide) this.drawer = null;
+  }
 
   openSettings(section: string | null = null) {
     this.settingsSection = section;

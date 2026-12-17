@@ -3,6 +3,7 @@ import { Check, Copy, PaperPlaneTilt, Trash } from "phosphor-svelte";
 import { tick } from "svelte";
 import { flip } from "svelte/animate";
 import { library } from "$features/hosts/library.svelte";
+import PagePanel from "$features/shell/PagePanel.svelte";
 import { shell } from "$features/shell/shell.state.svelte";
 import { wrap } from "$features/vault/vault.svelte";
 import {
@@ -14,7 +15,6 @@ import {
 } from "$lib/ipc";
 import { appear, flash, pop } from "$lib/motion";
 import { motion } from "$lib/platform";
-import Drawer from "$lib/ui/Drawer.svelte";
 import FieldError from "$lib/ui/FieldError.svelte";
 import { type FieldErrors, focusFirstInvalid, hasErrors } from "$lib/ui/form";
 import InlineRename from "$lib/ui/InlineRename.svelte";
@@ -192,14 +192,16 @@ function knownName(k: KnownHost): string {
 }
 </script>
 
-<Drawer title="Keys" onclose={() => shell.close()}>
+{#snippet actions()}
   {#if mode === "list"}
-    <div class="flex gap-2 pt-2">
-      <button type="button" class="btn-primary flex-1" onclick={() => reset("generate")}>Generate</button>
-      <button type="button" class="btn-secondary flex-1" onclick={() => reset("import")}>Import</button>
-    </div>
+    <button type="button" class="btn-primary" onclick={() => reset("generate")}>Generate</button>
+    <button type="button" class="btn-secondary" onclick={() => reset("import")}>Import</button>
+  {/if}
+{/snippet}
 
-    <section class="mt-4">
+<PagePanel title="Keys" about="Keys you log in with, and the servers you trust." {actions}>
+  {#if mode === "list"}
+    <section>
       <h3 class="section-label mb-2 text-faint">Your keys</h3>
       {#each library.keys as k, i (k.id)}
         <div
@@ -382,7 +384,7 @@ function knownName(k: KnownHost): string {
       </div>
     </form>
   {/if}
-</Drawer>
+</PagePanel>
 
 <style>
   .link {

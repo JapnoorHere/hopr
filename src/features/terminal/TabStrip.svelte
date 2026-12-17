@@ -12,6 +12,7 @@ import { flip } from "svelte/animate";
 import { cubicOut } from "svelte/easing";
 import { fade, type TransitionConfig } from "svelte/transition";
 import { crumbs } from "$features/hosts/chain";
+import { shell } from "$features/shell/shell.state.svelte";
 import { fullscreen } from "$lib/fullscreen.svelte";
 import { commands, inTauri } from "$lib/ipc";
 import { wiggle } from "$lib/motion";
@@ -231,7 +232,7 @@ function grow(node: HTMLElement, { out = false } = {}): TransitionConfig {
     {@const count = sessions.panesOf(tab).length}
     {@const info = s ? describeState(s.state) : null}
     {@const parts = s && !s.title ? crumbs([s.origin, ...s.hops]) : [label]}
-    {@const active = tab.key === sessions.activeKey}
+    {@const active = tab.key === sessions.activeKey && !shell.page}
     <div
       class="tab"
       class:active
@@ -260,7 +261,10 @@ function grow(node: HTMLElement, { out = false } = {}): TransitionConfig {
         aria-selected={active}
         class="flex min-w-0 items-center gap-1.5 py-1.5 pr-1 pl-3"
         onclick={(e) => {
-          if (e.detail === 0 || suppressDragClick !== tab.key) sessions.activate(tab.key);
+          if (e.detail === 0 || suppressDragClick !== tab.key) {
+            shell.leavePage();
+            sessions.activate(tab.key);
+          }
         }}
         onmousedown={(e) => e.button === 1 && e.preventDefault()}
         onauxclick={(e) => middleClose(e, tab)}
