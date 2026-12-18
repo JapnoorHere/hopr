@@ -67,6 +67,48 @@ export function replace(root: Layout, oldId: string, newId: string): Layout {
   return { ...root, a: replace(root.a, oldId, newId), b: replace(root.b, oldId, newId) };
 }
 
+/** Two panes trade places. */
+export function swap(root: Layout, x: string, y: string): Layout {
+  return relabel(root, (id) => (id === x ? y : id === y ? x : String(id))) ?? root;
+}
+
+/** Every pane along a line of splits gets the same space. */
+export function equal(root: Layout): Layout {
+  if (root.kind === "pane") return root;
+  const share = (n: Layout, dir: "row" | "column"): number =>
+    n.kind === "split" && n.dir === dir ? share(n.a, dir) + share(n.b, dir) : 1;
+  const a = share(root.a, root.dir);
+  return {
+    ...root,
+    ratio: a / (a + share(root.b, root.dir)),
+    a: equal(root.a),
+    b: equal(root.b),
+  };
+}
+
+/** Move the divider nearest to pane `id` one step in a direction (keyboard resize). */
+export function nudge(root: Layout, id: string, dir: Direction, step = 0.05): Layout {
+  const axis = dir === "left" || dir === "right" ? "row" : "column";
+  const by = dir === "right" || dir === "down" ? step : -step;
+  const walk = (n: Layout): { node: Layout; done: boolean } => {
+    if (n.kind === "pane") return { node: n, done: false };
+    const inA = panes(n.a).includes(id);
+    if (!inA && !panes(n.b).includes(id)) return { node: n, done: false };
+    const child = walk(inA ? n.a : n.b);
+    const node = inA ? { ...n, a: child.node } : { ...n, b: child.node };
+    if (child.done || n.dir !== axis) return { node, done: child.done };
+    const ratio = Math.min(1 - MIN_RATIO, Math.max(MIN_RATIO, n.ratio + by));
+    return { node: { ...node, ratio }, done: true };
+  };
+  return walk(root).node;
+}
+
+const SNAPS = [1 / 3, 1 / 2, 2 / 3];
+/** A dragged divider settles on a third or the half when it is close. */
+export function snapped(ratio: number): number {
+  return SNAPS.find((s) => Math.abs(s - ratio) < 0.015) ?? ratio;
+}
+
 /** Pane ids in reading order. */
 export function panes(root: Layout): string[] {
   return root.kind === "pane" ? [root.id] : [...panes(root.a), ...panes(root.b)];

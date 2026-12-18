@@ -5,10 +5,12 @@
  */
 import {
   AppWindow,
+  ArrowClockwise,
   ArrowLineRight,
   ArrowSquareOut,
   CaretRight,
   Copy,
+  PencilSimple,
   Plus,
   Rows,
   SquareSplitHorizontal,
@@ -42,6 +44,7 @@ let sub = $state(false);
 
 const index = $derived(sessions.tabs.indexOf(tab));
 const count = $derived(sessions.panesOf(tab).length);
+const session = $derived(sessions.session(tab.focused));
 const others = $derived(sessions.tabs.length > 1);
 const right = $derived(index < sessions.tabs.length - 1);
 
@@ -147,6 +150,10 @@ function title(w: WindowEntry): string {
   {@render item("New tab", Plus, () => shortcuts.get("tab.new")?.run(), "Ctrl+Shift+T")}
   {#if !tab.isHome}
   {@render item("Duplicate", Copy, () => sessions.duplicate(tab))}
+  {@render item("Rename", PencilSimple, () => (sessions.renaming = tab.key), "F2")}
+  {#if session && session.target.kind !== "local"}
+    {@render item("Reconnect", ArrowClockwise, () => sessions.retry(session))}
+  {/if}
   <hr class="menu-sep" />
   {@render item("Split right", SquareSplitHorizontal, () => sessions.splitTab(tab, "row"), "Ctrl+Shift+D")}
   {@render item("Split down", SquareSplitVertical, () => sessions.splitTab(tab, "column"), "Ctrl+Shift+E")}
@@ -188,6 +195,9 @@ function title(w: WindowEntry): string {
   {#if right}
     {@render item("Close tabs to the right", null, () => closing.right(tab))}
   {/if}
+  {#if sessions.canReopen}
+    {@render item("Reopen closed tab", null, () => sessions.reopenClosed(), "Ctrl+Shift+Alt+T")}
+  {/if}
 </div>
 
 <style>
@@ -198,7 +208,7 @@ function title(w: WindowEntry): string {
     flex-direction: column;
     width: 280px;
     padding: 4px;
-    background: color-mix(in oklab, var(--surface-3) 97%, transparent);
+    background: var(--surface-3);
     border: 1px solid var(--border-strong);
     border-radius: var(--radius);
     box-shadow: var(--shadow-pop);

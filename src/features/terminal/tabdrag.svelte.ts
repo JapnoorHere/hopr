@@ -20,7 +20,7 @@ export type DropTarget =
   | { kind: "strip" }
   | { kind: "pane"; session: TerminalSession; side: Side; zone: Box }
   | { kind: "outside" }
-  | { kind: "new-window" }
+  | { kind: "new-window"; zone: Box }
   | { kind: "none" };
 
 export interface Box {
@@ -30,9 +30,16 @@ export interface Box {
   height: number;
 }
 
-export function newWindowZone(width: number, height: number): Box {
-  const zoneWidth = Math.min(200, width - 24);
-  return { left: (width - zoneWidth) / 2, top: height - 58, width: zoneWidth, height: 44 };
+/** A small window's outline in the middle of an area: a drop there opens a new window. */
+export function newWindowZone(area: Box): Box {
+  const width = Math.min(320, area.width * 0.45);
+  const height = Math.min(200, area.height * 0.45);
+  return {
+    left: area.left + (area.width - width) / 2,
+    top: area.top + (area.height - height) / 2,
+    width,
+    height,
+  };
 }
 
 export function contains(box: Box, x: number, y: number): boolean {
@@ -74,7 +81,6 @@ class TabDrag {
   x = $state(0);
   y = $state(0);
   target = $state<DropTarget>({ kind: "strip" });
-  showDetachZone = $state(false);
   #initialKey: string | null = null;
 
   begin(tab: Tab, label: string) {
@@ -107,7 +113,6 @@ class TabDrag {
     const { clientX: x, clientY: y } = e;
     this.x = x;
     this.y = y;
-    this.showDetachZone = false;
     const tab = this.tab;
     if (!tab) return;
     if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) {
@@ -119,19 +124,23 @@ class TabDrag {
       this.target = { kind: "strip" };
       return;
     }
-    this.showDetachZone = canLeave;
-    if (canLeave && contains(newWindowZone(innerWidth, innerHeight), x, y)) {
-      this.target = { kind: "new-window" };
-      return;
-    }
     const destination = tab.isHome ? undefined : this.#terminalDestination(tab);
     if (destination && sessions.activeKey !== destination.key) {
       flushSync(() => sessions.activate(destination.key));
     }
-    this.target = destination ? this.#paneAt(destination, x, y) : { kind: "none" };
+    const page = {
+      left: 0,
+      top: strip.bottom,
+      width: innerWidth,
+      height: innerHeight - strip.bottom,
+    };
+    this.target =
+      (destination && this.#paneAt(destination, x, y, canLeave)) ??
+      (canLeave ? { kind: "new-window", zone: newWindowZone(page) } : { kind: "none" });
   }
 
-  #paneAt(tab: Tab, x: number, y: number): DropTarget {
+  /** A pane's edges split it; its middle opens a new window. */
+  #paneAt(tab: Tab, x: number, y: number, canLeave: boolean): DropTarget | undefined {
     const workspace = document.querySelector(`[data-tab-workspace="${tab.key}"]`);
     for (const el of workspace?.querySelectorAll<HTMLElement>("[data-pane-key]:not(.invisible)") ??
       []) {
@@ -139,15 +148,16 @@ class TabDrag {
       const rect = el.getBoundingClientRect();
       const side = splitSide(rect, x, y);
       if (session && side) return { kind: "pane", session, side, zone: zoneOf(rect, side) };
+      if (canLeave && contains(rect, x, y))
+        return { kind: "new-window", zone: newWindowZone(rect) };
     }
-    return { kind: "none" };
+    return undefined;
   }
 
   async drop(client: { x: number; y: number }) {
     const { tab, target } = this;
     if (target.kind !== "pane") this.#restoreSelection();
     this.tab = null;
-    this.showDetachZone = false;
     if (!tab) return;
     if (target.kind === "pane") sessions.mergeInto(tab, target.session, target.side);
     else if (target.kind === "new-window") await sessions.tearOff(tab);
@@ -157,7 +167,6 @@ class TabDrag {
   cancel() {
     this.#restoreSelection();
     this.tab = null;
-    this.showDetachZone = false;
   }
 }
 

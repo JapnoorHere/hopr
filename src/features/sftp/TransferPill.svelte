@@ -5,11 +5,8 @@ import { flip } from "svelte/animate";
 import type { Transfer } from "$lib/ipc";
 import { appear, pop, sink, springIn } from "$lib/motion";
 import { motion } from "$lib/platform";
-import Count from "$lib/ui/Count.svelte";
 import { formatSize, formatSpeed } from "./format";
 import { transfers } from "./transfers.svelte";
-
-const s = $derived(transfers.summary);
 
 function label(t: Transfer): string {
   if (t.status === "running") {
@@ -50,7 +47,7 @@ function pct(t: Transfer): number {
             <span class="min-w-0 flex-1">
               <span class="block truncate text-sm text-fg">{t.name}</span>
               <span class="block truncate text-xs text-muted">{t.hostLabel} · {label(t)}</span>
-              <span class="bar"><span class="fill" style:width="{pct(t)}%"></span></span>
+              <span class="bar"><span class="fill" style:transform="scaleX({pct(t) / 100})"></span></span>
             </span>
             {#if t.status === "running" || t.status === "queued"}
               <button type="button" class="btn-ghost" onclick={() => transfers.pause(t)}>Pause</button>
@@ -70,39 +67,6 @@ function pct(t: Transfer): number {
       </ul>
     </section>
   {/if}
-  {#if transfers.list.length}
-    <button
-      type="button"
-      class="pill"
-      class:failed={s.failed > 0}
-      class:done={!s.count && !s.failed}
-      in:springIn={{ y: 14, scale: 0.9 }}
-      out:sink={{ y: 10, scale: 0.95 }}
-      aria-expanded={transfers.open}
-      aria-label="Transfers"
-      onclick={() => (transfers.open = !transfers.open)}
-    >
-      <!-- Progress ring: fills as the transfers do; a check when all are done. -->
-      <svg class="ring" viewBox="0 0 16 16" aria-hidden="true">
-        <circle cx="8" cy="8" r="6" class="track" />
-        <circle
-          cx="8"
-          cy="8"
-          r="6"
-          class="arc"
-          pathLength="100"
-          style:stroke-dashoffset={100 - (s.count ? s.percent : s.failed ? 100 : 100)}
-        />
-      </svg>
-      {#if s.count}
-        {s.count} transfer{s.count === 1 ? "" : "s"} · <Count value={s.percent} format={(v) => `${Math.round(v)}%`} />{s.speed ? ` · ${formatSpeed(s.speed)}` : ""}
-      {:else if s.failed}
-        {s.failed} failed
-      {:else}
-        <span class="inline-flex items-center gap-1" in:appear={{ y: 0 }}>Transfers done</span>
-      {/if}
-    </button>
-  {/if}
 </div>
 
 <style>
@@ -115,56 +79,6 @@ function pct(t: Transfer): number {
     flex-direction: column;
     align-items: flex-end;
     gap: 8px;
-  }
-  .pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 5px 12px 5px 8px;
-    transition:
-      border-color var(--dur-slow) var(--ease-out),
-      transform var(--dur-instant) var(--ease-out);
-    font-size: 12px;
-    color: var(--text);
-    background: var(--surface-3);
-    border: 1px solid var(--border);
-    border-left: 2px solid var(--accent);
-    border-radius: 999px;
-  }
-  .pill:active {
-    transform: scale(0.96);
-  }
-  .pill.failed {
-    border-left-color: var(--danger);
-  }
-  .pill.done {
-    border-left-color: var(--success);
-  }
-  .ring {
-    width: 14px;
-    height: 14px;
-    transform: rotate(-90deg);
-  }
-  .ring circle {
-    fill: none;
-    stroke-width: 2.2;
-  }
-  .track {
-    stroke: var(--surface-4);
-  }
-  .arc {
-    stroke: var(--accent);
-    stroke-dasharray: 100;
-    stroke-linecap: round;
-    transition:
-      stroke-dashoffset var(--dur-slow) var(--ease-out),
-      stroke var(--dur-slow) var(--ease-out);
-  }
-  .pill.done .arc {
-    stroke: var(--success);
-  }
-  .pill.failed .arc {
-    stroke: var(--danger);
   }
   .panel {
     width: 420px;
@@ -198,8 +112,9 @@ function pct(t: Transfer): number {
     height: 100%;
     background: var(--accent);
     border-radius: 2px;
+    transform-origin: left;
     transition:
-      width var(--dur-slow) var(--ease-out),
+      transform var(--dur-slow) var(--ease-out),
       background var(--dur) var(--ease-out);
   }
   /* A light runs along a transfer that is moving. */

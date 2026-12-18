@@ -19,24 +19,15 @@ import { appearance } from "$lib/design/appearance.svelte";
 import { THEMES } from "$lib/design/theme";
 import { saveText } from "$lib/download";
 import { fullscreen } from "$lib/fullscreen.svelte";
-import { inTauri, commands as ipc, type ShellProfile } from "$lib/ipc";
+import { inTauri, commands as ipc } from "$lib/ipc";
 import { type Command, shortcuts } from "$lib/shortcuts";
 import { readText, writeText } from "$lib/storage";
 import { toast } from "$lib/ui/toast.svelte";
 import { isMainWindow, isQuickWindow } from "$lib/window";
+import { localShells } from "./shells";
 import { workspaces } from "./workspaces.svelte";
 
-let shellCache: ShellProfile[] | null = null;
-
-/** Local shells on this machine, best first (asked for once). */
-export async function localShells(): Promise<ShellProfile[]> {
-  if (!inTauri) return [];
-  if (!shellCache) {
-    const r = await ipc.shellsList();
-    shellCache = r.status === "ok" ? r.data : [];
-  }
-  return shellCache;
-}
+export { localShells };
 
 /** Open a local shell in a new tab: `id`, or the best one. False when there is none. */
 export async function openLocalShell(id?: string): Promise<boolean> {
@@ -306,6 +297,15 @@ export function registerAppCommands(): () => void {
       },
     },
     {
+      id: "tab.rename",
+      title: "Rename tab",
+      group: "Tabs",
+      when: hasTab,
+      run: () => {
+        sessions.renaming = sessions.activeKey;
+      },
+    },
+    {
       id: "tab.close",
       title: "Close tab",
       group: "Tabs",
@@ -393,6 +393,21 @@ export function registerAppCommands(): () => void {
       keys: ["Ctrl+Alt+ArrowDown"],
       when: hasSplit,
       run: () => sessions.move("down"),
+    },
+    ...(["left", "right", "up", "down"] as const).map((dir) => ({
+      id: `pane.resize.${dir}`,
+      title: `Move the divider ${dir}`,
+      group: "Panes",
+      keys: [`Ctrl+Shift+Alt+Arrow${dir[0]?.toUpperCase()}${dir.slice(1)}`],
+      when: hasSplit,
+      run: () => sessions.resizePane(dir),
+    })),
+    {
+      id: "pane.equal",
+      title: "Make panes equal",
+      group: "Panes",
+      when: hasSplit,
+      run: () => sessions.equalPanes(),
     },
     {
       id: "pane.zoom",

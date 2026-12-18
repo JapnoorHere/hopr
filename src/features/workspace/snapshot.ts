@@ -11,6 +11,8 @@ export interface SavedTab {
   targets: TabTarget[];
   focused: number;
   zoomed: number | null;
+  /** The name you gave the tab. */
+  name?: string;
 }
 
 export interface SavedWorkspace {
@@ -105,7 +107,8 @@ export function parseWorkspace(json: string): SavedWorkspace | null {
       Array.isArray(t.targets) &&
       t.targets.length > 0 &&
       t.targets.every(isTarget) &&
-      isLayout(t.layout, t.targets.length),
+      isLayout(t.layout, t.targets.length) &&
+      (t.name === undefined || typeof t.name === "string"),
   );
   const active = Number.isInteger(o.active) ? (o.active as number) : 0;
   return {

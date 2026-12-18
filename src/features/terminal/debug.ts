@@ -21,6 +21,7 @@ import { workspaces } from "$features/workspace/workspaces.svelte";
 import { appearance } from "$lib/design/appearance.svelte";
 import type { ThemeId } from "$lib/design/themes";
 import { commands, type ExportFormat, type HostInput, type HostKeyDecision } from "$lib/ipc";
+import { toast } from "$lib/ui/toast.svelte";
 import { windowLabel } from "$lib/window";
 import { prefs } from "./prefs.svelte";
 import { sessions } from "./session.svelte";
@@ -28,6 +29,23 @@ import { sessions } from "./session.svelte";
 export function installDebugHooks() {
   Object.assign(window, {
     __hopr: {
+      /** The stores the page itself uses. */
+      stores: {
+        sessions,
+        library,
+        shell,
+        files,
+        transfers,
+        tunnels,
+        snippets,
+        history,
+        grouprun,
+        palette,
+        profiles,
+        prefs,
+        appearance,
+        toast,
+      },
       vault: () => vault.status,
       /** Create (first run) or unlock the vault. Returns the recovery key when created. */
       async ensureUnlocked(password: string): Promise<string | null> {

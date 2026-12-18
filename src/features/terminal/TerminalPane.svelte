@@ -116,17 +116,6 @@ $effect(() => {
   });
 });
 
-// Production hosts: a badge in the corner for a few seconds after connecting.
-let prodBadge = $state(false);
-$effect(() => {
-  if (phase.kind === "ready" && session.environment === "prod") {
-    untrack(() => {
-      prodBadge = true;
-      setTimeout(() => (prodBadge = false), 3200);
-    });
-  }
-});
-
 /** Shake the failure card once when it appears. */
 function shaken(node: HTMLElement) {
   requestAnimationFrame(() => shake(node, 8));
@@ -202,9 +191,6 @@ function onStripKey(e: KeyboardEvent) {
     <span class="size-badge" in:appear={{ y: 0, scale: 0.9, duration: 160 }} out:sink={{ duration: 160 }}>
       {sizeBadge} px
     </span>
-  {/if}
-  {#if prodBadge}
-    <span class="prod-badge" in:appear={{ x: 12, y: 0 }} out:sink={{ x: 8, duration: 200 }}>Production</span>
   {/if}
 
   {#if busy || celebrating}
@@ -329,7 +315,7 @@ function onStripKey(e: KeyboardEvent) {
     gap: 8px;
     padding: 5px 10px;
     text-align: left;
-    background: color-mix(in oklab, var(--surface-3) 94%, transparent);
+    background: var(--surface-3);
     border: 1px solid var(--border);
     border-radius: var(--radius);
     box-shadow: var(--shadow-pop);
@@ -381,35 +367,20 @@ function onStripKey(e: KeyboardEvent) {
     font-size: 15px;
     font-weight: 600;
     color: var(--text);
-    background: color-mix(in oklab, var(--surface-3) 92%, transparent);
+    background: var(--surface-3);
     border: 1px solid var(--border);
     border-radius: var(--radius);
     box-shadow: var(--shadow-pop);
     translate: -50% -50%;
     pointer-events: none;
   }
-  .prod-badge {
-    position: absolute;
-    top: 10px;
-    right: 14px;
-    z-index: 6;
-    padding: 2px 8px;
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--danger);
-    background: color-mix(in oklab, var(--danger) 14%, var(--surface-2));
-    border: 1px solid color-mix(in oklab, var(--danger) 40%, transparent);
-    border-radius: 999px;
-    pointer-events: none;
-  }
-  /* After connecting, the terminal comes into focus from a light blur, once. */
+  /* After connecting, the terminal fades in, once. */
   .revealing :global(.xterm) {
-    animation: hopr-reveal 420ms var(--ease-out) 1;
+    animation: hopr-reveal 200ms var(--ease-out) 1;
   }
   @keyframes hopr-reveal {
     from {
       opacity: 0.35;
-      filter: blur(3px);
     }
   }
   .strip {

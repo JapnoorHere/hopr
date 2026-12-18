@@ -1,63 +1,116 @@
 <script lang="ts">
+/** The line under everything: the session in front, and what runs in the background. */
+import { ArrowsDownUp, ArrowsLeftRight, Broadcast } from "phosphor-svelte";
+import { broadcast } from "$features/broadcast/broadcast.svelte";
+import { formatSpeed } from "$features/sftp/format";
+import { transfers } from "$features/sftp/transfers.svelte";
+import StateDot from "$features/terminal/StateDot.svelte";
 import { sessions } from "$features/terminal/session.svelte";
 import { describeState } from "$features/terminal/state";
-import { type AppInfo, commands, inTauri } from "$lib/ipc";
-import { appear } from "$lib/motion";
+import { tunnels } from "$features/tunnels/tunnels.svelte";
+import { toast } from "$lib/ui/toast.svelte";
+import { shell } from "./shell.state.svelte";
 
-let info = $state<AppInfo | null>(null);
-const active = $derived(sessions.active);
+/** How long "Transfers done" stays. */
+const DONE_MS = 6000;
+
+const active = $derived(shell.page ? null : sessions.active);
 const status = $derived(active ? describeState(active.state) : null);
+const live = $derived(Object.values(tunnels.status).filter((s) => s.state === "running").length);
+const moving = $derived(transfers.summary);
 
+let justDone = $state(false);
+let wasMoving = 0;
 $effect(() => {
-  if (!inTauri) return;
-  commands.appInfo().then((i) => {
-    info = i;
-  });
+  const count = moving.count;
+  const ended = wasMoving > 0 && count === 0;
+  wasMoving = count;
+  if (!ended) return;
+  justDone = true;
+  const timer = setTimeout(() => (justDone = false), DONE_MS);
+  return () => clearTimeout(timer);
 });
+
+async function copyAddress(address: string) {
+  await navigator.clipboard.writeText(address);
+  toast.success("Address copied");
+}
 </script>
 
-<footer
-  class="frame flex h-7 shrink-0 items-center gap-4 border-t border-border bg-surface-1 px-3 text-xs text-muted"
->
-  <span class="flex min-w-0 items-center gap-2" role="status">
-    <span
-      class="dot size-1.5 shrink-0 rounded-full"
-      class:ring-once={status?.tone === "live"}
-      data-tone={status?.tone ?? "idle"}
-    ></span>
-    {#if active && status}
-      {#key status.label}
-        <span class="truncate" in:appear={{ y: 4, duration: 180 }}>{status.label}</span>
-      {/key}
-      <span class="tabular truncate text-faint">
-        {active.address ?? `${active.origin} › ${active.label}`}
-      </span>
+<footer class="frame flex h-7 shrink-0 items-center gap-1 border-t border-border bg-surface-1 px-2 text-xs text-muted">
+  {#if active && status}
+    <span class="flex min-w-0 items-center gap-1.5 px-1" role="status">
+      <StateDot tone={status.tone} label={status.label} />
+      <span class="truncate">{status.label}</span>
+    </span>
+    {#if active.address}
+      {@const address = active.address}
+      <button type="button" class="part tabular truncate" title="Copy the address" onclick={() => copyAddress(address)}>{address}</button>
     {:else}
-      No active session
+      <span class="truncate px-1">{active.label}</span>
     {/if}
-  </span>
+  {/if}
   <span class="flex-1"></span>
-  <span class="tabular text-faint">
-    Hopr {info ? `${info.version}${info.debug ? " · dev" : ""}` : "web preview"}
-  </span>
+  {#if broadcast.active}
+    <span class="part text-accent"><Broadcast size={13} /> Typing in several terminals</span>
+  {/if}
+  {#if live}
+    <button type="button" class="part tabular" onclick={() => shell.toggle("tunnels")}>
+      <ArrowsLeftRight size={13} /> {live} tunnel{live === 1 ? "" : "s"}
+    </button>
+  {/if}
+  {#if moving.count || moving.failed || justDone}
+    <button
+      type="button"
+      class="part tabular"
+      class:text-danger={!moving.count && moving.failed > 0}
+      aria-expanded={transfers.open}
+      aria-label="Transfers"
+      onclick={() => (transfers.open = !transfers.open)}
+    >
+      <ArrowsDownUp size={13} />
+      {#if moving.count}
+        <span class="track"><span class="fill" style:transform="scaleX({moving.percent / 100})"></span></span>
+        {moving.count} transfer{moving.count === 1 ? "" : "s"} · {moving.percent}%{moving.speed ? ` · ${formatSpeed(moving.speed)}` : ""}
+      {:else if moving.failed}
+        {moving.failed} failed
+      {:else}
+        Transfers done
+      {/if}
+    </button>
+  {/if}
+  {#if active?.size}
+    <span class="part tabular" title="Columns × rows">{active.size.cols}×{active.size.rows}</span>
+  {/if}
 </footer>
 
 <style>
-  .dot {
-    background: var(--text-faint);
-    transition: background var(--dur-slow) var(--ease-out);
+  .part {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 5px;
+    height: 20px;
+    padding: 0 6px;
+    white-space: nowrap;
+    border-radius: 4px;
   }
-  .dot[data-tone="live"] {
-    background: var(--success);
-    color: var(--success);
+  button.part:hover {
+    color: var(--text);
+    background: color-mix(in oklab, var(--text) 9%, transparent);
   }
-  .dot[data-tone="busy"] {
+  .track {
+    width: 48px;
+    height: 4px;
+    overflow: hidden;
+    background: var(--surface-4);
+    border-radius: 2px;
+  }
+  .fill {
+    display: block;
+    height: 100%;
     background: var(--accent);
-  }
-  .dot[data-tone="warn"] {
-    background: var(--warning);
-  }
-  .dot[data-tone="down"] {
-    background: var(--danger);
+    transform-origin: left;
+    transition: transform var(--dur-slow) linear;
   }
 </style>

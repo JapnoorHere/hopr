@@ -1,5 +1,6 @@
 /** Saved hosts, groups and keys, kept in sync with the backend after every change. */
 import { sessions } from "$features/terminal/session.svelte";
+import type { TabTarget } from "$features/terminal/terminal-session.svelte";
 import { wrap } from "$features/vault/vault.svelte";
 import {
   type BulkEdit,
@@ -58,16 +59,20 @@ class LibraryStore {
     return this.hosts.find((h) => h.id === id);
   }
 
-  /** Open a terminal tab to a saved host (its jump trail labels the tab). */
-  connect(h: Host) {
-    const trail = jumpTrail(h, this.hosts).map((x) => x.label);
-    sessions.open({
+  /** What a tab on this host connects to. */
+  targetOf(h: Host): TabTarget {
+    return {
       kind: "host",
       hostId: h.id,
       label: h.label,
       environment: h.environment,
-      trail,
-    });
+      trail: jumpTrail(h, this.hosts).map((x) => x.label),
+    };
+  }
+
+  /** Open a terminal tab to a saved host (its jump trail labels the tab). */
+  connect(h: Host) {
+    sessions.open(this.targetOf(h));
   }
 
   async save(id: string | null, input: HostInput) {

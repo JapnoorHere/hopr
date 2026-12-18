@@ -4,7 +4,9 @@ import { sessions, type Tab } from "$features/terminal/session.svelte";
 import TerminalPane from "$features/terminal/TerminalPane.svelte";
 import { appear } from "$lib/motion";
 import { motionLevel } from "$lib/platform";
-import { type Divider, dividers, ratioFor, rects } from "./layout";
+import { type Divider, dividers, equal, ratioFor, rects, snapped } from "./layout";
+import PaneHeader from "./PaneHeader.svelte";
+import { paneDrag } from "./panedrag.svelte";
 
 let {
   tab,
@@ -16,7 +18,8 @@ let host: HTMLDivElement | undefined = $state();
 const boxes = $derived(rects(tab.layout));
 const lines = $derived(dividers(tab.layout));
 const multi = $derived(boxes.size > 1);
-const edgeToEdge = $derived(immersive && (!multi || tab.zoomed !== null));
+/** One pane fills the page; several sit apart. */
+const edgeToEdge = $derived(!multi || (immersive && tab.zoomed !== null));
 
 // Zooming a pane in or out grows it from where it was (FLIP: the layout jumps once, a
 // transform covers the difference), so the terminal resizes once instead of every frame.
@@ -84,7 +87,8 @@ function drag(e: PointerEvent, d: Divider) {
       d.node.dir === "row"
         ? (m.clientX - box.left) / box.width
         : (m.clientY - box.top) / box.height;
-    d.node.ratio = ratioFor(d, pos);
+    // Settles on a half or a third; Alt moves freely.
+    d.node.ratio = m.altKey ? ratioFor(d, pos) : snapped(ratioFor(d, pos));
   };
   const onUp = () => {
     el.removeEventListener("pointermove", onMove);
@@ -106,6 +110,7 @@ function drag(e: PointerEvent, d: Divider) {
       class:focused={multi && tab.focused === s.key && !tab.zoomed}
       class:resting={multi && tab.focused !== s.key && !tab.zoomed}
       class:invisible={hidden}
+      class:lifted={paneDrag.session === s}
       style={style(s.key)}
       onfocusin={() => sessions.focus(s)}
       onpointerdown={() => sessions.focus(s)}
@@ -114,7 +119,12 @@ function drag(e: PointerEvent, d: Divider) {
       use:track={s.key}
     >
       <div class="card">
-        <TerminalPane session={s} active={visible && tab.focused === s.key} shown={visible && !hidden} />
+        {#if multi}
+          <PaneHeader {tab} session={s} focused={tab.focused === s.key} onpointerdown={(e) => paneDrag.start(e, s)} />
+        {/if}
+        <div class="relative min-h-0 flex-1">
+          <TerminalPane session={s} active={visible && tab.focused === s.key} shown={visible && !hidden} />
+        </div>
       </div>
     </div>
   {/each}
@@ -126,16 +136,24 @@ function drag(e: PointerEvent, d: Divider) {
         style={lineStyle(d)}
         role="separator"
         aria-orientation={d.node.dir === "row" ? "vertical" : "horizontal"}
+        title="Drag to resize, double-click to make equal"
         onpointerdown={(e) => drag(e, d)}
+        ondblclick={() => (tab.layout = equal(tab.layout))}
       ></div>
     {/each}
   {/if}
 </div>
 </div>
+{#if visible && paneDrag.drop}
+  {@const z = paneDrag.drop.zone}
+  <div class="drop" style:left="{z.left}px" style:top="{z.top}px" style:width="{z.width}px" style:height="{z.height}px">
+    {paneDrag.drop.kind === "tab" ? "Own tab" : paneDrag.drop.kind === "swap" ? "Swap" : "Move here"}
+  </div>
+{/if}
 
 <style>
   .desk {
-    background: var(--surface-1);
+    background: var(--bg);
   }
   .pane {
     position: absolute;
@@ -144,6 +162,8 @@ function drag(e: PointerEvent, d: Divider) {
   .card {
     position: absolute;
     inset: 3px;
+    display: flex;
+    flex-direction: column;
     overflow: hidden;
     border: 1px solid var(--border);
     border-radius: var(--radius-lg);
@@ -152,6 +172,22 @@ function drag(e: PointerEvent, d: Divider) {
       border-color var(--dur) var(--ease-out),
       box-shadow var(--dur-slow) var(--ease-out),
       filter var(--dur-slow) var(--ease-out);
+  }
+  .pane.lifted .card {
+    opacity: 0.45;
+  }
+  .drop {
+    position: fixed;
+    z-index: 60;
+    display: grid;
+    place-items: center;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    pointer-events: none;
+    background: color-mix(in oklab, var(--accent) 20%, transparent);
+    border: 2px solid var(--accent);
+    border-radius: var(--radius-lg);
   }
   .edge-to-edge .workspace-area,
   .edge-to-edge .card {
@@ -163,13 +199,10 @@ function drag(e: PointerEvent, d: Divider) {
   }
   /* In a split, the focused card lifts with a faint accent ring; the others rest. */
   .pane.focused .card {
-    border-color: color-mix(in oklab, var(--accent) 45%, var(--border));
-    box-shadow:
-      0 0 0 1px color-mix(in oklab, var(--accent) 22%, transparent),
-      var(--shadow-pop);
+    border-color: color-mix(in oklab, var(--accent) 75%, var(--border));
   }
   .pane.resting .card {
-    filter: brightness(0.9) saturate(0.85);
+    filter: brightness(0.92);
   }
   .divider {
     position: absolute;

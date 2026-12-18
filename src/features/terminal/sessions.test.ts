@@ -49,9 +49,10 @@ describe("sessions store (tabs + panes)", () => {
     expect(splitSide(pane, 400, 550)).toBe("bottom");
     expect(splitSide(pane, 400, 300)).toBeNull();
     expect(splitSide(pane, 15, 250)).toBeNull();
-    const zone = newWindowZone(900, 620);
-    expect(contains(zone, 450, 585)).toBe(true);
-    expect(contains(zone, 450, 310)).toBe(false);
+    // The middle, which splits nothing, offers a new window.
+    const zone = newWindowZone(pane);
+    expect(contains(zone, 420, 310)).toBe(true);
+    expect(contains(zone, 30, 250)).toBe(false);
   });
 
   it("opens tabs, cycles and jumps to them", () => {
@@ -67,6 +68,25 @@ describe("sessions store (tabs + panes)", () => {
     expect(sessions.active?.label).toBe("b");
     sessions.goto(9);
     expect(sessions.active?.label).toBe("c");
+  });
+
+  it("names tabs, splits to another place, swaps and moves panes", () => {
+    const a = sessions.open(local("a"));
+    const tab = sessions.activeTab;
+    if (!tab) throw new Error("no tab");
+    expect(sessions.nameOf(tab)).toBe("a");
+    tab.name = "Build";
+    expect(sessions.nameOf(tab)).toBe("Build");
+    expect(sessions.snapshot().tabs.at(-1)?.name).toBe("Build");
+    sessions.split("row", local("b"));
+    const b = sessions.active;
+    if (!b) throw new Error("no pane");
+    expect(b.label).toBe("b");
+    sessions.swapPanes(a, b);
+    expect(sessions.panesOf(tab).map((s) => s.label)).toEqual(["b", "a"]);
+    sessions.movePane(b, a, "bottom");
+    expect(sessions.panesOf(tab).map((s) => s.label)).toEqual(["a", "b"]);
+    expect(tab.layout).toMatchObject({ kind: "split", dir: "column" });
   });
 
   it("splits, moves focus, zooms and closes panes", async () => {

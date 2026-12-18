@@ -1,15 +1,13 @@
 <script lang="ts">
 /** What a tab drag will do, drawn over the window: the half of a pane it would take, and
  *  a chip with the tab's name following the pointer once it leaves the strip. */
-import { ArrowSquareOut, TerminalWindow } from "phosphor-svelte";
+import { TerminalWindow } from "phosphor-svelte";
 import { fade } from "svelte/transition";
 import { motion } from "$lib/platform";
-import { newWindowZone, tabDrag } from "./tabdrag.svelte";
+import { tabDrag } from "./tabdrag.svelte";
 
-const zone = $derived(tabDrag.target.kind === "pane" ? tabDrag.target.zone : null);
-let width = $state(0);
-let height = $state(0);
-const detach = $derived(newWindowZone(width, height));
+const fresh = $derived(tabDrag.target.kind === "new-window");
+const zone = $derived("zone" in tabDrag.target ? tabDrag.target.zone : null);
 const sides = {
   left: "Split left",
   right: "Split right",
@@ -19,24 +17,17 @@ const sides = {
 const away = $derived(tabDrag.tab !== null && tabDrag.target.kind !== "strip");
 </script>
 
-<svelte:window bind:innerWidth={width} bind:innerHeight={height} />
-
 {#if tabDrag.tab}
-  {#if tabDrag.showDetachZone}
-    <div class="detach-zone" class:targeted={tabDrag.target.kind === "new-window"} data-detach-drop
-      style:left="{detach.left}px" style:top="{detach.top}px" style:width="{detach.width}px" style:height="{detach.height}px">
-      <ArrowSquareOut size={15} /> New window
-    </div>
-  {/if}
   {#if zone}
     <div
       class="zone"
+      class:fresh
       style:left="{zone.left}px"
       style:top="{zone.top}px"
       style:width="{zone.width}px"
       style:height="{zone.height}px"
       transition:fade={{ duration: motion(120) }}
-    ></div>
+    >{#if fresh}<span class="bar"></span>{/if}</div>
   {/if}
   {#if away}
     <div
@@ -47,7 +38,7 @@ const away = $derived(tabDrag.tab !== null && tabDrag.target.kind !== "strip");
       <TerminalWindow size={13} weight="light" />
       <span class="truncate">{tabDrag.label}</span>
       {#if tabDrag.target.kind === "pane"}<span class="hint">{sides[tabDrag.target.side]}</span>
-      {:else if tabDrag.target.kind === "outside"}<span class="hint">Move out</span>{/if}
+      {:else if fresh || tabDrag.target.kind === "outside"}<span class="hint">New window</span>{/if}
     </div>
   {/if}
 {/if}
@@ -68,25 +59,17 @@ const away = $derived(tabDrag.tab !== null && tabDrag.target.kind !== "strip");
       width var(--dur) var(--ease-out),
       height var(--dur) var(--ease-out);
   }
-  .detach-zone {
-    position: fixed;
-    z-index: 62;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 7px;
-    pointer-events: none;
-    border: 1px dashed var(--border-strong);
-    border-radius: var(--radius-lg);
-    color: var(--text);
-    background: var(--surface-3);
+  /* The outline of the window a drop here opens. */
+  .zone.fresh {
+    border-style: dashed;
+    border-width: 1.5px;
+    background: color-mix(in oklab, var(--surface-3) 80%, transparent);
     box-shadow: var(--shadow-pop);
-    font-size: 12px;
   }
-  .detach-zone.targeted {
-    border-color: var(--accent);
-    color: var(--accent-fg);
-    background: var(--accent);
+  .bar {
+    display: block;
+    height: 22px;
+    background: color-mix(in oklab, var(--accent) 25%, transparent);
   }
   .chip {
     position: fixed;

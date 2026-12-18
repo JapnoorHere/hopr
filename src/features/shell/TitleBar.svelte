@@ -26,7 +26,7 @@ let {
   {#if !profiles.picking && profiles.list.length > 1 && (!vault.unlocked || !sessions.activeTab)}<ProfileSwitcher />{/if}
   {#if vault.unlocked}<TabStrip {acceptDrop} />{/if}
   <!-- The empty area right of the tabs doubles as the window drag region. -->
-  <div class="min-w-0 flex-1" data-tauri-drag-region={fullscreen.on ? undefined : ""}></div>
+  <div class="min-w-20 flex-1" data-tauri-drag-region={fullscreen.on ? undefined : ""}></div>
   {#if showFocusedLabel && sessions.active}
     <span class="my-auto max-w-[22vw] shrink-0 truncate px-3 text-xs text-muted" title={sessions.active.label}>{sessions.active.label}</span>
   {/if}

@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   dividers,
+  equal,
   insert,
   neighbor,
+  nudge,
   pane,
   panes,
   ratioFor,
@@ -10,7 +12,9 @@ import {
   remove,
   replace,
   sideAt,
+  snapped,
   split,
+  swap,
 } from "./layout";
 
 describe("layout", () => {
@@ -24,6 +28,20 @@ describe("layout", () => {
     expect(r && rects(r).get("c")).toEqual({ x: 0.5, y: 0, w: 0.5, h: 1 });
     expect(remove(pane("a"), "a")).toBeNull();
     expect(panes(replace(l, "c", "z"))).toEqual(["a", "b", "z"]);
+  });
+
+  it("swaps, evens out and nudges panes", () => {
+    let l = split(pane("a"), "a", "row", "b");
+    l = split(l, "b", "row", "c");
+    expect(panes(swap(l, "a", "c"))).toEqual(["c", "b", "a"]);
+    const even = rects(equal(l));
+    for (const id of ["a", "b", "c"]) expect(even.get(id)?.w).toBeCloseTo(1 / 3);
+    // The divider nearest to the pane moves; there is none above or below it.
+    expect(rects(nudge(l, "a", "right")).get("a")?.w).toBeCloseTo(0.55);
+    expect(rects(nudge(l, "c", "left")).get("c")?.w).toBeCloseTo(0.275);
+    expect(nudge(l, "a", "down")).toEqual(l);
+    expect(snapped(0.49)).toBe(0.5);
+    expect(snapped(0.45)).toBe(0.45);
   });
 
   it("finds neighbors by direction", () => {

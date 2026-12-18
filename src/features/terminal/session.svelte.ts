@@ -2,15 +2,18 @@
 import { SvelteMap } from "svelte/reactivity";
 import {
   type Direction,
+  equal,
   insert,
   type Layout,
   neighbor,
+  nudge,
   pane,
   panes,
   remove,
   replace,
   type Side,
   split,
+  swap,
 } from "$features/workspace/layout";
 import { loadTab, type SavedTab, type SavedWorkspace, saveTab } from "$features/workspace/snapshot";
 import { commands } from "$lib/ipc";
@@ -32,6 +35,8 @@ export class Tab {
   /** Pane shown full-size, if any. */
   zoomed = $state<string | null>(null);
 
+  /** The name you gave it; it wins over what the program says. */
+  name = $state<string | null>(null);
   moving = $state(false);
   query = $state("");
   quickConnect = $state("");
@@ -52,6 +57,10 @@ class SessionsStore {
   tabs = $state<Tab[]>([]);
   /** Active tab key; null shows the hosts screen. */
   activeKey = $state<string | null>(null);
+  /** The tab whose name is being typed. */
+  renaming = $state<string | null>(null);
+  /** Where in the strip a tab dragged here from another window will land. */
+  arrival = $state<number | null>(null);
   #sessions = new SvelteMap<string, TerminalSession>();
   /** Recently closed tabs' targets, newest last (Reopen closed tab). */
   #closed: TabTarget[] = [];
@@ -86,6 +95,12 @@ class SessionsStore {
 
   session(key: string): TerminalSession | undefined {
     return this.#sessions.get(key);
+  }
+
+  /** What a tab is called: your name for it, the program's title, or the place it is on. */
+  nameOf(tab: Tab): string {
+    const s = this.session(tab.focused);
+    return tab.name ?? s?.title ?? s?.label ?? "Hosts";
   }
 
   tabOf(session: TerminalSession): Tab | undefined {
@@ -132,12 +147,12 @@ class SessionsStore {
     }
   }
 
-  /** Split the focused pane, opening the same target beside (`row`) or below (`column`) it. */
-  split(dir: "row" | "column") {
+  /** Split the focused pane: `target` (else the same place) beside (`row`) or below it. */
+  split(dir: "row" | "column", target?: TabTarget) {
     const tab = this.activeTab;
     const from = this.active;
     if (!tab || !from || tab.moving) return;
-    const session = new TerminalSession(from.here);
+    const session = new TerminalSession(target ?? from.here);
     this.#sessions.set(session.key, session);
     tab.layout = split(tab.layout, from.key, dir, session.key);
     tab.zoomed = null;
@@ -166,6 +181,43 @@ class SessionsStore {
     const tab = this.activeTab;
     if (!tab || panes(tab.layout).length < 2) return;
     tab.zoomed = tab.zoomed ? null : tab.focused;
+  }
+
+  /** Show one pane alone, or all of them again. */
+  zoom(session: TerminalSession) {
+    this.focus(session);
+    this.toggleZoom();
+  }
+
+  /** Two panes of a tab trade places. */
+  swapPanes(a: TerminalSession, b: TerminalSession) {
+    const tab = this.tabOf(a);
+    if (!tab || tab !== this.tabOf(b)) return;
+    tab.layout = swap(tab.layout, a.key, b.key);
+    tab.focused = a.key;
+  }
+
+  /** Move a pane beside another one of the same tab. */
+  movePane(session: TerminalSession, target: TerminalSession, side: Side) {
+    const tab = this.tabOf(session);
+    if (!tab || session === target || tab !== this.tabOf(target)) return;
+    const rest = remove(tab.layout, session.key);
+    if (!rest) return;
+    tab.layout = insert(rest, target.key, side, pane(session.key));
+    tab.zoomed = null;
+    tab.focused = session.key;
+  }
+
+  /** Every pane of the tab in front gets the same space. */
+  equalPanes() {
+    const tab = this.activeTab;
+    if (tab) tab.layout = equal(tab.layout);
+  }
+
+  /** Move the divider beside the focused pane a step. */
+  resizePane(dir: Direction) {
+    const tab = this.activeTab;
+    if (tab && !tab.zoomed) tab.layout = nudge(tab.layout, tab.focused, dir);
   }
 
   /** Next/previous tab, wrapping around. */
@@ -249,6 +301,7 @@ class SessionsStore {
         (k) => this.#sessions.get(k)?.here,
       );
       if (!saved) continue;
+      if (tab.name) saved.name = tab.name;
       if (tab.key === this.activeKey) active = tabs.length;
       tabs.push(saved);
     }
@@ -273,6 +326,7 @@ class SessionsStore {
       tab.layout = loaded.layout;
       tab.focused = loaded.focused;
       tab.zoomed = loaded.zoomed;
+      tab.name = saved.name ?? null;
       this.tabs.push(tab);
       opened++;
       if (i === ws.active || activate === null) activate = tab.key;
@@ -435,6 +489,7 @@ class SessionsStore {
       const byKey = new Map(members.map((s) => [s.key, s]));
       const saved = saveTab(tab.layout, tab.focused, tab.zoomed, (k) => byKey.get(k)?.here);
       if (!saved) return false;
+      if (tab.name) saved.name = tab.name;
       const keys = panes(tab.layout).filter((k) => byKey.has(k));
       const adopted = keys.map((k) => {
         const s = byKey.get(k);
@@ -501,7 +556,9 @@ class SessionsStore {
     tab.layout = loaded.layout;
     tab.focused = loaded.focused;
     tab.zoomed = loaded.zoomed;
-    this.tabs.push(tab);
+    tab.name = data.tab.name ?? null;
+    this.tabs.splice(this.arrival ?? this.tabs.length, 0, tab);
+    this.arrival = null;
     this.activeKey = tab.key;
     return true;
   }

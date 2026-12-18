@@ -107,7 +107,7 @@ export class TerminalSession {
   #resizeTimer: ReturnType<typeof setTimeout> | undefined;
   #started = false;
   /** Last grid size the terminal asked for. */
-  #size: { cols: number; rows: number } | null = null;
+  #size = $state.raw<{ cols: number; rows: number } | null>(null);
   /** Last grid size the backend took ("cols x rows"). A size asked for while the session
    *  wasn't ready, or refused because its queue was full, is sent again until it lands:
    *  a lost resize leaves the program drawing for a smaller screen than the one shown. */
@@ -144,6 +144,11 @@ export class TerminalSession {
     } else if (target.kind === "local") {
       this.state = { kind: "ready" };
     }
+  }
+
+  /** Columns and rows, for the status bar. */
+  get size(): { cols: number; rows: number } | null {
+    return this.#size;
   }
 
   get label(): string {
