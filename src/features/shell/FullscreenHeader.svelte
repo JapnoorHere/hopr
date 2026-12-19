@@ -3,7 +3,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { ArrowsIn } from "phosphor-svelte";
 import type { Snippet } from "svelte";
 import { sessions } from "$features/terminal/session.svelte";
-import { tabDrag } from "$features/terminal/tabdrag.svelte";
+import { stripIndex, tabDrag } from "$features/terminal/tabdrag.svelte";
 import { fullscreen } from "$lib/fullscreen.svelte";
 import { events, inTauri } from "$lib/ipc";
 
@@ -19,6 +19,18 @@ let {
   children: Snippet;
 } = $props();
 
+let frame = $state<HTMLDivElement>();
+/** Which place among this window's tabs a point is at. */
+function placeAt(x: number): number {
+  const tabs = [...(frame?.querySelectorAll("[data-tab]") ?? [])];
+  return stripIndex(
+    x,
+    tabs.map((el) => {
+      const r = el.getBoundingClientRect();
+      return r.left + r.width / 2;
+    }),
+  );
+}
 let incoming = $state<{ source: string; title: string } | null>(null);
 $effect(() => {
   if (!inTauri) return;
@@ -27,8 +39,14 @@ $effect(() => {
   void events
     .tabAttachPreviewEvent(getCurrentWindow())
     .listen(({ payload }) => {
-      if (payload.title !== null) incoming = { source: payload.source, title: payload.title };
-      else if (incoming?.source === payload.source) incoming = null;
+      const { source, title, x } = payload;
+      if (title !== null) {
+        incoming = { source, title };
+        sessions.hold({ at: placeAt(x ?? 0), title });
+      } else if (incoming?.source === source) {
+        incoming = null;
+        sessions.hold(null);
+      }
     })
     .then((stop) => {
       if (stopped) stop();
@@ -44,7 +62,7 @@ const focusMode = $derived(fullscreen.on && tucked && !protectedView);
 const recording = $derived(focusMode && sessions.list.some((session) => session.recording));
 </script>
 
-<div class="header-frame" class:focus-mode={focusMode} class:dragging={tabDrag.tab !== null} class:receiving={incoming !== null} class:fullscreen={fullscreen.on}>
+<div bind:this={frame} class="header-frame" class:focus-mode={focusMode} class:dragging={tabDrag.tab !== null} class:receiving={incoming !== null && sessions.tabs.length > 0} class:fullscreen={fullscreen.on}>
   {#if fullscreen.on}
     <div class="fullscreen-actions">
       {#if focusMode && sessions.active?.environment === "prod"}
@@ -64,9 +82,10 @@ const recording = $derived(focusMode && sessions.list.some((session) => session.
   {#if !fullscreen.on || !protectedView}
     <div class="header-content">
       {@render children()}
-      {#if incoming && !protectedView}
+      {#if incoming && sessions.tabs.length > 0 && !protectedView}
+        <!-- The tab strip opens a gap with the tab's name; this says it aloud. -->
         <div class="attach-preview" role="status" data-tab-attach-preview>
-          <span class="attach-label">Release to attach <strong>{incoming.title}</strong></span>
+          <span class="sr-only">Release to attach {incoming.title}</span>
         </div>
       {/if}
     </div>
@@ -136,30 +155,8 @@ const recording = $derived(focusMode && sessions.list.some((session) => session.
     position: absolute;
     z-index: 4;
     inset: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding-inline: 12px;
     pointer-events: none;
-    border: 2px solid var(--accent);
-    border-radius: var(--radius);
-    background: color-mix(in oklab, var(--accent) 12%, transparent);
-  }
-  /* The pill sits over the bar: fade what is under it rather than cut words in half. */
-  .receiving .header-content > :global(:not(.attach-preview)) {
-    opacity: 0.35;
-  }
-  .attach-label {
-    max-width: min(75%, 360px);
-    box-shadow: var(--shadow-pop);
-    overflow: hidden;
-    padding: 3px 8px;
-    border-radius: var(--radius);
-    color: var(--accent-fg);
-    background: var(--accent);
-    font-size: 12px;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    box-shadow: inset 0 -2px 0 var(--accent);
   }
   .focus-mode.receiving .header-content,
   .focus-mode.dragging .header-content,

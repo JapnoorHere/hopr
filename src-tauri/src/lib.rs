@@ -14,7 +14,9 @@ mod profiles;
 mod recording;
 mod sessions;
 mod sftp;
+mod snap;
 mod snippets;
+mod spare;
 mod state;
 mod sync;
 mod tunnels;
@@ -124,6 +126,8 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             winmgr::window_drag_bar,
             winmgr::window_drag_track,
             winmgr::window_drag_end,
+            spare::window_prepare,
+            snap::window_snap_button,
             winmgr::window_new,
             winmgr::window_list,
             winmgr::window_tab_send,
@@ -196,6 +200,8 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             sessions::SessionStateEvent,
             winmgr::TabsArrivedEvent,
             winmgr::TabAttachPreviewEvent,
+            winmgr::TabJoinEvent,
+            snap::SnapHoverEvent,
             state::VaultLockedEvent,
             platform::MainTabsClosedEvent,
             vault::VaultUnlockedEvent,
@@ -271,6 +277,7 @@ pub fn run() {
     let result = app_builder
         .manage(sessions::SessionManager::default())
         .manage(winmgr::TabDrags::default())
+        .manage(spare::Spare::default())
         .manage(updates::Pending::default())
         .manage(sftp::Files::default())
         .manage(history::HistoryState::default())

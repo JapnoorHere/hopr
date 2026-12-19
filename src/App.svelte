@@ -52,6 +52,7 @@ import { appearance } from "$lib/design/appearance.svelte";
 import { fullscreen } from "$lib/fullscreen.svelte";
 import { i18n } from "$lib/i18n/i18n.svelte";
 import { commands, events, inTauri } from "$lib/ipc";
+import { follow } from "$lib/ipc/listen";
 import { matches, shortcuts } from "$lib/shortcuts";
 import SelectMenu from "$lib/ui/SelectMenu.svelte";
 import Toaster from "$lib/ui/Toaster.svelte";
@@ -269,7 +270,8 @@ $effect(() => {
   let unlisten: (() => void) | undefined;
   const take = async () => {
     await sessions.takeHandoffs();
-    if (!disposed) adopted = true;
+    // A window kept ready for a dragged tab starts empty: it only closes after having one.
+    if (!disposed && sessions.tabs.length > 0) adopted = true;
   };
   void events
     .tabsArrivedEvent(getCurrentWindow())
@@ -288,6 +290,12 @@ $effect(() => {
 });
 $effect(() => {
   if (isTornOffWindow && adopted && sessions.tabs.length === 0) void getCurrentWindow().close();
+});
+
+// This window's tab was asked to join another window.
+$effect(() => {
+  if (!inTauri) return;
+  return follow(events.tabJoinEvent(getCurrentWindow()), ({ to }) => sessions.joinTo(to));
 });
 
 // A drawer opened while the host editor is up (Manage keys) stacks on top of it.

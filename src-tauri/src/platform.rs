@@ -468,7 +468,7 @@ pub async fn window_close(window: WebviewWindow) -> Result<(), AppError> {
             tray_notice(app);
             return Ok(());
         }
-        if app.webview_windows().keys().any(|label| label != "main") {
+        if crate::spare::others_open(app) {
             platform.main_closed.store(true, Ordering::Relaxed);
             window.hide().map_err(internal)?;
             let _ = MainTabsClosedEvent.emit_to(app, "main");
@@ -497,12 +497,20 @@ fn tray_notice(app: &AppHandle) {
 }
 
 pub fn on_window_event(window: &Window, event: &WindowEvent) {
+    if matches!(event, WindowEvent::Moved(_)) {
+        winmgr::moved(window.app_handle(), window.label());
+        return;
+    }
     if !matches!(event, WindowEvent::Destroyed) {
         return;
     }
     let app = window.app_handle().clone();
     let label = window.label().to_owned();
     winmgr::remove_tab_drag_window(&app, &label);
+    crate::spare::forget(&app, &label);
+    if label == "main" {
+        crate::spare::close(&app);
+    }
     tauri::async_runtime::spawn(async move {
         app.state::<crate::sessions::SessionManager>()
             .close_window(&label)
@@ -514,7 +522,7 @@ pub fn on_window_event(window: &Window, event: &WindowEvent) {
         }
         if platform.main_closed.load(Ordering::Relaxed)
             && !platform.close_to_tray.load(Ordering::Relaxed)
-            && app.webview_windows().keys().all(|name| name == "main")
+            && !crate::spare::others_open(&app)
         {
             app.exit(0);
         }
@@ -649,7 +657,9 @@ pub fn main_show(app: AppHandle) {
 #[tauri::command]
 #[specta::specta]
 pub fn window_present(window: WebviewWindow) {
-    winmgr::bring_up(&window);
+    if !crate::spare::painted(window.app_handle(), window.label()) {
+        winmgr::bring_up(&window);
+    }
 }
 
 /// Open a new window for tabs torn off another one. `handoff` (the tabs, their live
@@ -662,7 +672,7 @@ pub async fn window_tear_off(
     state: State<'_, Arc<AppState>>,
     handoff: String,
 ) -> Result<String, AppError> {
-    winmgr::tear_off(&app, &state, window.label(), handoff, None).await
+    winmgr::tear_off(&app, &state, &window, handoff, None).await
 }
 
 /// The next tabs handed to this window (a tear-off, or tabs dropped on it), once each.

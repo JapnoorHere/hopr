@@ -5,7 +5,7 @@
 //! with no Hopr window); `tab-*`, a window holding torn-off tabs (it closes with its last
 //! tab); `quick` and `quick-*`, quick terminals.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -121,12 +121,16 @@ pub async fn window_new(app: AppHandle) -> Result<String, AppError> {
 pub struct TabDrags {
     bars: Mutex<HashMap<String, DragBar>>,
     drags: Mutex<HashMap<String, DragSource>>,
+    /// Windows being moved by their title bar.
+    title_drags: Mutex<HashSet<String>>,
 }
 
 #[derive(Clone, Copy, Deserialize, Type)]
 pub struct DragBar {
     top: f64,
     height: f64,
+    /// The window holds one tab: dragging its title bar onto another strip moves the tab.
+    single: bool,
 }
 
 #[derive(Default)]
@@ -148,10 +152,28 @@ pub struct DragPointer {
     title: String,
 }
 
+/// A tab from another window is over this window's tab bar (`title`, and where: `x` in the
+/// page), or no longer is (no title). The spare window gets it too, to say what it will hold.
 #[derive(Clone, Serialize, Deserialize, Type, Event)]
 pub struct TabAttachPreviewEvent {
     source: String,
     title: Option<String>,
+    x: f64,
+}
+
+/// This window's title bar was dropped on another window's tab bar: its tab goes there.
+#[derive(Clone, Serialize, Deserialize, Type, Event)]
+pub struct TabJoinEvent {
+    to: String,
+}
+
+/// Where a dragged tab would land.
+struct Hit {
+    label: String,
+    /// The pointer within that window's page (logical pixels).
+    x: f64,
+    /// Bottom of its tab bar on the screen (physical pixels).
+    bottom: f64,
 }
 
 #[tauri::command]
@@ -191,13 +213,14 @@ fn window_order() -> Vec<isize> {
     order
 }
 
-fn bar_at(app: &AppHandle, from: &str, point: (f64, f64), unlocked: bool) -> Option<(String, f64)> {
+fn bar_at(app: &AppHandle, from: &str, point: (f64, f64), unlocked: bool) -> Option<Hit> {
     let bars = app.state::<TabDrags>().bars.lock().ok()?.clone();
     #[cfg(windows)]
     let order = window_order();
     let mut hit = None;
     for (label, w) in app.webview_windows() {
         if label == from
+            || crate::spare::is(app, &label)
             || (!is_app(&label) && !is_quick(&label))
             || !w.is_visible().unwrap_or(false)
             || w.is_minimized().unwrap_or(true)
@@ -228,23 +251,27 @@ fn bar_at(app: &AppHandle, from: &str, point: (f64, f64), unlocked: bool) -> Opt
         let rank = usize::from(!w.is_focused().unwrap_or(false));
         if hit
             .as_ref()
-            .is_none_or(|(previous, _, _, _)| rank < *previous)
+            .is_none_or(|(previous, _, _, _, _)| rank < *previous)
         {
-            hit = Some((rank, label, top, scale));
+            hit = Some((rank, label, top, scale, left));
         }
     }
-    let (_, label, top, scale) = hit?;
+    let (_, label, top, scale, left) = hit?;
     let bar = bars.get(&label)?;
     let start = top + bar.top * scale;
     let bottom = start + bar.height * scale;
-    (point.1 >= start && point.1 < bottom && accepts_tab(from, &label, unlocked))
-        .then_some((label, bottom))
+    (point.1 >= start && point.1 < bottom && accepts_tab(from, &label, unlocked)).then_some(Hit {
+        x: (point.0 - left) / scale,
+        label,
+        bottom,
+    })
 }
 
-fn preview(app: &AppHandle, target: &str, source: &str, title: Option<String>) {
+fn preview(app: &AppHandle, target: &str, source: &str, title: Option<String>, x: f64) {
     let _ = TabAttachPreviewEvent {
         source: source.to_owned(),
         title,
+        x,
     }
     .emit_to(app, target);
 }
@@ -279,7 +306,8 @@ pub async fn window_drag_track(
         .tracking
         .then(|| bar_at(app, label, point, state.is_unlocked()))
         .flatten();
-    let selected = target.as_ref().map(|(label, _)| label.clone());
+    let selected = target.as_ref().map(|hit| hit.label.clone());
+    let title = pointer.title;
     let outer = window
         .outer_position()
         .map_err(|e| AppError::internal("Could not locate the tab window frame", e))?;
@@ -301,19 +329,31 @@ pub async fn window_drag_track(
             source.anchor,
         )
     };
-    if previous != selected {
-        if let Some(previous) = previous {
-            preview(app, &previous, label, None);
-        }
-        if let Some(target) = &selected {
-            preview(app, target, label, Some(pointer.title));
+    if previous != selected
+        && let Some(previous) = previous
+    {
+        preview(app, &previous, label, None, 0.0);
+    }
+    if let Some(hit) = &target {
+        preview(app, &hit.label, label, Some(title.clone()), hit.x);
+    }
+    if !pointer.floating {
+        // Outside every window's tab bar, the tab's own window-to-be follows the pointer.
+        let rect = (pointer.tracking && target.is_none())
+            .then(|| detached_rect(app, point, detached_size(&window), true));
+        if crate::spare::follow(app, rect.map(round))
+            && let Some(spare) = crate::spare::label(app)
+        {
+            preview(app, &spare, label, Some(title), 0.0);
+        } else if let Some(spare) = crate::spare::label(app) {
+            preview(app, &spare, label, None, 0.0);
         }
     }
     if let Some((dx, dy)) = anchor {
         // Keep the receiving strip exposed while the floating window overlaps it.
         let y = target
             .as_ref()
-            .map_or(point.1 - dy, |(_, bottom)| (point.1 - dy).max(bottom + 3.0));
+            .map_or(point.1 - dy, |hit| (point.1 - dy).max(hit.bottom + 3.0));
         let next = tauri::PhysicalPosition::new((point.0 - dx).round() as i32, y.round() as i32);
         if outer != next {
             window
@@ -333,7 +373,7 @@ pub(crate) fn clear_tab_drag(app: &AppHandle, label: &str, cancel: bool) {
         .and_then(|mut all| all.remove(label));
     if let Some(source) = source {
         if let Some(target) = source.target {
-            preview(app, &target, label, None);
+            preview(app, &target, label, None, 0.0);
         }
         if cancel
             && let Some(original) = source.original
@@ -354,7 +394,129 @@ pub(crate) fn remove_tab_drag_window(app: &AppHandle, label: &str) {
 #[tauri::command]
 #[specta::specta]
 pub fn window_drag_end(window: WebviewWindow, cancel: bool) {
-    clear_tab_drag(window.app_handle(), window.label(), cancel);
+    let app = window.app_handle();
+    if cancel {
+        crate::spare::follow(app, None);
+    }
+    clear_tab_drag(app, window.label(), cancel);
+}
+
+#[cfg(windows)]
+#[allow(unsafe_code)] // Reading a mouse button outside our own events has no safe API.
+fn button_down() -> bool {
+    use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_LBUTTON, VK_RBUTTON};
+    use windows::Win32::UI::WindowsAndMessaging::{GetSystemMetrics, SM_SWAPBUTTON};
+    // SAFETY: both calls only read global input state.
+    unsafe {
+        let key = if GetSystemMetrics(SM_SWAPBUTTON) != 0 {
+            VK_RBUTTON
+        } else {
+            VK_LBUTTON
+        };
+        GetAsyncKeyState(i32::from(key.0)) < 0
+    }
+}
+
+#[cfg(not(windows))]
+fn button_down() -> bool {
+    false
+}
+
+/// A one-tab window is being moved by its title bar: over another window's tab bar it offers
+/// to join, and joins on release. Windows moves the window itself, so snapping still works.
+pub fn moved(app: &AppHandle, label: &str) {
+    let drags = app.state::<TabDrags>();
+    if !label.starts_with("tab-")
+        || !drags
+            .bars
+            .lock()
+            .is_ok_and(|b| b.get(label).is_some_and(|b| b.single))
+        || drags.drags.lock().map_or(true, |d| d.contains_key(label))
+        || crate::spare::is(app, label)
+        || !button_down()
+    {
+        return;
+    }
+    if !drags
+        .title_drags
+        .lock()
+        .is_ok_and(|mut t| t.insert(label.to_owned()))
+    {
+        return;
+    }
+    let app = app.clone();
+    let label = label.to_owned();
+    tauri::async_runtime::spawn(async move {
+        let title = app
+            .get_webview_window(&label)
+            .and_then(|w| w.title().ok())
+            .unwrap_or_default()
+            .replace("Hopr — ", "");
+        let mut over: Option<String> = None;
+        while button_down() {
+            let hit = app.cursor_position().ok().and_then(|p| {
+                let unlocked = app.state::<Arc<AppState>>().is_unlocked();
+                bar_at(&app, &label, (p.x, p.y), unlocked)
+            });
+            let now = hit.as_ref().map(|h| h.label.clone());
+            if over != now
+                && let Some(old) = &over
+            {
+                preview(&app, old, &label, None, 0.0);
+            }
+            if let Some(h) = &hit {
+                preview(&app, &h.label, &label, Some(title.clone()), h.x);
+            }
+            over = now;
+            tokio::time::sleep(Duration::from_millis(30)).await;
+        }
+        if let Some(to) = over {
+            preview(&app, &to, &label, None, 0.0);
+            let _ = TabJoinEvent { to }.emit_to(&app, &label);
+        }
+        if let Ok(mut t) = app.state::<TabDrags>().title_drags.lock() {
+            t.remove(&label);
+        }
+    });
+}
+
+/// The size a tab's new window gets: that of the window it left, unless that one fills the
+/// screen.
+pub(crate) fn detached_size(source: &WebviewWindow) -> (f64, f64) {
+    let filled = source.is_maximized().unwrap_or(false) || source.is_fullscreen().unwrap_or(false);
+    match source.inner_size() {
+        Ok(size) if !filled => {
+            let scale = source.scale_factor().unwrap_or(1.0);
+            (
+                f64::from(size.width) / scale,
+                f64::from(size.height) / scale,
+            )
+        }
+        _ => SIZE,
+    }
+}
+
+/// Where a window of `size` (logical) goes for a tab at a screen point: the tab stays under
+/// the pointer and the window stays on that screen.
+fn detached_rect(app: &AppHandle, (x, y): (f64, f64), size: (f64, f64), held: bool) -> Rect {
+    let monitor = work_area_at(app, x, y);
+    let scale = monitor.map_or(1.0, |(_, scale)| scale);
+    let at = (x - 120.0 * scale, y - 18.0 * scale);
+    let size = (size.0 * scale, size.1 * scale);
+    if held {
+        (at.0, at.1, size.0, size.1)
+    } else {
+        settle(at, size, monitor.map(|(area, _)| area))
+    }
+}
+
+fn round(r: Rect) -> (i32, i32, i32, i32) {
+    (
+        r.0.round() as i32,
+        r.1.round() as i32,
+        r.2.round() as i32,
+        r.3.round() as i32,
+    )
 }
 
 /// Tabs arrived in this window (merged by a drag): take them with `window_handoff_take`.
@@ -379,7 +541,7 @@ pub async fn window_tab_drop(
         .map_err(|e| AppError::internal("Could not locate the source window", e))?;
     let scale = window.scale_factor().unwrap_or(1.0);
     let point = (f64::from(pos.x) + x * scale, f64::from(pos.y) + y * scale);
-    tear_off(&app, &state, window.label(), handoff, Some(point)).await
+    tear_off(&app, &state, &window, handoff, Some(point)).await
 }
 
 /// Another Hopr window a tab can move to (tab menu, "Move to window").
@@ -554,13 +716,40 @@ async fn send_handoff(
 pub(crate) async fn tear_off(
     app: &AppHandle,
     state: &AppState,
-    source: &str,
+    source: &WebviewWindow,
     data: String,
     at: Option<(f64, f64)>,
 ) -> Result<String, AppError> {
-    let label = new_label(if is_quick(source) { "quick-tab" } else { "tab" });
-    let (id, received) = queue_handoff(state, &label, source, data)?;
-    let window = match build_window(app, &label, at).await {
+    let from = source.label();
+    let size = detached_size(source);
+    if !is_quick(from)
+        && let Some(ready) = crate::spare::take(app)
+    {
+        let label = ready.label().to_owned();
+        let point = at.or_else(|| {
+            let p = source.outer_position().ok()?;
+            let scale = source.scale_factor().unwrap_or(1.0);
+            Some((
+                f64::from(p.x) + 160.0 * scale,
+                f64::from(p.y) + 58.0 * scale,
+            ))
+        });
+        if let Some(point) = point {
+            put(&ready, detached_rect(app, point, size, false));
+        }
+        let (id, received) = queue_handoff(state, &label, from, data)?;
+        // Its page takes the tab now, or as soon as it has loaded.
+        let _ = TabsArrivedEvent.emit_to(app, &label);
+        if let Err(e) = wait_for_handoff(state, &label, id, received).await {
+            let _ = ready.destroy();
+            return Err(e);
+        }
+        bring_up(&ready);
+        return Ok(label);
+    }
+    let label = new_label(if is_quick(from) { "quick-tab" } else { "tab" });
+    let (id, received) = queue_handoff(state, &label, from, data)?;
+    let window = match build_window(app, &label, at.map(|p| (p, size))).await {
         Ok(window) => window,
         Err(e) => {
             cancel_handoff(state, &label, id);
@@ -625,6 +814,20 @@ fn work_area_at(app: &AppHandle, x: f64, y: f64) -> Option<(Rect, f64)> {
         .min_by(|a, b| gap(&a.0).total_cmp(&gap(&b.0)))
 }
 
+/// How much of a window's width stays on the screen when it is dropped at the side.
+const GRIP: f64 = 240.0;
+
+/// Where a window let go at `at` stays: under the pointer, as far off the side as it was
+/// held, but never below the screen or out of reach.
+fn settle(at: (f64, f64), size: (f64, f64), area: Option<Rect>) -> Rect {
+    let mut r = fit(at, size, area);
+    if let Some((ax, _, aw, _)) = area {
+        let grip = GRIP.min(r.2);
+        r.0 = at.0.clamp(ax + grip - r.2, ax + aw - grip);
+    }
+    r
+}
+
 /// Place a window of `size` at `at`, moved (and shrunk if need be) to lie inside `area`.
 fn fit(at: (f64, f64), size: (f64, f64), area: Option<Rect>) -> Rect {
     let Some((ax, ay, aw, ah)) = area else {
@@ -643,8 +846,28 @@ fn fit(at: (f64, f64), size: (f64, f64), area: Option<Rect>) -> Rect {
 pub async fn build_window(
     app: &AppHandle,
     label: &str,
-    at: Option<(f64, f64)>,
+    at: Option<((f64, f64), (f64, f64))>,
 ) -> Result<WebviewWindow, AppError> {
+    let window = build_hidden(app, label).await?;
+    if let Some((point, size)) = at {
+        put(&window, detached_rect(app, point, size, false));
+    }
+    show_when_painted(window.clone());
+    Ok(window)
+}
+
+/// Move and size a window (physical pixels).
+fn put(window: &WebviewWindow, rect: Rect) {
+    let (x, y, width, height) = round(rect);
+    let _ = window.set_position(tauri::PhysicalPosition::new(x, y));
+    let _ = window.set_size(tauri::PhysicalSize::new(
+        width.unsigned_abs(),
+        height.unsigned_abs(),
+    ));
+}
+
+/// A window that isn't shown yet.
+pub(crate) async fn build_hidden(app: &AppHandle, label: &str) -> Result<WebviewWindow, AppError> {
     let quick = is_quick(label);
     let size = if quick { (900.0, 520.0) } else { SIZE };
     let b = WebviewWindowBuilder::new(app, label, WebviewUrl::App("index.html".into()));
@@ -658,38 +881,22 @@ pub async fn build_window(
         .center()
         .decorations(false)
         .visible(false)
+        // Opening must not take the mouse from the page a tab is being dragged from.
+        .focused(false)
         .build()
         .map_err(|e| AppError::internal("Could not open the destination window", e))?;
-    if let Some((x, y)) = at {
-        let monitor = work_area_at(app, x, y);
-        let scale = monitor.map(|(_, scale)| scale).unwrap_or(1.0);
-        let (x, y, width, height) = fit(
-            (x - 120.0 * scale, y - 18.0 * scale),
-            (size.0 * scale, size.1 * scale),
-            monitor.map(|(area, _)| area),
-        );
-        let _ = window.set_position(tauri::PhysicalPosition::new(
-            x.round() as i32,
-            y.round() as i32,
-        ));
-        let _ = window.set_size(tauri::PhysicalSize::new(
-            width.round() as u32,
-            height.round() as u32,
-        ));
-    }
     #[cfg(windows)]
     if quick {
         let tagged = window.clone();
         let _ =
             window.run_on_main_thread(move || crate::platform::set_quick_taskbar_identity(&tagged));
     }
-    show_when_painted(window.clone());
     Ok(window)
 }
 
 #[cfg(test)]
 mod fit_tests {
-    use super::fit;
+    use super::{fit, settle};
 
     const SCREEN: Option<(f64, f64, f64, f64)> = Some((0.0, 0.0, 1920.0, 1150.0));
 
@@ -705,6 +912,15 @@ mod fit_tests {
     fn off_the_left_or_right_edge_comes_back_on_screen() {
         assert_eq!(fit((-300.0, 100.0), (1000.0, 680.0), SCREEN).0, 0.0);
         assert_eq!(fit((1800.0, 100.0), (1000.0, 680.0), SCREEN).0, 920.0);
+    }
+
+    #[test]
+    fn let_go_at_the_side_stays_there_within_reach() {
+        let size = (1000.0, 680.0);
+        assert_eq!(settle((1300.0, 100.0), size, SCREEN).0, 1300.0);
+        assert_eq!(settle((1900.0, 100.0), size, SCREEN).0, 1680.0);
+        assert_eq!(settle((-990.0, 100.0), size, SCREEN).0, -760.0);
+        assert_eq!(settle((100.0, 1100.0), size, SCREEN).1, 470.0);
     }
 
     #[test]

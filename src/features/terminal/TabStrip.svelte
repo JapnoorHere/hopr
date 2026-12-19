@@ -8,7 +8,7 @@ import { fullscreen } from "$lib/fullscreen.svelte";
 import { commands, inTauri } from "$lib/ipc";
 import { wiggle } from "$lib/motion";
 import { motion, motionLevel } from "$lib/platform";
-import { isTornOffWindow } from "$lib/window";
+import { isQuickWindow, isTornOffWindow } from "$lib/window";
 
 /** A background tab wiggles when its bell rings. */
 function ringing(node: HTMLElement, _at: number) {
@@ -56,8 +56,11 @@ $effect(() => {
   if (!header) return;
   const register = () => {
     const { top, height } = header.getBoundingClientRect();
-    void commands.windowDragBar({ top, height }).catch(() => undefined);
+    void commands
+      .windowDragBar({ top, height, single: isTornOffWindow && sessions.tabs.length === 1 })
+      .catch(() => undefined);
   };
+  void sessions.tabs.length;
   const observer = new ResizeObserver(register);
   observer.observe(header);
   const frame = header.closest(".header-frame");
@@ -132,6 +135,7 @@ function press(e: PointerEvent, tab: Tab, label: string) {
   const native = inTauri && tearOff ? new NativeTabDrag(start, label, floating) : null;
   let tracking = false;
   let dragging = false;
+  let prepared = false;
   const move = (m: PointerEvent) => {
     if (m.pointerId !== e.pointerId) return;
     if (!dragging) {
@@ -143,6 +147,10 @@ function press(e: PointerEvent, tab: Tab, label: string) {
     if (!native?.floating) {
       tabDrag.update(m, strip.getBoundingClientRect(), inTauri && tearOff);
       if (tabDrag.target.kind === "strip") reorder(tab, m.clientX);
+    }
+    if (native && !floating && !prepared && !isQuickWindow && tabDrag.target.kind !== "strip") {
+      prepared = true;
+      void commands.windowPrepare().catch(() => undefined);
     }
     const nextTracking = floating || tabDrag.target.kind === "outside";
     if (nextTracking || tracking) native?.update(m, nextTracking);
@@ -261,7 +269,8 @@ function grow(_: HTMLElement, { out = false } = {}): TransitionConfig {
     <div
       class="tab"
       class:active
-      class:lead={sessions.arrival === i}
+      class:lead={sessions.arrival?.at === i}
+      data-arriving={sessions.arrival?.title}
       aria-busy={tab.moving}
       class:dragging={tabDrag.tab === tab}
       class:away={tabDrag.tab === tab && tabDrag.target.kind !== "strip"}
@@ -326,7 +335,7 @@ function grow(_: HTMLElement, { out = false } = {}): TransitionConfig {
       </button>
     </div>
   {/each}
-  {#if sessions.arrival !== null && sessions.arrival >= sessions.tabs.length}<span class="gap" aria-hidden="true"></span>{/if}
+  {#if sessions.arrival && sessions.arrival.at >= sessions.tabs.length}<span class="ghost" class:own={sessions.tabs.length === 0} aria-hidden="true">{sessions.arrival.title}</span>{/if}
 </div>
 {#if more.right}
   <button type="button" class="nudge" aria-label="Later tabs" onclick={() => scrollTabs(240)}><CaretRight size={12} /></button>
@@ -441,11 +450,37 @@ function grow(_: HTMLElement, { out = false } = {}): TransitionConfig {
   }
   /* Room for a tab arriving from another window. */
   .tab.lead {
-    margin-left: 120px;
+    margin-left: 162px;
   }
-  .gap {
+  .ghost,
+  .tab.lead::after {
     flex-shrink: 0;
-    width: 120px;
+    width: 160px;
+    height: 34px;
+    padding: 0 12px;
+    overflow: hidden;
+    font-size: 12px;
+    line-height: 32px;
+    color: var(--text);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    background: color-mix(in oklab, var(--accent) 18%, transparent);
+    border: 1px dashed var(--accent);
+    border-radius: 8px;
+  }
+  /* The only tab this window will have: it already looks like it. */
+  .ghost.own {
+    width: 200px;
+    height: 36px;
+    line-height: 36px;
+    background: var(--bg);
+    border: 0;
+    border-radius: 8px 8px 0 0;
+  }
+  .tab.lead::after {
+    position: absolute;
+    right: calc(100% + 2px);
+    content: attr(data-arriving);
   }
   .close {
     display: grid;

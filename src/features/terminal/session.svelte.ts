@@ -1,4 +1,6 @@
 /** The open tabs: their split layouts, the session in front, closing, reopening and tearing off. */
+
+import { emitTo } from "@tauri-apps/api/event";
 import { SvelteMap } from "svelte/reactivity";
 import {
   type Direction,
@@ -18,6 +20,7 @@ import {
 import { loadTab, type SavedTab, type SavedWorkspace, saveTab } from "$features/workspace/snapshot";
 import { commands } from "$lib/ipc";
 import { toast } from "$lib/ui/toast.svelte";
+import { windowLabel } from "$lib/window";
 import {
   type Adopted,
   forgetSession,
@@ -60,7 +63,11 @@ class SessionsStore {
   /** The tab whose name is being typed. */
   renaming = $state<string | null>(null);
   /** Where in the strip a tab dragged here from another window will land. */
-  arrival = $state<number | null>(null);
+  arrival = $state<{ at: number; title: string } | null>(null);
+  /** Where that tab was last held, for when it lands a moment after the preview ends. */
+  #landing: { at: number; until: number } | null = null;
+  /** The tab that came from another window last (Undo sends that one back). */
+  #arrived: Tab | null = null;
   #sessions = new SvelteMap<string, TerminalSession>();
   /** Recently closed tabs' targets, newest last (Reopen closed tab). */
   #closed: TabTarget[] = [];
@@ -344,13 +351,50 @@ class SessionsStore {
   /** Move a tab, live, to a new window: output is held while the window opens, then the
    *  new window replays the scrollback and takes over the sessions. */
   tearOff(tab: Tab): Promise<boolean> {
-    return this.#handOff(tab, (h) => commands.windowTearOff(h));
+    return this.#moveOut(tab, (h) => commands.windowTearOff(h));
   }
 
   /** A tab dropped outside this window at a point relative to its content: it joins
    *  the Hopr window whose tab bar is there, or opens in a new window at that spot. */
   dropOutside(tab: Tab, x: number, y: number): Promise<boolean> {
-    return this.#handOff(tab, (h) => commands.windowTabDrop(h, x, y));
+    return this.#moveOut(tab, (h) => commands.windowTabDrop(h, x, y));
+  }
+
+  /** Move a tab to a window of its own, and offer to take it back. */
+  async #moveOut(
+    tab: Tab,
+    open: (h: string) => ReturnType<typeof commands.windowTearOff>,
+  ): Promise<boolean> {
+    let label = "";
+    const at = this.tabs.indexOf(tab);
+    const moved = await this.#handOff(tab, async (h) => {
+      const res = await open(h);
+      if (res.status === "ok") label = res.data;
+      return res;
+    });
+    if (moved && this.tabs.length > 0) {
+      toast.info("Moved to a new window", {
+        label: "Undo",
+        run: () => {
+          this.#landing = { at, until: Date.now() + 15_000 };
+          void emitTo(label, "tab-join-event", { to: windowLabel });
+        },
+      });
+    }
+    return moved;
+  }
+
+  /** Another window asked this one's tab to come over (its title bar was dropped on that
+   *  window's tabs, or the move here was undone). */
+  joinTo(window: string) {
+    const tab = this.#arrived && this.tabs.includes(this.#arrived) ? this.#arrived : this.activeTab;
+    if (tab) void this.sendTo(tab, window);
+  }
+
+  /** A tab from another window is held over this one's tabs (or left: null). */
+  hold(arrival: { at: number; title: string } | null) {
+    if (arrival) this.#landing = { at: arrival.at, until: Date.now() + 15_000 };
+    this.arrival = arrival;
   }
 
   /** Move tabs to another open window (tab menu, "Move to window"). */
@@ -557,8 +601,11 @@ class SessionsStore {
     tab.focused = loaded.focused;
     tab.zoomed = loaded.zoomed;
     tab.name = data.tab.name ?? null;
-    this.tabs.splice(this.arrival ?? this.tabs.length, 0, tab);
+    const spot = this.#landing && this.#landing.until > Date.now() ? this.#landing.at : Infinity;
+    this.tabs.splice(Math.min(spot, this.tabs.length), 0, tab);
+    this.#landing = null;
     this.arrival = null;
+    this.#arrived = tab;
     this.activeKey = tab.key;
     return true;
   }

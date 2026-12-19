@@ -25,6 +25,7 @@ import { vault } from "$features/vault/vault.svelte";
 import type { MessageKey } from "$lib/i18n/en";
 import { t } from "$lib/i18n/i18n.svelte";
 import Kbd from "$lib/ui/Kbd.svelte";
+import { isTornOffWindow } from "$lib/window";
 import { layout } from "./layout.svelte";
 import { type DrawerId, shell } from "./shell.state.svelte";
 
@@ -57,7 +58,7 @@ const SECTIONS: { id: SectionId; label: MessageKey; icon: Component; keys?: stri
 ];
 /** Where you are. A terminal in front is not a section, so then nothing is marked. */
 const current = $derived<SectionId | null>(
-  shell.page ?? ((sessions.selectedTab?.isHome ?? true) ? "hosts" : null),
+  shell.page ?? ((sessions.selectedTab?.isHome ?? !isTornOffWindow) ? "hosts" : null),
 );
 const live = $derived(Object.values(tunnels.status).filter((s) => s.state === "running").length);
 

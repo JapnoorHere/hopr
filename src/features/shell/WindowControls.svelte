@@ -3,10 +3,33 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { CopySimple, Minus, Square, X } from "phosphor-svelte";
 import { fullscreen } from "$lib/fullscreen.svelte";
-import { inTauri } from "$lib/ipc";
+import { commands, events, inTauri } from "$lib/ipc";
+import { follow } from "$lib/ipc/listen";
 
 const win = inTauri ? getCurrentWindow() : null;
 let maximized = $state(false);
+let maximizer = $state<HTMLButtonElement>();
+/** Windows keeps the mouse over Maximize for its snap layouts, so it says when it's there. */
+let over = $state(false);
+
+$effect(() => {
+  const el = maximizer;
+  if (!el || !win) return;
+  const place = () => {
+    const { x, y, width, height } = el.getBoundingClientRect();
+    void commands.windowSnapButton({ x, y, width, height }).catch(() => undefined);
+  };
+  const ro = new ResizeObserver(place);
+  ro.observe(el);
+  window.addEventListener("resize", place);
+  const unfollow = follow(events.snapHoverEvent(win), (e) => (over = e.over));
+  return () => {
+    ro.disconnect();
+    window.removeEventListener("resize", place);
+    unfollow();
+    void commands.windowSnapButton(null).catch(() => undefined);
+  };
+});
 
 $effect(() => {
   if (!win) return;
@@ -35,6 +58,8 @@ $effect(() => {
     <button
       type="button"
       class="wc"
+      class:over
+      bind:this={maximizer}
       aria-label={maximized ? "Restore" : "Maximize"}
       onclick={() => win.toggleMaximize()}
     >
@@ -56,7 +81,8 @@ $effect(() => {
       background var(--dur-fast) var(--ease-out),
       color var(--dur-fast) var(--ease-out);
   }
-  .wc:hover {
+  .wc:hover,
+  .wc.over {
     background: var(--surface-3);
     color: var(--text);
   }

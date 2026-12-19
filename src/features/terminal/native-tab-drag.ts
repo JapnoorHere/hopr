@@ -45,7 +45,8 @@ export class NativeTabDrag {
       const target = await commands.windowDragTrack(this.#pointer(event, true));
       return target.status === "ok" ? target.data : null;
     } finally {
-      await commands.windowDragEnd(false);
+      // Dropped back inside this window: put away the window that followed the pointer.
+      await commands.windowDragEnd(!tracking);
     }
   }
 

@@ -17,6 +17,7 @@ import Workspace from "$features/workspace/Workspace.svelte";
 import { fullscreen } from "$lib/fullscreen.svelte";
 import HoprMark from "$lib/icons/HoprMark.svelte";
 import { commands, events, inTauri, type ShellProfile } from "$lib/ipc";
+import { follow } from "$lib/ipc/listen";
 import { shortcuts } from "$lib/shortcuts";
 import IconButton from "$lib/ui/IconButton.svelte";
 import Kbd from "$lib/ui/Kbd.svelte";
@@ -79,6 +80,11 @@ $effect(() => {
     disposed = true;
     for (const u of unlisten) u();
   };
+});
+
+$effect(() => {
+  if (!inTauri) return;
+  return follow(events.tabJoinEvent(getCurrentWindow()), ({ to }) => sessions.joinTo(to));
 });
 
 // Settings closes when Hopr locks (and can't open while it's locked).

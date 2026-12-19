@@ -241,10 +241,21 @@ export const commands = {
 	windowDragBar: (bar: {
 	top: number | null,
 	height: number | null,
+	/**  The window holds one tab: dragging its title bar onto another strip moves the tab. */
+	single: boolean,
 } | null) => __TAURI_INVOKE<void>("window_drag_bar", { bar }),
 	/**  Move a floating window and preview an eligible receiving tab bar without changing focus. */
 	windowDragTrack: (pointer: DragPointer) => typedError<string | null, AppError>(__TAURI_INVOKE("window_drag_track", { pointer })),
 	windowDragEnd: (cancel: boolean) => __TAURI_INVOKE<void>("window_drag_end", { cancel }),
+	/**  A tab is being dragged out: have a window ready for it. */
+	windowPrepare: () => typedError<null, AppError>(__TAURI_INVOKE("window_prepare")),
+	/**  Put the cover over the Maximize button, or take it away. */
+	windowSnapButton: (at: {
+	x: number | null,
+	y: number | null,
+	width: number | null,
+	height: number | null,
+} | null) => typedError<null, AppError>(__TAURI_INVOKE("window_snap_button", { at })),
 	/**  Open a full Hopr window on this desktop. */
 	windowNew: () => typedError<string, AppError>(__TAURI_INVOKE("window_new")),
 	/**  The other app windows (not quick terminals), main first. */
@@ -423,7 +434,9 @@ export const events = {
 	groupRunEvent: makeEvent<GroupRunEvent>("group-run-event"),
 	mainTabsClosedEvent: makeEvent<MainTabsClosedEvent>("main-tabs-closed-event"),
 	sessionStateEvent: makeEvent<SessionStateEvent>("session-state-event"),
+	snapHoverEvent: makeEvent<SnapHoverEvent>("snap-hover-event"),
 	tabAttachPreviewEvent: makeEvent<TabAttachPreviewEvent>("tab-attach-preview-event"),
+	tabJoinEvent: makeEvent<TabJoinEvent>("tab-join-event"),
 	tabsArrivedEvent: makeEvent<TabsArrivedEvent>("tabs-arrived-event"),
 	transfer: makeEvent<Transfer>("transfer"),
 	trayConnectEvent: makeEvent<TrayConnectEvent>("tray-connect-event"),
@@ -522,6 +535,14 @@ export type BulkEdit = {
 	environment: Environment | null,
 	/**  New favorite flag. */
 	favorite: boolean | null,
+};
+
+/**  Where the Maximize button is in the page (logical pixels). */
+export type ButtonBox = {
+	x: number | null,
+	y: number | null,
+	width: number | null,
+	height: number | null,
 };
 
 /**  What an OpenSSH certificate attached to a key says (CA-based login). */
@@ -679,6 +700,8 @@ export type Direction =
 export type DragBar = {
 	top: number | null,
 	height: number | null,
+	/**  The window holds one tab: dragging its title bar onto another strip moves the tab. */
+	single: boolean,
 };
 
 export type DragPointer = {
@@ -1347,6 +1370,11 @@ export type ShellProfile = {
 	args: string[],
 };
 
+/**  The pointer came over, or left, the Maximize button. */
+export type SnapHoverEvent = {
+	over: boolean,
+};
+
 /**  A saved command or script with optional `{{variables}}`. */
 export type Snippet = {
 	/**  Id. */
@@ -1448,9 +1476,19 @@ export type SyncStatus = {
 	devices: SyncDevice[],
 };
 
+/**
+ *  A tab from another window is over this window's tab bar (`title`, and where: `x` in the
+ *  page), or no longer is (no title). The spare window gets it too, to say what it will hold.
+ */
 export type TabAttachPreviewEvent = {
 	source: string,
 	title: string | null,
+	x: number | null,
+};
+
+/**  This window's title bar was dropped on another window's tab bar: its tab goes there. */
+export type TabJoinEvent = {
+	to: string,
 };
 
 /**  Tabs arrived in this window (merged by a drag): take them with `window_handoff_take`. */

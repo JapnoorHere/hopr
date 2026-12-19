@@ -5,6 +5,7 @@
  */
 import { flushSync } from "svelte";
 import { type Side, sideAt } from "$features/workspace/layout";
+import { commands } from "$lib/ipc";
 import { sessions, type Tab } from "./session.svelte";
 import type { TerminalSession } from "./terminal-session.svelte";
 
@@ -160,8 +161,11 @@ class TabDrag {
     this.tab = null;
     if (!tab) return;
     if (target.kind === "pane") sessions.mergeInto(tab, target.session, target.side);
-    else if (target.kind === "new-window") await sessions.tearOff(tab);
-    else if (target.kind === "outside") await sessions.dropOutside(tab, client.x, client.y);
+    else if (target.kind === "new-window" || target.kind === "outside") {
+      const moved = await sessions.dropOutside(tab, client.x, client.y);
+      // Couldn't move (still connecting): the window waiting for it goes away.
+      if (!moved) await commands.windowDragEnd(true);
+    }
   }
 
   cancel() {
