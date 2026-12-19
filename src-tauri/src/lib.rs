@@ -92,6 +92,7 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             sessions::commands::session_open,
             sessions::commands::session_write,
             sessions::commands::session_resize,
+            sessions::commands::session_retry_now,
             sessions::commands::sessions_running,
             sessions::commands::session_ack,
             sessions::commands::session_host_key_decision,

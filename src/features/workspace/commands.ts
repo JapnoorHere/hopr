@@ -443,6 +443,22 @@ export function registerAppCommands(): () => void {
       run: () => sessions.active?.paste(),
     },
     {
+      id: "term.selectall",
+      title: "Select all output",
+      group: "Terminal",
+      keys: ["Ctrl+Shift+A"],
+      when: hasTab,
+      run: () => sessions.active?.selectAll(),
+    },
+    {
+      id: "term.mark",
+      title: "Select with the keyboard",
+      group: "Terminal",
+      keys: ["Ctrl+Shift+Space"],
+      when: hasTab,
+      run: () => sessions.active?.markMode(),
+    },
+    {
       id: "font.bigger",
       title: "Zoom in",
       group: "Terminal",

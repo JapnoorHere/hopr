@@ -227,7 +227,7 @@ pub(crate) async fn establish_interactive(
                     return Err(SessionState::Closed { reason: CloseReason::UserClosed });
                 }
                 // Input before the shell exists has nowhere to go.
-                Some(SessionCommand::Write(_) | SessionCommand::Resize { .. }) => {}
+                Some(SessionCommand::Write(_) | SessionCommand::Resize { .. } | SessionCommand::RetryNow) => {}
             },
         }
     }

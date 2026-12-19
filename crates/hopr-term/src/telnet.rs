@@ -296,7 +296,7 @@ pub fn spawn_telnet(
                                 break CloseReason::ConnectionLost;
                             }
                         }
-                        Some(SessionCommand::HostKeyDecision(_) | SessionCommand::PromptResponse(_)) => {}
+                        Some(SessionCommand::HostKeyDecision(_) | SessionCommand::PromptResponse(_) | SessionCommand::RetryNow) => {}
                         Some(SessionCommand::Close) | None => {
                             let _ = wr.shutdown().await;
                             break CloseReason::UserClosed;

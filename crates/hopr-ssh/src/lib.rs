@@ -291,6 +291,7 @@ async fn wait_or_close(
             () = &mut sleep => return true,
             cmd = commands.recv() => match cmd {
                 Some(SessionCommand::Close) | None => return false,
+                Some(SessionCommand::RetryNow) => return true,
                 Some(SessionCommand::Resize { cols, rows }) => *size = (cols, rows),
                 Some(_) => {} // no shell to type into while reconnecting
             },
@@ -368,7 +369,7 @@ async fn pump(
                         *size = (cols, rows);
                         WriteOp::Resize(cols, rows)
                     }
-                    Some(SessionCommand::HostKeyDecision(_) | SessionCommand::PromptResponse(_)) => {
+                    Some(SessionCommand::HostKeyDecision(_) | SessionCommand::PromptResponse(_) | SessionCommand::RetryNow) => {
                         continue;
                     }
                     Some(SessionCommand::Close) | None => {

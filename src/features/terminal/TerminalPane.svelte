@@ -16,7 +16,9 @@ import ConnectCard from "./ConnectCard.svelte";
 import ConnectRoute from "./ConnectRoute.svelte";
 import { advance, type Progress, START } from "./connect";
 import HostKeyCard from "./HostKeyCard.svelte";
+import IntegrateOffer from "./IntegrateOffer.svelte";
 import { prefs } from "./prefs.svelte";
+import SessionStrip from "./SessionStrip.svelte";
 import { sessions } from "./session.svelte";
 import { describeState, isBusy } from "./state";
 import Terminal from "./Terminal.svelte";
@@ -128,12 +130,22 @@ function editConnection() {
     sessions.showHome({ host: t.host, port: t.port, username: t.username });
 }
 
-function onStripKey(e: KeyboardEvent) {
-  if (e.key === "Escape") {
-    e.preventDefault();
-    void sessions.close(session);
-  }
-}
+/** The server let us in but its shell says nothing: say so, rather than show a black pane. */
+let waiting = $state(false);
+$effect(() => {
+  if (phase.kind !== "ready" || session.bytesIn > 0) return;
+  const since = Date.now();
+  const timer = setInterval(() => {
+    if (session.bytesIn > 0) {
+      waiting = false;
+      clearInterval(timer);
+    } else if (Date.now() - since > 2000) waiting = true;
+  }, 200);
+  return () => {
+    waiting = false;
+    clearInterval(timer);
+  };
+});
 </script>
 
 <svelte:window onkeydowncapture={onWindowKey} />
@@ -149,6 +161,12 @@ function onStripKey(e: KeyboardEvent) {
   data-broadcasting={broadcast.includes(session.key) ? "" : undefined}
 >
   <Terminal {session} {active} {shown} />
+  {#if session.target.kind === "host"}<IntegrateOffer {session} />{/if}
+  {#if waiting}
+    <p class="absolute top-4 left-5 text-sm text-muted" role="status" in:fade={{ duration: motion(160) }}>
+      Waiting for the {session.target.kind === "local" ? "shell" : "server's shell"}…
+    </p>
+  {/if}
   {#if session.sticky}
     {@const st = session.sticky}
     <!-- Scrolled back into the output of a command: the command stays pinned on top. -->
@@ -210,20 +228,13 @@ function onStripKey(e: KeyboardEvent) {
         />
       </div>
     </div>
-  {:else if phase.kind === "reconnecting"}
-    <!-- Scrollback stays visible while reconnecting; only a strip sits on top. -->
-    <div class="strip warn beam-border" role="status" in:rise={{ y: -8 }} out:sink={{ y: -8 }}>
-      <span class="flex-1 text-sm text-fg">
-        Connection lost. Reconnecting (attempt {phase.attempt} of {phase.maxAttempts})…
-        <span class="text-faint">next try in {phase.retryInSecs} s</span>
-      </span>
-      <button type="button" class="btn-ghost" onclick={() => sessions.close(session)}>Close</button>
-    </div>
+  {:else if phase.kind === "reconnecting" || ended}
+    <SessionStrip {session} {active} />
   {:else if phase.kind === "verifying_host_key"}
     <div class="overlay" transition:fade={{ duration: motion(140) }}>
       <div class="flex flex-col items-center gap-4" in:springIn={{ scale: 0.97, y: 6 }}>
         <div class="w-72"><ConnectRoute {progress} {names} compact /></div>
-        <HostKeyCard prompt={phase.prompt} onanswer={(d) => session.answerHostKey(d)} />
+        <HostKeyCard prompt={phase.prompt} production={session.environment === "prod"} onanswer={(d) => session.answerHostKey(d)} />
       </div>
     </div>
   {:else if phase.kind === "prompting"}
@@ -265,18 +276,6 @@ function onStripKey(e: KeyboardEvent) {
           <button type="button" class="btn-primary" onclick={() => sessions.retry(session)}>Retry</button>
         </div>
       </div>
-    </div>
-  {:else if ended}
-    <!-- svelte-ignore a11y_no_static_element_interactions -->
-    <div class="strip" class:down={info.tone === "down"} onkeydown={onStripKey} in:rise>
-      <span class="flex-1 text-sm text-fg">{info.label}</span>
-      <button type="button" class="btn-ghost" onclick={() => sessions.close(session)}>
-        Close <span class="text-faint">Esc</span>
-      </button>
-      <!-- svelte-ignore a11y_autofocus -->
-      <button type="button" class="btn-primary" autofocus onclick={() => sessions.retry(session)}>
-        Reconnect <span class="opacity-70">↵</span>
-      </button>
     </div>
   {/if}
 </div>
@@ -382,26 +381,5 @@ function onStripKey(e: KeyboardEvent) {
     from {
       opacity: 0.35;
     }
-  }
-  .strip {
-    position: absolute;
-    left: 12px;
-    right: 12px;
-    bottom: 12px;
-    z-index: 10;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 8px 8px 8px 14px;
-    background: var(--surface-3);
-    border: 1px solid var(--border);
-    border-left: 2px solid var(--text-faint);
-    border-radius: var(--radius);
-  }
-  .strip.down {
-    border-left-color: var(--danger);
-  }
-  .strip.warn {
-    border-left-color: var(--warning);
   }
 </style>

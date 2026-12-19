@@ -66,6 +66,8 @@ export function attachShellIntegration(
     prompt: IMarker;
     out: IMarker | null;
     end: IMarker | null;
+    /** The output ended with a line break, so the end's line belongs to the next prompt. */
+    endsAtStart: boolean;
     command: string;
     exit: number | null;
     durationMs: number;
@@ -74,16 +76,17 @@ export function attachShellIntegration(
   const blockOutput = (b: Block): string =>
     !b.out || b.out.isDisposed || !b.end || b.end.isDisposed
       ? ""
-      : readLines(t, b.out.line, b.end.line);
+      : readLines(t, b.out.line, b.end.line - (b.endsAtStart ? 1 : 0));
   const took = (ms: number) =>
     ms >= 60_000 ? `${Math.round(ms / 60_000)}m` : `${(ms / 1000).toFixed(1)}s`;
   const addBlock = (b: Block) => {
     blocks.push(b);
+    session.lastOutput = () => blockOutput(b);
     if (blocks.length > MAX_PROMPTS) blocks.shift();
     if (prefs.current.blocks !== "full" || b.prompt.isDisposed) return;
     const time = b.durationMs >= 1000 ? ` ${took(b.durationMs)}` : "";
     const label =
-      b.exit === null ? `done${time}` : b.exit === 0 ? `✓${time}` : `✗ ${b.exit}${time}`;
+      b.exit === null ? `done${time}` : b.exit === 0 ? `✓${time}` : `exit ${b.exit}${time}`;
     const width = label.length + 2;
     const chip = t.registerDecoration({
       marker: b.prompt,
@@ -160,7 +163,17 @@ export function attachShellIntegration(
   });
   const markExit = (marker: IMarker | null, exit: number | null) => {
     if (!marker || marker.isDisposed) return;
-    const deco = t.registerDecoration({ marker, x: 0, width: 1, layer: "top" });
+    const failed = exit !== null && exit !== 0;
+    const deco = t.registerDecoration({
+      marker,
+      x: 0,
+      width: 1,
+      layer: "top",
+      // Failed commands show beside the scrollbar, to find them again.
+      overviewRulerOptions: failed
+        ? { color: t.options.theme?.red ?? "", position: "right" }
+        : undefined,
+    });
     deco?.onRender((el) => {
       el.classList.add("hopr-exit");
       el.dataset.exit = exit === null ? "" : String(exit);
@@ -197,6 +210,7 @@ export function attachShellIntegration(
           prompt: promptAt,
           out: outAt,
           end: t.registerMarker(0) ?? null,
+          endsAtStart: t.buffer.active.cursorX === 0,
           command: done.command,
           exit: done.exit,
           durationMs: done.durationMs,

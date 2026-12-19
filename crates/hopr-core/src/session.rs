@@ -32,6 +32,8 @@ pub enum SessionCommand {
     HostKeyDecision(HostKeyDecision),
     /// Answer to a pending authentication prompt (`None` = cancelled).
     PromptResponse(Option<PromptAnswer>),
+    /// Try the lost connection again now, without waiting out the pause.
+    RetryNow,
     /// Close the session gracefully.
     Close,
 }
@@ -106,6 +108,11 @@ impl SessionHandle {
     /// Non-blocking resize; see [`Self::try_write`].
     pub fn try_resize(&self, cols: u32, rows: u32) -> Result<(), AppError> {
         self.try_send(SessionCommand::Resize { cols, rows })
+    }
+
+    /// Reconnect now instead of after the pause (ignored while connected).
+    pub fn try_retry_now(&self) -> Result<(), AppError> {
+        self.try_send(SessionCommand::RetryNow)
     }
 
     /// Answer a host key prompt.

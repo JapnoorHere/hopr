@@ -155,6 +155,8 @@ export const commands = {
 	sessionWrite: (id: string, data: number[]) => typedError<null, AppError>(__TAURI_INVOKE("session_write", { id, data })),
 	/**  Propagate a terminal resize. */
 	sessionResize: (id: string, cols: number, rows: number) => typedError<null, AppError>(__TAURI_INVOKE("session_resize", { id, cols, rows })),
+	/**  A lost connection is waiting before its next attempt: try now. */
+	sessionRetryNow: (id: string) => typedError<null, AppError>(__TAURI_INVOKE("session_retry_now", { id })),
 	/**  The local sessions with a program running in them (asked before closing tabs). */
 	sessionsRunning: (ids: string[]) => typedError<Running[], AppError>(__TAURI_INVOKE("sessions_running", { ids })),
 	/**  The UI rendered `bytes` of output (flow control). */

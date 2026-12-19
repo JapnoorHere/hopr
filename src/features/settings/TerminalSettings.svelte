@@ -141,9 +141,16 @@ function on(e: Event): boolean {
   <p class="-mt-1 pl-6 text-xs text-faint">
     Ctrl+C copies selected text, and interrupts when nothing is selected. Ctrl+V pastes. Ctrl+Shift+C / V always work.
   </p>
+  <label class="field">
+    <span class="text-xs text-muted">Right-click</span>
+    <select class="input" value={p.rightClick} onchange={(e) => prefs.update({ rightClick: str(e) })}>
+      <option value="menu">Opens a menu</option>
+      <option value="paste">Copies the selection, or pastes</option>
+    </select>
+  </label>
   <label class="check">
-    <input type="checkbox" checked={p.rightClickCopyPaste} onchange={(e) => prefs.update({ rightClickCopyPaste: on(e) })} />
-    Right-click copies or pastes
+    <input type="checkbox" checked={p.screenReader} onchange={(e) => prefs.update({ screenReader: on(e) })} />
+    Read the terminal aloud with a screen reader
   </label>
   <label class="check">
     <input type="checkbox" checked={p.wheelZoom} onchange={(e) => prefs.update({ wheelZoom: on(e) })} />

@@ -307,7 +307,7 @@ pub fn spawn_local(
                         Some(SessionCommand::Resize { cols, rows }) => {
                             let _ = master.resize(pty_size(cols, rows));
                         }
-                        Some(SessionCommand::HostKeyDecision(_) | SessionCommand::PromptResponse(_)) => {}
+                        Some(SessionCommand::HostKeyDecision(_) | SessionCommand::PromptResponse(_) | SessionCommand::RetryNow) => {}
                         Some(SessionCommand::Close) | None => {
                             let _ = killer.kill();
                             break CloseReason::UserClosed;

@@ -352,6 +352,13 @@ pub fn session_resize(
     handle.try_resize(cols, rows)
 }
 
+/// A lost connection is waiting before its next attempt: try now.
+#[tauri::command]
+#[specta::specta]
+pub fn session_retry_now(manager: State<'_, SessionManager>, id: String) -> Result<(), AppError> {
+    manager.get(&id)?.try_retry_now()
+}
+
 /// The UI rendered `bytes` of output (flow control).
 #[tauri::command]
 #[specta::specta]

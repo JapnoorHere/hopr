@@ -42,6 +42,10 @@ export interface TerminalSink {
   copy(): void;
   /** Paste the clipboard (through the multi-line guard). */
   paste(): void;
+  selectAll(): void;
+  cursor(): { col: number; cols: number };
+  /** Select with the keyboard. */
+  mark(): void;
   /** Screen and scrollback as escape sequences, to replay in another window. */
   serialize(): string;
   /** Scroll to the previous (-1) or next (1) prompt (shell integration). */
@@ -143,6 +147,7 @@ export class TerminalSession {
       this.state = adopted.state;
     } else if (target.kind === "local") {
       this.state = { kind: "ready" };
+      this.readyAt = Date.now();
     }
   }
 
@@ -346,6 +351,8 @@ export class TerminalSession {
 
   /** While scrolled back into a command's output, that command (pinned at the top). */
   sticky = $state<{ command: string; exit: number | null; line: number } | null>(null);
+  /** Reads the last finished command's output, when the shell reports commands. */
+  lastOutput = $state.raw<(() => string) | null>(null);
   /** The open block menu, if any. */
   blockMenu = $state<BlockMenu | null>(null);
 
@@ -353,8 +360,26 @@ export class TerminalSession {
     this.#sink?.scrollToLine(line);
   }
 
+  /** When the shell opened, and when it ended. */
+  readyAt: number | null = null;
+  endedAt: number | null = null;
+
+  /** Reconnect now instead of after the pause. */
+  retryNow() {
+    if (this.id && this.state.kind === "reconnecting") void commands.sessionRetryNow(this.id);
+  }
+
+  /** Where the cursor is on its line, and how wide lines are. */
+  get cursor(): { col: number; cols: number } | null {
+    return this.#sink?.cursor() ?? null;
+  }
+
   setState(state: SessionState) {
     this.state = state;
+    if (state.kind === "ready") this.readyAt ??= Date.now();
+    if (state.kind === "closed") this.endedAt ??= Date.now();
+    // A new shell after a drop hasn't reported anything yet.
+    if (state.kind === "reconnecting") this.integrated = false;
     // Ready (connected, or back from a prompt): send a size that changed meanwhile. A
     // reconnect opens a new shell whose size isn't known here, so send it again then too.
     if (state.kind === "ready") queueMicrotask(() => void this.#pushSize());
@@ -423,6 +448,14 @@ export class TerminalSession {
 
   paste() {
     this.#sink?.paste();
+  }
+
+  selectAll() {
+    this.#sink?.selectAll();
+  }
+
+  markMode() {
+    this.#sink?.mark();
   }
 
   write(data: Uint8Array) {

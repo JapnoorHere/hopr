@@ -125,7 +125,7 @@ pub fn spawn_serial(
                             }
                         }
                         // A serial line has no window size.
-                        Some(SessionCommand::Resize { .. } | SessionCommand::HostKeyDecision(_) | SessionCommand::PromptResponse(_)) => {}
+                        Some(SessionCommand::Resize { .. } | SessionCommand::HostKeyDecision(_) | SessionCommand::PromptResponse(_) | SessionCommand::RetryNow) => {}
                         Some(SessionCommand::Close) | None => break CloseReason::UserClosed,
                     },
                     _ = lost_rx.recv() => break CloseReason::ConnectionLost,

@@ -1,5 +1,6 @@
 <script lang="ts">
 import "@xterm/xterm/css/xterm.css";
+import "./terminal.css";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { FitAddon } from "@xterm/addon-fit";
 import { SerializeAddon } from "@xterm/addon-serialize";
@@ -17,16 +18,22 @@ import { isDark, terminalColors } from "$lib/design/themes";
 import { inTauri } from "$lib/ipc";
 import { isMac, motionLevel } from "$lib/platform";
 import { shortcuts } from "$lib/shortcuts";
+import Kbd from "$lib/ui/Kbd.svelte";
 import { toast } from "$lib/ui/toast.svelte";
+import AskStrip from "./AskStrip.svelte";
 import { lastLines } from "./buffer";
 import { FastSearch } from "./fast-search";
 import { attachGlideCursor, type GlideCursor } from "./glidecursor";
 import { attachShellIntegration } from "./integration";
+import { attachKittyKeys, encodeKey } from "./kittykeys";
+import LatestButton from "./LatestButton.svelte";
+import { MarkMode } from "./markmode.svelte";
 import { checkPaste, smartKey } from "./paste";
 import { decodeOsc52, type TerminalPrefs } from "./prefs";
 import { prefs } from "./prefs.svelte";
 import SearchBar from "./SearchBar.svelte";
 import TerminalDrop from "./TerminalDrop.svelte";
+import TerminalMenu from "./TerminalMenu.svelte";
 import type { TerminalSession } from "./terminal-session.svelte";
 import { cleanTitle } from "./title";
 
@@ -41,7 +48,7 @@ let {
   shown?: boolean;
 } = $props();
 
-let host: HTMLDivElement;
+let host = $state() as HTMLDivElement;
 let term = $state.raw<Terminal | null>(null);
 let fitter = $state.raw<FitAddon | null>(null);
 let search = $state.raw<FastSearch | null>(null);
@@ -55,6 +62,11 @@ const HIGHLIGHT_LIMIT = 2000;
 let pendingPaste = $state<{ text: string; lines: number } | null>(null);
 let pendingClipboard = $state<string | null>(null);
 let flash = $state(false);
+let mark = $state.raw<MarkMode | null>(null);
+/** The right-click menu, and what was under the pointer. */
+let menu = $state<{ x: number; y: number; hasSelection: boolean; link: string | null } | null>(
+  null,
+);
 /** The gliding cursor layer, while it is on (terminal revamp T3). */
 let glide: GlideCursor | null = null;
 const encoder = new TextEncoder();
@@ -72,6 +84,9 @@ function options(p: TerminalPrefs): ITerminalOptions {
     // Matte look: bold stays its colour, an unfocused pane shows a hollow cursor.
     drawBoldTextInBrightColors: false,
     cursorInactiveStyle: "outline",
+    // Room beside the text for marks: search matches and failed commands.
+    overviewRuler: { width: 12 },
+    screenReaderMode: p.screenReader,
   };
 }
 
@@ -185,11 +200,13 @@ function confirmClipboard(ok: boolean) {
   term?.focus();
 }
 
-function onStripKey(e: KeyboardEvent, cancel: () => void) {
-  if (e.key === "Escape") {
-    e.preventDefault();
-    cancel();
-  }
+/** The first lines about to be pasted, so you can see what would run. */
+function preview(text: string): string {
+  const lines = text.trimEnd().split(/\r\n|\r|\n/);
+  // One line more is as short as saying so.
+  const shown = lines.length <= 5 ? 5 : 4;
+  const more = lines.length - shown;
+  return lines.slice(0, shown).join("\n") + (more > 0 ? `\n… and ${more} more` : "");
 }
 
 /** A mouse wheel notch is one font step. A touchpad pinch sends many small deltas: they
@@ -233,6 +250,10 @@ const leaveLink = () => {
 function openLink(event: MouseEvent, uri: string) {
   // Links open on Ctrl/Cmd+click only, so plain clicks still select text.
   if (!(isMac ? event.metaKey : event.ctrlKey)) return;
+  followLink(uri);
+}
+
+function followLink(uri: string) {
   if (!/^https?:\/\//i.test(uri)) return;
   if (inTauri) void openUrl(uri);
   else window.open(uri, "_blank", "noopener");
@@ -296,6 +317,9 @@ $effect(() => {
     // key-up the handler below refuses: xterm clears the flag before asking, and a refused
     // key-up doesn't pull focus back to the terminal.
     let releasing = false;
+    const kitty = attachKittyKeys(t);
+    const marking = new MarkMode(t, () => copySelection());
+    mark = marking;
     /** Copy the selection and clear it, so the next Ctrl+C interrupts as usual. */
     const copySelection = () => {
       const text = t.getSelection();
@@ -307,6 +331,10 @@ $effect(() => {
     };
     t.attachCustomKeyEventHandler((e) => {
       if (releasing && e.type === "keyup") return false;
+      if (marking.on) {
+        marking.key(e);
+        return false;
+      }
       // Ctrl+Up / Ctrl+Down: jump between commands (with shell integration).
       if (
         e.type === "keydown" &&
@@ -333,9 +361,15 @@ $effect(() => {
         else void pasteFromClipboard();
         return false;
       }
-      return !(e.type === "keydown" && shortcuts.find(e));
+      if (e.type !== "keydown") return true;
+      if (shortcuts.find(e)) return false;
+      // AltGr is Ctrl+Alt to Windows, but it types a character.
+      const code = kitty.on && !e.isComposing && !e.getModifierState("AltGraph") && encodeKey(e);
+      if (!code) return true;
+      e.preventDefault();
+      t.input(code);
+      return false;
     });
-    // Right-click: copy the selection, or paste when there is none (classic Windows console).
     // Ctrl + wheel, and a touchpad pinch (which arrives as Ctrl + wheel), zoom this text.
     host.addEventListener("wheel", onZoomWheel, { capture: true, passive: false });
     host.addEventListener("contextmenu", (e) => {
@@ -344,9 +378,18 @@ $effect(() => {
         e.preventDefault();
         return;
       }
-      if (!prefs.current.rightClickCopyPaste) return;
       e.preventDefault();
-      if (!copySelection()) void pasteFromClipboard();
+      // The classic Windows console way: copy the selection, or paste when there is none.
+      if (prefs.current.rightClick === "paste") {
+        if (!copySelection()) void pasteFromClipboard();
+        return;
+      }
+      menu = {
+        x: e.clientX,
+        y: e.clientY,
+        hasSelection: t.hasSelection(),
+        link: link && /^https?:/i.test(link.uri) ? link.uri : null,
+      };
     });
     t.textarea?.addEventListener("blur", () => {
       releasing = true;
@@ -370,6 +413,9 @@ $effect(() => {
         if (text) void navigator.clipboard.writeText(text);
       },
       paste: () => void pasteFromClipboard(),
+      selectAll: () => t.selectAll(),
+      cursor: () => ({ col: t.buffer.active.cursorX, cols: t.cols }),
+      mark: () => marking.start(),
       // Capped so a huge scrollback can't stall the move to a new window.
       clearBuffer: () => {
         search?.clearDecorations();
@@ -525,42 +571,35 @@ function closeSearch() {
       />
     {/key}
   {/if}
+  {#if term && host}<LatestButton {term} {host} />{/if}
+  {#if mark?.on}
+    <p class="mark" role="status">
+      <b>Selecting</b> <Kbd keys="Arrows" /> move <Kbd keys="Shift" /> extend <Kbd keys="Enter" /> copy <Kbd keys="Esc" /> stop
+    </p>
+  {/if}
+  {#if menu}
+    <TerminalMenu
+      {session}
+      {...menu}
+      onlink={(uri) => followLink(uri)}
+      oncopy={() => session.copy()}
+      onclose={() => (menu = null)}
+    />
+  {/if}
   {#if pendingPaste}
-    <!-- svelte-ignore a11y_no_static_element_interactions -->
-    <div
-      class="strip"
-      role="alertdialog"
-      tabindex="-1"
-      aria-label="Confirm paste"
-      onkeydown={(e) => onStripKey(e, () => confirmPaste(false))}
-    >
-      <span class="flex-1 text-sm text-fg">
-        Paste {pendingPaste.lines} line{pendingPaste.lines === 1 ? "" : "s"}{session.environment === "prod"
-          ? " into a production host"
-          : ""}?
-        <span class="text-faint">Each line runs as a command.</span>
-      </span>
-      <button type="button" class="btn-ghost" onclick={() => confirmPaste(false)}>Cancel</button>
-      <!-- svelte-ignore a11y_autofocus -->
-      <button type="button" class="btn-primary" autofocus onclick={() => confirmPaste(true)}>Paste</button>
-    </div>
+    <AskStrip label="Confirm paste" yes="Paste" no="Cancel" onanswer={confirmPaste}>
+      Paste {pendingPaste.lines} line{pendingPaste.lines === 1 ? "" : "s"}{session.environment === "prod"
+        ? " into a production host"
+        : ""}? <span class="text-muted">Each line runs as a command.</span>
+      <pre class="lines">{preview(pendingPaste.text)}</pre>
+    </AskStrip>
   {:else if pendingClipboard !== null}
-    <!-- svelte-ignore a11y_no_static_element_interactions -->
-    <div
-      class="strip"
-      role="alertdialog"
-      tabindex="-1"
-      aria-label="Allow clipboard write"
-      onkeydown={(e) => onStripKey(e, () => confirmClipboard(false))}
-    >
-      <span class="min-w-0 flex-1 truncate text-sm text-fg">
+    <AskStrip label="Allow clipboard write" yes="Allow" no="Deny" onanswer={confirmClipboard}>
+      <span class="block truncate">
         The server wants to copy {pendingClipboard.length} characters to your clipboard.
-        <span class="text-faint">“{pendingClipboard.slice(0, 40)}{pendingClipboard.length > 40 ? "…" : ""}”</span>
+        <span class="text-muted">“{pendingClipboard.slice(0, 40)}{pendingClipboard.length > 40 ? "…" : ""}”</span>
       </span>
-      <button type="button" class="btn-ghost" onclick={() => confirmClipboard(false)}>Deny</button>
-      <!-- svelte-ignore a11y_autofocus -->
-      <button type="button" class="btn-primary" autofocus onclick={() => confirmClipboard(true)}>Allow</button>
-    </div>
+    </AskStrip>
   {/if}
 </div>
 
@@ -579,159 +618,36 @@ function closeSearch() {
     box-shadow: var(--shadow-pop);
     transform: translate(min(0px, -8px), 18px);
   }
-  .strip {
+  .lines {
+    max-height: 110px;
+    margin-top: 6px;
+    overflow: hidden;
+    font: 12px/1.5 var(--font-mono);
+    color: var(--text-muted);
+    text-overflow: ellipsis;
+  }
+  .mark {
     position: absolute;
-    left: 0;
-    right: 12px;
-    top: 4px;
-    z-index: 5;
+    right: 22px;
+    bottom: 10px;
+    z-index: 7;
     display: flex;
     align-items: center;
-    gap: 8px;
-    padding: 8px 8px 8px 14px;
+    gap: 6px;
+    padding: 5px 10px;
+    font-size: 12px;
+    color: var(--text-muted);
     background: var(--surface-3);
-    border: 1px solid var(--border);
-    border-left: 2px solid var(--warning);
+    border: 1px solid var(--accent);
     border-radius: var(--radius);
+    box-shadow: var(--shadow-pop);
+  }
+  .mark b {
+    font-weight: 600;
+    color: var(--text);
   }
   .flash {
     animation: bell 150ms var(--ease-out);
-  }
-  /* Exit markers on prompt lines (xterm decorations live outside this component). */
-  /* The gliding cursor (glidecursor.ts): a layer over the text that slides between cells. */
-  :global(.glide-cursor) {
-    position: absolute;
-    top: 0;
-    left: 0;
-    z-index: 6;
-    width: var(--cw);
-    height: var(--ch);
-    pointer-events: none;
-    will-change: transform;
-    transition:
-      transform 80ms cubic-bezier(0.2, 0.8, 0.2, 1),
-      opacity 120ms ease-out;
-  }
-  /* Find highlights: the search sets the fill, text colour and a 1px outline; round them, and
-     give the current match a thicker ring so it is the first thing the eye finds. */
-  :global(.xterm-find-result-decoration) {
-    border-radius: 2px;
-  }
-  :global(.xterm-find-active-result-decoration) {
-    z-index: 1;
-    outline-width: 2px !important;
-    outline-offset: 0;
-    border-radius: 3px;
-    animation: find-pulse 420ms var(--ease-out);
-  }
-  @keyframes find-pulse {
-    from {
-      outline-offset: 4px;
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    :global(.xterm-find-active-result-decoration) {
-      animation: none;
-    }
-  }
-  /* Streaming output: the cursor keeps up with the text instead of sliding behind it. */
-  :global(.glide-cursor.jump) {
-    transition: opacity 120ms ease-out;
-  }
-  :global(.glide-cursor)::before {
-    content: "";
-    position: absolute;
-    border-radius: 1.5px;
-    background: var(--cursor);
-    box-shadow: 0 0 10px color-mix(in oklab, var(--cursor) 55%, transparent);
-  }
-  :global(.glide-cursor[data-shape="bar"])::before {
-    top: 1px;
-    bottom: 1px;
-    left: 0;
-    width: 2px;
-  }
-  :global(.glide-cursor[data-shape="block"])::before {
-    inset: 0;
-    opacity: 0.5;
-    border-radius: 2px;
-  }
-  :global(.glide-cursor[data-shape="underline"])::before {
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: 2px;
-  }
-  :global(.glide-cursor.blink:not(.moving))::before {
-    animation: glide-blink 1.1s ease-in-out infinite;
-  }
-  /* An unfocused pane shows a hollow cursor. */
-  :global(.glide-cursor.unfocused)::before {
-    inset: 0;
-    width: auto;
-    height: auto;
-    opacity: 1;
-    background: transparent;
-    box-shadow: inset 0 0 0 1px var(--cursor);
-    animation: none;
-  }
-  @keyframes glide-blink {
-    50% {
-      opacity: 0.12;
-    }
-  }
-  /* Command blocks: a hairline between commands and an exit chip on each prompt line. */
-  :global(.hopr-sep) {
-    pointer-events: none;
-    border-top: 1px solid color-mix(in oklab, var(--text-faint) 28%, transparent);
-  }
-  :global(.hopr-chip) {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font: 600 10.5px var(--font-ui);
-    color: var(--success);
-    background: color-mix(in oklab, var(--success) 15%, transparent);
-    border-radius: 999px;
-    transform: scale(0.86);
-    cursor: pointer;
-    pointer-events: auto;
-    animation: chip-in 320ms var(--ease-bounce) backwards;
-    transition: background var(--dur-fast) var(--ease-out);
-  }
-  :global(.hopr-chip:not([data-exit="0"])) {
-    color: var(--danger);
-    background: color-mix(in oklab, var(--danger) 15%, transparent);
-  }
-  :global(.hopr-chip[data-exit=""]) {
-    color: var(--text-muted);
-    background: color-mix(in oklab, var(--text-faint) 15%, transparent);
-  }
-  :global(.hopr-chip:hover) {
-    filter: brightness(1.25);
-  }
-  @keyframes chip-in {
-    from {
-      opacity: 0;
-      transform: scale(0.5);
-    }
-  }
-  :global(.hopr-exit) {
-    pointer-events: none;
-    border-left: 2px solid var(--success);
-    animation: exit-in var(--dur-slow) var(--ease-out) backwards;
-  }
-  @keyframes exit-in {
-    from {
-      opacity: 0;
-      transform: scaleY(0.4);
-    }
-  }
-  :global(.hopr-exit:not([data-exit="0"])) {
-    border-left-color: var(--danger);
-  }
-  :global(.hopr-exit[data-exit=""]) {
-    border-left-color: var(--text-faint);
   }
   @keyframes bell {
     50% {

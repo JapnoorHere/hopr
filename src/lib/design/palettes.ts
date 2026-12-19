@@ -168,6 +168,8 @@ export function terminalTheme(c: TerminalColors): ITheme {
     scrollbarSliderBackground: `${c.faint}40`,
     scrollbarSliderHoverBackground: `${c.faint}66`,
     scrollbarSliderActiveBackground: `${c.faint}80`,
+    // The mark strip beside the text has no frame of its own.
+    overviewRulerBorder: c.background.slice(0, 7),
     ...c.ansi,
   };
 }

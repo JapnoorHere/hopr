@@ -469,7 +469,7 @@ export class FastSearch {
         d.onRender((el) => {
           el.classList.add("xterm-find-result-decoration");
           if (active) el.classList.add("xterm-find-active-result-decoration");
-          el.style.outline = `1px solid ${border}`;
+          el.style.outline = `${active ? 2 : 1}px solid ${border}`;
         });
         d.onDispose(() => marker.dispose());
         out.push(d);

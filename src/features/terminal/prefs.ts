@@ -15,8 +15,10 @@ export interface TerminalPrefs {
   copyOnSelect: boolean;
   /** Ctrl+C copies a selection (else interrupts) and Ctrl+V pastes, like Windows Terminal. */
   smartCopyPaste: boolean;
-  /** Right-click copies the selection, or pastes when nothing is selected. */
-  rightClickCopyPaste: boolean;
+  /** Right-click opens a menu, or copies the selection and else pastes. */
+  rightClick: "menu" | "paste";
+  /** Speak the terminal's text through a screen reader (slower on heavy output). */
+  screenReader: boolean;
   /** Ask before pasting several lines or a very long text (off: paste straight away). */
   confirmPaste: boolean;
   /** Ctrl + mouse wheel and touchpad pinch change the terminal font size (as in VS Code). */
@@ -46,7 +48,8 @@ export const DEFAULT_PREFS: TerminalPrefs = {
   scrollback: 10_000,
   copyOnSelect: false,
   smartCopyPaste: true,
-  rightClickCopyPaste: true,
+  rightClick: "menu",
+  screenReader: false,
   confirmPaste: true,
   wheelZoom: true,
   bell: "visual",
@@ -82,7 +85,8 @@ export function parsePrefs(raw: unknown): TerminalPrefs {
     scrollback: Math.round(clamp(r.scrollback, SCROLLBACK.min, SCROLLBACK.max, d.scrollback)),
     copyOnSelect: bool(r.copyOnSelect, d.copyOnSelect),
     smartCopyPaste: bool(r.smartCopyPaste, d.smartCopyPaste),
-    rightClickCopyPaste: bool(r.rightClickCopyPaste, d.rightClickCopyPaste),
+    rightClick: oneOf(r.rightClick, ["menu", "paste"] as const, d.rightClick),
+    screenReader: bool(r.screenReader, d.screenReader),
     confirmPaste: bool(r.confirmPaste, d.confirmPaste),
     wheelZoom: bool(r.wheelZoom, d.wheelZoom),
     bell: oneOf(r.bell, ["none", "visual", "sound"] as const, d.bell),
