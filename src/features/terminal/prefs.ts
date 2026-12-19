@@ -1,10 +1,15 @@
 /** Terminal preferences (HOPR_PLAN T10, T14, T16). Per device, stored in localStorage. */
 
+/** Fonts that come with Hopr; any installed one can be used too. */
 export const FONTS = ["Commit Mono", "Geist Mono Variable", "JetBrains Mono Variable"] as const;
-export type Font = (typeof FONTS)[number];
+
+/** A font family name, safe to put between quotes in CSS. */
+const fontName = (v: unknown, d: string): string =>
+  typeof v === "string" && /^[^"'\\;{}<>\p{Cc}]{1,80}$/u.test(v) ? v : d;
 
 export interface TerminalPrefs {
-  fontFamily: Font;
+  /** One of ours or a font installed on this computer. */
+  fontFamily: string;
   fontSize: number;
   lineHeight: number;
   cursorStyle: "bar" | "block" | "underline";
@@ -17,6 +22,10 @@ export interface TerminalPrefs {
   smartCopyPaste: boolean;
   /** Right-click opens a menu, or copies the selection and else pastes. */
   rightClick: "menu" | "paste";
+  /** Copy, Find and Save next to text just selected. */
+  selectionBar: boolean;
+  /** Show pictures programs draw (Sixel, iTerm2). */
+  images: boolean;
   /** Speak the terminal's text through a screen reader (slower on heavy output). */
   screenReader: boolean;
   /** Ask before pasting several lines or a very long text (off: paste straight away). */
@@ -49,6 +58,8 @@ export const DEFAULT_PREFS: TerminalPrefs = {
   copyOnSelect: false,
   smartCopyPaste: true,
   rightClick: "menu",
+  selectionBar: false,
+  images: true,
   screenReader: false,
   confirmPaste: true,
   wheelZoom: true,
@@ -76,7 +87,7 @@ export function parsePrefs(raw: unknown): TerminalPrefs {
   const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
   const d = DEFAULT_PREFS;
   return {
-    fontFamily: oneOf(r.fontFamily, FONTS, d.fontFamily),
+    fontFamily: fontName(r.fontFamily, d.fontFamily),
     fontSize: Math.round(clamp(r.fontSize, FONT_SIZE.min, FONT_SIZE.max, d.fontSize)),
     lineHeight: Math.round(clamp(r.lineHeight, 1, 2, d.lineHeight) * 100) / 100,
     cursorStyle: oneOf(r.cursorStyle, ["bar", "block", "underline"] as const, d.cursorStyle),
@@ -86,6 +97,8 @@ export function parsePrefs(raw: unknown): TerminalPrefs {
     copyOnSelect: bool(r.copyOnSelect, d.copyOnSelect),
     smartCopyPaste: bool(r.smartCopyPaste, d.smartCopyPaste),
     rightClick: oneOf(r.rightClick, ["menu", "paste"] as const, d.rightClick),
+    selectionBar: bool(r.selectionBar, d.selectionBar),
+    images: bool(r.images, d.images),
     screenReader: bool(r.screenReader, d.screenReader),
     confirmPaste: bool(r.confirmPaste, d.confirmPaste),
     wheelZoom: bool(r.wheelZoom, d.wheelZoom),

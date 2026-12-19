@@ -6,6 +6,8 @@ interface Props {
   label: string;
   shortcut?: string;
   active?: boolean;
+  /** A toggle: whether it is on (announced to screen readers). */
+  pressed?: boolean;
   disabled?: boolean;
   tip?: "right" | "left" | "bottom" | "bottom-start" | "bottom-end" | "top";
   size?: number;
@@ -17,6 +19,7 @@ let {
   label,
   shortcut,
   active = false,
+  pressed,
   disabled = false,
   tip = "bottom",
   size = 32,
@@ -30,6 +33,7 @@ let {
   class="btn"
   class:active
   aria-label={label}
+  aria-pressed={pressed}
   {disabled}
   {onclick}
   onpointerup={(e) => e.currentTarget.blur()}

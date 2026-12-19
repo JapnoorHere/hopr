@@ -1,24 +1,34 @@
 <script lang="ts">
 /** After the first connection to a saved host: one quiet line offering exit codes and folders. */
 import { Sparkle } from "phosphor-svelte";
+import { library } from "$features/hosts/library.svelte";
 import { rise, sink } from "$lib/motion";
 import { toast } from "$lib/ui/toast.svelte";
 import { prefs } from "./prefs.svelte";
-import { atPrompt, remember, typedLine, wanted } from "./remoteint";
+import { type PromptKind, promptKind, remember, typedLine, wanted } from "./remoteint";
 import type { TerminalSession } from "./terminal-session.svelte";
 
 let { session }: { session: TerminalSession } = $props();
 
-const hostId = $derived(session.target.kind === "host" ? session.target.hostId : null);
+// SSH only: at the other end of Telnet or a serial line there is often no shell at all.
+const hostId = $derived(
+  session.target.kind === "host" && library.host(session.target.hostId)?.protocol === "ssh"
+    ? session.target.hostId
+    : null,
+);
+const enabled = $derived(prefs.current.shellIntegration);
 let offering = $state(false);
+let kind: PromptKind = "unix";
 
 function turnOn() {
   const { col, cols } = session.cursor ?? { col: 0, cols: 80 };
-  session.write(new TextEncoder().encode(typedLine(col, cols)));
+  session.write(new TextEncoder().encode(typedLine(kind, col, cols)));
   setTimeout(() => {
     if (session.integrated || session.state.kind !== "ready") return;
+    // Don't type it again next time: it only leaves errors behind.
+    if (hostId) remember(hostId, false);
     toast.info(
-      "This shell didn't answer. Command blocks work with bash and zsh; for fish and PowerShell, search “shell integration” in the command palette.",
+      "This shell didn't answer. Command blocks work with bash, zsh and PowerShell. For fish, see Settings, History.",
     );
   }, 4000);
 }
@@ -32,8 +42,9 @@ function answer(on: boolean) {
 
 // Once the server's shell sits at a prompt: turn it on, or ask the first time.
 $effect(() => {
-  if (!hostId || session.state.kind !== "ready" || session.integrated) return;
-  if (!prefs.current.shellIntegration) return;
+  if (!hostId || session.state.kind !== "ready" || session.integrated || !enabled) return;
+  // Once per connection, whatever else changes meanwhile.
+  if (session.integrationTried) return;
   const answered = wanted(hostId);
   if (answered === false) return;
   let quiet = 0;
@@ -45,8 +56,11 @@ $effect(() => {
       return;
     }
     quiet++;
-    if (quiet < 3 || session.fullScreen || !atPrompt(session.snapshot(3))) return;
+    const found = quiet >= 3 && !session.fullScreen ? promptKind(session.snapshot(3)) : null;
+    if (!found) return;
+    kind = found;
     clearInterval(timer);
+    session.integrationTried = true;
     if (answered) turnOn();
     else offering = true;
   }, 250);

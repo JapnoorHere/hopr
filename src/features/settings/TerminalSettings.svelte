@@ -3,8 +3,17 @@ import { FONT_SIZE, FONTS, MIN_CONTRASTS, SCROLLBACK } from "$features/terminal/
 import { prefs } from "$features/terminal/prefs.svelte";
 import { appearance } from "$lib/design/appearance.svelte";
 import { terminalColors } from "$lib/design/themes";
+import { commands, inTauri } from "$lib/ipc";
 
 const p = $derived(prefs.current);
+/** Monospaced fonts of this computer; the chosen one stays listed even if it was removed. */
+let found = $state<string[]>([]);
+const installed = $derived(
+  [...new Set([...found, p.fontFamily])].filter((f) => !(FONTS as readonly string[]).includes(f)),
+);
+$effect(() => {
+  if (inTauri) void commands.fontsList().then((names) => (found = names));
+});
 const pv = $derived(terminalColors(appearance.spec, p.bgLift));
 
 function num(e: Event): number {
@@ -68,7 +77,14 @@ function on(e: Event): boolean {
   <label class="field">
     <span class="text-xs text-muted">Font</span>
     <select class="input" value={p.fontFamily} onchange={(e) => prefs.update({ fontFamily: str(e) })}>
-      {#each FONTS as f (f)}<option value={f}>{f.replace(" Variable", "")}</option>{/each}
+      <optgroup label="Included with Hopr">
+        {#each FONTS as f (f)}<option value={f}>{f.replace(" Variable", "")}</option>{/each}
+      </optgroup>
+      {#if installed.length}
+        <optgroup label="Installed on this computer">
+          {#each installed as f (f)}<option value={f}>{f}</option>{/each}
+        </optgroup>
+      {/if}
     </select>
   </label>
   <div class="grid grid-cols-2 gap-2">
@@ -147,6 +163,14 @@ function on(e: Event): boolean {
       <option value="menu">Opens a menu</option>
       <option value="paste">Copies the selection, or pastes</option>
     </select>
+  </label>
+  <label class="check">
+    <input type="checkbox" checked={p.selectionBar} onchange={(e) => prefs.update({ selectionBar: on(e) })} />
+    Show Copy, Find and Save beside selected text
+  </label>
+  <label class="check">
+    <input type="checkbox" checked={p.images} onchange={(e) => prefs.update({ images: on(e) })} />
+    Show pictures in the terminal (Sixel, iTerm2)
   </label>
   <label class="check">
     <input type="checkbox" checked={p.screenReader} onchange={(e) => prefs.update({ screenReader: on(e) })} />

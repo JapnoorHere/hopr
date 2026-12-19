@@ -298,10 +298,10 @@ $effect(() => {
   }
   /* A finished session fades back so it doesn't read as live; scrollback stays readable. */
   .relative :global(.xterm) {
-    transition: filter 300ms var(--ease-out);
+    transition: opacity 300ms var(--ease-out);
   }
   .ended :global(.xterm) {
-    filter: saturate(0.35) brightness(0.8);
+    opacity: 0.62;
   }
   .sticky {
     position: absolute;

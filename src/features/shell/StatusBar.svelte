@@ -39,6 +39,9 @@ async function copyAddress(address: string) {
 
 <footer class="frame flex h-7 shrink-0 items-center gap-1 border-t border-border bg-surface-1 px-2 text-xs text-muted">
   {#if active && status}
+    {#if active.environment === "prod"}
+      <span class="prod">Production</span>
+    {/if}
     <span class="flex min-w-0 items-center gap-1.5 px-1" role="status">
       <StateDot tone={status.tone} label={status.label} />
       <span class="truncate">{status.label}</span>
@@ -85,6 +88,14 @@ async function copyAddress(address: string) {
 </footer>
 
 <style>
+  .prod {
+    padding: 1px 7px;
+    margin-left: 2px;
+    font-weight: 600;
+    color: var(--danger);
+    background: color-mix(in oklab, var(--danger) 16%, transparent);
+    border-radius: 4px;
+  }
   .part {
     display: inline-flex;
     flex-shrink: 0;

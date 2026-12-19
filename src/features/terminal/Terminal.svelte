@@ -3,6 +3,7 @@ import "@xterm/xterm/css/xterm.css";
 import "./terminal.css";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { FitAddon } from "@xterm/addon-fit";
+import type { ImageAddon } from "@xterm/addon-image";
 import { SerializeAddon } from "@xterm/addon-serialize";
 import { Unicode11Addon } from "@xterm/addon-unicode11";
 import { WebLinksAddon } from "@xterm/addon-web-links";
@@ -10,6 +11,8 @@ import { WebglAddon } from "@xterm/addon-webgl";
 import { type ITerminalOptions, Terminal } from "@xterm/xterm";
 import { untrack } from "svelte";
 import { broadcast } from "$features/broadcast/broadcast.svelte";
+import { shell as chrome } from "$features/shell/shell.state.svelte";
+import { snippets } from "$features/snippets/snippets.svelte";
 import { readClipboard } from "$lib/clipboard";
 import { appearance } from "$lib/design/appearance.svelte";
 import { searchHighlight } from "$lib/design/highlight";
@@ -24,7 +27,7 @@ import AskStrip from "./AskStrip.svelte";
 import { lastLines } from "./buffer";
 import { FastSearch } from "./fast-search";
 import { attachGlideCursor, type GlideCursor } from "./glidecursor";
-import { attachShellIntegration } from "./integration";
+import { attachShellIntegration, type ShellIntegration } from "./integration";
 import { attachKittyKeys, encodeKey } from "./kittykeys";
 import LatestButton from "./LatestButton.svelte";
 import { MarkMode } from "./markmode.svelte";
@@ -32,6 +35,7 @@ import { checkPaste, smartKey } from "./paste";
 import { decodeOsc52, type TerminalPrefs } from "./prefs";
 import { prefs } from "./prefs.svelte";
 import SearchBar from "./SearchBar.svelte";
+import SelectionBar from "./SelectionBar.svelte";
 import TerminalDrop from "./TerminalDrop.svelte";
 import TerminalMenu from "./TerminalMenu.svelte";
 import type { TerminalSession } from "./terminal-session.svelte";
@@ -59,6 +63,7 @@ let searchInitial = $state("");
 let lastQuery = "";
 /** Most matches highlighted at once (the count still covers the whole scrollback). */
 const HIGHLIGHT_LIMIT = 2000;
+let shellMarks: ShellIntegration | null = null;
 let pendingPaste = $state<{ text: string; lines: number } | null>(null);
 let pendingClipboard = $state<string | null>(null);
 let flash = $state(false);
@@ -404,6 +409,7 @@ $effect(() => {
     fitIfVisible();
 
     const shell = attachShellIntegration(t, host, session);
+    shellMarks = shell;
     session.attach({
       write: (data, done) => t.write(data, done),
       snapshot: (maxLines) => lastLines(t, maxLines),
@@ -504,6 +510,24 @@ $effect(() => {
   });
 });
 
+// Pictures (Sixel, iTerm2): the decoder is loaded apart, so it costs nothing at start.
+$effect(() => {
+  const t = term;
+  if (!t || !prefs.current.images) return;
+  let addon: ImageAddon | null = null;
+  let gone = false;
+  void import("@xterm/addon-image").then(({ ImageAddon }) => {
+    if (gone) return;
+    addon = new ImageAddon({ storageLimit: 48, pixelLimit: 16_777_216 });
+    t.loadAddon(addon);
+  });
+  return () => {
+    gone = true;
+    // The terminal disposes its add-ons itself when it goes.
+    if (term) addon?.dispose();
+  };
+});
+
 // Colours and the cursor: with glide on, xterm's cursor is made invisible (the character
 // under it keeps its colour) and the glide layer draws it instead.
 $effect(() => {
@@ -534,13 +558,19 @@ const highlight = $derived(
   searchHighlight(terminalColors(appearance.spec, prefs.current.bgLift), appearance.spec.accent),
 );
 
-/** What the search bar starts with: the selection when it is a short phrase, else the last search. */
-function openSearch() {
-  const selected = term?.getSelection() ?? "";
+/** What the search bar starts with: the text asked for, the selection when it is a short
+ *  phrase, else the last search. */
+function openSearch(query?: string) {
+  const selected = query ?? term?.getSelection() ?? "";
   searchInitial =
     selected && selected.length <= 200 && !selected.includes("\n") ? selected : lastQuery;
   searchKey++; // reopening (Ctrl+F again) restarts the bar with the new text
   searching = true;
+}
+
+function saveSnippet(text: string) {
+  snippets.newFrom(text);
+  chrome.drawer = "snippets";
 }
 
 function closeSearch() {
@@ -562,9 +592,10 @@ function closeSearch() {
   {#if searching && search}
     {#key searchKey}
       <SearchBar
+        {session}
         addon={search}
         decorations={highlight}
-        limit={HIGHLIGHT_LIMIT}
+        commandRows={() => shellMarks?.commandRows() ?? null}
         initial={searchInitial}
         onquery={(q) => (lastQuery = q)}
         onclose={closeSearch}
@@ -572,6 +603,9 @@ function closeSearch() {
     {/key}
   {/if}
   {#if term && host}<LatestButton {term} {host} />{/if}
+  {#if term && host && prefs.current.selectionBar}
+    <SelectionBar {term} {host} oncopy={() => session.copy()} onfind={() => openSearch()} onsave={saveSnippet} />
+  {/if}
   {#if mark?.on}
     <p class="mark" role="status">
       <b>Selecting</b> <Kbd keys="Arrows" /> move <Kbd keys="Shift" /> extend <Kbd keys="Enter" /> copy <Kbd keys="Esc" /> stop

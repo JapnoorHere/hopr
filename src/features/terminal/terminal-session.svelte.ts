@@ -36,8 +36,8 @@ export interface TerminalSink {
   /** Buffer as plain text, optionally only the last `maxLines` (copy output, dev E2E hook). */
   snapshot(maxLines?: number): string;
   clearBuffer(): void;
-  /** Open the search bar. */
-  find(): void;
+  /** Open the search bar, on some text or the last search. */
+  find(query?: string): void;
   /** Copy the selection to the clipboard. */
   copy(): void;
   /** Paste the clipboard (through the multi-line guard). */
@@ -131,6 +131,8 @@ export class TerminalSession {
   running = $state<string | null>(null);
   /** A full-screen program (vim, htop) has the terminal. */
   fullScreen = $state(false);
+  /** Turning shell integration on was tried or offered on this connection. */
+  integrationTried = false;
   /** The shell sends shell-integration marks (OSC 133). */
   integrated = $state(false);
   /** Recording file name while recording. */
@@ -379,7 +381,10 @@ export class TerminalSession {
     if (state.kind === "ready") this.readyAt ??= Date.now();
     if (state.kind === "closed") this.endedAt ??= Date.now();
     // A new shell after a drop hasn't reported anything yet.
-    if (state.kind === "reconnecting") this.integrated = false;
+    if (state.kind === "reconnecting") {
+      this.integrated = false;
+      this.integrationTried = false;
+    }
     // Ready (connected, or back from a prompt): send a size that changed meanwhile. A
     // reconnect opens a new shell whose size isn't known here, so send it again then too.
     if (state.kind === "ready") queueMicrotask(() => void this.#pushSize());
@@ -438,8 +443,8 @@ export class TerminalSession {
     this.#sink?.clearBuffer();
   }
 
-  find() {
-    this.#sink?.find();
+  find(query?: string) {
+    this.#sink?.find(query);
   }
 
   copy() {

@@ -5,6 +5,7 @@
  */
 import type { IMarker, Terminal } from "@xterm/xterm";
 import { readLines } from "./buffer";
+import type { Rows } from "./fast-search";
 import { prefs } from "./prefs.svelte";
 import { CommandTracker, type Mark, parse133, parse633, parseOsc7, parseOsc9 } from "./shellint";
 import type { TerminalSession } from "./terminal-session.svelte";
@@ -17,6 +18,9 @@ export interface ShellIntegration {
   /** Scroll to the previous (-1) or next (1) prompt. */
   jumpPrompt(dir: -1 | 1): void;
   hasPrompts(): boolean;
+  /** The rows of the command shown at the bottom of the view (or the last one). They follow
+   *  the text as it scrolls. */
+  commandRows(): (() => Rows | null) | null;
   /** What the user typed, so commands can be read back when the shell sends no marks. */
   typed(s: string): void;
 }
@@ -57,7 +61,11 @@ export function attachShellIntegration(
     // Command blocks: a hairline above every prompt after the first.
     if (prompts.length > 1 && prefs.current.blocks !== "off") {
       const sep = t.registerDecoration({ marker: m, x: 0, width: t.cols, layer: "bottom" });
-      sep?.onRender((el) => el.classList.add("hopr-sep"));
+      sep?.onRender((el) => {
+        el.classList.add("hopr-sep");
+        // As wide as the terminal is now, not as it was when the line was added.
+        el.style.width = "100%";
+      });
     }
   };
 
@@ -95,6 +103,9 @@ export function attachShellIntegration(
       layer: "top",
     });
     chip?.onRender((el) => {
+      // Stays at the right edge when the terminal is resized.
+      el.style.left = "auto";
+      el.style.right = "8px";
       if (el.dataset.ready) return;
       el.dataset.ready = "1";
       el.classList.add("hopr-chip");
@@ -267,6 +278,19 @@ export function attachShellIntegration(
       const target = dir < 0 ? lines.filter((l) => l < top).at(-1) : lines.find((l) => l > top);
       if (target !== undefined) t.scrollToLine(target);
       else if (dir > 0) t.scrollToBottom();
+    },
+    commandRows: () => {
+      const bottom = t.buffer.active.viewportY + t.rows - 1;
+      const alive = blocks.filter((b) => !b.prompt.isDisposed && b.end && !b.end.isDisposed);
+      const block = alive.filter((b) => b.prompt.line <= bottom).at(-1);
+      // Still running, or nothing finished yet: from its prompt to the end.
+      const start = outAt ? promptAt : block?.prompt;
+      const end = outAt ? null : block?.end;
+      if (!start) return null;
+      return () => {
+        if (start.isDisposed) return null;
+        return { from: start.line, to: end?.line ?? t.buffer.active.length - 1 };
+      };
     },
     hasPrompts: () => prompts.some((m) => !m.isDisposed),
     typed: watchTyped,

@@ -4,6 +4,7 @@ mod backups;
 mod clipboard;
 mod commands;
 mod device;
+mod fonts;
 mod foreign;
 mod grouprun;
 mod history;
@@ -91,6 +92,7 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             foreign::import_foreign_apply,
             sessions::commands::session_open,
             sessions::commands::session_write,
+            fonts::fonts_list,
             sessions::commands::session_resize,
             sessions::commands::session_retry_now,
             sessions::commands::sessions_running,

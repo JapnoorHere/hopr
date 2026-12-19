@@ -12,11 +12,19 @@
 import type { IBufferCell, IDecoration, IDisposable, IMarker, Terminal } from "@xterm/xterm";
 import type { SearchHighlight } from "$lib/design/highlight";
 
+/** Buffer rows, first to last. */
+export interface Rows {
+  from: number;
+  to: number;
+}
+
 export interface FindOptions {
   caseSensitive?: boolean;
   wholeWord?: boolean;
   regex?: boolean;
   decorations?: SearchHighlight;
+  /** Look only in these rows (asked at every scan, as they move while output scrolls). */
+  within?: () => Rows | null;
 }
 
 export interface FindResults {
@@ -189,7 +197,9 @@ export class FastSearch {
     const previous = keepSelection ? this.#selected() : null;
     const found: Match[] = [];
     let total = 0;
-    let y = 0;
+    const rows = this.#opts.within?.() ?? null;
+    let y = rows?.from ?? 0;
+    const lastRow = rows?.to ?? Number.POSITIVE_INFINITY;
     const pattern = this.#pattern as RegExp;
 
     const slice = () => {
@@ -199,7 +209,7 @@ export class FastSearch {
       const shift = anchorAt - (anchor?.line ?? anchorAt);
       while (performance.now() < end) {
         const row = y - shift;
-        if (row >= buf.length) break;
+        if (row >= buf.length || y > lastRow) break;
         y =
           this.#scanLine(
             Math.max(0, row),
@@ -209,7 +219,7 @@ export class FastSearch {
             anchor?.line ?? anchorAt,
           ) + shift;
       }
-      if (y - shift < buf.length) {
+      if (y - shift < buf.length && y <= lastRow) {
         requestAnimationFrame(slice);
         return;
       }
@@ -507,6 +517,7 @@ function sameOptions(a: FindOptions, b: FindOptions): boolean {
   return (
     !!a.caseSensitive === !!b.caseSensitive &&
     !!a.wholeWord === !!b.wholeWord &&
-    !!a.regex === !!b.regex
+    !!a.regex === !!b.regex &&
+    a.within === b.within
   );
 }

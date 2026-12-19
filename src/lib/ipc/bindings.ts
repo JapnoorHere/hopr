@@ -153,6 +153,8 @@ export const commands = {
 	sessionOpen: (target: ConnectTarget, cols: number, rows: number, output: Channel<RawBytes>) => typedError<string, AppError>(__TAURI_INVOKE("session_open", { target, cols, rows, output })),
 	/**  Send input. Synchronous on purpose: sync commands run in order, keystrokes must too. */
 	sessionWrite: (id: string, data: number[]) => typedError<null, AppError>(__TAURI_INVOKE("session_write", { id, data })),
+	/**  Family names, sorted, each once. */
+	fontsList: () => __TAURI_INVOKE<string[]>("fonts_list"),
 	/**  Propagate a terminal resize. */
 	sessionResize: (id: string, cols: number, rows: number) => typedError<null, AppError>(__TAURI_INVOKE("session_resize", { id, cols, rows })),
 	/**  A lost connection is waiting before its next attempt: try now. */

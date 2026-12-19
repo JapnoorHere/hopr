@@ -22,17 +22,28 @@ export function remember(hostId: string, on: boolean) {
   writeJson(KEY, { ...readJson(KEY, parse, {}), [hostId]: on });
 }
 
-/** The line to type: bash or zsh, whichever answers, then wipe what was typed. `col` is where
- *  the prompt left the cursor and `cols` the width, to know how many rows it took. */
-export function typedLine(col: number, cols: number): string {
-  const body = ` if [ -n "$ZSH_VERSION" ]; then ${SNIPPETS.zsh}; elif [ -n "$BASH_VERSION" ]; then ${SNIPPETS.bash}; fi; printf '\\r\\e[%dA\\e[J' `;
-  // The row count is part of the line, so allow for its own digits.
-  const rows = Math.ceil((col + body.length + 2) / Math.max(1, cols));
-  return `${body}${rows}\r`;
+/** What seems to be waiting at the prompt: a Unix shell, PowerShell, or something else. */
+export type PromptKind = "unix" | "pwsh";
+
+/** The shell waiting for a command on the last line of the screen, if one is. */
+export function promptKind(screen: string): PromptKind | null {
+  const last = screen.trimEnd().split("\n").at(-1) ?? "";
+  if (last.length >= 160 || /password|passphrase/i.test(last)) return null;
+  if (/^(\(.+\) )?PS .*>$/.test(last)) return "pwsh";
+  if (/^[A-Z]:\\.*>$/i.test(last)) return null; // cmd has nothing to hook into
+  return /[$#%❯➜>]$/.test(last) ? "unix" : null;
 }
 
-/** Whether the last line on screen looks like a shell waiting for a command. */
-export function atPrompt(screen: string): boolean {
-  const last = screen.trimEnd().split("\n").at(-1) ?? "";
-  return last.length < 160 && /[$#%❯➜>]\s*$/.test(last) && !/password|passphrase/i.test(last);
+/** The line to type (bash or zsh, whichever answers, or PowerShell), which then wipes itself
+ *  from the screen. `col` is where the prompt left the cursor and `cols` the width, to know how
+ *  many rows it took. */
+export function typedLine(kind: PromptKind, col: number, cols: number): string {
+  const rowsOf = (length: number) => Math.ceil((col + length) / Math.max(1, cols));
+  if (kind === "pwsh") {
+    const wipe = (rows: number) => `; [Console]::Write("$([char]27)[${rows}A\`r$([char]27)[J")`;
+    const body = ` ${SNIPPETS.pwsh}`;
+    return `${body}${wipe(rowsOf(body.length + wipe(10).length))}\r`;
+  }
+  const body = ` if [ -n "$ZSH_VERSION" ]; then ${SNIPPETS.zsh}; elif [ -n "$BASH_VERSION" ]; then ${SNIPPETS.bash}; fi; printf '\\r\\e[%dA\\e[J' `;
+  return `${body}${rowsOf(body.length + 2)}\r`;
 }

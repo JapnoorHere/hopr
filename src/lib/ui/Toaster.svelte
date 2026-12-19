@@ -58,6 +58,11 @@ import { toast } from "./toast.svelte";
     gap: 8px;
     width: min(380px, calc(100vw - 32px));
     pointer-events: none;
+    transition: bottom var(--dur) var(--ease-out);
+  }
+  /* Clear of a strip with buttons at the bottom of a terminal. */
+  :global(body:has(.session-strip, .offer)) .toaster {
+    bottom: 104px;
   }
   .toast {
     display: flex;
