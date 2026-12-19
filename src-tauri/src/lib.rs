@@ -8,11 +8,13 @@ mod fonts;
 mod foreign;
 mod grouprun;
 mod history;
+mod launch;
 mod library;
 mod platform;
 mod procs;
 mod profiles;
 mod recording;
+mod scrollback;
 mod sessions;
 mod sftp;
 mod snap;
@@ -93,6 +95,13 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             sessions::commands::session_open,
             sessions::commands::session_write,
             fonts::fonts_list,
+            launch::launch_take,
+            launch::outside_get,
+            launch::outside_set_explorer,
+            launch::outside_set_command,
+            scrollback::scrollback_save,
+            scrollback::scrollback_load,
+            scrollback::scrollback_keep,
             sessions::commands::session_resize,
             sessions::commands::session_retry_now,
             sessions::commands::sessions_running,
@@ -209,6 +218,7 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             platform::MainTabsClosedEvent,
             vault::VaultUnlockedEvent,
             platform::TrayConnectEvent,
+            launch::LaunchEvent,
             sftp::Transfer,
             sftp::edit::EditEvent,
             tunnels::TunnelStatsEvent,
@@ -273,7 +283,8 @@ pub fn run() {
     // One Hopr at a time: launching it again (or the pinned quick terminal) hands over to the
     // running copy. Dev builds and HOPR_DATA_DIR runs (tests, portable) stay independent.
     if cfg!(not(debug_assertions)) && std::env::var_os("HOPR_DATA_DIR").is_none() {
-        app_builder = app_builder.plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
+        app_builder = app_builder.plugin(tauri_plugin_single_instance::init(|app, args, cwd| {
+            launch::ask(app, &args, std::path::Path::new(&cwd));
             platform::on_second_instance(app, &args);
         }));
     }
@@ -281,6 +292,7 @@ pub fn run() {
         .manage(sessions::SessionManager::default())
         .manage(winmgr::TabDrags::default())
         .manage(spare::Spare::default())
+        .manage(launch::Launches::default())
         .manage(updates::Pending::default())
         .manage(sftp::Files::default())
         .manage(history::HistoryState::default())
@@ -400,6 +412,12 @@ pub fn run() {
             app.manage(platform::Platform::new(close_to_tray, hotkey));
             platform::init_tray(app.handle())?;
             platform::init_hotkey(app.handle());
+            let args: Vec<String> = std::env::args().collect();
+            launch::ask(
+                app.handle(),
+                &args,
+                &std::env::current_dir().unwrap_or_default(),
+            );
             // `hopr --quick` opens only the quick terminal; Hopr opens from its button.
             if quick_mode {
                 platform::open_quick(app.handle());

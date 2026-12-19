@@ -31,7 +31,8 @@ export const SECTIONS = [
     id: "terminal",
     label: "Terminal",
     icon: TerminalWindow,
-    keywords: "font size cursor scrollback copy paste bell blocks",
+    keywords:
+      "font size cursor scrollback copy paste bell blocks shell profile start folder default restore text right click pictures",
   },
   {
     id: "keyboard",
@@ -79,7 +80,8 @@ export const SECTIONS = [
     id: "app",
     label: "App & updates",
     icon: AppWindow,
-    keywords: "tray startup quick terminal hotkey update version about",
+    keywords:
+      "explorer right click command line hopr ssh tray startup quick terminal hotkey update version about",
   },
 ] as const;
 

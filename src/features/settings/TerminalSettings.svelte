@@ -1,9 +1,11 @@
 <script lang="ts">
 import { FONT_SIZE, FONTS, MIN_CONTRASTS, SCROLLBACK } from "$features/terminal/prefs";
 import { prefs } from "$features/terminal/prefs.svelte";
+import { dropText } from "$features/workspace/keeptext";
 import { appearance } from "$lib/design/appearance.svelte";
 import { terminalColors } from "$lib/design/themes";
 import { commands, inTauri } from "$lib/ipc";
+import ShellsSettings from "./ShellsSettings.svelte";
 
 const p = $derived(prefs.current);
 /** Monospaced fonts of this computer; the chosen one stays listed even if it was removed. */
@@ -22,6 +24,10 @@ function num(e: Event): number {
 // Select values are validated by parsePrefs, so any string is safe to pass through.
 function str(e: Event): never {
   return (e.currentTarget as HTMLSelectElement).value as never;
+}
+function setRestoreText(wanted: boolean) {
+  prefs.update({ restoreText: wanted });
+  if (!wanted) void dropText(true);
 }
 function on(e: Event): boolean {
   return (e.currentTarget as HTMLInputElement).checked;
@@ -122,6 +128,7 @@ function on(e: Event): boolean {
 
 <div class="group flex flex-col gap-3">
   <h3 class="section-label text-faint">Shells</h3>
+  <ShellsSettings />
   <label class="check">
     <input type="checkbox" checked={p.shellIntegration} onchange={(e) => prefs.update({ shellIntegration: on(e) })} />
     Local shells tell Hopr their folder and commands
@@ -133,6 +140,13 @@ function on(e: Event): boolean {
     <input type="checkbox" checked={p.confirmClose} onchange={(e) => prefs.update({ confirmClose: on(e) })} />
     Ask before closing a terminal that is still running something
   </label>
+  <label class="check">
+    <input type="checkbox" checked={p.restoreText} onchange={(e) => setRestoreText(on(e))} />
+    Bring terminals back with their text after a restart
+  </label>
+  <p class="-mt-1 pl-6 text-xs text-muted">
+    The last 1,000 lines of each open terminal are kept on this computer, encrypted with your vault, until the next start.
+  </p>
 </div>
 
 <div class="group flex flex-col gap-3">

@@ -11,6 +11,8 @@ export interface SavedTab {
   targets: TabTarget[];
   focused: number;
   zoomed: number | null;
+  /** Which terminal each target was, to find its kept text. */
+  keys?: string[];
   /** The name you gave the tab. */
   name?: string;
 }
@@ -35,6 +37,7 @@ export function saveTab(
   if (!saved) return null;
   return {
     layout: saved,
+    keys,
     targets: keys.map((k) => targetOf(k) as TabTarget),
     focused: index.get(focused) ?? 0,
     zoomed: zoomed !== null ? (index.get(zoomed) ?? null) : null,
@@ -108,6 +111,8 @@ export function parseWorkspace(json: string): SavedWorkspace | null {
       t.targets.length > 0 &&
       t.targets.every(isTarget) &&
       isLayout(t.layout, t.targets.length) &&
+      (t.keys === undefined ||
+        (Array.isArray(t.keys) && t.keys.every((k) => typeof k === "string"))) &&
       (t.name === undefined || typeof t.name === "string"),
   );
   const active = Number.isInteger(o.active) ? (o.active as number) : 0;

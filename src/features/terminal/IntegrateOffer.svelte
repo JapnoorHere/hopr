@@ -22,6 +22,7 @@ let kind: PromptKind = "unix";
 
 function turnOn() {
   const { col, cols } = session.cursor ?? { col: 0, cols: 80 };
+  session.hideUntilPrompt();
   session.write(new TextEncoder().encode(typedLine(kind, col, cols)));
   setTimeout(() => {
     if (session.integrated || session.state.kind !== "ready") return;

@@ -25,6 +25,7 @@ import Kbd from "$lib/ui/Kbd.svelte";
 import { toast } from "$lib/ui/toast.svelte";
 import AskStrip from "./AskStrip.svelte";
 import { lastLines } from "./buffer";
+import { sessionSpec } from "./colors";
 import { FastSearch } from "./fast-search";
 import { attachGlideCursor, type GlideCursor } from "./glidecursor";
 import { attachShellIntegration, type ShellIntegration } from "./integration";
@@ -51,6 +52,9 @@ let {
   /** On screen (its tab in front, not behind a zoomed pane). */
   shown?: boolean;
 } = $props();
+
+/** This terminal's theme: the app's, or the one set for its shell. */
+const spec = $derived(sessionSpec(session.target, appearance.spec));
 
 let host = $state() as HTMLDivElement;
 let term = $state.raw<Terminal | null>(null);
@@ -85,7 +89,7 @@ function options(p: TerminalPrefs): ITerminalOptions {
     cursorBlink: p.cursorBlink,
     scrollback: p.scrollback,
     // Programs pick colours for a black or a white screen; on light themes most need more help.
-    minimumContrastRatio: p.minContrast || (isDark(appearance.spec) ? 3 : 4.5),
+    minimumContrastRatio: p.minContrast || (isDark(spec) ? 3 : 4.5),
     // Matte look: bold stays its colour, an unfocused pane shows a hollow cursor.
     drawBoldTextInBrightColors: false,
     cursorInactiveStyle: "outline",
@@ -97,7 +101,7 @@ function options(p: TerminalPrefs): ITerminalOptions {
 
 /** xterm theme: the app theme's colours, with the terminal background lifted if asked. */
 function xtermTheme(p: TerminalPrefs) {
-  return terminalTheme(terminalColors(appearance.spec, p.bgLift));
+  return terminalTheme(terminalColors(spec, p.bgLift));
 }
 
 /** The GPU renderer, while this terminal has one. Each costs graphics memory (a WebGL
@@ -429,6 +433,8 @@ $effect(() => {
         t.clear();
       },
       serialize: () => serializer.serialize({ scrollback: 5000 }),
+      keepable: () =>
+        serializer.serialize({ scrollback: 1000, excludeAltBuffer: true, excludeModes: true }),
       jumpPrompt: shell.jumpPrompt,
       hasPrompts: shell.hasPrompts,
       viewportY: () => t.buffer.active.viewportY,
@@ -555,7 +561,7 @@ $effect(() => {
 
 // Highlights worked out from this terminal's own colours, so every theme reads well.
 const highlight = $derived(
-  searchHighlight(terminalColors(appearance.spec, prefs.current.bgLift), appearance.spec.accent),
+  searchHighlight(terminalColors(spec, prefs.current.bgLift), spec.accent),
 );
 
 /** What the search bar starts with: the text asked for, the selection when it is a short

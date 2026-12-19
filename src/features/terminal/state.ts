@@ -1,4 +1,4 @@
-import type { CloseReason, SessionState } from "$lib/ipc";
+import type { CloseReason, ErrorCode, SessionState } from "$lib/ipc";
 
 /** How a state is shown as light (HOPR_PLAN §1.3): live, busy, warn, down, idle. */
 export type Tone = "live" | "busy" | "warn" | "down" | "idle";
@@ -39,6 +39,24 @@ export function describeState(state: SessionState): { label: string; tone: Tone 
       return CLOSED[state.reason];
     case "failed":
       return { label: state.error.message, tone: "down" };
+  }
+}
+
+/** What to try after a failure, in one sentence ("" when the message says it all). */
+export function nextStep(code: ErrorCode): string {
+  switch (code) {
+    case "connect_failed":
+      return "Check the address and port, that the server is on, and whether you need a VPN.";
+    case "timeout":
+      return "The server didn't answer. It may be off, or a firewall or VPN is in the way.";
+    case "auth_failed":
+      return "Check the user name, and the password or key this host uses.";
+    case "passphrase_required":
+      return "The key is protected. Save its passphrase in Keys, or type it when asked.";
+    case "disconnected":
+      return "The server closed the connection. Its log usually says why.";
+    default:
+      return "";
   }
 }
 

@@ -8,6 +8,7 @@ import { sessions } from "$features/terminal/session.svelte";
 import type { TabTarget } from "$features/terminal/terminal-session.svelte";
 import { wrap } from "$features/vault/vault.svelte";
 import { commands, inTauri, type Workspace } from "$lib/ipc";
+import { dropText, keptText } from "./keeptext";
 import { parseWorkspace, type SavedWorkspace } from "./snapshot";
 
 const AUTOSAVE_MS = 250;
@@ -33,6 +34,8 @@ class WorkspacesStore {
   /** False until the startup decision is made (restore, offer or nothing). */
   ready = $state(false);
 
+  /** What the terminals of the last session showed, until it is restored or dismissed. */
+  #texts: Map<string, string> | undefined;
   #timer: ReturnType<typeof setTimeout> | undefined;
   #last = JSON.stringify({ version: 1, tabs: [], active: 0 });
   #starting = false;
@@ -56,8 +59,12 @@ class WorkspacesStore {
       this.open(start);
     } else if (last && sessions.sessionTabs.length === 0) {
       const ws = parseWorkspace(last.layoutJson);
-      if (ws && ws.tabs.length > 0) this.offer = ws;
+      if (ws && ws.tabs.length > 0) {
+        this.#texts = await keptText(ws);
+        this.offer = ws;
+      }
     }
+    if (!this.offer) await dropText();
     this.ready = true;
     this.#starting = false;
   }
@@ -65,18 +72,27 @@ class WorkspacesStore {
   open(w: Workspace): number {
     const ws = parseWorkspace(w.layoutJson);
     if (!ws) return 0;
-    this.offer = null;
+    this.#withdraw();
     return sessions.restore(ws, resolveTarget);
   }
 
   restoreLast(): number {
     const ws = this.offer ?? parseWorkspace(this.list.find((w) => w.autosave)?.layoutJson ?? "");
+    const texts = this.#texts;
+    this.#withdraw();
+    return ws ? sessions.restore(ws, resolveTarget, texts) : 0;
+  }
+
+  /** The last session is restored or not wanted: its text goes. */
+  #withdraw() {
+    if (!this.offer) return;
     this.offer = null;
-    return ws ? sessions.restore(ws, resolveTarget) : 0;
+    this.#texts = undefined;
+    void dropText();
   }
 
   dismissOffer() {
-    this.offer = null;
+    this.#withdraw();
   }
 
   async save(name: string) {
@@ -103,7 +119,7 @@ class WorkspacesStore {
     if ((primary && !this.ready) || !inTauri) return;
     if (this.offer) {
       if (sessions.sessionTabs.length === 0) return;
-      this.offer = null;
+      this.#withdraw();
     }
     clearTimeout(this.#timer);
     this.#timer = setTimeout(() => void this.flush(json), AUTOSAVE_MS);

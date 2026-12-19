@@ -39,6 +39,8 @@ export interface TerminalPrefs {
   osc52: "deny" | "ask" | "allow";
   /** Local shells report their folder and commands to Hopr (nothing is written to disk). */
   shellIntegration: boolean;
+  /** Terminals come back with their text after a restart (kept encrypted). */
+  restoreText: boolean;
   /** Ask before closing a tab, pane or window that still runs something. */
   confirmClose: boolean;
   /** Lift text colours to at least this contrast; 0 picks by theme, 1 leaves them alone. */
@@ -66,6 +68,7 @@ export const DEFAULT_PREFS: TerminalPrefs = {
   bell: "visual",
   osc52: "ask",
   shellIntegration: true,
+  restoreText: false,
   confirmClose: true,
   minContrast: 0,
   blocks: "full",
@@ -105,6 +108,7 @@ export function parsePrefs(raw: unknown): TerminalPrefs {
     bell: oneOf(r.bell, ["none", "visual", "sound"] as const, d.bell),
     osc52: oneOf(r.osc52, ["deny", "ask", "allow"] as const, d.osc52),
     shellIntegration: bool(r.shellIntegration, d.shellIntegration),
+    restoreText: bool(r.restoreText, d.restoreText),
     confirmClose: bool(r.confirmClose, d.confirmClose),
     minContrast: MIN_CONTRASTS.find((v) => v === r.minContrast) ?? d.minContrast,
     blocks: oneOf(r.blocks, ["off", "separators", "full"] as const, d.blocks),

@@ -6,6 +6,7 @@ import { chordOf } from "$lib/shortcuts";
 import Kbd from "$lib/ui/Kbd.svelte";
 import Segmented from "$lib/ui/Segmented.svelte";
 import { toast } from "$lib/ui/toast.svelte";
+import OutsideSettings from "./OutsideSettings.svelte";
 import { updates } from "./updates.svelte";
 
 let closeToTray = $state(true);
@@ -123,6 +124,8 @@ function record(e: KeyboardEvent) {
         Opens a local terminal from any app, and hides it again.
       </span>
     </div>
+
+    <OutsideSettings />
 
     <div class="field">
       <span class="text-xs text-muted">Updates</span>

@@ -46,6 +46,8 @@ import Onboarding from "$features/vault/Onboarding.svelte";
 import UnlockScreen from "$features/vault/UnlockScreen.svelte";
 import { vault } from "$features/vault/vault.svelte";
 import { registerAppCommands } from "$features/workspace/commands";
+import { keepText, keepTextRunning } from "$features/workspace/keeptext";
+import { openLaunches } from "$features/workspace/launch";
 import Workspace from "$features/workspace/Workspace.svelte";
 import { workspaces } from "$features/workspace/workspaces.svelte";
 import { appearance } from "$lib/design/appearance.svelte";
@@ -124,6 +126,19 @@ $effect(() => {
   workspaces.changed(JSON.stringify(sessions.snapshot()), isMainWindow);
 });
 
+// Terminals' text for the next start, when that is wanted.
+$effect(() => {
+  if (vault.unlocked && !onboarding && workspaces.ready) return keepTextRunning();
+});
+
+// Something was opened from outside (`hopr ssh web-01`, a folder in Explorer).
+$effect(() => {
+  if (!inTauri || !isMainWindow || !vault.unlocked || onboarding || !workspaces.ready) return;
+  if (profiles.picking) return;
+  const take = () => void openLaunches();
+  return follow(events.launchEvent, take, take);
+});
+
 // Each saved workspace is a palette command.
 $effect(() =>
   shortcuts.register(
@@ -185,6 +200,7 @@ $effect(() => {
       const hides = isMainWindow && (await commands.desktopPrefs()).closeToTray;
       if (!hides && !(await closing.allowed(sessions.list))) return;
       if (vault.unlocked && !profiles.switching) {
+        await keepText();
         await workspaces.flush(JSON.stringify(sessions.snapshot()));
       }
       await commands.windowClose();

@@ -155,6 +155,23 @@ export const commands = {
 	sessionWrite: (id: string, data: number[]) => typedError<null, AppError>(__TAURI_INVOKE("session_write", { id, data })),
 	/**  Family names, sorted, each once. */
 	fontsList: () => __TAURI_INVOKE<string[]>("fonts_list"),
+	/**  Take what is waiting to be opened (a window that can open it asks). */
+	launchTake: () => __TAURI_INVOKE<LaunchAsk[]>("launch_take"),
+	/**  What is set up now. */
+	outsideGet: () => __TAURI_INVOKE<Outside>("outside_get"),
+	/**  Add or remove "Open in Hopr" on folders in Explorer (for this user only). */
+	outsideSetExplorer: (on: boolean) => typedError<null, AppError>(__TAURI_INVOKE("outside_set_explorer", { on })),
+	/**  Add or remove the `hopr` command (for this user only). */
+	outsideSetCommand: (on: boolean) => typedError<null, AppError>(__TAURI_INVOKE("outside_set_command", { on })),
+	/**
+	 *  Keep a terminal's text. Saving happens by itself, so it doesn't count as activity and never
+	 *  holds off the auto-lock.
+	 */
+	scrollbackSave: (key: string, text: string) => typedError<null, AppError>(__TAURI_INVOKE("scrollback_save", { key, text })),
+	/**  A terminal's kept text; nothing when there is none, or it can't be read any more. */
+	scrollbackLoad: (key: string) => typedError<string | null, AppError>(__TAURI_INVOKE("scrollback_load", { key })),
+	/**  Delete the kept text of every terminal not listed. */
+	scrollbackKeep: (keys: string[]) => typedError<null, AppError>(__TAURI_INVOKE("scrollback_keep", { keys })),
 	/**  Propagate a terminal resize. */
 	sessionResize: (id: string, cols: number, rows: number) => typedError<null, AppError>(__TAURI_INVOKE("session_resize", { id, cols, rows })),
 	/**  A lost connection is waiting before its next attempt: try now. */
@@ -436,6 +453,7 @@ export const commands = {
 export const events = {
 	editEvent: makeEvent<EditEvent>("edit-event"),
 	groupRunEvent: makeEvent<GroupRunEvent>("group-run-event"),
+	launchEvent: makeEvent<LaunchEvent>("launch-event"),
 	mainTabsClosedEvent: makeEvent<MainTabsClosedEvent>("main-tabs-closed-event"),
 	sessionStateEvent: makeEvent<SessionStateEvent>("session-state-event"),
 	snapHoverEvent: makeEvent<SnapHoverEvent>("snap-hover-event"),
@@ -1074,6 +1092,20 @@ export type KnownHost = {
 	source: string,
 };
 
+/**  What was asked for on the command line. */
+export type LaunchAsk = 
+/**  A terminal in this folder. */
+{ kind: "folder"; 
+/**  Absolute path. */
+path: string } | 
+/**  A connection: a saved host's name, or `user@host:port`. */
+{ kind: "ssh"; 
+/**  As typed. */
+target: string };
+
+/**  Something is waiting to be opened (see `launch_take`). */
+export type LaunchEvent = null;
+
 /**  Everything the hosts screen shows. */
 export type Library = {
 	/**  Saved hosts. */
@@ -1100,6 +1132,16 @@ export type LocalEntry = {
 
 /**  The primary window owns app-level tasks. Keep its webview alive while other windows use them. */
 export type MainTabsClosedEvent = null;
+
+/**  How Hopr can be opened from outside. */
+export type Outside = {
+	/**  This system can do it at all. */
+	supported: boolean,
+	/**  "Open in Hopr" is on folders in Explorer. */
+	explorer: boolean,
+	/**  The `hopr` command works in terminals. */
+	command: boolean,
+};
 
 /**  Serial parity. */
 export type Parity = 

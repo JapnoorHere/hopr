@@ -122,11 +122,16 @@ impl AppState {
 
     /// The unlocked vault, or `VaultLocked`. Counts as activity.
     pub fn vault(&self) -> Result<Arc<UnlockedVault>, AppError> {
-        let v = self.vault.read().ok().and_then(|g| g.clone());
-        let v =
-            v.ok_or_else(|| AppError::new(ErrorCode::VaultLocked, "Unlock Hopr to continue"))?;
+        let v = self.vault_quietly()?;
         self.touch();
         Ok(v)
+    }
+
+    /// The unlocked vault for work Hopr does by itself: not activity, so it never holds off the
+    /// auto-lock.
+    pub fn vault_quietly(&self) -> Result<Arc<UnlockedVault>, AppError> {
+        let v = self.vault.read().ok().and_then(|g| g.clone());
+        v.ok_or_else(|| AppError::new(ErrorCode::VaultLocked, "Unlock Hopr to continue"))
     }
 
     /// Fail unless unlocked (for commands that don't need the key itself).

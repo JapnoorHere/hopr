@@ -16,6 +16,7 @@ import {
   type SessionState,
 } from "$lib/ipc";
 import { prefs } from "./prefs.svelte";
+import { shellOptions } from "./shelloptions.svelte";
 
 /** What a tab connects to. Never holds secrets. */
 export type TabTarget =
@@ -48,6 +49,8 @@ export interface TerminalSink {
   mark(): void;
   /** Screen and scrollback as escape sequences, to replay in another window. */
   serialize(): string;
+  /** The latest lines without any full-screen program, to show again after a restart. */
+  keepable(): string;
   /** Scroll to the previous (-1) or next (1) prompt (shell integration). */
   jumpPrompt(dir: -1 | 1): void;
   /** Whether any prompt marks are known. */
@@ -89,6 +92,13 @@ export interface Adopted {
 /** Acks are coalesced: one IPC per ~frame or per 512 KiB, not one per rendered batch. */
 const ACK_FLUSH_MS = 16;
 const ACK_FLUSH_BYTES = 512 * 1024;
+
+/** How long a shell may take to answer the line Hopr typed (see `hideUntilPrompt`). */
+const HOLD_MS = 2500;
+/** ESC ] 1 3 3 ; */
+const PROMPT_MARK = [0x1b, 0x5d, 0x31, 0x33, 0x33, 0x3b];
+const hasPromptMark = (b: Uint8Array) =>
+  b.some((_, i) => PROMPT_MARK.every((v, k) => b[i + k] === v));
 
 const byId = new Map<string, TerminalSession>();
 const earlyStates = new Map<string, SessionState>();
@@ -204,7 +214,7 @@ export class TerminalSession {
         return {
           kind: "local",
           shellId: t.shellId,
-          cwd: t.cwd ?? null,
+          cwd: t.cwd ?? (shellOptions.of(t.shellId).cwd || null),
           integrate: prefs.current.shellIntegration,
         };
       case "quick":
@@ -270,6 +280,11 @@ export class TerminalSession {
     for (const data of this.#earlyWrites.splice(0)) {
       void commands.sessionWrite(res.data, Array.from(data));
     }
+    // A new terminal (not a split or a restored one, which carry their folder) runs what its
+    // shell is set to run.
+    const local = this.target.kind === "local" && !this.target.cwd ? this.target.shellId : null;
+    const command = local && shellOptions.of(local).command;
+    if (command) this.write(new TextEncoder().encode(`${command}\r`));
     // Size changes made while the id was unknown were never sent: send the size now.
     const size = this.#size ?? { cols, rows };
     if (this.target.kind === "local") {
@@ -414,6 +429,16 @@ export class TerminalSession {
     this.#carried = this.#sink?.serialize() ?? null;
   }
 
+  /** Text to keep for the next start. */
+  keepable(): string {
+    return this.#sink?.keepable() ?? "";
+  }
+
+  /** Start with the text this terminal had before a restart. */
+  showKept(text: string) {
+    this.#carried = `${text}\x1b[0m\r\n\x1b[2m── From your last session ──\x1b[0m\r\n`;
+  }
+
   serialize(): string {
     return this.#sink?.serialize() ?? "";
   }
@@ -514,8 +539,33 @@ export class TerminalSession {
     if (this.id) await commands.sessionClose(this.id);
   }
 
+  /** Output held back while Hopr types its own line into the shell. */
+  #held: Uint8Array[] | null = null;
+
+  /** Show nothing until the shell reports its next prompt, or gives no answer for a while: the
+   *  line Hopr types, and its echo, never flash by. */
+  hideUntilPrompt() {
+    if (this.#held) return;
+    this.#held = [];
+    setTimeout(() => this.#release(), HOLD_MS);
+  }
+
+  #release() {
+    const held = this.#held;
+    this.#held = null;
+    for (const chunk of held ?? []) {
+      if (this.#sink) this.#render(chunk);
+      else this.#pending.push(chunk);
+    }
+  }
+
   #onOutput(chunk: Uint8Array) {
     this.bytesIn += chunk.byteLength;
+    if (this.#held) {
+      this.#held.push(chunk);
+      if (hasPromptMark(chunk)) this.#release();
+      return;
+    }
     if (this.#sink) this.#render(chunk);
     else this.#pending.push(chunk);
   }

@@ -316,15 +316,22 @@ class SessionsStore {
   }
 
   /** Open a saved workspace's tabs after the current ones. `resolve` refreshes a target
-   *  (current host label, trail) or drops it (host deleted). */
-  restore(ws: SavedWorkspace, resolve: (t: TabTarget) => TabTarget | null): number {
+   *  (current host label, trail) or drops it (host deleted). `texts`: what each terminal showed
+   *  last time, by its old key. */
+  restore(
+    ws: SavedWorkspace,
+    resolve: (t: TabTarget) => TabTarget | null,
+    texts?: ReadonlyMap<string, string>,
+  ): number {
     let opened = 0;
     let activate: string | null = null;
     ws.tabs.forEach((saved, i) => {
-      const loaded = loadTab(saved, (target) => {
+      const loaded = loadTab(saved, (target, pane) => {
         const t = resolve(target);
         if (!t) return null;
         const s = new TerminalSession(t);
+        const text = texts?.get(saved.keys?.[pane] ?? "");
+        if (text) s.showKept(text);
         this.#sessions.set(s.key, s);
         return s.key;
       });

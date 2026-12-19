@@ -17,7 +17,13 @@ What is built from [REVAMP-PLAN.md](REVAMP-PLAN.md) and [RELEASE-ISSUES.md](RELE
 - [ ] Panel overlays the terminal under 900 px (#23)
 
 ## Phase 3: terminal
-- [ ] Not started
+- [x] Right-click menu, keyboard selection, jump to latest, marks for matches and failures, kitty keys
+- [x] Search: one command, other terminals, recent searches (memory only), readable toggles
+- [x] Host key, reconnect, ended and failed states; Production in the status bar; "Waiting for the shell"
+- [x] Shell integration offered on SSH hosts (bash, zsh, PowerShell), typed out of sight
+- [x] Installed fonts, pictures (Sixel, iTerm2), selection bar, screen reader mode
+- [x] Shell profiles, text after a restart (encrypted), "Open in Hopr", `hopr ssh web-01`
+- Pictures from *local* Windows shells are dropped by Windows' console layer; over SSH they show
 
 ## Phase 4: hosts
 - [ ] Not started

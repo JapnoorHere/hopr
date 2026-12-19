@@ -14,13 +14,14 @@ import { toast } from "$lib/ui/toast.svelte";
 import AuthPromptCard from "./AuthPromptCard.svelte";
 import ConnectCard from "./ConnectCard.svelte";
 import ConnectRoute from "./ConnectRoute.svelte";
+import { sessionSpec } from "./colors";
 import { advance, type Progress, START } from "./connect";
 import HostKeyCard from "./HostKeyCard.svelte";
 import IntegrateOffer from "./IntegrateOffer.svelte";
 import { prefs } from "./prefs.svelte";
 import SessionStrip from "./SessionStrip.svelte";
 import { sessions } from "./session.svelte";
-import { describeState, isBusy } from "./state";
+import { describeState, isBusy, nextStep } from "./state";
 import Terminal from "./Terminal.svelte";
 import { type TerminalSession } from "./terminal-session.svelte";
 
@@ -62,8 +63,8 @@ $effect(() => {
     const overlaid = isBusy(s);
     if (overlaid && !cardSince) cardSince = performance.now();
     if (s.kind === "ready") {
-      // Only a card that was really seen gets its finish; it enters after 120 ms.
-      const shown = cardSince > 0 && performance.now() - cardSince > 450;
+      // Only a card that was really seen gets its finish; it enters after 300 ms.
+      const shown = cardSince > 0 && performance.now() - cardSince > 650;
       cardSince = 0;
       if (shown && motionLevel() === "full") {
         celebrating = true;
@@ -77,11 +78,15 @@ $effect(() => {
   });
 });
 const names = $derived(session.hops);
-// The terminal's background (maybe lifted) also fills the pane's card around it.
+// The terminal's background (maybe lifted, maybe its shell's own) also fills the space around it.
+const background = $derived(
+  terminalBackground(sessionSpec(session.target, appearance.spec), prefs.current.bgLift),
+);
 $effect(() => {
-  const p = prefs.current;
-  const bg = terminalBackground(appearance.spec, p.bgLift);
-  document.documentElement.style.setProperty("--term-bg", bg);
+  document.documentElement.style.setProperty(
+    "--term-bg",
+    terminalBackground(appearance.spec, prefs.current.bgLift),
+  );
 });
 
 // Command block actions (terminal revamp T4), from an exit chip or the pinned header.
@@ -152,6 +157,7 @@ $effect(() => {
 
 <div
   bind:this={pane}
+  style:background
   class="relative h-full w-full pt-3 pb-2 pl-3.5"
   class:revealing
   class:ended={ended}
@@ -214,10 +220,10 @@ $effect(() => {
   {#if busy || celebrating}
     <!-- The route lights up stage by stage (motion plan, M2). A short delay keeps very
          fast connections from flashing the card. -->
-    <div class="overlay" in:fade={{ duration: motion(160), delay: motion(120) }} out:fade={{ duration: motion(200) }}>
+    <div class="overlay" in:fade={{ duration: motion(160), delay: motion(300) }} out:fade={{ duration: motion(200) }}>
       <div
         class="flex w-full justify-center"
-        in:springIn={{ scale: 0.96, y: 8, delay: 120 }}
+        in:springIn={{ scale: 0.96, y: 8, delay: 300 }}
         out:sink={{ scale: 0.92, y: -10, duration: 200 }}
       >
         <ConnectCard
@@ -259,13 +265,15 @@ $effect(() => {
           <span class="mt-0.5 text-danger"><WarningCircle size={20} /></span>
           <div class="min-w-0 flex-1">
             <p class="text-sm font-medium text-fg">{failed.message}</p>
-            <p class="tabular mt-0.5 text-xs text-faint">{session.address ?? session.label}</p>
+            <p class="tabular mt-0.5 text-xs text-muted">{session.address ?? session.label}</p>
+            {#if nextStep(failed.code)}<p class="mt-2 text-sm text-muted">{nextStep(failed.code)}</p>{/if}
           </div>
         </div>
         {#if failed.detail}
           <details class="text-xs text-muted">
             <summary class="cursor-default select-none">Technical details</summary>
-            <pre class="mt-2 font-mono break-all whitespace-pre-wrap select-text text-faint">{failed.detail}</pre>
+            <pre class="mt-2 font-mono break-all whitespace-pre-wrap select-text text-muted">{failed.detail}</pre>
+            <button type="button" class="mt-1.5 text-accent hover:underline" onclick={() => copyText(`${failed.message}\n${failed.detail}`, "Details")}>Copy details</button>
           </details>
         {/if}
         <div class="flex justify-end gap-2">
