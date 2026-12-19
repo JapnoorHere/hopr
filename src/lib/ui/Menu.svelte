@@ -81,7 +81,9 @@ $effect(() => {
   const place = () => placeFloating(anchor, menu);
   place();
   for (const item of items()) item.tabIndex = -1;
-  (items()[0] ?? menu).focus({ preventScroll: true });
+  (menu.querySelector<HTMLElement>("[data-first]") ?? items()[0] ?? menu).focus({
+    preventScroll: true,
+  });
 
   const scroll = (e: Event) => {
     if (!(e.target instanceof Node) || !menu.contains(e.target)) close();

@@ -16,10 +16,8 @@ describe("sessions store (tabs + panes)", () => {
   it("opens separate blank tabs and replaces only the selected one when connecting", () => {
     const first = sessions.newTab();
     first.query = "first";
-    first.quickConnect = "user@example.test";
     const second = sessions.newTab();
     expect(second.query).toBe("");
-    expect(second.quickConnect).toBe("");
     expect(sessions.activeTab).toBeNull();
     sessions.activate(first.key);
     sessions.open(local("one"));
@@ -30,14 +28,9 @@ describe("sessions store (tabs + panes)", () => {
   });
 
   it("accepts a detached blank tab and keeps its draft", () => {
-    expect(
-      sessions.adopt(
-        JSON.stringify({ home: { query: "filter", quickConnect: "user@draft.test" }, adopted: [] }),
-      ),
-    ).toBe(true);
+    expect(sessions.adopt(JSON.stringify({ home: { query: "filter" }, adopted: [] }))).toBe(true);
     expect(sessions.selectedTab?.isHome).toBe(true);
     expect(sessions.selectedTab?.query).toBe("filter");
-    expect(sessions.selectedTab?.quickConnect).toBe("user@draft.test");
     expect(sessions.list).toHaveLength(0);
   });
 

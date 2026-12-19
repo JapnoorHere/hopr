@@ -1,108 +1,178 @@
 <script lang="ts">
-/** Actions for the selected hosts: move, tag, set environment, pin, export, delete. */
+/** What can be done with the ticked hosts: a bar that floats over the bottom of the list. */
+import { Check, DotsThree, FolderSimple, Tag, TerminalWindow, Trash, X } from "phosphor-svelte";
 import type { SvelteSet } from "svelte/reactivity";
-import type { Environment } from "$lib/ipc";
+import { grouprun } from "$features/grouprun/grouprun.svelte";
+import type { BulkEdit, Environment, Host } from "$lib/ipc";
 import { rise, sink } from "$lib/motion";
-import { library } from "./library.svelte";
+import IconButton from "$lib/ui/IconButton.svelte";
+import Menu from "$lib/ui/Menu.svelte";
+import { toast } from "$lib/ui/toast.svelte";
+import { ENVIRONMENTS } from "./filter";
+import { library, NO_CHANGE } from "./library.svelte";
 
 interface Props {
   selected: SvelteSet<string>;
   onexport: (ids: string[]) => void;
 }
 
+/** Past this many, "Connect all" asks once more. */
+const MANY = 8;
+
 let { selected, onexport }: Props = $props();
+let menu = $state<"move" | "tag" | "more" | null>(null);
 let tag = $state("");
+let sure = $state(false);
+const hosts = $derived([...selected].map((id) => library.host(id)).filter((h): h is Host => !!h));
+const tags = $derived([...new Set(library.hosts.flatMap((h) => h.tags))].sort());
+const everyHas = (t: string) => hosts.length > 0 && hosts.every((h) => h.tags.includes(t));
 
-async function bulk(edit: Partial<Parameters<typeof library.bulkEdit>[0]>) {
-  const res = await library.bulkEdit({
-    ids: [...selected],
-    moveGroup: false,
-    groupId: null,
-    addTags: [],
-    removeTags: [],
-    environment: null,
-    favorite: null,
-    ...edit,
-  });
-  if (!res.ok) library.flash(res.error.message, "error");
-  else library.flash(`Updated ${res.data} host${res.data === 1 ? "" : "s"}`);
+const toggle = (id: typeof menu) => (open: boolean) => (menu = open ? id : null);
+
+async function bulk(edit: Partial<BulkEdit>, done: string) {
+  const res = await library.bulkEdit({ ...NO_CHANGE, ids: [...selected], ...edit });
+  if (!res.ok) toast.error(res.error.message);
+  else toast.success(`${done} on ${res.data} host${res.data === 1 ? "" : "s"}`);
 }
 
-/** A select used as an action: run it, then show the prompt again. */
-function take(e: Event): string {
-  const el = e.currentTarget as HTMLSelectElement;
-  const v = el.value;
-  el.value = "";
-  return v;
-}
-
-function moveTo(e: Event) {
-  const v = take(e);
-  if (v) void bulk({ moveGroup: true, groupId: v === "__none" ? null : v });
-}
-
-function setEnv(e: Event) {
-  const v = take(e) as Environment | "";
-  if (v) void bulk({ environment: v });
+function connectAll() {
+  if (hosts.length > MANY && !sure) {
+    sure = true;
+    setTimeout(() => (sure = false), 4000);
+    return;
+  }
+  const list = hosts;
+  selected.clear();
+  for (const h of list) library.connect(h);
 }
 
 function addTag(e: SubmitEvent) {
   e.preventDefault();
-  const tags = tag
+  const add = tag
     .split(",")
     .map((t) => t.trim())
     .filter(Boolean);
-  if (!tags.length) return;
+  if (!add.length) return;
   tag = "";
-  void bulk({ addTags: tags });
+  menu = null;
+  void bulk({ addTags: add }, `Added ${add.join(", ")}`);
 }
 
 async function remove() {
   const ids = [...selected];
   selected.clear();
-  await library.remove(ids);
+  const res = await library.remove(ids);
+  if (!res.ok) toast.error(res.error.message);
 }
 </script>
 
 <div class="bulk" role="toolbar" aria-label="Selected hosts" in:rise={{ y: 12 }} out:sink={{ y: 12 }}>
-  <span class="text-sm text-fg">{selected.size} selected</span>
-  <select class="input bulk-input" onchange={moveTo} aria-label="Move to group">
-    <option value="">Move to…</option>
-    <option value="__none">No group</option>
+  <span class="n">{selected.size} selected</span>
+  <button type="button" class="btn-primary" onclick={connectAll}>
+    <TerminalWindow size={14} />{sure ? `Open ${hosts.length} tabs?` : "Connect all"}
+  </button>
+  <button type="button" class="btn-ghost wide" onclick={() => grouprun.show(hosts.filter((h) => h.protocol === "ssh").map((h) => h.id))}>
+    Run a command
+  </button>
+  <Menu label="Move to group" floating align="start" open={menu === "move"} onopenchange={toggle("move")}>
+    {#snippet trigger(props)}
+      <button type="button" class="btn-ghost" {...props}><FolderSimple size={14} />Move</button>
+    {/snippet}
     {#each library.groups as g (g.id)}
-      <option value={g.id}>{g.name}</option>
+      <button type="button" role="menuitem" class="menu-item" onclick={() => library.moveTo([...selected], g.id)}>{g.name}</button>
     {/each}
-  </select>
-  <form class="flex" onsubmit={addTag}>
-    <input class="input bulk-input" bind:value={tag} placeholder="Add tag" aria-label="Add tag" spellcheck="false" />
-  </form>
-  <select class="input bulk-input" onchange={setEnv} aria-label="Set environment">
-    <option value="">Environment…</option>
-    <option value="none">None</option>
-    <option value="dev">Dev</option>
-    <option value="staging">Staging</option>
-    <option value="prod">Prod</option>
-  </select>
-  <button type="button" class="btn-ghost" onclick={() => bulk({ favorite: true })}>Pin</button>
-  <button type="button" class="btn-ghost" onclick={() => onexport([...selected])}>Export</button>
-  <button type="button" class="btn-danger" onclick={remove}>Delete</button>
-  <button type="button" class="btn-ghost" onclick={() => selected.clear()}>Clear</button>
+    {#if library.groups.length}<hr class="menu-sep" />{/if}
+    <button type="button" role="menuitem" class="menu-item" onclick={() => library.moveTo([...selected], null)}>No group</button>
+  </Menu>
+  <Menu label="Tags" floating align="start" width="220px" open={menu === "tag"} onopenchange={toggle("tag")}>
+    {#snippet trigger(props)}
+      <button type="button" class="btn-ghost" {...props}><Tag size={14} />Tag</button>
+    {/snippet}
+    <form class="p-1" onsubmit={addTag}>
+      <input
+        class="input"
+        bind:value={tag}
+        placeholder="New tag, then Enter"
+        aria-label="New tag"
+        spellcheck="false"
+        data-first
+        onkeydown={(e) => {
+          if (e.key !== "ArrowDown") e.stopPropagation();
+        }}
+      />
+    </form>
+    <div class="tag-list">
+      {#each tags as t (t)}
+        {@const on = everyHas(t)}
+        <button
+          type="button"
+          role="menuitem"
+          class="menu-item w-full"
+          onclick={() => bulk(on ? { removeTags: [t] } : { addTags: [t] }, on ? `Removed ${t}` : `Added ${t}`)}
+        >
+          <span class="tick">{#if on}<Check size={13} weight="bold" />{/if}</span>{t}
+        </button>
+      {/each}
+    </div>
+  </Menu>
+  <Menu label="More" floating open={menu === "more"} onopenchange={toggle("more")}>
+    {#snippet trigger(props)}
+      <button type="button" class="btn-ghost dots" aria-label="More for the selected hosts" {...props}>
+        <DotsThree size={17} weight="bold" />
+      </button>
+    {/snippet}
+    <p class="menu-head">Environment</p>
+    {#each Object.entries(ENVIRONMENTS) as [id, label] (id)}
+      <button type="button" role="menuitem" class="menu-item" onclick={() => bulk({ environment: id as Environment }, `Set ${label}`)}>{label}</button>
+    {/each}
+    <hr class="menu-sep" />
+    <button type="button" role="menuitem" class="menu-item" onclick={() => bulk({ favorite: true }, "Added to Favourites")}>Add to Favourites</button>
+    <button type="button" role="menuitem" class="menu-item" onclick={() => bulk({ favorite: false }, "Removed from Favourites")}>Remove from Favourites</button>
+    <button type="button" role="menuitem" class="menu-item" onclick={() => onexport([...selected])}>Export as SSH config</button>
+  </Menu>
+  <button type="button" class="btn-danger" onclick={remove}><Trash size={14} />Delete</button>
+  <IconButton label="Clear selection" shortcut="Esc" tip="top" onclick={() => selected.clear()}><X size={15} /></IconButton>
 </div>
 
 <style>
   .bulk {
+    position: absolute;
+    bottom: 16px;
+    left: 50%;
+    z-index: 20;
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
     gap: 6px;
-    padding: 8px 16px;
-    background: var(--surface-2);
-    border-top: 1px solid var(--border);
+    max-width: calc(100% - 24px);
+    padding: 8px;
+    background: var(--surface-3);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-pop);
+    translate: -50% 0;
   }
-  .bulk-input {
-    width: auto;
-    min-width: 120px;
-    padding-top: 4px;
-    padding-bottom: 4px;
+  .n {
+    padding: 0 8px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+    white-space: nowrap;
+  }
+  .dots {
+    width: 32px;
+    padding: 0;
+  }
+  .tag-list {
+    max-height: 220px;
+    overflow-y: auto;
+  }
+  .tick {
+    display: grid;
+    width: 14px;
+  }
+  @container hosts (max-width: 680px) {
+    .wide {
+      display: none;
+    }
   }
 </style>

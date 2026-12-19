@@ -30,6 +30,7 @@ export const en = {
   "settings.motion": "Motion",
   "settings.hostList": "Host list",
   "settings.showRecentHosts": "Show Recent hosts",
+  "settings.connectOnClick": "One click on a host connects (otherwise it shows its details)",
   "settings.motionHint":
     "System follows Windows' animation setting. Reduced keeps short fades and stops movement.",
   "motion.system": "System",

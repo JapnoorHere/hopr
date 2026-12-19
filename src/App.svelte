@@ -9,8 +9,10 @@ import HistoryDrawer from "$features/history/HistoryDrawer.svelte";
 import { history } from "$features/history/history.svelte";
 import { historyPrefs } from "$features/history/prefs.svelte";
 import Replay from "$features/history/Replay.svelte";
+import HostDetails from "$features/hosts/HostDetails.svelte";
 import HostEditor from "$features/hosts/HostEditor.svelte";
 import HostsView from "$features/hosts/HostsView.svelte";
+import { hostlist } from "$features/hosts/hostlist.svelte";
 import ImportDrawer from "$features/hosts/ImportDrawer.svelte";
 import { library } from "$features/hosts/library.svelte";
 import DeployKeyDrawer from "$features/keys/DeployKeyDrawer.svelte";
@@ -61,6 +63,10 @@ import Toaster from "$lib/ui/Toaster.svelte";
 import { isMainWindow, isTornOffWindow } from "$lib/window";
 
 const onboarding = $derived(!!vault.status && (!vault.status.exists || vault.showRecovery));
+/** The host whose details sit beside the Hosts page. */
+const viewed = $derived(
+  sessions.selectedTab?.isHome && hostlist.viewing ? library.host(hostlist.viewing) : undefined,
+);
 const protectedView = $derived(
   !vault.unlocked || onboarding || profiles.picking || profiles.switching !== null,
 );
@@ -345,7 +351,9 @@ function onkeydown(e: KeyboardEvent) {
     else if (shell.overEditor && shell.closeTop()) shell.overEditor = false;
     else if (library.editing !== null) library.editing = null;
     else if (library.deploying) library.deploying = null;
-    else if (!shell.closeTop()) return;
+    else if (shell.closeTop()) shell.overEditor = false;
+    else if (viewed) hostlist.viewing = null;
+    else return;
     e.preventDefault();
     return;
   }
@@ -421,6 +429,8 @@ function onkeydown(e: KeyboardEvent) {
             {/key}
           {:else if library.deploying}
             <DeployKeyDrawer hostId={library.deploying.hostId} keyId={library.deploying.keyId} />
+          {:else if viewed && !shell.drawer}
+            <HostDetails host={viewed} />
           {/if}
           {#if !shell.page}{@render drawer()}{/if}
         </div>

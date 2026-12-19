@@ -3,7 +3,7 @@
 use std::time::{Duration, Instant};
 
 use hopr_core::AppError;
-use hopr_core::model::{BulkEdit, Group, Host, HostInput};
+use hopr_core::model::{BulkEdit, Group, Host, HostInput, Protocol};
 use hopr_import::export::{ExportHost, to_csv, to_ssh_config};
 use secrecy::ExposeSecret;
 use serde::{Deserialize, Serialize};
@@ -164,7 +164,12 @@ pub async fn hosts_ping(state: S<'_>, ids: Vec<String>) -> Result<Vec<PingResult
     let mut set = tokio::task::JoinSet::new();
     for h in hosts.into_iter().filter(|h| ids.contains(&h.id)).take(500) {
         set.spawn(async move {
-            if h.jump_host_id.is_some() || h.proxy.is_some() {
+            // A TCP probe says nothing about these: they are reached some other way.
+            let direct = h.jump_host_id.is_none()
+                && h.proxy.is_none()
+                && h.proxy_command.is_none()
+                && h.protocol != Protocol::Serial;
+            if !direct {
                 return PingResult {
                     id: h.id,
                     ms: None,

@@ -30,6 +30,7 @@ export const de: Messages = {
   "settings.motion": "Bewegung",
   "settings.hostList": "Hostliste",
   "settings.showRecentHosts": "Zuletzt verwendete Hosts anzeigen",
+  "settings.connectOnClick": "Ein Klick auf einen Host verbindet (sonst zeigt er die Details)",
   "settings.motionHint":
     "System folgt der Windows-Einstellung für Animationen. Reduziert behält kurze Überblendungen und stoppt Bewegung.",
   "motion.system": "System",

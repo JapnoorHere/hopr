@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Host } from "$lib/ipc";
-import { highlight, matchesQuery, sectionHosts } from "./filter";
+import { filterChips, highlight, matchesQuery, passes, sectionHosts, sortHosts } from "./filter";
 
 function host(over: Partial<Host>): Host {
   return {
@@ -81,6 +81,49 @@ describe("sectionHosts", () => {
     expect(s).toEqual([
       { id: "results", title: "Results", hosts: [expect.objectContaining({ id: "b" })] },
     ]);
+  });
+});
+
+describe("filters and sorting", () => {
+  const up = {
+    a: { id: "a", ms: 20, status: "reachable" },
+    b: { id: "b", ms: 5, status: "reachable" },
+  };
+  const hosts = [
+    host({ id: "a", label: "web-10", favorite: true, tags: ["web"] }),
+    host({ id: "b", label: "web-2", environment: "dev", tags: ["web", "eu"] }),
+    host({ id: "c", label: "db", lastConnectedAt: "2026-10-16T10:00:00Z", tags: [] }),
+  ];
+
+  it("narrows with every chip that is on", () => {
+    const left = (f: string[]) => hosts.filter((h) => passes(h, f, up)).map((h) => h.id);
+    expect(left([])).toEqual(["a", "b", "c"]);
+    expect(left(["prod", "online"])).toEqual(["a"]);
+    expect(left(["tag:web", "tag:eu"])).toEqual(["b"]);
+  });
+
+  it("offers only chips that match something, common tags first", () => {
+    expect(filterChips(hosts, up).map((c) => [c.id, c.count])).toEqual([
+      ["fav", 1],
+      ["prod", 2],
+      ["online", 2],
+      ["tag:web", 2],
+      ["tag:eu", 1],
+    ]);
+    expect(filterChips(hosts, {}).some((c) => c.id === "online")).toBe(false);
+  });
+
+  it("sorts names with numbers in order, last used first, and fastest first", () => {
+    const ids = (s: "name" | "recent" | "latency") => sortHosts(hosts, s, up).map((h) => h.id);
+    expect(ids("name")).toEqual(["c", "b", "a"]);
+    expect(ids("recent")).toEqual(["c", "b", "a"]);
+    expect(ids("latency")).toEqual(["b", "a", "c"]);
+  });
+
+  it("keeps an empty group in the list until something narrows it", () => {
+    const g = [{ id: "g1", name: "New", sortOrder: 1 }];
+    expect(sectionHosts([host({})], g, "").map((s) => s.id)).toEqual(["g1", "ungrouped"]);
+    expect(sectionHosts([host({})], g, "", false, true).map((s) => s.id)).toEqual(["ungrouped"]);
   });
 });
 

@@ -10,16 +10,18 @@ interface Props {
   onclose: () => void;
   /** Starting width; people can drag the left edge, and their width is remembered. */
   width?: string;
+  /** What the remembered width belongs to, when the title changes with the content. */
+  widthKey?: string;
   /** Extra buttons before Close. */
   tools?: Snippet;
   children: Snippet;
 }
 
-let { title, onclose, width = "400px", tools, children }: Props = $props();
+let { title, onclose, width = "400px", widthKey, tools, children }: Props = $props();
 
 // Resizable: drag the left edge. The width is kept per drawer (by title) on this device.
 // svelte-ignore state_referenced_locally
-const KEY = `hopr.drawer.width.${title}`;
+const KEY = `hopr.drawer.width.${widthKey ?? title}`;
 const MIN = 300;
 const saved = Number(readText(KEY));
 let stored = $state<number | null>(saved >= MIN ? saved : null);
@@ -118,6 +120,16 @@ function resetWidth() {
     max-width: 70vw;
     background: var(--surface-1);
     border-left: 1px solid var(--border);
+  }
+  /* A narrow window: over the content instead of squeezing it. */
+  @media (max-width: 900px) {
+    .drawer {
+      position: absolute;
+      inset: 0 0 0 auto;
+      z-index: 30;
+      max-width: calc(100vw - 56px);
+      box-shadow: var(--shadow-pop);
+    }
   }
   /* The left edge: drag to resize. */
   .grip {

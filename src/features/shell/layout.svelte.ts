@@ -10,6 +10,8 @@ export interface LayoutPrefs {
   /** Icons only. (A narrow window shows icons only whatever this says.) */
   railCompact: boolean;
   showRecentHosts: boolean;
+  /** One click on a host connects. Off: a click selects it and shows its details. */
+  connectOnClick: boolean;
 }
 
 const KEY = "hopr.layout";
@@ -18,6 +20,7 @@ const DEFAULTS: LayoutPrefs = {
   railAutoHide: false,
   railCompact: false,
   showRecentHosts: false,
+  connectOnClick: false,
 };
 
 export function parseLayout(raw: unknown): LayoutPrefs {
@@ -29,6 +32,7 @@ export function parseLayout(raw: unknown): LayoutPrefs {
     railAutoHide: typeof r.railAutoHide === "boolean" ? r.railAutoHide : DEFAULTS.railAutoHide,
     railCompact: r.railCompact === true,
     showRecentHosts: r.showRecentHosts === true,
+    connectOnClick: r.connectOnClick === true,
   };
 }
 

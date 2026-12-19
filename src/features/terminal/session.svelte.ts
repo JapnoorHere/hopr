@@ -42,7 +42,6 @@ export class Tab {
   name = $state<string | null>(null);
   moving = $state(false);
   query = $state("");
-  quickConnect = $state("");
 
   get isHome(): boolean {
     return this.focused === "";
@@ -122,7 +121,6 @@ class SessionsStore {
       selected.layout = pane(session.key);
       selected.focused = session.key;
       selected.query = "";
-      selected.quickConnect = "";
     } else {
       const tab = new Tab(session.key);
       this.tabs.push(tab);
@@ -150,7 +148,7 @@ class SessionsStore {
     if (prefill?.host) {
       const user = prefill.username ? `${prefill.username}@` : "";
       const port = prefill.port && prefill.port !== 22 ? `:${prefill.port}` : "";
-      tab.quickConnect = user + prefill.host + port;
+      tab.query = user + prefill.host + port;
     }
   }
 
@@ -347,7 +345,7 @@ class SessionsStore {
     });
     if (activate) {
       const first = this.tabs[0];
-      if (first?.isHome && !first.query && !first.quickConnect && this.tabs.length === opened + 1) {
+      if (first?.isHome && !first.query && this.tabs.length === opened + 1) {
         this.tabs.shift();
       }
       this.activeKey = activate;
@@ -517,7 +515,7 @@ class SessionsStore {
       if (tab.isHome) {
         const res = await send(
           JSON.stringify({
-            home: { query: tab.query, quickConnect: tab.quickConnect },
+            home: { query: tab.query },
             adopted: [],
           }),
         );
@@ -580,7 +578,7 @@ class SessionsStore {
   /** In a torn-off window: take over the tab handed to it. */
   adopt(handoff: string): boolean {
     let data:
-      | { home: { query: string; quickConnect: string }; adopted: [] }
+      | { home: { query: string }; adopted: [] }
       | { tab: SavedTab; adopted: (Adopted | null)[] };
     try {
       data = JSON.parse(handoff);
@@ -590,11 +588,10 @@ class SessionsStore {
     if (!data || typeof data !== "object") return false;
     if ("home" in data) {
       if (!data.home) return false;
-      const { query, quickConnect } = data.home;
-      if (typeof query !== "string" || typeof quickConnect !== "string") return false;
+      const { query } = data.home;
+      if (typeof query !== "string") return false;
       const tab = this.newTab();
       tab.query = query;
-      tab.quickConnect = quickConnect;
       return true;
     }
     const loaded = loadTab(data.tab, (target, i) => {

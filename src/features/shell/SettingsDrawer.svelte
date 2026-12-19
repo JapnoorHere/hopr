@@ -276,6 +276,14 @@ $effect(() => {
             />
             {t("settings.showRecentHosts")}
           </label>
+          <label class="check mt-2">
+            <input
+              type="checkbox"
+              checked={layout.current.connectOnClick}
+              onchange={(e) => layout.update({ connectOnClick: e.currentTarget.checked })}
+            />
+            {t("settings.connectOnClick")}
+          </label>
         </div>
       </section>
 

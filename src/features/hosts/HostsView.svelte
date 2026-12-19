@@ -1,603 +1,545 @@
 <script lang="ts">
+/** The Hosts page: search or connect, filters, and the saved hosts by group. */
 import {
-  DotsThree,
+  CaretDown,
+  CaretRight,
   DownloadSimple,
   Export,
-  ListBullets,
-  MagnifyingGlass,
-  PencilSimple,
+  FolderPlus,
   Plus,
-  SquaresFour,
-  Star,
-  TerminalWindow,
+  Trash,
 } from "phosphor-svelte";
+import { tick } from "svelte";
 import { flip } from "svelte/animate";
 import { SvelteSet } from "svelte/reactivity";
 import { layout } from "$features/shell/layout.svelte";
 import { shell } from "$features/shell/shell.state.svelte";
-import { sessions, type Tab } from "$features/terminal/session.svelte";
+import type { Tab } from "$features/terminal/session.svelte";
 import { workspaces } from "$features/workspace/workspaces.svelte";
 import { saveText } from "$lib/download";
-import HoprMark from "$lib/icons/HoprMark.svelte";
-import { commands, type ExportFormat, type Host, inTauri, type ShellProfile } from "$lib/ipc";
-import { appear, expand, flash, pop, stagger } from "$lib/motion";
+import type { ExportFormat, Host } from "$lib/ipc";
+import { expand, sink } from "$lib/motion";
 import { motion } from "$lib/platform";
-import { readText, scoped, writeText } from "$lib/storage";
-import Count from "$lib/ui/Count.svelte";
+import ContextMenu from "$lib/ui/ContextMenu.svelte";
 import InlineRename from "$lib/ui/InlineRename.svelte";
 import Kbd from "$lib/ui/Kbd.svelte";
 import Menu from "$lib/ui/Menu.svelte";
-import Segmented from "$lib/ui/Segmented.svelte";
 import BulkBar from "./BulkBar.svelte";
-import { hostAddress, reachTitle } from "./describe";
-import { highlight, sectionHosts } from "./filter";
-import HostActionsMenu from "./HostActionsMenu.svelte";
+import { matchesQuery, passes, sectionHosts, sortHosts } from "./filter";
+import HostActions from "./HostActions.svelte";
+import HostFilters from "./HostFilters.svelte";
+import HostRow from "./HostRow.svelte";
+import HostSearch from "./HostSearch.svelte";
+import HostsEmpty from "./HostsEmpty.svelte";
+import { hostdrag } from "./hostdrag.svelte";
+import { hostlist } from "./hostlist.svelte";
 import { library, PING_INTERVAL_MS } from "./library.svelte";
-import QuickConnect from "./QuickConnect.svelte";
 
 let { tab }: { tab: Tab } = $props();
-let shells = $state<ShellProfile[]>([]);
-let shellMenu = $state(false);
-let exportMenu = $state(false);
-let rowMenu = $state<{ sectionId: string; hostId: string } | null>(null);
-let list: HTMLDivElement | undefined = $state();
+let addMenu = $state(false);
+/** The row whose ⋯ menu is open (a host can be listed twice: in Favourites and its group). */
+let rowMenu = $state<string | null>(null);
+let context = $state<{ host: Host; x: number; y: number } | null>(null);
+let list = $state<HTMLElement>();
 const selected = new SvelteSet<string>();
+/** Where a Shift+click range starts. */
+let anchor: string | null = null;
 
-// List or grid, remembered on this device.
-type HostView = "list" | "grid";
-const VIEWS = [
-  { id: "list", label: "List", icon: ListBullets },
-  { id: "grid", label: "Grid", icon: SquaresFour },
-] as const;
-const VIEW_KEY = "hopr.hosts.view";
-let view = $state<HostView>(readText(scoped(VIEW_KEY)) === "grid" ? "grid" : "list");
-function setView(v: HostView) {
-  view = v;
-  writeText(scoped(VIEW_KEY), v);
-}
-
-const sections = $derived(
-  sectionHosts(library.hosts, library.groups, tab.query, layout.current.showRecentHosts),
+const narrowed = $derived(!!tab.query.trim() || hostlist.filters.size > 0);
+const visible = $derived(
+  sortHosts(
+    library.hosts.filter((h) => passes(h, hostlist.filters, library.reach)),
+    hostlist.sort,
+    library.reach,
+  ),
 );
-const visibleIds = $derived([...new Set(sections.flatMap((s) => s.hosts.map((h) => h.id)))]);
-const empty = $derived(library.loaded && library.hosts.length === 0);
+const sections = $derived(
+  sectionHosts(visible, library.groups, tab.query, layout.current.showRecentHosts, narrowed),
+);
+const empty = $derived(library.loaded && !library.hosts.length && !library.groups.length);
+/** Hosts in the order they are listed. */
+const order = $derived([
+  ...new Set(
+    sections.filter((s) => !hostlist.folded.has(s.id)).flatMap((s) => s.hosts.map((h) => h.id)),
+  ),
+]);
+// Everything the search matches is checked, also what a filter hides ("Online" needs it).
+const checked = $derived(
+  library.hosts
+    .filter((h) => matchesQuery(h, tab.query))
+    .map((h) => h.id)
+    .join(),
+);
 
-$effect(() => {
-  void library.refresh();
-  if (inTauri) {
-    void commands.shellsList().then((r) => {
-      if (r.status === "ok") shells = r.data;
-    });
+$effect(() => void library.refresh());
+
+// The highlight on the open host is one shape that glides from row to row.
+let glide = $state<{ y: number; h: number } | null>(null);
+let block = $state<HTMLElement>();
+function placeGlide() {
+  const row = block?.querySelector<HTMLElement>(
+    `[data-host-id="${hostlist.viewing ?? hostlist.current}"]`,
+  );
+  if (!block || !row) glide = null;
+  else {
+    const from = block.getBoundingClientRect().top;
+    const box = row.getBoundingClientRect();
+    glide = { y: box.top - from, h: box.height };
   }
-});
-
-// Reachability of the visible rows: now, then every minute while this view is up (H9).
+}
 $effect(() => {
-  const ids = visibleIds;
-  void library.ping(ids);
-  const timer = setInterval(() => void library.ping(ids), PING_INTERVAL_MS);
-  return () => clearInterval(timer);
+  void [hostlist.viewing, hostlist.current, sections, hostlist.folded.size, hostlist.view];
+  void tick().then(placeGlide);
+});
+$effect(() => {
+  if (!block) return;
+  const watch = new ResizeObserver(placeGlide);
+  watch.observe(block);
+  return () => watch.disconnect();
 });
 
-// Selected hosts that were deleted drop out of the selection.
+// Reachability: now, then every minute while this page is up (H9).
+$effect(() => {
+  const ids = checked.split(",").filter(Boolean);
+  const first = setTimeout(() => void library.ping(ids), 150);
+  const timer = setInterval(() => void library.ping(ids), PING_INTERVAL_MS);
+  return () => {
+    clearTimeout(first);
+    clearInterval(timer);
+  };
+});
+
+// Hosts that were deleted drop out of the selection and the details panel.
 $effect(() => {
   for (const id of selected) if (!library.host(id)) selected.delete(id);
+  if (library.loaded && hostlist.viewing && !library.host(hostlist.viewing))
+    hostlist.viewing = null;
 });
 
-// The menu belongs to the rendered row. Selection and host operations still use the saved host.
-function isMenuOpen(sectionId: string, hostId: string) {
-  return rowMenu?.sectionId === sectionId && rowMenu.hostId === hostId;
+const isGroup = (id: string) => library.groups.some((g) => g.id === id);
+const dropZone = (id: string) => (isGroup(id) ? id : id === "ungrouped" ? "" : undefined);
+
+function toggle(id: string) {
+  if (!selected.delete(id)) selected.add(id);
+  anchor = id;
 }
 
-function setRowMenu(sectionId: string, hostId: string, open: boolean) {
-  if (open) rowMenu = { sectionId, hostId };
-  else if (isMenuOpen(sectionId, hostId)) rowMenu = null;
+function press(e: MouseEvent, h: Host) {
+  if (e.shiftKey && order.length) {
+    const from = order.indexOf(anchor ?? order[0] ?? h.id);
+    const to = order.indexOf(h.id);
+    for (const id of order.slice(Math.min(from, to), Math.max(from, to) + 1)) selected.add(id);
+  } else if (e.ctrlKey || e.metaKey || selected.size) toggle(h.id);
+  else if (e.detail > 1) {
+    // The second click may land on another row if the page moved; the first one counts.
+    const first = library.host(anchor ?? h.id) ?? h;
+    hostlist.cancelOpen();
+    if (e.detail === 2) library.connect(first);
+  } else if (layout.current.connectOnClick) library.connect(h);
+  else {
+    anchor = h.id;
+    hostlist.select(h.id, e.detail === 1);
+  }
 }
 
-$effect(() => {
-  const active = rowMenu;
-  if (
-    active &&
-    !sections.some(
-      (section) =>
-        section.id === active.sectionId && section.hosts.some((host) => host.id === active.hostId),
+function openContext(e: MouseEvent) {
+  const id = (e.target as Element).closest<HTMLElement>("[data-host-id]")?.dataset.hostId;
+  const host = id ? library.host(id) : undefined;
+  if (!host) return;
+  e.preventDefault();
+  context = { host, x: e.clientX, y: e.clientY };
+}
+
+const rows = () => [...(list?.querySelectorAll<HTMLElement>("[data-host-row]") ?? [])];
+
+/** Arrow keys move between hosts and the details follow; Enter connects. */
+function onkeydown(e: KeyboardEvent) {
+  const row = (e.target as Element).closest<HTMLElement>("[data-host-row]");
+  const h = library.host(row?.closest<HTMLElement>("[data-host-id]")?.dataset.hostId ?? "");
+  const mod = e.ctrlKey || e.metaKey;
+  if (e.key === "Escape" && (selected.size || hostlist.viewing)) {
+    if (selected.size) selected.clear();
+    else hostlist.viewing = null;
+  } else if (!row || !h) return;
+  else if (e.key === "Enter" && !mod) library.connect(h);
+  else if (e.key === " " && mod) toggle(h.id);
+  else if (e.key === "F2") library.editing = h.id;
+  else if (e.key === "Delete") void library.remove(selected.size ? [...selected] : [h.id]);
+  else if (e.key.toLowerCase() === "a" && mod) for (const id of order) selected.add(id);
+  else if (["ArrowDown", "ArrowUp", "ArrowRight", "ArrowLeft"].includes(e.key)) {
+    const all = rows();
+    const i = all.indexOf(row);
+    const top = row.getBoundingClientRect().top;
+    const columns =
+      hostlist.view === "grid"
+        ? all.filter((r) => r.getBoundingClientRect().top === top).length
+        : 1;
+    const step =
+      { ArrowDown: columns, ArrowUp: -columns, ArrowRight: 1, ArrowLeft: -1 }[e.key] ?? 0;
+    if (
+      columns === 1 &&
+      hostlist.view === "list" &&
+      Math.abs(step) === 1 &&
+      /Left|Right/.test(e.key)
     )
-  ) {
-    rowMenu = null;
-  }
-});
-
-function connect(h: Host, row: Element | null | undefined) {
-  flash(row);
-  library.connect(h);
+      return;
+    const next = all[i + step];
+    if (!next && step < 0)
+      document.querySelector<HTMLElement>('[aria-label="Search or connect"]')?.focus();
+    next?.focus();
+    const id = next?.closest<HTMLElement>("[data-host-id]")?.dataset.hostId;
+    if (id && e.shiftKey) selected.add(h.id).add(id);
+    else if (id && hostlist.viewing) hostlist.select(id, false);
+  } else return;
+  e.preventDefault();
+  e.stopPropagation();
 }
 
-function openShell(s: ShellProfile) {
-  shellMenu = false;
-  sessions.open({ kind: "local", shellId: s.id, label: s.name });
+function connectFirst() {
+  const h = sections[0]?.hosts[0];
+  if (h) library.connect(h);
 }
 
-/** Arrow keys move between host rows; Enter connects (rows are buttons). */
-function onListKey(e: KeyboardEvent) {
-  if (e.key === "Escape" && selected.size) {
-    selected.clear();
-    e.stopPropagation();
-    return;
-  }
-  if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
-  const rows = [...(list?.querySelectorAll<HTMLElement>("[data-host-row]") ?? [])];
-  const i = rows.indexOf(document.activeElement as HTMLElement);
-  const next = rows[e.key === "ArrowDown" ? i + 1 : Math.max(0, i - 1)];
-  if (next) {
-    e.preventDefault();
-    next.focus();
-  }
-}
-
-function onSearchKey(e: KeyboardEvent) {
-  if (e.key === "ArrowDown") {
-    e.preventDefault();
-    list?.querySelector<HTMLElement>("[data-host-row]")?.focus();
-  } else if (e.key === "Enter") {
-    const first = sections[0]?.hosts[0];
-    if (first) connect(first, list?.querySelector("[data-host-id]"));
-  }
-}
-
-function toggleSelect(id: string) {
-  if (selected.has(id)) selected.delete(id);
-  else selected.add(id);
-}
-
-function onRowClick(e: MouseEvent, h: Host) {
-  // Ctrl/Cmd+click (or any click while selecting) selects instead of connecting.
-  if (e.ctrlKey || e.metaKey || selected.size) {
-    toggleSelect(h.id);
-    return;
-  }
-  connect(h, (e.currentTarget as HTMLElement).closest("[data-host-id]"));
+async function newGroup() {
+  const id = await library.newGroup();
+  if (!id) return;
+  hostlist.naming = id;
+  await tick();
+  list?.querySelector(`[data-group-drop="${id}"]`)?.scrollIntoView({ block: "nearest" });
 }
 
 async function exportHosts(format: ExportFormat, ids: string[]) {
-  exportMenu = false;
   const res = await library.exportHosts(format, ids);
-  if (!res.ok) {
-    library.flash(res.error.message, "error");
-    return;
-  }
+  if (!res.ok) return library.flash(res.error.message, "error");
   if (format === "ssh_config") saveText("hopr_ssh_config", res.data);
   else saveText("hopr-hosts.csv", res.data, "text/csv");
-  library.flash(`Exported ${ids.length || library.hosts.length} hosts`);
+  const n = ids.length || library.hosts.length;
+  library.flash(`Exported ${n} host${n === 1 ? "" : "s"}`);
 }
-
-const ENV_LABEL = { none: "", dev: "dev", staging: "staging", prod: "prod" } as const;
 </script>
 
-<div class="relative flex min-h-0 w-full flex-1 flex-col">
-  <header class="flex flex-wrap items-center gap-2 border-b border-border px-6 py-3">
-    <div class="relative min-w-48 flex-1">
-      <span class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-faint">
-        <MagnifyingGlass size={14} />
-      </span>
-      <!-- svelte-ignore a11y_autofocus -->
-      <input
-        class="input search"
-        placeholder="Search hosts, tags, users (tag:db, env:prod)"
-        bind:value={tab.query}
-        onkeydown={onSearchKey}
-        spellcheck="false"
-        aria-label="Search hosts"
-        autofocus={!empty}
-      />
-    </div>
-    <button type="button" class="btn-ghost" onclick={() => (library.editing = "new")}>
-      <Plus size={14} /> New host
-    </button>
-    <button type="button" class="btn-ghost" onclick={() => shell.toggle("import")}>
-      <DownloadSimple size={14} /> Import
-    </button>
-    <Menu label="Export" width="240px" open={exportMenu} onopenchange={(o) => (exportMenu = o)}>
-      {#snippet trigger(props)}
-        <button type="button" class="btn-ghost" disabled={empty} {...props}>
-          <Export size={14} /> Export
-        </button>
-      {/snippet}
-      <button type="button" role="menuitem" class="menu-item" onclick={() => exportHosts("ssh_config", [])}>
-        All hosts as SSH config
-      </button>
-      <button type="button" role="menuitem" class="menu-item" onclick={() => exportHosts("csv", [])}>
-        All hosts as CSV
-      </button>
-      <p class="menu-note">Passwords and keys are never exported.</p>
-    </Menu>
-    <Menu label="Local terminal" open={shellMenu} onopenchange={(o) => (shellMenu = o)}>
-      {#snippet trigger(props)}
-        <button type="button" class="btn-ghost" disabled={shells.length === 0} {...props}>
-          <TerminalWindow size={14} /> Local terminal
-        </button>
-      {/snippet}
-      {#each shells as s (s.id)}
-        <button type="button" role="menuitem" class="menu-item" onclick={() => openShell(s)}>{s.name}</button>
-      {/each}
-    </Menu>
-  </header>
-
-  <QuickConnect {tab} />
-  {#if workspaces.offer}
-    <div class="offer" role="status" aria-label="Restore last session">
-      <span class="flex-1 text-sm text-fg">
-        Pick up where you left off: {workspaces.offer.tabs.length} tab{workspaces.offer.tabs.length === 1
-          ? ""
-          : "s"} from your last session.
-      </span>
-      <button type="button" class="btn-ghost" onclick={() => workspaces.dismissOffer()}>Dismiss</button>
-      <button type="button" class="btn-primary" onclick={() => workspaces.restoreLast()}>
-        Restore <Kbd keys="Ctrl+Shift+R" />
-      </button>
-    </div>
-  {/if}
-
-  {#if !library.loaded}
-    <!-- Placeholder rows while the library loads, so nothing jumps. -->
-    <div class="flex flex-col gap-2 px-6 py-4" aria-hidden="true">
-      {#each [0, 1, 2, 3, 4] as n (n)}
-        <div class="flex items-center gap-3 px-2 py-2" style:opacity={1 - n * 0.16}>
-          <span class="skeleton h-2 w-2 rounded-full"></span>
-          <span class="flex flex-1 flex-col gap-1.5">
-            <span class="skeleton h-3" style:width="{38 - n * 4}%"></span>
-            <span class="skeleton h-2.5" style:width="{26 + n * 3}%"></span>
-          </span>
-          <span class="skeleton h-4 w-10"></span>
+<div class="page">
+  <!-- svelte-ignore a11y_no_static_element_interactions -->
+  <div class="scroll" bind:this={list} {onkeydown} oncontextmenu={openContext}>
+    <div class="frame">
+      <header>
+        <h1>Hosts</h1>
+        {#if library.hosts.length}<span class="total">{library.hosts.length}</span>{/if}
+        <div class="split">
+          <button type="button" class="btn-primary" onclick={() => library.newHost()}><Plus size={14} />New host</button>
+          <Menu label="More ways to add hosts" width="230px" open={addMenu} onopenchange={(o) => (addMenu = o)}>
+            {#snippet trigger(props)}
+              <button type="button" class="btn-primary more" aria-label="Import, export and groups" {...props}>
+                <CaretDown size={12} weight="bold" />
+              </button>
+            {/snippet}
+            <button type="button" role="menuitem" class="menu-item" onclick={() => shell.toggle("import")}><DownloadSimple size={14} />Import…</button>
+            <button type="button" role="menuitem" class="menu-item" onclick={newGroup}><FolderPlus size={14} />New group</button>
+            <hr class="menu-sep" />
+            <button type="button" role="menuitem" class="menu-item" disabled={!library.hosts.length} onclick={() => exportHosts("ssh_config", [])}><Export size={14} />Export as SSH config</button>
+            <button type="button" role="menuitem" class="menu-item" disabled={!library.hosts.length} onclick={() => exportHosts("csv", [])}><Export size={14} />Export as CSV</button>
+            <p class="menu-note">Passwords and keys are never exported.</p>
+          </Menu>
         </div>
-      {/each}
-    </div>
-  {:else if empty}
-    <div class="m-auto flex max-w-sm flex-col items-center gap-4 px-6 text-center" in:appear={{ y: 10 }}>
-      <span class="text-faint"><HoprMark size={40} animated /></span>
-      <p class="text-lg text-fg">No saved hosts yet</p>
-      <p class="text-sm text-muted">
-        Add a host, import the ones in your <span class="font-mono">~/.ssh/config</span>, or quick
-        connect above.
-      </p>
-      <div class="flex gap-2">
-        <button type="button" class="btn-primary" onclick={() => (library.editing = "new")}>Add host</button>
-        <button type="button" class="btn-ghost" onclick={() => shell.toggle("import")}>Import</button>
-      </div>
-    </div>
-  {:else}
-    <!-- svelte-ignore a11y_no_static_element_interactions -->
-    <div
-      class="hosts min-h-0 flex-1 overflow-y-auto px-6 py-4"
-      class:grid-view={view === "grid"}
-      class:selecting={selected.size > 0}
-      bind:this={list}
-      onkeydown={onListKey}
-    >
-      <div class="viewbar">
-        <span class="text-xs text-faint">{library.hosts.length} host{library.hosts.length === 1 ? "" : "s"}</span>
-        <Segmented label="Layout" compact options={VIEWS} value={view} onchange={setView} />
-      </div>
-      {#each sections as section (section.id)}
-        <section class="mb-5">
-          <h3 class="section-label mb-2 flex items-center px-1 text-faint">
-            {#if library.groups.some((g) => g.id === section.id)}
-              <InlineRename
-                value={section.title}
-                label="group {section.title}"
-                onsave={(name) => library.renameGroup(section.id, name)}
-              />
-            {:else}{section.title}{/if}
-            <span class="count">{section.hosts.length}</span>
-          </h3>
-          <div class="items">
-          {#each section.hosts as h, i (h.id)}
-            <div
-              class="row"
-              class:prod={h.environment === "prod"}
-              class:picked={selected.has(h.id)}
-              data-host-id={h.id}
-              in:appear={{ delay: stagger(i), y: 6, duration: 220 }}
-              out:expand={{ duration: 180 }}
-              animate:flip={{ duration: motion(220) }}
-            >
-              <input
-                type="checkbox"
-                class="pick"
-                checked={selected.has(h.id)}
-                onchange={() => toggleSelect(h.id)}
-                aria-label="Select {h.label}"
-              />
-              <button
-                type="button"
-                class="flex min-w-0 flex-1 items-center gap-3 py-2 pl-2 text-left"
-                data-host-row
-                onclick={(e) => onRowClick(e, h)}
-                title={selected.size ? `Select ${h.label}` : `Connect to ${h.label}`}
-              >
-                <span
-                  class="dot"
-                  class:ring-once={library.reach[h.id]?.status === "reachable"}
-                  data-reach={library.reach[h.id]?.status ?? "unknown"}
-                  title={reachTitle(h, library.reach[h.id])}
-                  aria-label={reachTitle(h, library.reach[h.id])}
-                  role="img"
-                ></span>
-                <span class="who min-w-0 flex-1">
-                  <span class="block truncate text-sm text-fg">
-                    {#each highlight(h.label, tab.query) as part, pi (pi)}{#if part.hit}<mark class="hit">{part.text}</mark>{:else}{part.text}{/if}{/each}
-                  </span>
-                  <span class="tabular block truncate text-xs text-faint">
-                    {hostAddress(h, h.jumpHostId ? library.host(h.jumpHostId)?.label : undefined)}
-                  </span>
-                </span>
-                {#if library.reach[h.id]?.status === "reachable"}
-                  <span class="shrink-0 text-xs text-faint" in:appear={{ y: 0, duration: 200 }}>
-                    <Count value={library.reach[h.id]?.ms ?? 0} format={(v) => `${Math.round(v)} ms`} />
-                  </span>
-                {/if}
-                {#if h.environment !== "none"}
-                  <span class="env" data-env={h.environment}>{ENV_LABEL[h.environment]}</span>
-                {/if}
-                {#each h.tags.slice(0, 3) as tag (tag)}
-                  <span class="tag">{tag}</span>
-                {/each}
-              </button>
-              <div class="actions">
-              <button
-                type="button"
-                class="icon"
-                class:on={h.favorite}
-                aria-label={h.favorite ? `Unpin ${h.label}` : `Pin ${h.label}`}
-                aria-pressed={h.favorite}
-                onclick={() => library.toggleFavorite(h)}
-              >
-                {#key h.favorite}
-                  <span class="grid" in:pop={{ duration: h.favorite ? 460 : 200 }}>
-                    <Star size={14} weight={h.favorite ? "fill" : "regular"} />
-                  </span>
-                {/key}
-              </button>
-              <button type="button" class="icon" aria-label="Edit {h.label}" onclick={() => (library.editing = h.id)}>
-                <PencilSimple size={14} />
-              </button>
-              <HostActionsMenu
-                host={h}
-                open={isMenuOpen(section.id, h.id)}
-                onopenchange={(open) => setRowMenu(section.id, h.id, open)}
-                onconnect={(e) => connect(h, (e.currentTarget as HTMLElement).closest("[data-host-id]"))}
-              >
-                {#snippet trigger(props)}
-                  <button
-                    type="button"
-                    class="icon"
-                    class:on={isMenuOpen(section.id, h.id)}
-                    aria-label="More actions for {h.label}"
-                    {...props}
-                  >
-                    <DotsThree size={16} weight="bold" />
-                  </button>
-                {/snippet}
-              </HostActionsMenu>
-              </div>
+      </header>
+
+      <HostSearch
+        {tab}
+        autofocus={!library.loaded || !empty}
+        onfirst={connectFirst}
+        ondown={() => rows()[0]?.focus()}
+      />
+
+      {#if workspaces.offer && !tab.query}
+        <div class="restore" role="status" aria-label="Restore last session" out:expand={{ duration: 160 }}>
+          <span class="flex-1">
+            Your last session had {workspaces.offer.tabs.length} tab{workspaces.offer.tabs.length === 1 ? "" : "s"} open.
+          </span>
+          <button type="button" class="btn-ghost" onclick={() => workspaces.dismissOffer()}>Dismiss</button>
+          <button type="button" class="btn-secondary" onclick={() => workspaces.restoreLast()}>
+            Restore <Kbd keys="Ctrl+Shift+R" />
+          </button>
+        </div>
+      {/if}
+
+      {#if library.hosts.length}<div class="mt-3"><HostFilters /></div>{/if}
+
+      {#if !library.loaded && library.failed}
+        <HostsEmpty {tab} kind="failed" />
+      {:else if !library.loaded}
+        <!-- Placeholder rows while the library loads, so nothing jumps. -->
+        <div class="mt-5" aria-hidden="true">
+          {#each [0, 1, 2, 3, 4] as n (n)}
+            <div class="ghost" style:opacity={1 - n * 0.16}>
+              <span class="skeleton h-3" style:width="{22 - n * 2}%"></span>
+              <span class="skeleton h-3" style:width="{26 + n}%"></span>
             </div>
           {/each}
-          </div>
-        </section>
+        </div>
+      {:else if empty}
+        <HostsEmpty {tab} kind="none" />
+      {:else if !sections.length}
+        <HostsEmpty {tab} kind="nomatch" />
       {:else}
-        <p class="px-2 py-6 text-center text-sm text-muted">No hosts match “{tab.query}”.</p>
-      {/each}
-      <p class="px-2 text-xs text-faint">
-        <Kbd keys="Ctrl+Shift+P" /> palette · <Kbd keys="Ctrl+Shift+L" /> lock · ↑↓ then Enter to connect · Ctrl+click to select
-      </p>
+        <div class="hosts" bind:this={block} class:grid-view={hostlist.view === "grid"} class:selecting={selected.size > 0}>
+          {#if glide && hostlist.view === "list" && !selected.size}
+            <span class="glide" style:translate="0 {glide.y}px" style:height="{glide.h}px" aria-hidden="true"></span>
+          {/if}
+          {#each sections as section (section.id)}
+            {@const folded = hostlist.folded.has(section.id) && !narrowed}
+            <section
+              data-group-drop={dropZone(section.id)}
+              class:target={hostdrag.active && hostdrag.over !== null && hostdrag.over === dropZone(section.id)}
+              aria-label={section.title}
+            >
+              <div class="head">
+                <button
+                  type="button"
+                  class="fold"
+                  aria-expanded={!folded}
+                  aria-label="{folded ? 'Show' : 'Hide'} {section.title}"
+                  onclick={() => hostlist.fold(section.id)}
+                >
+                  <span class="caret" class:down={!folded}><CaretRight size={11} weight="bold" /></span>
+                </button>
+                <h2>
+                  {#if isGroup(section.id)}
+                    <InlineRename
+                      value={section.title}
+                      label="group {section.title}"
+                      begin={hostlist.naming === section.id}
+                      ondone={() => (hostlist.naming = null)}
+                      onsave={(name) => library.renameGroup(section.id, name)}
+                    />
+                  {:else}{section.title}{/if}
+                </h2>
+                <span class="count">{section.hosts.length}</span>
+                {#if isGroup(section.id)}
+                  <button type="button" class="del" aria-label="Delete the group {section.title}" title="Delete the group (its hosts are kept)" onclick={() => library.deleteGroup(section.id)}>
+                    <Trash size={13} />
+                  </button>
+                {/if}
+              </div>
+              {#if !folded}
+                <div class="items" transition:expand={{ duration: 160 }}>
+                  {#each section.hosts as h (h.id)}
+                    {@const key = `${section.id}:${h.id}`}
+                    <div animate:flip={{ duration: motion(180) }} class:lifted={hostdrag.ids.includes(h.id)}>
+                      <HostRow
+                        host={h}
+                        query={tab.query}
+                        picked={selected.has(h.id)}
+                        open={(hostlist.viewing ?? hostlist.current) === h.id}
+                        menuOpen={rowMenu === key}
+                        onmenu={(o) => (rowMenu = o ? key : null)}
+                        onpick={() => toggle(h.id)}
+                        onpress={(e) => press(e, h)}
+                        onconnect={() => library.connect(h)}
+                        onpointerdown={(e) => hostdrag.watch(e, () => (selected.has(h.id) ? [...selected] : [h.id]))}
+                      />
+                    </div>
+                  {:else}
+                    <p class="hint">Drag hosts here, or pick this group when you edit one.</p>
+                  {/each}
+                </div>
+              {/if}
+            </section>
+          {/each}
+        </div>
+      {/if}
     </div>
-  {/if}
+  </div>
 
   {#if selected.size}
     <BulkBar {selected} onexport={(ids) => exportHosts("ssh_config", ids)} />
   {/if}
-
 </div>
 
+{#if context}
+  {@const { host, x, y } = context}
+  <ContextMenu {x} {y} width={230} label="Actions for {host.label}" onclose={() => (context = null)}>
+    <HostActions {host} />
+  </ContextMenu>
+{/if}
+{#if hostdrag.active}
+  <div class="drag" style:left="{hostdrag.x + 12}px" style:top="{hostdrag.y + 10}px" out:sink={{ duration: 100 }}>
+    {hostdrag.ids.length === 1 ? library.host(hostdrag.ids[0] ?? "")?.label : `${hostdrag.ids.length} hosts`}
+  </div>
+{/if}
+
 <style>
-  .search {
-    padding-left: 32px;
-  }
-  .viewbar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 12px;
-    padding: 0 4px;
-  }
-  .count {
-    margin-left: 4px;
-    color: var(--text-faint);
-    opacity: 0.7;
-  }
-  .row {
+  .page {
     position: relative;
     display: flex;
-    align-items: center;
-    gap: 2px;
-    padding: 2px 8px;
-    transition:
-      background var(--dur-fast) var(--ease-out),
-      border-color var(--dur-fast) var(--ease-out),
-      transform var(--dur) var(--ease-out);
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    container: hosts / inline-size;
   }
-  .actions {
-    display: flex;
-    align-items: center;
-    gap: 2px;
+  .scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
   }
-  /* List: each section is one card; hosts are separated by hairlines. */
-  .hosts:not(.grid-view) .items {
-    background: var(--surface-1);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
+  .frame {
+    max-width: 1180px;
+    margin-inline: auto;
+    padding: 20px 24px 88px;
   }
-  .hosts:not(.grid-view) .row + .row {
-    border-top: 1px solid var(--border);
-  }
-  .hosts:not(.grid-view) .row:first-child {
-    border-top-left-radius: var(--radius);
-    border-top-right-radius: var(--radius);
-  }
-  .hosts:not(.grid-view) .row:last-child {
-    border-bottom-left-radius: var(--radius);
-    border-bottom-right-radius: var(--radius);
-  }
-  .row:hover,
-  .row:focus-within {
-    background: var(--surface-2);
-  }
-  /* Grid: every host is a card, details wrap under the name, actions sit in the corner. */
-  .grid-view .items {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-    gap: 10px;
-  }
-  .grid-view .row {
-    display: block;
-    min-height: 92px;
-    padding: 12px 14px;
-    background: var(--surface-1);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-  }
-  .grid-view .row:hover,
-  .grid-view .row:focus-within {
-    background: var(--surface-2);
-    border-color: var(--border-strong);
-    transform: translateY(-1px);
-  }
-  .grid-view .row :global([data-host-row]) {
-    flex-wrap: wrap;
-    align-content: flex-start;
-    width: 100%;
-    min-height: 66px;
-    padding: 0;
-    gap: 6px 8px;
-  }
-  .grid-view .who {
-    flex-basis: calc(100% - 20px);
-  }
-  /* Only the name line leaves room for the corner buttons. */
-  .grid-view .who > :first-child {
-    padding-right: 84px;
-  }
-  .grid-view .actions {
-    position: absolute;
-    top: 8px;
-    right: 8px;
-  }
-  .grid-view .pick {
-    position: absolute;
-    right: 12px;
-    bottom: 12px;
-  }
-  .row.picked {
-    background: color-mix(in oklab, var(--accent) 12%, transparent);
-  }
-  .row.prod {
-    box-shadow: inset 2px 0 0 var(--danger);
-  }
-  .grid-view .row.prod {
-    box-shadow: inset 3px 0 0 var(--danger);
-  }
-  .pick {
-    flex-shrink: 0;
-    opacity: 0;
-    accent-color: var(--accent);
-  }
-  .row:hover .pick,
-  .row:focus-within .pick,
-  .selecting .pick {
-    opacity: 1;
-  }
-  /* Letters that match the search light up, fading in as you type. */
-  .hit {
-    color: var(--accent);
-    background: color-mix(in oklab, var(--accent) 14%, transparent);
-    border-radius: 2px;
-    animation: hit-in var(--dur) var(--ease-out);
-  }
-  @keyframes hit-in {
-    from {
-      background: transparent;
-    }
-  }
-  .dot {
-    width: 7px;
-    height: 7px;
-    flex-shrink: 0;
-    border-radius: 999px;
-    background: transparent;
-    box-shadow: inset 0 0 0 1px var(--text-faint);
-    color: var(--success);
-    transition:
-      background var(--dur-slow) var(--ease-out),
-      box-shadow var(--dur-slow) var(--ease-out);
-  }
-  .dot[data-reach="reachable"] {
-    background: var(--success);
-    box-shadow: none;
-  }
-  .dot[data-reach="unreachable"] {
-    background: var(--danger);
-    box-shadow: none;
-  }
-  .dot[data-reach="skipped"] {
-    background: var(--text-faint);
-    box-shadow: none;
-  }
-  .env,
-  .tag {
-    flex-shrink: 0;
-    padding: 1px 6px;
-    font-size: 12px;
-    color: var(--text-muted);
-    background: var(--surface-3);
-    border-radius: 4px;
-  }
-  .env[data-env="prod"] {
-    color: var(--danger);
-    background: color-mix(in oklab, var(--danger) 14%, transparent);
-  }
-  .env[data-env="staging"] {
-    color: var(--warning);
-    background: color-mix(in oklab, var(--warning) 14%, transparent);
-  }
-  .icon {
-    display: grid;
-    place-items: center;
-    width: 26px;
-    height: 26px;
-    color: var(--text-faint);
-    border-radius: 4px;
-    opacity: 0;
-  }
-  .row:hover .icon,
-  .row:focus-within .icon,
-  .icon.on {
-    opacity: 1;
-  }
-  .icon.on {
-    color: var(--accent);
-  }
-  .icon:hover {
-    color: var(--text);
-    background: var(--surface-3);
-  }
-  .offer {
+  header {
     display: flex;
     align-items: center;
     gap: 8px;
-    margin: 12px 24px 0;
+    margin-bottom: 16px;
+  }
+  h1 {
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .total,
+  .count {
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-muted);
+  }
+  .total {
+    font-size: 14px;
+  }
+  .split {
+    display: flex;
+    gap: 1px;
+    margin-left: auto;
+  }
+  .split > .btn-primary {
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+  .more {
+    width: 28px;
+    padding: 0;
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+  }
+  .restore {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
     padding: 6px 6px 6px 14px;
-    background: var(--surface-2);
+    font-size: 13px;
+    color: var(--text);
+    background: var(--surface-1);
     border: 1px solid var(--border);
-    border-left: 2px solid var(--accent);
     border-radius: var(--radius);
+  }
+  .glide {
+    position: absolute;
+    top: 0;
+    right: 1px;
+    left: 1px;
+    background: color-mix(in oklab, var(--accent) 18%, transparent);
+    transition:
+      translate var(--dur) var(--ease-out),
+      height var(--dur-fast) var(--ease-out);
+    pointer-events: none;
+  }
+  .hosts {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    margin-top: 16px;
+  }
+  .hosts.grid-view .items {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 10px;
+  }
+  .hosts:not(.grid-view) .items {
+    overflow: hidden;
+    background: var(--surface-1);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+  }
+  .hosts:not(.grid-view) .items > :global(* + *) {
+    border-top: 1px solid var(--border);
+  }
+  section {
+    border-radius: var(--radius);
+  }
+  .target {
+    outline: 2px solid var(--accent);
+    outline-offset: 4px;
+  }
+  .lifted {
+    opacity: 0.45;
+  }
+  .head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 28px;
+    margin-bottom: 4px;
+  }
+  h2 {
+    min-width: 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .fold,
+  .del {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    color: var(--text-muted);
+    border-radius: var(--radius-sm);
+  }
+  .fold:hover,
+  .del:hover {
+    color: var(--text);
+    background: var(--surface-2);
+  }
+  .caret {
+    transition: rotate var(--dur) var(--ease-out);
+  }
+  .caret.down {
+    rotate: 90deg;
+  }
+  .del {
+    opacity: 0;
+  }
+  .head:hover .del,
+  .del:focus-visible {
+    opacity: 1;
+  }
+  .hint {
+    grid-column: 1 / -1;
+    padding: 14px 16px;
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+  .ghost {
+    display: flex;
+    gap: 12%;
+    align-items: center;
+    height: 44px;
+    padding: 0 16px;
+  }
+  .drag {
+    position: fixed;
+    z-index: 90;
+    padding: 6px 12px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--accent-fg);
+    pointer-events: none;
+    background: var(--accent);
+    border-radius: 999px;
+    box-shadow: var(--shadow-pop);
   }
 </style>

@@ -1,6 +1,7 @@
 <script lang="ts">
 /** A name you can rename in place: the pencil (or a double-click) turns it into a field. */
 import { PencilSimple } from "phosphor-svelte";
+import { untrack } from "svelte";
 
 interface Props {
   value: string;
@@ -8,9 +9,13 @@ interface Props {
   label: string;
   /** Save the new name; resolves to an error message, or null when it worked. */
   onsave: (next: string) => Promise<string | null>;
+  /** Open the field at once (a thing just made, waiting for its name). */
+  begin?: boolean;
+  /** The field closed, saved or not. */
+  ondone?: () => void;
 }
 
-let { value, label, onsave }: Props = $props();
+let { value, label, onsave, begin = false, ondone }: Props = $props();
 let editing = $state(false);
 let draft = $state("");
 let error = $state<string | null>(null);
@@ -21,15 +26,21 @@ function start() {
   editing = true;
 }
 
+$effect(() => {
+  if (begin) untrack(start);
+});
+
+function finish() {
+  editing = false;
+  ondone?.();
+}
+
 async function save() {
   if (!editing) return;
   const next = draft.trim();
-  if (!next || next === value) {
-    editing = false;
-    return;
-  }
+  if (!next || next === value) return finish();
   error = await onsave(next);
-  if (!error) editing = false;
+  if (!error) finish();
 }
 
 function onkeydown(e: KeyboardEvent) {
@@ -40,7 +51,7 @@ function onkeydown(e: KeyboardEvent) {
     // Cancel the rename only; whatever holds the name stays open.
     e.preventDefault();
     e.stopPropagation();
-    editing = false;
+    finish();
   }
 }
 
@@ -81,7 +92,8 @@ function focus(node: HTMLInputElement) {
   .pen {
     display: grid;
     place-items: center;
-    width: 20px;
+    width: 0;
+    overflow: hidden;
     height: 20px;
     color: var(--text-faint);
     border-radius: 4px;
@@ -90,6 +102,7 @@ function focus(node: HTMLInputElement) {
   }
   .name:hover .pen,
   .pen:focus-visible {
+    width: 20px;
     opacity: 1;
   }
   .pen:hover {
