@@ -25,6 +25,7 @@ function host(over: Partial<Host>): Host {
     favorite: false,
     environment: "prod",
     notes: "",
+    options: {},
     lastConnectedAt: null,
     connectCount: 0,
     createdAt: "",

@@ -4,6 +4,7 @@ mod activity;
 mod files;
 mod host;
 mod keys;
+mod options;
 mod snippets;
 mod tunnels;
 
@@ -11,6 +12,7 @@ pub use activity::*;
 pub use files::*;
 pub use host::*;
 pub use keys::*;
+pub use options::*;
 pub use snippets::*;
 pub use tunnels::*;
 
@@ -59,6 +61,7 @@ mod tests {
             favorite: false,
             environment: Environment::Prod,
             notes: String::new(),
+            options: Default::default(),
             password: SecretChange::Keep,
             totp_seed: SecretChange::Keep,
         }

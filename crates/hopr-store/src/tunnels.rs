@@ -146,6 +146,7 @@ mod tests {
             favorite: false,
             environment: Environment::None,
             notes: String::new(),
+            options: Default::default(),
             password: SecretChange::Keep,
             totp_seed: SecretChange::Keep,
         };

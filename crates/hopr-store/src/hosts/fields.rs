@@ -33,7 +33,7 @@ pub(super) async fn write_fields(
         "UPDATE hosts SET group_id = ?, label = ?, protocol = ?, hostname = ?, serial_json = ?, proxy_command = ?,
                           port = ?, username = ?, auth = ?, key_id = ?,
                           jump_host_id = ?, agent_forwarding = ?, proxy_protocol = ?, proxy_host = ?, proxy_port = ?,
-                          proxy_username = ?, favorite = ?, environment = ?, notes = ?, updated_at = ?
+                          proxy_username = ?, favorite = ?, environment = ?, notes = ?, options_json = ?, updated_at = ?
          WHERE id = ? AND deleted_at IS NULL",
     )
     .bind(&input.group_id)
@@ -55,6 +55,7 @@ pub(super) async fn write_fields(
     .bind(input.favorite)
     .bind(input.environment.as_str())
     .bind(&input.notes)
+    .bind((!input.options.is_default()).then(|| serde_json::to_string(&input.options)).transpose()?)
     .bind(now())
     .bind(id)
     .execute(&mut *tx)

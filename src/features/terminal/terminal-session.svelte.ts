@@ -15,8 +15,11 @@ import {
   type RawBytes,
   type SessionState,
 } from "$lib/ipc";
+import { type Transcoder, transcoder } from "./encoding";
+import { hostOptions } from "./hostoptions";
 import { prefs } from "./prefs.svelte";
 import { shellOptions } from "./shelloptions.svelte";
+import { runStart } from "./startsteps";
 
 /** What a tab connects to. Never holds secrets. */
 export type TabTarget =
@@ -120,6 +123,10 @@ export class TerminalSession {
   #ackTimer: ReturnType<typeof setTimeout> | undefined;
   #resizeTimer: ReturnType<typeof setTimeout> | undefined;
   #started = false;
+  /** The host's start folder and command were typed on this connection. */
+  #startRan = false;
+  /** Set when the other end doesn't speak UTF-8. */
+  #codec: Transcoder | null = null;
   /** Last grid size the terminal asked for. */
   #size = $state.raw<{ cols: number; rows: number } | null>(null);
   /** Last grid size the backend took ("cols x rows"). A size asked for while the session
@@ -154,6 +161,9 @@ export class TerminalSession {
     this.target = target;
     this.#password = password;
     this.#adopted = adopted;
+    this.#codec = transcoder(hostOptions(target)?.encoding);
+    // A moved session logged in long ago.
+    this.#startRan = adopted?.state.kind === "ready";
     if (adopted) {
       this.id = adopted.id;
       this.state = adopted.state;
@@ -399,6 +409,11 @@ export class TerminalSession {
     if (state.kind === "reconnecting") {
       this.integrated = false;
       this.integrationTried = false;
+      this.#startRan = false;
+    }
+    if (state.kind === "ready" && this.target.kind === "host" && !this.#startRan) {
+      this.#startRan = true;
+      runStart(this);
     }
     // Ready (connected, or back from a prompt): send a size that changed meanwhile. A
     // reconnect opens a new shell whose size isn't known here, so send it again then too.
@@ -488,8 +503,10 @@ export class TerminalSession {
     this.#sink?.mark();
   }
 
-  write(data: Uint8Array) {
+  /** Send input. `raw` bytes go as they are, whatever the host's encoding. */
+  write(input: Uint8Array, raw = false) {
     if (this.state.kind !== "ready") return;
+    const data = raw || !this.#codec ? input : this.#codec.input(input);
     if (this.id) {
       void commands.sessionWrite(this.id, Array.from(data));
     } else if (this.#earlyWrites.length < 64) {
@@ -573,7 +590,8 @@ export class TerminalSession {
   #render(chunk: Uint8Array) {
     const sink = this.#sink;
     if (!sink) return;
-    sink.write(chunk, () => this.#queueAck(chunk.byteLength));
+    const shown = this.#codec ? this.#codec.output(chunk) : chunk;
+    sink.write(shown, () => this.#queueAck(chunk.byteLength));
   }
 
   #queueAck(bytes: number) {

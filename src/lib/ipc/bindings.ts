@@ -78,6 +78,8 @@ export const commands = {
 	 *  hop is reachable from here.
 	 */
 	hostsPing: (ids: string[]) => typedError<PingResult[], AppError>(__TAURI_INVOKE("hosts_ping", { ids })),
+	/**  Try the settings in the host editor without saving them: connect, sign in, hang up. */
+	hostTest: (id: string | null, input: HostInput) => typedError<HostTest, AppError>(__TAURI_INVOKE("host_test", { id, input })),
 	/**
 	 *  Copy a host's saved password to the clipboard without it passing through the UI.
 	 *  Returns the seconds until it is cleared (0 = not cleared).
@@ -781,6 +783,8 @@ export type ErrorCode =
 "storage" | 
 /**  A private key is encrypted and needs its passphrase. */
 "passphrase_required" | 
+/**  Nobody was there to answer: a new host key to check, or a login that isn't saved. */
+"needs_person" | 
 /**  Anything not covered above. */
 "internal";
 
@@ -925,6 +929,8 @@ export type Host = {
 	environment: Environment,
 	/**  Markdown notes. */
 	notes: string,
+	/**  Terminal look and what happens after login. */
+	options: HostOptions,
 	/**  Last successful connect (RFC 3339). */
 	lastConnectedAt: string | null,
 	/**  Number of successful connects. */
@@ -973,6 +979,8 @@ export type HostInput = {
 	environment: Environment,
 	/**  Notes. */
 	notes: string,
+	/**  Terminal look and what happens after login. */
+	options?: HostOptions,
 	/**  Password change. */
 	password: SecretChange,
 	/**  TOTP seed change (base32). */
@@ -1004,6 +1012,22 @@ export type HostKeyPrompt = {
 	previous: string[],
 };
 
+/**  Everything here is optional: a missing value means "as set for the app". */
+export type HostOptions = {
+	/**  Terminal theme id. */
+	theme?: string | null,
+	/**  Typed into the shell after login. */
+	startCommand?: string | null,
+	/**  Folder to go to after login. */
+	startFolder?: string | null,
+	/**  Seconds between keep-alive messages (0 = none). */
+	keepAliveSecs?: number | null,
+	/**  Character encoding of the terminal, by its web name (`gbk`, `windows-1252`). */
+	encoding?: string | null,
+	/**  SSH agent to use instead of the system one: a named pipe or socket path. */
+	agentPath?: string | null,
+};
+
 /**  A proxy in front of a host. Its password lives in the vault. */
 export type HostProxy = {
 	/**  Protocol. */
@@ -1028,6 +1052,19 @@ export type HostRunState =
 "failed" | 
 /**  Not run (cancelled, or stopped after a failure). */
 "skipped";
+
+/**  What trying a host's settings found. */
+export type HostTest = {
+	/**  Time to get in, in milliseconds. */
+	ms: number,
+	/**
+	 *  Signed in. False: the server answered, but signing in needs a person (a new host key,
+	 *  a password that isn't saved); `note` says which.
+	 */
+	signedIn: boolean,
+	/**  What still has to happen, when it didn't sign in. */
+	note: string | null,
+};
 
 /**  Outcome of an import. */
 export type ImportSummary = {

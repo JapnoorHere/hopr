@@ -131,7 +131,9 @@ impl Auth<'_> {
                 .authenticate_openssh_cert(user, key.clone(), (**cert).clone())
                 .await?
                 .success()),
-            Credential::Agent => Ok(agent::authenticate(self.handle, &user).await),
+            Credential::Agent(path) => {
+                Ok(agent::authenticate(self.handle, &user, path.as_deref()).await)
+            }
             Credential::PromptPassword => self.prompt_password(false).await,
             Credential::RetypePassword => self.prompt_password(true).await,
             Credential::KeyboardInteractive {

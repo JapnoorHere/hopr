@@ -56,6 +56,7 @@ pub(crate) struct Client {
     on_trust: Option<Arc<dyn Fn(TrustedKey) + Send + Sync>>,
     refusal: Arc<Mutex<Option<Refusal>>>,
     forward_agent: bool,
+    agent_path: Option<String>,
     /// Where connections from remote forwards go (last hop only).
     remote_forwards: Option<crate::forward::RemoteForwards>,
 }
@@ -143,7 +144,7 @@ impl client::Handler for Client {
     ) -> Result<(), Self::Error> {
         if self.forward_agent {
             reply.accept().await;
-            tokio::spawn(agent::bridge(channel));
+            tokio::spawn(agent::bridge(channel, self.agent_path.clone()));
         } else {
             // Only hosts with forwarding enabled may use the local agent.
             reply
@@ -314,8 +315,8 @@ pub(crate) async fn dial_chain(
     let total = u32::try_from(params.hops.len()).unwrap_or(1);
     let last = params.hops.len().saturating_sub(1);
     let config = Arc::new(client::Config {
-        // Probe every 15 s; three missed replies (~45 s) drop the connection for reconnect.
-        keepalive_interval: Some(std::time::Duration::from_secs(15)),
+        // Three missed replies drop the connection for reconnect (~45 s by default).
+        keepalive_interval: params.keep_alive,
         keepalive_max: 3,
         nodelay: true,
         ..Default::default()
@@ -344,6 +345,7 @@ pub(crate) async fn dial_chain(
             on_trust: params.hooks.on_trust.clone(),
             refusal: refusal.clone(),
             forward_agent: params.agent_forwarding && i == last,
+            agent_path: params.agent_path.clone(),
             remote_forwards: if i == last {
                 params.hooks.remote_forwards.clone()
             } else {

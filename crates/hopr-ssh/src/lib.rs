@@ -53,8 +53,9 @@ pub enum Credential {
         /// The certificate.
         cert: Box<russh::keys::Certificate>,
     },
-    /// Keys held by the system SSH agent (Windows OpenSSH agent / Pageant, or SSH_AUTH_SOCK).
-    Agent,
+    /// Keys held by an SSH agent: the one at this path, or the system's (Windows OpenSSH
+    /// agent / Pageant, or SSH_AUTH_SOCK).
+    Agent(Option<String>),
     /// Keyboard-interactive. Password and OTP prompts are answered automatically when the
     /// values are known; anything else is asked.
     KeyboardInteractive {
@@ -75,7 +76,7 @@ impl Credential {
             Self::Password(_) | Self::PromptPassword | Self::RetypePassword => "password",
             Self::Key(_) => "publickey",
             Self::Certificate { .. } => "certificate",
-            Self::Agent => "agent",
+            Self::Agent(_) => "agent",
             Self::KeyboardInteractive { .. } => "keyboard-interactive",
         }
     }
@@ -140,6 +141,10 @@ pub struct ConnectParams {
     pub hops: Vec<Hop>,
     /// Forward the local agent to the last hop.
     pub agent_forwarding: bool,
+    /// Agent to forward, when it isn't the system's.
+    pub agent_path: Option<String>,
+    /// Pause between keep-alive messages; three without an answer end the connection.
+    pub keep_alive: Option<Duration>,
     /// Reach the first hop through this proxy.
     pub proxy: Option<Proxy>,
     /// Or through this command's stdin/stdout (OpenSSH `ProxyCommand`; `%h`, `%p`, `%r`
@@ -157,6 +162,9 @@ pub struct ConnectParams {
     /// auto-reconnect.
     pub reconnect: Option<Reconnect>,
 }
+
+/// Keep-alive pause unless a host sets its own.
+pub const KEEP_ALIVE: Duration = Duration::from_secs(15);
 
 /// Auto-reconnect attempts before giving up.
 pub const MAX_RECONNECT_ATTEMPTS: u32 = 10;

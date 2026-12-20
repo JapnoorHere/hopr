@@ -375,6 +375,8 @@ fn chain(hops: Vec<Hop>) -> ConnectParams {
     ConnectParams {
         hops,
         agent_forwarding: false,
+        agent_path: None,
+        keep_alive: Some(hopr_ssh::KEEP_ALIVE),
         proxy: None,
         proxy_command: None,
         cols: 80,
@@ -974,7 +976,7 @@ async fn exec_never_asks_and_explains_an_unverified_host_key() {
     let mut p = params(&srv, vec![Credential::Password(pw("secret"))]);
     p.hops[0].known_hosts.clear();
     let err = hopr_ssh::exec(p, "true", b"").await.unwrap_err();
-    assert_eq!(err.code, ErrorCode::HostKeyMismatch);
+    assert_eq!(err.code, ErrorCode::NeedsPerson);
     assert!(err.message.contains("verified"), "{}", err.message);
 }
 
@@ -983,7 +985,7 @@ async fn exec_fails_instead_of_prompting_for_a_password() {
     let srv = start_server(None).await;
     let p = params(&srv, vec![Credential::PromptPassword]);
     let err = hopr_ssh::exec(p, "true", b"").await.unwrap_err();
-    assert_eq!(err.code, ErrorCode::AuthFailed);
+    assert_eq!(err.code, ErrorCode::NeedsPerson);
 }
 
 /// A loopback proxy speaking SOCKS5 or HTTP CONNECT (sniffed from the first byte). It maps

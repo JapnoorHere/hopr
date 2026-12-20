@@ -1,6 +1,7 @@
 /** Saved hosts, groups and keys, kept in sync with the backend after every change. */
 import { files } from "$features/sftp/files.svelte";
 import { shell } from "$features/shell/shell.state.svelte";
+import { provideHostOptions } from "$features/terminal/hostoptions";
 import { sessions } from "$features/terminal/session.svelte";
 import type { TabTarget } from "$features/terminal/terminal-session.svelte";
 import { wrap } from "$features/vault/vault.svelte";
@@ -44,8 +45,9 @@ class LibraryStore {
   fresh = $state<string | null>(null);
   /** Hosts are being probed right now. */
   checking = $state(false);
-  /** Host the editor drawer is open for (`"new"` = creating). */
-  editing = $state<string | null>(null);
+  #editing = $state<string | null>(null);
+  /** The open editor asks before unsaved changes are lost: returns true to stay. */
+  guard: ((next: string | null) => boolean) | null = null;
   /** What a new host starts with (typed in the search box, or a pasted ssh command). */
   draft: SshLine | null = null;
   /** Host the deploy-key dialog is open for, with an optional preselected key. */
@@ -76,6 +78,17 @@ class LibraryStore {
       this.loaded = true;
       this.failed = null;
     } else this.failed = res.error.message;
+  }
+
+  /** Host the editor is open for (`"new"` = creating). */
+  get editing(): string | null {
+    return this.#editing;
+  }
+
+  set editing(next: string | null) {
+    if (next === this.#editing || this.guard?.(next)) return;
+    this.guard = null;
+    this.#editing = next;
   }
 
   host(id: string): Host | undefined {
@@ -283,3 +296,4 @@ class LibraryStore {
 }
 
 export const library = new LibraryStore();
+provideHostOptions((id) => library.host(id)?.options);

@@ -14,10 +14,12 @@ interface Props {
   widthKey?: string;
   /** Extra buttons before Close. */
   tools?: Snippet;
+  /** Stays at the bottom while the content scrolls (Save, Cancel). */
+  footer?: Snippet;
   children: Snippet;
 }
 
-let { title, onclose, width = "400px", widthKey, tools, children }: Props = $props();
+let { title, onclose, width = "400px", widthKey, tools, footer, children }: Props = $props();
 
 // Resizable: drag the left edge. The width is kept per drawer (by title) on this device.
 // svelte-ignore state_referenced_locally
@@ -108,6 +110,7 @@ function resetWidth() {
   <div class="min-h-0 flex-1 overflow-y-auto px-4 pb-4" in:appear={{ delay: 70, y: 6, duration: 220 }}>
     {@render children()}
   </div>
+  {#if footer}<div class="foot">{@render footer()}</div>{/if}
 </aside>
 
 <style>
@@ -120,6 +123,10 @@ function resetWidth() {
     max-width: 70vw;
     background: var(--surface-1);
     border-left: 1px solid var(--border);
+  }
+  .foot {
+    padding: 12px 16px;
+    border-top: 1px solid var(--border);
   }
   /* A narrow window: over the content instead of squeezing it. */
   @media (max-width: 900px) {

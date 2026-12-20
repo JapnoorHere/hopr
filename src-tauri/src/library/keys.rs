@@ -1,10 +1,7 @@
 //! SSH keys and known hosts: generate, import, certificates, deploy to a host, rename, delete.
 
-use std::time::Duration;
-
 use hopr_core::AppError;
 use hopr_core::model::{CertificateInfo, KeyAlgorithm, KnownHost, SshKeyInfo};
-use hopr_ssh::ConnectParams;
 use hopr_ssh::keys::{DEPLOY_COMMAND, DeployResult, deploy_outcome, deploy_script};
 use hopr_store::NewKey;
 use secrecy::SecretString;
@@ -91,17 +88,7 @@ pub async fn key_deploy(
     let script = deploy_script(&key.public_key)?;
     let password = password.filter(|p| !p.is_empty()).map(SecretString::from);
     let route = sessions::host_route(state.inner(), &host_id, password).await?;
-    let params = ConnectParams {
-        hops: route.hops,
-        agent_forwarding: false,
-        proxy: route.proxy,
-        proxy_command: route.proxy_command,
-        cols: 80,
-        rows: 24,
-        connect_timeout: Duration::from_secs(20),
-        hooks: hopr_ssh::SessionHooks::default(),
-        reconnect: None,
-    };
+    let params = route.quiet(hopr_ssh::SessionHooks::default());
     let who = Some((host.id.as_str(), host.label.as_str()));
     let result = match hopr_ssh::exec(params, DEPLOY_COMMAND, script.as_bytes()).await {
         Ok(out) => deploy_outcome(out.exit_status, &out.stdout, &out.stderr),

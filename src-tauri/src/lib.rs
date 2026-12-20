@@ -71,6 +71,7 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             library::hosts::hosts_bulk_edit,
             library::hosts::hosts_export,
             library::hosts::hosts_ping,
+            library::hosts::host_test,
             library::hosts::host_copy_password,
             library::keys::key_deploy,
             library::audit_list,

@@ -34,6 +34,8 @@ async fn main() {
                 on_save_password: None,
             }],
             agent_forwarding: false,
+            agent_path: None,
+            keep_alive: Some(hopr_ssh::KEEP_ALIVE),
             proxy: None,
             proxy_command: None,
             reconnect: None,

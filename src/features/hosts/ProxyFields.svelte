@@ -39,7 +39,7 @@ let {
 
 <div class="field">
   <label class="field">
-    <span class="section-label text-faint">Proxy</span>
+    <span class="text-sm text-muted">Proxy</span>
     <select class="input" bind:value={protocol} aria-label="Proxy">
       <option value="">None</option>
       <option value="socks5">SOCKS5</option>
@@ -89,7 +89,7 @@ let {
       {#if savedPassword}
         <label class="check text-xs"><input type="checkbox" bind:checked={forgetPassword} /> Forget proxy password</label>
       {/if}
-      <span class="text-xs text-faint">
+      <span class="text-xs text-muted">
         {viaJump
           ? "With a jump host, the proxy of the first host in the chain is used."
           : "The proxy resolves the hostname, so names only it can see work."}

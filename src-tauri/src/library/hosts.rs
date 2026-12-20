@@ -2,14 +2,15 @@
 
 use std::time::{Duration, Instant};
 
-use hopr_core::AppError;
 use hopr_core::model::{BulkEdit, Group, Host, HostInput, Protocol};
+use hopr_core::{AppError, ErrorCode};
 use hopr_import::export::{ExportHost, to_csv, to_ssh_config};
 use secrecy::ExposeSecret;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
 use crate::clipboard;
+use crate::sessions;
 
 use super::*;
 
@@ -30,6 +31,89 @@ pub async fn host_update(state: S<'_>, id: String, input: HostInput) -> Result<H
         .store
         .update_host(&vault, &id, input.normalized()?)
         .await?)
+}
+
+/// What trying a host's settings found.
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct HostTest {
+    /// Time to get in, in milliseconds.
+    pub ms: u32,
+    /// Signed in. False: the server answered, but signing in needs a person (a new host key,
+    /// a password that isn't saved); `note` says which.
+    pub signed_in: bool,
+    /// What still has to happen, when it didn't sign in.
+    pub note: Option<String>,
+}
+
+/// Try the settings in the host editor without saving them: connect, sign in, hang up.
+#[tauri::command]
+#[specta::specta]
+pub async fn host_test(
+    state: S<'_>,
+    id: Option<String>,
+    input: HostInput,
+) -> Result<HostTest, AppError> {
+    state.require_unlocked()?;
+    let input = input.normalized()?;
+    let start = Instant::now();
+    let ms = || u32::try_from(start.elapsed().as_millis()).unwrap_or(u32::MAX);
+    match input.protocol {
+        Protocol::Serial => {
+            let found = system::serial_ports().await?;
+            if !found
+                .iter()
+                .any(|p| p.eq_ignore_ascii_case(&input.hostname))
+            {
+                return Err(AppError::new(
+                    ErrorCode::ConnectFailed,
+                    format!(
+                        "There is no serial port {} on this computer",
+                        input.hostname
+                    ),
+                ));
+            }
+        }
+        Protocol::Telnet => {
+            let dial = tokio::net::TcpStream::connect((input.hostname.as_str(), input.port));
+            match tokio::time::timeout(Duration::from_secs(10), dial).await {
+                Ok(Ok(_)) => {}
+                Ok(Err(e)) => {
+                    return Err(AppError::new(
+                        ErrorCode::ConnectFailed,
+                        format!("Couldn't connect to {}:{}", input.hostname, input.port),
+                    )
+                    .with_detail(e.to_string()));
+                }
+                Err(_) => {
+                    return Err(AppError::new(
+                        ErrorCode::Timeout,
+                        format!("{}:{} didn't answer", input.hostname, input.port),
+                    ));
+                }
+            }
+        }
+        Protocol::Ssh => {
+            let route = sessions::draft_route(state.inner(), id.as_deref(), &input).await?;
+            let params = route.quiet(hopr_ssh::SessionHooks::default());
+            match hopr_ssh::connect_quiet(&params).await {
+                Ok(c) => c.disconnect().await,
+                Err(e) if e.code == ErrorCode::NeedsPerson => {
+                    return Ok(HostTest {
+                        ms: ms(),
+                        signed_in: false,
+                        note: Some(e.message),
+                    });
+                }
+                Err(e) => return Err(e),
+            }
+        }
+    }
+    Ok(HostTest {
+        ms: ms(),
+        signed_in: true,
+        note: None,
+    })
 }
 
 /// Soft-delete hosts (the UI offers Undo).

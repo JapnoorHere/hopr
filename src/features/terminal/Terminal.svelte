@@ -447,7 +447,12 @@ $effect(() => {
       broadcast.mirror(session, bytes);
       shell.typed(s);
     });
-    t.onBinary((s) => session.write(Uint8Array.from(s, (c) => c.charCodeAt(0) & 0xff)));
+    t.onBinary((s) =>
+      session.write(
+        Uint8Array.from(s, (c) => c.charCodeAt(0) & 0xff),
+        true,
+      ),
+    );
     t.onResize(({ cols, rows }) => session.resize(cols, rows));
     t.onBell(bell);
     t.onTitleChange((title) => {

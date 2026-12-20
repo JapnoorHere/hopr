@@ -5,6 +5,8 @@ use specta::Type;
 
 use crate::AppError;
 
+use super::HostOptions;
+
 /// How a saved host authenticates.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
 #[serde(rename_all = "snake_case")]
@@ -268,6 +270,8 @@ pub struct Host {
     pub environment: Environment,
     /// Markdown notes.
     pub notes: String,
+    /// Terminal look and what happens after login.
+    pub options: HostOptions,
     /// Last successful connect (RFC 3339).
     pub last_connected_at: Option<String>,
     /// Number of successful connects.
@@ -336,6 +340,9 @@ pub struct HostInput {
     pub environment: Environment,
     /// Notes.
     pub notes: String,
+    /// Terminal look and what happens after login.
+    #[serde(default)]
+    pub options: HostOptions,
     /// Password change.
     pub password: SecretChange,
     /// TOTP seed change (base32).
@@ -442,7 +449,40 @@ impl HostInput {
             }
         }
         self.tags = normalize_tags(&self.tags);
+        self.options = self.options.normalized()?;
         Ok(self)
+    }
+
+    /// These fields as the host they would be saved as (testing a connection before saving).
+    pub fn draft(&self, id: &str) -> Host {
+        Host {
+            id: id.to_owned(),
+            label: self.label.clone(),
+            protocol: self.protocol,
+            hostname: self.hostname.clone(),
+            port: self.port,
+            serial: self.serial,
+            proxy_command: self.proxy_command.clone(),
+            username: self.username.clone(),
+            group_id: self.group_id.clone(),
+            tags: self.tags.clone(),
+            auth: self.auth,
+            key_id: self.key_id.clone(),
+            jump_host_id: self.jump_host_id.clone(),
+            agent_forwarding: self.agent_forwarding,
+            proxy: self.proxy.clone(),
+            has_proxy_password: false,
+            has_password: false,
+            has_totp: false,
+            favorite: self.favorite,
+            environment: self.environment,
+            notes: self.notes.clone(),
+            options: self.options.clone(),
+            last_connected_at: None,
+            connect_count: 0,
+            created_at: String::new(),
+            updated_at: String::new(),
+        }
     }
 }
 

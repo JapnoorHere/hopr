@@ -19,7 +19,7 @@ use tauri_specta::Event;
 pub mod commands;
 mod route;
 
-pub(crate) use route::{host_route, quiet_params};
+pub(crate) use route::{draft_route, host_route, quiet_params};
 
 /// Registry of live session actors. The lock is never held across an `.await`.
 #[derive(Default)]

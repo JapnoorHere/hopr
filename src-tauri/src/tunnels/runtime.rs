@@ -133,20 +133,10 @@ pub(super) async fn params_for(
     remote_forwards: Option<RemoteForwards>,
 ) -> Result<ConnectParams, AppError> {
     let route = sessions::host_route(state, host_id, None).await?;
-    Ok(ConnectParams {
-        hops: route.hops,
-        agent_forwarding: false,
-        proxy: route.proxy,
-        proxy_command: route.proxy_command,
-        cols: 80,
-        rows: 24,
-        connect_timeout: Duration::from_secs(20),
-        hooks: SessionHooks {
-            remote_forwards,
-            ..SessionHooks::default()
-        },
-        reconnect: None,
-    })
+    Ok(route.quiet(SessionHooks {
+        remote_forwards,
+        ..SessionHooks::default()
+    }))
 }
 
 pub(super) fn bind_error(addr: &str, port: u16, e: &std::io::Error) -> AppError {

@@ -1,550 +1,287 @@
 <script lang="ts">
+/** The details panel in edit mode: the basics, and four closed sections that say what is set. */
+import { CheckCircle, Info, PlugsConnected, WarningCircle } from "phosphor-svelte";
 import { untrack } from "svelte";
-import { shell } from "$features/shell/shell.state.svelte";
-import {
-  type AuthKind,
-  commands,
-  type Environment,
-  type HostInput,
-  inTauri,
-  type Parity,
-  type Protocol,
-  type ProxyProtocol,
-  type SecretChange,
-  type SerialFlow,
-} from "$lib/ipc";
-import { appear, expand } from "$lib/motion";
+import { ENCODINGS } from "$features/terminal/encoding";
+import { wrap } from "$features/vault/vault.svelte";
+import { THEMES } from "$lib/design/themes";
+import { commands, type HostTest, inTauri } from "$lib/ipc";
+import { expand } from "$lib/motion";
+import ConfirmBar from "$lib/ui/ConfirmBar.svelte";
 import Drawer from "$lib/ui/Drawer.svelte";
-import FieldError from "$lib/ui/FieldError.svelte";
-import { type FieldErrors, focusFirstInvalid, hasErrors, parsePort } from "$lib/ui/form";
-import PasswordInput from "$lib/ui/PasswordInput.svelte";
-import Segmented, { type SegmentOption } from "$lib/ui/Segmented.svelte";
+import { focusFirstInvalid, hasErrors } from "$lib/ui/form";
 import { toast } from "$lib/ui/toast.svelte";
-import { jumpCandidates } from "./chain";
+import AdvancedFields from "./AdvancedFields.svelte";
+import BasicFields from "./BasicFields.svelte";
+import { latency } from "./describe";
+import EditorSection from "./EditorSection.svelte";
+import { ENVIRONMENTS } from "./filter";
+import { fieldOf, HostForm, NEW_GROUP, type SectionId } from "./hostform.svelte";
+import { hostlist } from "./hostlist.svelte";
+import LookFields from "./LookFields.svelte";
 import { library } from "./library.svelte";
-import ProxyFields from "./ProxyFields.svelte";
-import SerialFields from "./SerialFields.svelte";
+import RouteFields from "./RouteFields.svelte";
+import SecurityFields from "./SecurityFields.svelte";
 
 let { id }: { id: string | null } = $props();
 
 // svelte-ignore state_referenced_locally
 const existing = id ? library.host(id) : undefined;
+const f = new HostForm(existing);
+if (existing) hostlist.current = existing.id;
+let notes = $state<string[] | null>(null);
+if (!existing) {
+  const draft = library.draft;
+  library.draft = null;
+  if (draft) {
+    const missing = f.fill(draft, library.hosts, library.keys);
+    if (missing.length || draft.jump || draft.identity) notes = missing;
+  }
+  if (!f.keyId) f.keyId = library.keys[0]?.id ?? "";
+}
 
-let label = $state(existing?.label ?? "");
-let protocol = $state<Protocol>(existing?.protocol ?? "ssh");
-let proxyCommand = $state(existing?.proxyCommand ?? "");
-const serialCfg = existing?.serial;
-let baud = $state(String(serialCfg?.baud ?? 9600));
-let dataBits = $state(serialCfg?.dataBits ?? 8);
-let parity = $state<Parity>(serialCfg?.parity ?? "none");
-let stopBits = $state(serialCfg?.stopBits ?? 1);
-let serialFlow = $state<SerialFlow>(serialCfg?.flow ?? "none");
-let serialPorts = $state<string[]>([]);
-let hostname = $state(existing?.hostname ?? "");
-let port = $state(String(existing?.port ?? 22));
-let username = $state(existing?.username ?? "");
-let groupId = $state<string>(existing?.groupId ?? "");
-let newGroup = $state("");
-let tags = $state(existing?.tags.join(", ") ?? "");
-let auth = $state<AuthKind>(existing?.auth ?? "password");
-let keyId = $state<string>(existing?.keyId ?? library.keys[0]?.id ?? "");
-let jumpHostId = $state<string>(existing?.jumpHostId ?? "");
-let agentForwarding = $state(existing?.agentForwarding ?? false);
-const jumpOptions = $derived(jumpCandidates(id, library.hosts));
-let proxyProtocol = $state<ProxyProtocol | "">(existing?.proxy?.protocol ?? "");
-let proxyHost = $state(existing?.proxy?.host ?? "");
-let proxyPort = $state(String(existing?.proxy?.port ?? 1080));
-let proxyUser = $state(existing?.proxy?.username ?? "");
-let proxyPassword = $state("");
-let clearProxyPassword = $state(false);
-let password = $state("");
-let clearPassword = $state(false);
-let totp = $state("");
-let clearTotp = $state(false);
-let environment = $state<Environment>(existing?.environment ?? "none");
-let favorite = $state(existing?.favorite ?? false);
-let notes = $state(existing?.notes ?? "");
-type Field =
-  | "hostname"
-  | "port"
-  | "username"
-  | "label"
-  | "key"
-  | "proxyCommand"
-  | "proxyHost"
-  | "proxyPort"
-  | "proxyUser"
-  | "newGroup"
-  | "serial"
-  | "notes";
-let errors = $state<FieldErrors<Field>>({});
+let form = $state<HTMLFormElement>();
+let opened = $state<SectionId[]>([]);
+let busy = $state(false);
 /** A save failure that isn't about one field. */
 let error = $state<string | null>(null);
-let busy = $state(false);
-let form = $state<HTMLFormElement>();
+let test = $state<
+  | { state: "running" }
+  | { state: "done"; result: HostTest }
+  | { state: "failed"; why: string }
+  | null
+>(null);
+/** Set while asking whether to throw changes away: what to open next. */
+let leaving = $state<{ next: string | null } | null>(null);
 
-// A key added from here (Generate / Import) gets selected; otherwise the first key, once
-// there is one.
+$effect(() => {
+  library.guard = (next) => {
+    if (busy || !f.changed || leaving) return false;
+    leaving = { next };
+    return true;
+  };
+  return () => (library.guard = null);
+});
+
+// A key added from here (New key, Import key) gets chosen; else the first, once there is one.
 $effect(() => {
   const added = library.addedKeyId;
   const first = library.keys[0]?.id;
   untrack(() => {
     if (added && library.keys.some((k) => k.id === added)) {
-      keyId = added;
+      f.keyId = added;
       library.addedKeyId = null;
-      errors.key = undefined;
-    } else if ((!keyId || !library.keys.some((k) => k.id === keyId)) && first) {
-      keyId = first;
-    }
+      f.errors.key = undefined;
+    } else if (first && !library.keys.some((k) => k.id === f.keyId)) f.keyId = first;
   });
 });
 
-/** Clears a field's error as soon as the user edits it. */
-const fix = (f: Field) => () => {
-  if (errors[f]) errors[f] = undefined;
-};
+// A test result is about what was in the form then.
+let tested = "";
+$effect(() => {
+  if (f.fingerprint !== tested && untrack(() => test?.state !== "running")) test = null;
+});
 
-function validate(): FieldErrors<Field> {
-  const e: FieldErrors<Field> = {};
-  const host = hostname.trim();
-  if (protocol === "serial") {
-    if (!host) e.hostname = "Enter the serial port, e.g. COM3 or /dev/ttyUSB0";
-  } else {
-    if (!host) e.hostname = "Enter the hostname or IP address";
-    else if (/\s/.test(host)) e.hostname = "A hostname can't contain spaces";
-    if (parsePort(port) === null) e.port = "Port must be between 1 and 65535";
-    if (protocol === "ssh" && !username.trim()) e.username = "Enter the user to log in as";
-  }
-  if (username.length > 64) e.username = "Usernames are at most 64 characters";
-  if (protocol === "ssh") {
-    if (auth === "key" && !keyId) {
-      e.key = library.keys.length
-        ? "Choose the key to log in with"
-        : "Add a key first: generate a new one, or import the one you use now";
-    }
-    const pc = proxyCommand.trim();
-    if (pc && (proxyProtocol || jumpHostId))
-      e.proxyCommand = "Use either a ProxyCommand or a jump host / proxy, not both";
-    else if (pc.length > 1000) e.proxyCommand = "Keep the ProxyCommand under 1000 characters";
-    if (proxyProtocol) {
-      if (!proxyHost.trim()) e.proxyHost = "Enter the proxy's hostname or IP address";
-      if (parsePort(proxyPort) === null) e.proxyPort = "Proxy port must be between 1 and 65535";
-    }
-  }
-  if (groupId === "__new" && !newGroup.trim()) e.newGroup = "Name the new group";
-  return e;
+const isOpen = (s: SectionId) => opened.includes(s) || f.broken.has(s);
+function setOpen(s: SectionId, open: boolean) {
+  opened = open ? [...opened, s] : opened.filter((x) => x !== s);
 }
 
-/** Puts an error from the backend next to the field it is about, when it names one. */
-function fieldOf(message: string): Field | null {
-  const m = message.toLowerCase();
-  if (m.includes("proxycommand")) return "proxyCommand";
-  if (m.includes("proxy port")) return "proxyPort";
-  if (m.includes("proxy username")) return "proxyUser";
-  if (m.includes("proxy")) return "proxyHost";
-  if (m.includes("serial port") || m.includes("hostname")) return "hostname";
-  if (m.includes("baud") || m.includes("data bits") || m.includes("stop bits")) return "serial";
-  if (m.includes("username")) return "username";
-  if (m.includes("port")) return "port";
-  if (m.includes("label")) return "label";
-  if (m.includes("key")) return "key";
-  if (m.includes("notes")) return "notes";
-  if (m.includes("group")) return "newGroup";
-  return null;
+const list = (...parts: (string | false | null | undefined)[]) => parts.filter(Boolean).join(" · ");
+const says = $derived<Record<SectionId, string>>({
+  route: list(
+    f.jumpHostId && `via ${library.host(f.jumpHostId)?.label ?? "a jump host"}`,
+    f.proxyProtocol && `${f.proxyProtocol === "http" ? "HTTP" : "SOCKS5"} proxy ${f.proxyHost}`,
+    f.proxyCommand.trim() && "ProxyCommand",
+  ),
+  security: list(
+    ((existing?.hasTotp && !f.clearTotp) || f.totp) && "One-time codes",
+    f.agentForwarding && "Agent forwarding",
+    f.agentPath.trim() && "Own agent",
+  ),
+  look: list(
+    f.environment !== "none" && ENVIRONMENTS[f.environment],
+    f.groupId === NEW_GROUP ? f.newGroup : library.groups.find((g) => g.id === f.groupId)?.name,
+    f.tags.trim(),
+    THEMES.find((t) => t.id === f.theme)?.name,
+    f.notes.trim() && "Notes",
+  ),
+  advanced: list(
+    f.startFolder.trim(),
+    f.startCommand.trim(),
+    f.keepAlive === "0" && "No keep-alive",
+    f.encoding && ENCODINGS.find((e) => e.id === f.encoding)?.label,
+  ),
+});
+
+function check(): boolean {
+  error = null;
+  f.errors = f.validate(library.keys.length > 0);
+  if (!hasErrors(f.errors)) return true;
+  void focusFirstInvalid(form);
+  return false;
 }
 
-const ENVS: SegmentOption<Environment>[] = [
-  { id: "none", label: "None" },
-  { id: "dev", label: "Dev" },
-  { id: "staging", label: "Staging" },
-  { id: "prod", label: "Prod", danger: true },
-];
-const PROTOCOLS: SegmentOption<Protocol>[] = [
-  { id: "ssh", label: "SSH" },
-  { id: "telnet", label: "Telnet" },
-  { id: "serial", label: "Serial" },
-];
-
-/** Switching protocol moves the port to its usual default, unless it was changed. */
-function pickProtocol(next: Protocol) {
-  if (next === "telnet" && port === "22") port = "23";
-  if (next === "ssh" && port === "23") port = "22";
-  protocol = next;
-  if (next === "serial" && inTauri) {
-    void commands.serialPorts().then((r) => {
-      if (r.status === "ok") serialPorts = r.data;
-    });
-  }
+function refuse(message: string) {
+  const field = fieldOf(message);
+  if (field) {
+    f.errors = { [field]: message };
+    void focusFirstInvalid(form);
+  } else error = message;
 }
 
-const AUTHS: SegmentOption<AuthKind>[] = [
-  { id: "password", label: "Password" },
-  { id: "key", label: "Key" },
-  { id: "agent", label: "Agent" },
-];
-
-function secret(value: string, clear: boolean): SecretChange {
-  if (value) return { action: "set", value };
-  return clear ? { action: "clear" } : { action: "keep" };
+async function runTest() {
+  if (!check() || !inTauri) return;
+  tested = f.fingerprint;
+  test = { state: "running" };
+  const group = f.groupId === NEW_GROUP ? null : f.groupId || null;
+  const res = wrap(await commands.hostTest(id, f.toInput(group)));
+  if (f.fingerprint !== tested) test = null;
+  else
+    test = res.ok
+      ? { state: "done", result: res.data }
+      : { state: "failed", why: res.error.message };
 }
 
 async function save(connect: boolean) {
-  error = null;
-  errors = validate();
-  if (hasErrors(errors)) return focusFirstInvalid(form);
-  const portNum = protocol === "serial" ? 22 : (parsePort(port) ?? 22);
-  const proxyPortNum = parsePort(proxyPort) ?? 1080;
+  if (busy || !check()) return;
   busy = true;
-  let group: string | null = groupId || null;
-  if (groupId === "__new") {
-    const g = await library.createGroup(newGroup);
+  let group: string | null = f.groupId || null;
+  if (f.groupId === NEW_GROUP) {
+    const g = await library.createGroup(f.newGroup);
     if (!g.ok) {
       busy = false;
-      errors = { newGroup: g.error.message };
+      f.errors = { newGroup: g.error.message };
       return focusFirstInvalid(form);
     }
     group = g.data.id;
+    f.groupId = g.data.id;
   }
-  const ssh = protocol === "ssh";
-  const input: HostInput = {
-    label,
-    protocol,
-    hostname,
-    port: portNum,
-    serial:
-      protocol === "serial"
-        ? { baud: Number(baud), dataBits, parity, stopBits, flow: serialFlow }
-        : null,
-    proxyCommand: ssh && proxyCommand.trim() ? proxyCommand : null,
-    username,
-    groupId: group,
-    tags: tags.split(",").map((t) => t.trim()),
-    auth,
-    keyId: auth === "key" ? keyId || null : null,
-    jumpHostId: ssh ? jumpHostId || null : null,
-    agentForwarding,
-    proxy:
-      ssh && proxyProtocol
-        ? {
-            protocol: proxyProtocol,
-            host: proxyHost,
-            port: proxyPortNum,
-            username: proxyUser || null,
-          }
-        : null,
-    proxyPassword: secret(proxyPassword, clearProxyPassword),
-    favorite,
-    environment,
-    notes,
-    password: secret(password, clearPassword),
-    totpSeed: secret(totp.replace(/\s+/g, ""), clearTotp),
-  };
-  const res = await library.save(id, input);
-  busy = false;
+  const res = await library.save(id, f.toInput(group));
   if (!res.ok) {
-    const field = fieldOf(res.error.message);
-    if (field) {
-      errors = { [field]: res.error.message };
-      return focusFirstInvalid(form);
-    }
-    error = res.error.message;
-    toast.error(res.error.message);
-    return;
+    busy = false;
+    return refuse(res.error.message);
   }
-  toast.success(id ? `Saved “${res.data.label}”` : `Added “${res.data.label}”`);
-  password = "";
-  totp = "";
-  proxyPassword = "";
+  f.wipe();
+  toast.success(id ? `Saved ${res.data.label}` : `Added ${res.data.label}`);
+  hostlist.select(res.data.id, false);
   library.editing = null;
-  if (connect) {
-    const h = res.data;
-    library.connect(h);
+  if (connect) library.connect(res.data);
+}
+
+function discard() {
+  const next = leaving?.next ?? null;
+  library.guard = null;
+  library.editing = next;
+}
+
+function onkeydown(e: KeyboardEvent) {
+  if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+    e.preventDefault();
+    void save(true);
   }
-}
-
-async function remove() {
-  if (!id) return;
-  const res = await library.remove([id]);
-  if (res.ok) library.editing = null;
-  else toast.error(res.error.message);
-}
-
-function onsubmit(e: SubmitEvent) {
-  e.preventDefault();
-  void save(false);
 }
 </script>
 
-<Drawer title={existing ? `Edit ${existing.label}` : "New host"} onclose={() => (library.editing = null)}>
-  <form class="flex flex-col gap-4 pt-2" {onsubmit} autocomplete="off" novalidate bind:this={form}>
-    <Segmented label="Protocol" options={PROTOCOLS} value={protocol} onchange={pickProtocol} />
-    {#if protocol === "serial"}
-      <SerialFields
-        bind:port={hostname}
-        bind:baud
-        bind:dataBits
-        bind:parity
-        bind:stopBits
-        bind:flow={serialFlow}
-        ports={serialPorts}
-        {errors}
-        {fix}
-      />
-    {:else}
-      <div class="field">
-        <div class="grid grid-cols-[1fr_76px] gap-2">
-          <label class="field">
-            <span class="section-label text-faint">Hostname or IP</span>
-            <!-- svelte-ignore a11y_autofocus -->
-            <input
-              class="input"
-              bind:value={hostname}
-              placeholder="10.0.3.4"
-              spellcheck="false"
-              autofocus
-              aria-invalid={!!errors.hostname}
-              oninput={fix("hostname")}
-            />
-          </label>
-          <label class="field">
-            <span class="section-label text-faint">Port</span>
-            <input
-              class="input tabular"
-              bind:value={port}
-              inputmode="numeric"
-              aria-label="Port"
-              aria-invalid={!!errors.port}
-              oninput={fix("port")}
-            />
-          </label>
-        </div>
-        <FieldError message={errors.hostname} />
-        <FieldError message={errors.port} />
-      </div>
-      <label class="field">
-        <span class="section-label text-faint">Username{protocol === "telnet" ? " (optional)" : ""}</span>
-        <input
-          class="input"
-          bind:value={username}
-          placeholder={protocol === "telnet" ? "You log in at the device's prompt" : "deploy"}
-          spellcheck="false"
-          aria-invalid={!!errors.username}
-          oninput={fix("username")}
-        />
-        <FieldError message={errors.username} />
-      </label>
+<Drawer title={existing ? `Edit ${existing.label}` : "New host"} widthKey="host" onclose={() => (library.editing = null)}>
+  <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+  <form
+    id="host-form"
+    class="flex flex-col pt-1"
+    onsubmit={(e) => {
+      e.preventDefault();
+      void save(false);
+    }}
+    {onkeydown}
+    autocomplete="off"
+    novalidate
+    bind:this={form}
+  >
+    <div class="flex flex-col gap-3.5 pb-4"><BasicFields form={f} {existing} bind:notes /></div>
+    {#if f.protocol === "ssh"}
+      <EditorSection title="Route" says={says.route} open={isOpen("route")} onopenchange={(o) => setOpen("route", o)}>
+        <RouteFields form={f} {existing} />
+      </EditorSection>
+      <EditorSection title="Security" says={says.security} open={isOpen("security")} onopenchange={(o) => setOpen("security", o)}>
+        <SecurityFields form={f} {existing} />
+      </EditorSection>
     {/if}
-    {#if protocol === "telnet"}
-      <p class="warn text-xs" role="note" transition:expand>
-        Telnet isn't encrypted: anyone on the network path can read what you type, including passwords. Use it for lab
-        gear and devices that can't do SSH.
-      </p>
-    {/if}
-    <label class="field">
-      <span class="section-label text-faint">Label</span>
-      <input class="input" bind:value={label} placeholder={hostname || "prod-db"} aria-invalid={!!errors.label} oninput={fix("label")} />
-      <FieldError message={errors.label} />
-    </label>
-
-    {#if protocol === "ssh"}
-    <div class="field">
-      <span class="section-label text-faint">Authentication</span>
-      <Segmented
-        label="Authentication"
-        options={AUTHS}
-        value={auth}
-        onchange={(a) => {
-          auth = a;
-          errors.key = undefined;
-        }}
-      />
-    </div>
-
-    {#if auth === "password"}
-      <div class="field" in:appear={{ y: 4, duration: 180 }}>
-        <label class="field">
-          <span class="section-label text-faint">Password</span>
-          <PasswordInput
-            bind:value={password}
-            placeholder={existing?.hasPassword && !clearPassword ? "Saved (leave blank to keep)" : "Ask when connecting"}
-          />
-        </label>
-        {#if existing?.hasPassword}
-          <label class="check text-xs"><input type="checkbox" bind:checked={clearPassword} /> Forget saved password</label>
-        {/if}
-      </div>
-    {:else if auth === "key"}
-      <div class="field" in:appear={{ y: 4, duration: 180 }}>
-        <span class="section-label text-faint">Key</span>
-        {#if library.keys.length}
-          <select class="input" bind:value={keyId} aria-label="Key" aria-invalid={!!errors.key} onchange={fix("key")}>
-            {#each library.keys as k (k.id)}
-              <option value={k.id}>{k.label} ({k.algorithm})</option>
-            {/each}
-          </select>
-          <FieldError message={errors.key} />
-          <div class="flex flex-wrap gap-2">
-            <button type="button" class="btn-secondary" onclick={() => shell.openKeys("generate")}>New key</button>
-            <button type="button" class="btn-secondary" onclick={() => shell.openKeys("import")}>Import key</button>
-            <button type="button" class="btn-ghost" onclick={() => shell.openKeys("list")}>Manage keys</button>
-          </div>
-        {:else}
-          <div class="no-keys" data-invalid={!!errors.key}>
-            <p class="text-sm text-fg">No SSH keys in Hopr yet</p>
-            <p class="text-xs text-muted">
-              Generate a new key here, or import the private key you already use (for example ~/.ssh/id_ed25519).
-            </p>
-            <div class="flex flex-wrap gap-2">
-              <button type="button" class="btn-primary" onclick={() => shell.openKeys("generate")}>Generate key</button>
-              <button type="button" class="btn-secondary" onclick={() => shell.openKeys("import")}>Import key</button>
-            </div>
-          </div>
-          <FieldError message={errors.key} />
-        {/if}
-      </div>
-    {:else}
-      <p class="text-xs text-muted" in:appear={{ y: 4, duration: 180 }}>
-        Uses keys loaded in your SSH agent (the Windows OpenSSH agent or Pageant; SSH_AUTH_SOCK elsewhere).
-      </p>
-    {/if}
-
-    <div class="field">
-      <label class="field">
-        <span class="section-label text-faint">Connect through</span>
-        <select class="input" bind:value={jumpHostId}>
-          <option value="">Directly</option>
-          {#each jumpOptions as j (j.id)}
-            <option value={j.id}>{j.label} ({j.username}@{j.hostname})</option>
-          {/each}
-        </select>
-      </label>
-      <span class="text-xs text-faint">A saved host to jump through first (like ProxyJump).</span>
-    </div>
-    <label class="field">
-      <span class="section-label text-faint">ProxyCommand (optional)</span>
-      <input
-        class="input font-mono text-xs"
-        bind:value={proxyCommand}
-        placeholder="cloudflared access ssh --hostname %h"
-        spellcheck="false"
-        aria-label="ProxyCommand"
-        aria-invalid={!!errors.proxyCommand}
-        oninput={fix("proxyCommand")}
-      />
-      <FieldError message={errors.proxyCommand} />
-      <span class="text-xs text-faint">Runs locally; SSH goes over its input and output. %h host, %p port, %r user.</span>
-    </label>
-    <label class="check">
-      <input type="checkbox" bind:checked={agentForwarding} /> Forward my SSH agent to this host
-    </label>
-
-    <ProxyFields
-      bind:protocol={proxyProtocol}
-      bind:host={proxyHost}
-      bind:port={proxyPort}
-      bind:user={proxyUser}
-      bind:password={proxyPassword}
-      bind:forgetPassword={clearProxyPassword}
-      savedPassword={!!existing?.hasProxyPassword}
-      viaJump={!!jumpHostId}
-      {errors}
-      {fix}
-    />
-
-    <div class="field">
-      <label class="field">
-        <span class="section-label text-faint">TOTP seed (optional)</span>
-        <input
-          class="input font-mono"
-          bind:value={totp}
-          placeholder={existing?.hasTotp && !clearTotp ? "Saved (leave blank to keep)" : "Base32; fills verification codes"}
-          spellcheck="false"
-        />
-      </label>
-      {#if existing?.hasTotp}
-        <label class="check text-xs"><input type="checkbox" bind:checked={clearTotp} /> Forget TOTP seed</label>
-      {/if}
-    </div>
-    {/if}
-
-    <div class="field">
-      <span class="section-label text-faint">Environment</span>
-      <Segmented label="Environment" options={ENVS} value={environment} onchange={(e) => (environment = e)} />
-    </div>
-
-    <div class="field">
-      <label class="field">
-        <span class="section-label text-faint">Group</span>
-        <select class="input" bind:value={groupId}>
-          <option value="">No group</option>
-          {#each library.groups as g (g.id)}
-            <option value={g.id}>{g.name}</option>
-          {/each}
-          <option value="__new">New group…</option>
-        </select>
-      </label>
-      {#if groupId === "__new"}
-        <!-- svelte-ignore a11y_autofocus -->
-        <input
-          transition:expand
-          class="input"
-          bind:value={newGroup}
-          placeholder="Group name"
-          aria-label="New group name"
-          autofocus
-          aria-invalid={!!errors.newGroup}
-          oninput={fix("newGroup")}
-        />
-        <FieldError message={errors.newGroup} />
-      {/if}
-    </div>
-    <label class="field">
-      <span class="section-label text-faint">Tags</span>
-      <input class="input" bind:value={tags} placeholder="db, eu-west" spellcheck="false" />
-    </label>
-    <label class="field">
-      <span class="section-label text-faint">Notes</span>
-      <textarea class="input" bind:value={notes} rows="3" aria-invalid={!!errors.notes} oninput={fix("notes")}></textarea>
-      <FieldError message={errors.notes} />
-    </label>
-    <label class="check"><input type="checkbox" bind:checked={favorite} /> Pin to Favorites</label>
-
-    {#if hasErrors(errors)}
-      <p class="text-xs text-danger">Fix the highlighted {Object.values(errors).filter(Boolean).length === 1 ? "field" : "fields"} above.</p>
-    {:else if error}
-      <FieldError message={error} />
-    {/if}
-
-    <div class="flex flex-wrap items-center gap-2">
-      {#if existing}
-        <button type="button" class="btn-danger" onclick={remove}>Delete</button>
-      {/if}
-      <span class="flex-1"></span>
-      <button type="submit" class="btn-ghost" disabled={busy}>Save</button>
-      <button type="button" class="btn-primary" disabled={busy} onclick={() => save(true)}>Save & connect</button>
-    </div>
+    <EditorSection title="Look and notes" says={says.look} open={isOpen("look")} onopenchange={(o) => setOpen("look", o)}>
+      <LookFields form={f} />
+    </EditorSection>
+    <EditorSection title="Advanced" says={says.advanced} open={isOpen("advanced")} onopenchange={(o) => setOpen("advanced", o)}>
+      <AdvancedFields form={f} />
+    </EditorSection>
   </form>
+
+  {#snippet footer()}
+    {#if leaving}
+      <ConfirmBar label="Discard changes" confirmLabel="Discard" onconfirm={discard} oncancel={() => (leaving = null)}>
+        Leave without saving your changes?
+      </ConfirmBar>
+    {:else}
+      {#if test}
+        <p class="test" role="status" data-state={test.state === "done" && !test.result.signedIn ? "part" : test.state} transition:expand={{ duration: 160 }}>
+          {#if test.state === "running"}
+            <span class="spin"></span>Connecting…
+          {:else if test.state === "failed"}
+            <WarningCircle size={15} weight="fill" />{test.why}
+          {:else if test.result.signedIn}
+            <CheckCircle size={15} weight="fill" />{f.protocol === "ssh" ? "Signed in" : f.protocol === "telnet" ? "It answers" : "The port is there"} · {latency(test.result.ms)}
+          {:else}
+            <Info size={15} weight="fill" />It answers. {test.result.note}
+          {/if}
+        </p>
+      {/if}
+      {#if error}<p class="test" data-state="failed" role="alert"><WarningCircle size={15} weight="fill" />{error}</p>{/if}
+      <div class="flex items-center gap-2">
+        <button type="button" class="btn-ghost" disabled={busy || test?.state === "running"} onclick={runTest}>
+          <PlugsConnected size={14} />Test
+        </button>
+        <span class="flex-1"></span>
+        <button type="submit" form="host-form" class="btn-secondary" disabled={busy}>Save</button>
+        <button type="button" class="btn-primary" disabled={busy} title="Ctrl+Enter" onclick={() => save(true)}>Save and connect</button>
+      </div>
+    {/if}
+  {/snippet}
 </Drawer>
 
 <style>
-  .warn {
-    padding: 6px 8px;
-    color: var(--text);
-    background: color-mix(in oklab, var(--warning) 14%, transparent);
-    border-left: 2px solid var(--warning);
-    border-radius: var(--radius-sm);
-  }
-  .no-keys {
+  .test {
     display: flex;
-    flex-direction: column;
-    gap: 8px;
-    padding: 10px 12px;
-    background: var(--surface-1);
-    border: 1px dashed var(--border);
-    border-radius: var(--radius);
+    gap: 6px;
+    margin-bottom: 10px;
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--text-muted);
+    overflow-wrap: anywhere;
   }
-  .no-keys[data-invalid="true"] {
-    border-color: var(--danger);
-    border-style: solid;
+  .test :global(svg) {
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+  .test[data-state="done"] :global(svg) {
+    color: var(--success);
+  }
+  .test[data-state="part"] :global(svg) {
+    color: var(--warning);
+  }
+  .test[data-state="failed"] {
+    color: var(--danger);
+  }
+  .spin {
+    flex-shrink: 0;
+    width: 13px;
+    height: 13px;
+    margin: 2px 1px;
+    border: 1.5px solid var(--border-control);
+    border-top-color: var(--accent);
+    border-radius: 999px;
+    animation: test-spin 800ms linear infinite;
+  }
+  @keyframes test-spin {
+    to {
+      rotate: 1turn;
+    }
   }
 </style>

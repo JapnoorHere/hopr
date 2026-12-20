@@ -34,6 +34,8 @@ pub enum ErrorCode {
     Storage,
     /// A private key is encrypted and needs its passphrase.
     PassphraseRequired,
+    /// Nobody was there to answer: a new host key to check, or a login that isn't saved.
+    NeedsPerson,
     /// Anything not covered above.
     Internal,
 }

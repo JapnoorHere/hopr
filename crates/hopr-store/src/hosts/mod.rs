@@ -181,6 +181,7 @@ impl Store {
             favorite: false,
             environment: src.environment,
             notes: src.notes,
+            options: src.options,
             password: keep(creds.password),
             totp_seed: keep(creds.totp_seed),
         };
@@ -473,6 +474,7 @@ mod tests {
             favorite: false,
             environment: Environment::Prod,
             notes: String::new(),
+            options: Default::default(),
             password: SecretChange::Set {
                 value: "hunter2-secret".into(),
             },

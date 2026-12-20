@@ -30,6 +30,7 @@ pub(super) struct HostRow {
     favorite: bool,
     environment: String,
     notes: String,
+    options_json: Option<String>,
     last_connected_at: Option<String>,
     connect_count: i64,
     created_at: String,
@@ -41,7 +42,7 @@ pub(super) struct HostRow {
 
 pub(super) const HOST_SELECT: &str = "SELECT h.id, h.label, h.protocol, h.hostname, h.serial_json, h.proxy_command, h.port, h.username, h.group_id, h.auth, h.key_id,
         h.jump_host_id, h.agent_forwarding, h.proxy_protocol, h.proxy_host, h.proxy_port, h.proxy_username,
-        h.favorite, h.environment, h.notes, h.last_connected_at, h.connect_count, h.created_at, h.updated_at,
+        h.favorite, h.environment, h.notes, h.options_json, h.last_connected_at, h.connect_count, h.created_at, h.updated_at,
         (s.password_enc IS NOT NULL) AS has_password, (s.totp_seed_enc IS NOT NULL) AS has_totp,
         (s.proxy_password_enc IS NOT NULL) AS has_proxy_password
     FROM hosts h LEFT JOIN host_secrets s ON s.host_id = h.id
@@ -85,6 +86,11 @@ impl HostRow {
             favorite: self.favorite,
             environment: Environment::parse(&self.environment),
             notes: self.notes,
+            options: self
+                .options_json
+                .as_deref()
+                .and_then(|j| serde_json::from_str(j).ok())
+                .unwrap_or_default(),
             last_connected_at: self.last_connected_at,
             connect_count: u32::try_from(self.connect_count).unwrap_or(0),
             created_at: self.created_at,

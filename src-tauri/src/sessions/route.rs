@@ -4,12 +4,12 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use hopr_core::AppError;
-use hopr_core::model::{AuthKind, Host, Protocol, ProxyProtocol};
+use hopr_core::model::{AuthKind, Host, HostInput, Protocol, ProxyProtocol, SecretChange};
 use hopr_ssh::{
     ConnectParams, Credential, Hop, Proxy, ProxyKind, Reconnect, ReconnectFuture, SavePassword,
     SessionHooks, TrustedKey,
 };
-use hopr_store::TrustKey;
+use hopr_store::{HostCredentials, TrustKey};
 use secrecy::{ExposeSecret, SecretString};
 
 use crate::state::AppState;
@@ -133,17 +133,13 @@ impl SshPlan {
 }
 
 /// One saved host as a hop: its credentials from the vault, trusted keys, and where a
-/// typed password gets remembered. `password` (typed for this one attempt) is tried first.
+/// typed password gets remembered.
 pub(super) async fn host_hop(
     state: &Arc<AppState>,
     vault: &Arc<hopr_vault::UnlockedVault>,
     h: &Host,
-    password: Option<SecretString>,
+    creds: HostCredentials,
 ) -> Result<Hop, AppError> {
-    let mut creds = state.store.host_credentials(vault, &h.id).await?;
-    if password.is_some() {
-        creds.password = password;
-    }
     let credentials = match h.auth {
         AuthKind::Password => password_credentials(creds.password, creds.totp_seed),
         AuthKind::Key | AuthKind::Agent => {
@@ -172,7 +168,7 @@ pub(super) async fn host_hop(
                 c.push(Credential::Key(key));
                 c
             } else {
-                vec![Credential::Agent]
+                vec![Credential::Agent(h.options.agent_path.clone())]
             };
             if creds.totp_seed.is_some() {
                 // Key/agent + OTP setups answer the second factor via keyboard-interactive.
@@ -216,6 +212,8 @@ pub(super) async fn host_hop(
 pub(crate) struct HostRoute {
     pub hops: Vec<Hop>,
     pub agent_forwarding: bool,
+    pub agent_path: Option<String>,
+    pub keep_alive: Option<Duration>,
     pub proxy: Option<Proxy>,
     /// Labels, outermost first (for audit detail).
     pub trail: Vec<String>,
@@ -244,40 +242,117 @@ pub(crate) async fn host_route(
     let last = chain.len().saturating_sub(1);
     let mut hops = Vec::with_capacity(chain.len());
     let mut target_password = target_password;
+    let mut proxy = None;
     for (i, h) in chain.iter().enumerate() {
-        let pw = if i == last {
-            target_password.take()
-        } else {
-            None
-        };
-        hops.push(host_hop(state, &vault, h, pw).await?);
+        let mut creds = state.store.host_credentials(&vault, &h.id).await?;
+        if i == last && target_password.is_some() {
+            creds.password = target_password.take();
+        }
+        if i == 0 {
+            proxy = proxy_of(h, creds.proxy_password.take());
+        }
+        hops.push(host_hop(state, &vault, h, creds).await?);
     }
-    let proxy = match chain.first() {
-        Some(first) => match &first.proxy {
-            Some(p) => {
-                let creds = state.store.host_credentials(&vault, &first.id).await?;
-                Some(Proxy {
-                    kind: match p.protocol {
-                        ProxyProtocol::Socks5 => ProxyKind::Socks5,
-                        ProxyProtocol::Http => ProxyKind::Http,
-                    },
-                    host: p.host.clone(),
-                    port: p.port,
-                    username: p.username.clone(),
-                    password: creds.proxy_password,
-                })
-            }
-            None => None,
+    Ok(route_of(&chain, hops, proxy))
+}
+
+fn proxy_of(h: &Host, password: Option<SecretString>) -> Option<Proxy> {
+    h.proxy.as_ref().map(|p| Proxy {
+        kind: match p.protocol {
+            ProxyProtocol::Socks5 => ProxyKind::Socks5,
+            ProxyProtocol::Http => ProxyKind::Http,
         },
-        None => None,
-    };
-    Ok(HostRoute {
+        host: p.host.clone(),
+        port: p.port,
+        username: p.username.clone(),
+        password,
+    })
+}
+
+fn route_of(chain: &[Host], hops: Vec<Hop>, proxy: Option<Proxy>) -> HostRoute {
+    let options = chain.last().map(|h| h.options.clone()).unwrap_or_default();
+    HostRoute {
         hops,
         agent_forwarding: chain.last().is_some_and(|h| h.agent_forwarding),
+        agent_path: options.agent_path,
+        keep_alive: match options.keep_alive_secs {
+            None => Some(hopr_ssh::KEEP_ALIVE),
+            Some(0) => None,
+            Some(s) => Some(Duration::from_secs(s.into())),
+        },
         proxy,
         trail: chain.iter().map(|h| h.label.clone()).collect(),
         proxy_command: chain.first().and_then(|h| h.proxy_command.clone()),
-    })
+    }
+}
+
+impl HostRoute {
+    /// Parameters for a connection nobody is watching: no agent forwarding, no reconnect.
+    pub(crate) fn quiet(self, hooks: SessionHooks) -> ConnectParams {
+        ConnectParams {
+            hops: self.hops,
+            agent_forwarding: false,
+            agent_path: self.agent_path,
+            keep_alive: self.keep_alive,
+            proxy: self.proxy,
+            proxy_command: self.proxy_command,
+            cols: 80,
+            rows: 24,
+            connect_timeout: Duration::from_secs(20),
+            hooks,
+            reconnect: None,
+        }
+    }
+}
+
+/// The route a host being edited would have, with what is typed in the form and, for secrets
+/// left as they are, what is saved. `id` is the saved host, if there is one.
+pub(crate) async fn draft_route(
+    state: &Arc<AppState>,
+    id: Option<&str>,
+    input: &HostInput,
+) -> Result<HostRoute, AppError> {
+    let vault = state.vault()?;
+    let mut chain = match &input.jump_host_id {
+        Some(jump) => state.store.jump_chain(jump).await?,
+        None => Vec::new(),
+    };
+    let mut hops = Vec::with_capacity(chain.len() + 1);
+    let mut proxy = None;
+    for (i, h) in chain.iter().enumerate() {
+        let mut creds = state.store.host_credentials(&vault, &h.id).await?;
+        if i == 0 {
+            proxy = proxy_of(h, creds.proxy_password.take());
+        }
+        hops.push(host_hop(state, &vault, h, creds).await?);
+    }
+    let saved = match id {
+        Some(id) => Some(state.store.host_credentials(&vault, id).await?),
+        None => None,
+    };
+    let (password, totp_seed, proxy_password) = saved
+        .map(|c| (c.password, c.totp_seed, c.proxy_password))
+        .unwrap_or_default();
+    let typed = |change: &SecretChange, saved: Option<SecretString>| match change {
+        SecretChange::Keep => saved,
+        SecretChange::Clear => None,
+        SecretChange::Set { value } => Some(SecretString::from(value.clone())),
+    };
+    let host = input.draft(id.unwrap_or_default());
+    if chain.is_empty() {
+        proxy = proxy_of(&host, typed(&input.proxy_password, proxy_password));
+    }
+    let creds = HostCredentials {
+        password: typed(&input.password, password),
+        totp_seed: typed(&input.totp_seed, totp_seed),
+        proxy_password: None,
+    };
+    let mut hop = host_hop(state, &vault, &host, creds).await?;
+    // Nothing is asked in a test, so there is no typed password to save.
+    hop.on_save_password = None;
+    hops.push(hop);
+    chain.push(host);
+    Ok(route_of(&chain, hops, proxy))
 }
 
 /// Parameters for a headless connection to a saved host (exec, tunnels, run on group):
@@ -288,17 +363,7 @@ pub(crate) async fn quiet_params(
     hooks: SessionHooks,
 ) -> Result<ConnectParams, AppError> {
     let route = host_route(state, host_id, None).await?;
-    Ok(ConnectParams {
-        hops: route.hops,
-        agent_forwarding: false,
-        proxy: route.proxy,
-        proxy_command: route.proxy_command,
-        cols: 80,
-        rows: 24,
-        connect_timeout: Duration::from_secs(20),
-        hooks,
-        reconnect: None,
-    })
+    Ok(route.quiet(hooks))
 }
 
 /// Build connection parameters for a plan. `quick_password` is only used for the first
@@ -320,7 +385,8 @@ pub(super) fn build_params(
             on_trust: Some(trust_hook(state, target.clone())),
             ..SessionHooks::default()
         };
-        let (mut hops, agent_forwarding, proxy, proxy_command) = match plan {
+        let (mut hops, agent_forwarding, agent_path, keep_alive, proxy, proxy_command) = match plan
+        {
             SshPlan::Host { host_id } => {
                 let route = host_route(state, host_id, None).await?;
                 let store = state.store.clone();
@@ -341,6 +407,8 @@ pub(super) fn build_params(
                 (
                     route.hops,
                     route.agent_forwarding,
+                    route.agent_path,
+                    route.keep_alive,
                     route.proxy,
                     route.proxy_command,
                 )
@@ -363,7 +431,14 @@ pub(super) fn build_params(
                 hooks.on_ready = Some(Arc::new(move || {
                     target.record(&app_state, "session.connect", "Quick connect");
                 }));
-                (vec![hop], false, None, None)
+                (
+                    vec![hop],
+                    false,
+                    None,
+                    Some(hopr_ssh::KEEP_ALIVE),
+                    None,
+                    None,
+                )
             }
         };
         // Someone is watching this connection: a known password that is refused is asked for
@@ -389,6 +464,8 @@ pub(super) fn build_params(
         Ok(ConnectParams {
             hops,
             agent_forwarding,
+            agent_path,
+            keep_alive,
             proxy,
             proxy_command,
             cols,

@@ -150,11 +150,11 @@ pub async fn connect_quiet(params: &ConnectParams) -> Result<Connection, AppErro
                 error
             }
             (_, Ok((Some(host), _))) => AppError::new(
-                ErrorCode::HostKeyMismatch,
+                ErrorCode::NeedsPerson,
                 format!("Hopr hasn't verified the host key of {host} yet. Connect to it once, then try again."),
             ),
             (_, Ok((None, true))) => AppError::new(
-                ErrorCode::AuthFailed,
+                ErrorCode::NeedsPerson,
                 "The server asked for a login Hopr has no saved answer for. Save the password or use a key, then try again.",
             ),
             (SessionState::Failed { error }, _) => error,

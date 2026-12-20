@@ -25,6 +25,7 @@ function host(id: string, jumpHostId: string | null = null): Host {
     favorite: false,
     environment: "none",
     notes: "",
+    options: {},
     lastConnectedAt: null,
     connectCount: 0,
     createdAt: "",

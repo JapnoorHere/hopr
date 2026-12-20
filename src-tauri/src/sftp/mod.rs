@@ -4,7 +4,6 @@
 
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
 
 use hopr_core::AppError;
 use hopr_sftp::Sftp;
@@ -98,17 +97,7 @@ async fn close_session(app: &AppHandle, host_id: &str) {
 
 async fn params_for(state: &Arc<AppState>, host_id: &str) -> Result<ConnectParams, AppError> {
     let route = sessions::host_route(state, host_id, None).await?;
-    Ok(ConnectParams {
-        hops: route.hops,
-        agent_forwarding: false,
-        proxy: route.proxy,
-        proxy_command: route.proxy_command,
-        cols: 80,
-        rows: 24,
-        connect_timeout: Duration::from_secs(20),
-        hooks: hopr_ssh::SessionHooks::default(),
-        reconnect: None,
-    })
+    Ok(route.quiet(hopr_ssh::SessionHooks::default()))
 }
 
 /// The SFTP session for a host, opening (or reopening a dropped) one as needed.

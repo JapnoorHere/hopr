@@ -13,7 +13,11 @@ const state = $derived(ping?.status ?? (library.checking ? "checking" : "unknown
 const title = $derived(state === "checking" ? "Checking…" : reachTitle(host, ping));
 </script>
 
-<span class="status" data-reach={state} {title} aria-label={title} role="img"></span>
+<span class="status" data-reach={state} {title} aria-label={title} role="img">
+  {#if state === "reachable" || state === "unreachable"}
+    <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r={state === "reachable" ? 4 : 3.4} /></svg>
+  {/if}
+</span>
 
 <style>
   .status {
@@ -23,27 +27,27 @@ const title = $derived(state === "checking" ? "Checking…" : reachTitle(host, p
     width: 14px;
     height: 14px;
   }
-  .status::before {
-    content: "";
-    width: 8px;
-    height: 8px;
-    border-radius: 999px;
+  .status[data-reach="reachable"] circle {
+    fill: var(--success);
   }
-  .status[data-reach="reachable"]::before {
-    background: var(--success);
-  }
-  .status[data-reach="unreachable"]::before {
-    border: 1.5px solid var(--danger);
+  .status[data-reach="unreachable"] circle {
+    fill: none;
+    stroke: var(--danger);
+    stroke-width: 1.5;
   }
   .status[data-reach="checking"]::before {
+    content: "";
     width: 10px;
     height: 10px;
     border: 1.5px solid var(--border-control);
     border-top-color: var(--accent);
+    border-radius: 999px;
     animation: status-spin 800ms linear infinite;
   }
   .status[data-reach="unknown"]::before,
   .status[data-reach="skipped"]::before {
+    content: "";
+    width: 8px;
     height: 2px;
     background: var(--text-faint);
   }
