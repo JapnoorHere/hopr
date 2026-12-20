@@ -6,6 +6,8 @@ pub mod import;
 pub mod keys;
 pub mod system;
 
+pub(crate) use import::home_dir;
+
 use std::sync::Arc;
 
 use hopr_core::AppError;
@@ -36,6 +38,12 @@ pub struct Library {
 pub struct ImportSummary {
     /// Hosts created.
     pub hosts: u32,
+    /// Their ids, for Undo.
+    pub created: Vec<String>,
+    /// Groups made for them, for Undo.
+    pub groups: Vec<String>,
+    /// Saved hosts that were updated instead.
+    pub replaced: u32,
     /// Keys stored.
     pub keys: u32,
     /// Trusted host keys added.

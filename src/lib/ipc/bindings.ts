@@ -135,19 +135,17 @@ export const commands = {
 	shellsList: () => typedError<ShellProfile[], AppError>(__TAURI_INVOKE("shells_list")),
 	/**  Serial ports on this machine, for a serial host's port field. */
 	serialPorts: () => typedError<string[], AppError>(__TAURI_INVOKE("serial_ports")),
-	/**  Preview hosts from `~/.ssh/config`. */
-	importSshConfigPreview: () => typedError<ConfigImport, AppError>(__TAURI_INVOKE("import_ssh_config_preview")),
-	/**  Import the selected `~/.ssh/config` hosts, storing readable identity files as keys. */
-	importSshConfigApply: (aliases: string[]) => typedError<ImportSummary, AppError>(__TAURI_INVOKE("import_ssh_config_apply", { aliases })),
 	/**  Trust every key in `~/.ssh/known_hosts`. */
 	importKnownHosts: () => typedError<ImportSummary, AppError>(__TAURI_INVOKE("import_known_hosts")),
-	/**  What an export (or PuTTY's registry, with no `path`) holds. */
-	importForeignPreview: (source: ForeignSource, path: string | null) => typedError<ForeignImport, AppError>(__TAURI_INVOKE("import_foreign_preview", { source, path })),
+	/**  Look in the usual places of each app. Apps without sessions here are left out. */
+	importFound: () => typedError<FoundSource[], AppError>(__TAURI_INVOKE("import_found")),
+	/**  What an export (or this computer, with no `path`) holds. */
+	importPreview: (source: ForeignSource, path: string | null) => typedError<ImportPreview, AppError>(__TAURI_INVOKE("import_preview", { source, path })),
 	/**
-	 *  Create the chosen sessions (by label) as hosts. Folders become groups; readable
-	 *  OpenSSH key files are stored as keys; passwords are never imported.
+	 *  Create (or update) the chosen sessions as hosts. Folders become groups; readable key files
+	 *  are stored as keys; passwords are never imported.
 	 */
-	importForeignApply: (source: ForeignSource, path: string | null, labels: string[]) => typedError<ImportSummary, AppError>(__TAURI_INVOKE("import_foreign_apply", { source, path, labels })),
+	importApply: (source: ForeignSource, path: string | null, picks: ImportPick[]) => typedError<ImportSummary, AppError>(__TAURI_INVOKE("import_apply", { source, path, picks })),
 	/**
 	 *  Open a session. Returns its id at once; progress arrives as `SessionStateEvent`s
 	 *  and output on `output`.
@@ -632,14 +630,6 @@ export type CommandRecord = {
 	durationMs: number | null,
 };
 
-/**  Result of parsing a config file tree. */
-export type ConfigImport = {
-	/**  Concrete hosts (wildcard patterns are applied as defaults, not imported). */
-	hosts: ImportedHost[],
-	/**  Things skipped and why. */
-	warnings: string[],
-};
-
 /**  What to do when a transfer's target already exists. */
 export type ConflictPolicy = 
 /**  Queue nothing and report the clashes, so the user can choose. */
@@ -811,22 +801,18 @@ export type ForeignHost = {
 	group: string | null,
 	/**  Serial line settings. */
 	serial: SerialConfig | null,
-	/**  Private key file the session used, if any. */
-	keyFile: string | null,
+	/**  Private key files the session used, first choice first. */
+	keyFiles: string[],
 	/**  Local proxy command, translated to `%h`/`%p`/`%r`. */
 	proxyCommand: string | null,
-};
-
-/**  What a file held. */
-export type ForeignImport = {
-	/**  Sessions that can be imported. */
-	hosts: ForeignHost[],
-	/**  What was skipped and why. */
-	warnings: string[],
+	/**  `ProxyJump`, as written (OpenSSH only). */
+	proxyJump: string | null,
 };
 
 /**  Where sessions come from. */
 export type ForeignSource = 
+/**  `~/.ssh/config`. */
+"openssh" | 
 /**  PuTTY (KiTTY uses the same format). */
 "putty" | 
 /**  MobaXterm. */
@@ -835,6 +821,14 @@ export type ForeignSource =
 "securecrt" | 
 /**  A CSV file (Termius export, spreadsheets). */
 "csv";
+
+/**  Sessions another app has on this computer. */
+export type FoundSource = {
+	/**  Which app. */
+	source: ForeignSource,
+	/**  How many sessions can be imported. */
+	count: number,
+};
 
 /**  A host group (folder). */
 export type Group = {
@@ -1066,34 +1060,55 @@ export type HostTest = {
 	note: string | null,
 };
 
+/**  What to do with one session. */
+export type ImportAction = 
+/**  Add it (also next to one just like it). */
+"add" | 
+/**  Update the saved host it is the same as: name, group, key and route. */
+"replace";
+
+/**  A session chosen in the review table. */
+export type ImportPick = {
+	/**  Position in `ImportPreview::rows`. */
+	index: number,
+	/**  Its name there, to notice when the source changed in between. */
+	label: string,
+	/**  Add or replace. */
+	action: ImportAction,
+};
+
+/**  What a source holds. */
+export type ImportPreview = {
+	/**  Sessions that can be imported, in the order `ImportPick::index` counts them. */
+	rows: ImportRow[],
+	/**  What was skipped and why. */
+	warnings: string[],
+};
+
+/**  One session, as the review table shows it. */
+export type ImportRow = {
+	/**  The session. Its user is filled in: ssh logs in as you when none is set. */
+	host: ForeignHost,
+	/**  The saved host it is the same as, if any. */
+	existing: string | null,
+};
+
 /**  Outcome of an import. */
 export type ImportSummary = {
 	/**  Hosts created. */
 	hosts: number,
+	/**  Their ids, for Undo. */
+	created: string[],
+	/**  Groups made for them, for Undo. */
+	groups: string[],
+	/**  Saved hosts that were updated instead. */
+	replaced: number,
 	/**  Keys stored. */
 	keys: number,
 	/**  Trusted host keys added. */
 	knownHosts: number,
 	/**  What was skipped and why. */
 	warnings: string[],
-};
-
-/**  One host parsed from an OpenSSH client config. */
-export type ImportedHost = {
-	/**  The `Host` alias (becomes the label). */
-	alias: string,
-	/**  `HostName`, or the alias when absent. */
-	hostname: string,
-	/**  `Port` (default 22). */
-	port: number,
-	/**  `User`, if set. */
-	user: string | null,
-	/**  `IdentityFile` paths, `~` expanded. */
-	identityFiles: string[],
-	/**  `ProxyJump`, kept for display (jump chains arrive in Phase 3). */
-	proxyJump: string | null,
-	/**  `ProxyCommand` (the whole command line; `none` means no command). */
-	proxyCommand: string | null,
 };
 
 /**  Algorithms offered by "Generate key" (HOPR_PLAN §9.14). */

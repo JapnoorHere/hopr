@@ -21,6 +21,8 @@ use specta::Type;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
 #[serde(rename_all = "snake_case")]
 pub enum ForeignSource {
+    /// `~/.ssh/config`.
+    Openssh,
     /// PuTTY (KiTTY uses the same format).
     Putty,
     /// MobaXterm.
@@ -35,6 +37,7 @@ impl ForeignSource {
     /// Tag added to imported hosts.
     pub fn tag(self) -> &'static str {
         match self {
+            Self::Openssh => "openssh",
             Self::Putty => "putty",
             Self::Mobaxterm => "mobaxterm",
             Self::Securecrt => "securecrt",
@@ -61,10 +64,12 @@ pub struct ForeignHost {
     pub group: Option<String>,
     /// Serial line settings.
     pub serial: Option<SerialConfig>,
-    /// Private key file the session used, if any.
-    pub key_file: Option<String>,
+    /// Private key files the session used, first choice first.
+    pub key_files: Vec<String>,
     /// Local proxy command, translated to `%h`/`%p`/`%r`.
     pub proxy_command: Option<String>,
+    /// `ProxyJump`, as written (OpenSSH only).
+    pub proxy_jump: Option<String>,
 }
 
 /// What a file held.
@@ -75,6 +80,29 @@ pub struct ForeignImport {
     pub hosts: Vec<ForeignHost>,
     /// What was skipped and why.
     pub warnings: Vec<String>,
+}
+
+/// The hosts of an OpenSSH config, in the shape the other sources use.
+pub fn from_openssh(config: crate::ConfigImport) -> ForeignImport {
+    ForeignImport {
+        hosts: config
+            .hosts
+            .into_iter()
+            .map(|h| ForeignHost {
+                label: h.alias,
+                protocol: Protocol::Ssh,
+                hostname: h.hostname,
+                port: h.port,
+                username: h.user.unwrap_or_default(),
+                group: None,
+                serial: None,
+                key_files: h.identity_files,
+                proxy_command: h.proxy_command,
+                proxy_jump: h.proxy_jump,
+            })
+            .collect(),
+        warnings: config.warnings,
+    }
 }
 
 /// Text from a file that may be UTF-16 (regedit exports) or UTF-8 with a BOM.
@@ -188,7 +216,7 @@ mod tests {
             (prod.hostname.as_str(), prod.port, prod.username.as_str()),
             ("10.0.0.4", 2082, "deploy")
         );
-        assert_eq!(prod.key_file.as_deref(), Some("C:\\keys\\prod.ppk"));
+        assert_eq!(prod.key_files, ["C:\\keys\\prod.ppk"]);
         assert_eq!(prod.proxy_command.as_deref(), Some("plink jump -nc %h:%p"));
         let sw = &got.hosts[1];
         assert_eq!(
@@ -258,7 +286,7 @@ mod tests {
             ("10.2.0.4", 22, "ops")
         );
         assert_eq!(h.group.as_deref(), Some("Prod"));
-        assert_eq!(h.key_file.as_deref(), Some("C:\\k\\id_ed25519"));
+        assert_eq!(h.key_files, ["C:\\k\\id_ed25519"]);
         let serial = "S:\"Protocol Name\"=Serial\nS:\"Com Port\"=COM4\nD:\"Baud Rate\"=00002580\n\
                       D:\"Data Bits\"=00000008\nD:\"Parity\"=00000000\nD:\"Stop Bits\"=00000000\n\
                       D:\"CTS Flow\"=00000001\n";

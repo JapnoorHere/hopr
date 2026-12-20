@@ -433,7 +433,7 @@ await evaluate(`__hopr.ping([${JSON.stringify(hostA.id)}, ${JSON.stringify(close
 const reachA = await evaluate(`__hopr.reach(${JSON.stringify(hostA.id)})`);
 const reachClosed = await evaluate(`__hopr.reach(${JSON.stringify(closed.id)})`);
 const dot = await evaluate(
-  `document.querySelector('[data-host-id="${hostA.id}"] .dot')?.dataset.reach`,
+  `document.querySelector('[data-host-id="${hostA.id}"] [data-reach]')?.dataset.reach`,
 );
 check(
   "ping marks reachable and unreachable hosts",
@@ -1425,11 +1425,14 @@ for (const [source, path, labels] of [
   ["mobaxterm", mobaFile, [`moba-${stamp}`]],
   ["csv", csvFile, [`csv, ${stamp}`]],
 ]) {
-  const preview = await invoke("import_foreign_preview", { source, path });
-  const applied = await invoke("import_foreign_apply", { source, path, labels });
+  const preview = await invoke("import_preview", { source, path });
+  const picks = (preview.v?.rows ?? [])
+    .map((r, index) => ({ index, label: r.host.label, action: "add" }))
+    .filter((p) => labels.includes(p.label));
+  const applied = await invoke("import_apply", { source, path, picks });
   imports.push({
     source,
-    found: preview.v?.hosts?.length ?? -1,
+    found: preview.v?.rows?.length ?? -1,
     warnings: preview.v?.warnings ?? [],
     created: applied.v?.hosts ?? -1,
   });

@@ -22,7 +22,7 @@ import ThemeScope from "$features/settings/ThemeScope.svelte";
 import { appearance } from "$lib/design/appearance.svelte";
 import { builtIn, PROFILE_COLORS, type ThemeId, themeStyle } from "$lib/design/themes";
 import HoprMark from "$lib/icons/HoprMark.svelte";
-import { commands, inTauri, type Profile } from "$lib/ipc";
+import { commands, type ImportRow, inTauri, type Profile } from "$lib/ipc";
 import { appear } from "$lib/motion";
 import { readText, writeText } from "$lib/storage";
 import ColorSwatches from "$lib/ui/ColorSwatches.svelte";
@@ -158,7 +158,7 @@ async function copyKey() {
 }
 
 // ── Hosts ─────────────────────────────────────────────────────────────────────────
-let found = $state<string[] | null>(null);
+let found = $state<ImportRow[] | null>(null);
 let importing = $state(false);
 let imported = $state<number | null>(null);
 
@@ -168,16 +168,22 @@ $effect(() => {
     found = [];
     return;
   }
-  void commands.importSshConfigPreview().then((r) => {
+  void commands.importPreview("openssh", null).then((r) => {
     const res = wrap(r);
-    found = res.ok ? res.data.hosts.map((h) => h.alias) : [];
+    found = res.ok ? res.data.rows : [];
   });
 });
 
 async function importAll() {
   if (!found?.length) return;
   importing = true;
-  const res = wrap(await commands.importSshConfigApply(found));
+  const res = wrap(
+    await commands.importApply(
+      "openssh",
+      null,
+      found.map((x, index) => ({ index, label: x.host.label, action: "add" })),
+    ),
+  );
   importing = false;
   if (!res.ok) {
     toast.error(res.error.message);
@@ -348,7 +354,7 @@ const nextLabel = $derived(
               <div class="ok"><Check size={18} /> Imported {imported} host{imported === 1 ? "" : "s"}.</div>
             {:else if found.length}
               <div class="found">
-                {#each found.slice(0, 8) as a (a)}<span class="chip">{a}</span>{/each}
+                {#each found.slice(0, 8) as a (a.host.label)}<span class="chip">{a.host.label}</span>{/each}
                 {#if found.length > 8}<span class="chip more">+{found.length - 8} more</span>{/if}
               </div>
               <button type="button" class="btn-primary self-start" disabled={importing} onclick={importAll}>

@@ -102,8 +102,9 @@ pub fn parse_csv(text: &str) -> ForeignImport {
             hostname,
             group: Some(cell(group_c)).filter(|g| !g.is_empty()),
             serial: None,
-            key_file: None,
+            key_files: Vec::new(),
             proxy_command: None,
+            proxy_jump: None,
         });
     }
     out

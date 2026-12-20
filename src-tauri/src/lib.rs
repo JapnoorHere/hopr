@@ -5,9 +5,9 @@ mod clipboard;
 mod commands;
 mod device;
 mod fonts;
-mod foreign;
 mod grouprun;
 mod history;
+mod imports;
 mod launch;
 mod library;
 mod platform;
@@ -88,11 +88,10 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             library::keys::known_host_delete,
             library::system::shells_list,
             library::system::serial_ports,
-            library::import::import_ssh_config_preview,
-            library::import::import_ssh_config_apply,
             library::import::import_known_hosts,
-            foreign::import_foreign_preview,
-            foreign::import_foreign_apply,
+            imports::import_found,
+            imports::import_preview,
+            imports::import_apply,
             sessions::commands::session_open,
             sessions::commands::session_write,
             fonts::fonts_list,

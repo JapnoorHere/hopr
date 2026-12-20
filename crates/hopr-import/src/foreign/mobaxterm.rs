@@ -68,8 +68,9 @@ pub fn parse_mobaxterm(text: &str) -> ForeignImport {
                 .unwrap_or_default(),
             group: folder.clone(),
             serial: None,
-            key_file: None,
+            key_files: Vec::new(),
             proxy_command: None,
+            proxy_jump: None,
         });
     }
     if skipped > 0 {

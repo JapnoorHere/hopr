@@ -129,7 +129,7 @@ pub async fn key_deploy(
     })
 }
 
-pub(super) fn new_key(label: String, k: hopr_ssh::keys::ParsedKey) -> NewKey {
+pub(crate) fn new_key(label: String, k: hopr_ssh::keys::ParsedKey) -> NewKey {
     NewKey {
         label,
         algorithm: k.algorithm,

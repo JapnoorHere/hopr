@@ -49,10 +49,13 @@ pub fn parse_securecrt_session(
         username: get("Username").unwrap_or_default(),
         group: group.map(str::to_owned),
         serial: None,
-        key_file: get("Identity Filename V2")
+        key_files: get("Identity Filename V2")
             .map(|f| strip_key_format(&f).to_owned())
-            .filter(|f| !f.is_empty()),
+            .filter(|f| !f.is_empty())
+            .into_iter()
+            .collect(),
         proxy_command: None,
+        proxy_jump: None,
     };
     let port16 = |k: &str, dflt: u16| {
         d.get(k)

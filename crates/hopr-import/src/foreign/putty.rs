@@ -116,8 +116,9 @@ pub fn from_putty(sessions: PuttySessions) -> ForeignImport {
                 username: String::new(),
                 group: None,
                 serial: Some(serial),
-                key_file: None,
+                key_files: Vec::new(),
                 proxy_command: None,
+                proxy_jump: None,
             });
             continue;
         }
@@ -149,8 +150,9 @@ pub fn from_putty(sessions: PuttySessions) -> ForeignImport {
             username: s("UserName").or(user_in_host).unwrap_or_default(),
             group: None,
             serial: None,
-            key_file: s("PublicKeyFile"),
+            key_files: s("PublicKeyFile").into_iter().collect(),
             proxy_command,
+            proxy_jump: None,
         });
     }
     out

@@ -13,7 +13,7 @@ import HostDetails from "$features/hosts/HostDetails.svelte";
 import HostEditor from "$features/hosts/HostEditor.svelte";
 import HostsView from "$features/hosts/HostsView.svelte";
 import { hostlist } from "$features/hosts/hostlist.svelte";
-import ImportDrawer from "$features/hosts/ImportDrawer.svelte";
+import ImportDialog from "$features/hosts/ImportDialog.svelte";
 import { library } from "$features/hosts/library.svelte";
 import DeployKeyDrawer from "$features/keys/DeployKeyDrawer.svelte";
 import KeysDrawer from "$features/keys/KeysDrawer.svelte";
@@ -379,7 +379,7 @@ function onkeydown(e: KeyboardEvent) {
   {:else if shell.drawer === "keys"}
     <KeysDrawer />
   {:else if shell.drawer === "import"}
-    <ImportDrawer />
+    <ImportDialog />
   {:else if shell.drawer === "files"}
     <FilesDrawer />
   {:else if shell.drawer === "audit"}
