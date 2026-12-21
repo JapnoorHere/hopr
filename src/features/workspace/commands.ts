@@ -93,7 +93,7 @@ export function registerAppCommands(): () => void {
     },
     {
       id: "import",
-      title: "Import from OpenSSH",
+      title: "Import hosts",
       group: "General",
       run: () => shell.toggle("import"),
     },
