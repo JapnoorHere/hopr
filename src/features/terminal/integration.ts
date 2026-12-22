@@ -4,14 +4,11 @@
  * read back from typing when the shell sends no marks.
  */
 import type { IMarker, Terminal } from "@xterm/xterm";
-import { readLines } from "./buffer";
+import { CommandBlocks, type Entry } from "./blocks";
 import type { Rows } from "./fast-search";
-import { prefs } from "./prefs.svelte";
 import { CommandTracker, type Mark, parse133, parse633, parseOsc7, parseOsc9 } from "./shellint";
 import type { TerminalSession } from "./terminal-session.svelte";
 
-/** Prompt marks kept for jumping (older ones are dropped with their scrollback anyway). */
-const MAX_PROMPTS = 500;
 const encoder = new TextEncoder();
 
 export interface ShellIntegration {
@@ -32,9 +29,9 @@ export function attachShellIntegration(
 ): ShellIntegration {
   // Shell integration (OSC 133/633/7): commands with exit codes, cwd, prompt marks.
   type Spot = { marker: IMarker; col: number };
-  const prompts: IMarker[] = [];
   let inputAt: Spot | null = null;
-  let promptAt: IMarker | null = null;
+  /** The prompt being typed at, or whose command runs. */
+  let current: Entry | null = null;
   /** Where the running command's output starts (OSC 133;C). */
   let outAt: IMarker | null = null;
   const spot = (): Spot | null => {
@@ -55,102 +52,12 @@ export function attachShellIntegration(
     }
     return out.trim();
   };
-  const addPrompt = (m: IMarker) => {
-    prompts.push(m);
-    if (prompts.length > MAX_PROMPTS) prompts.shift()?.dispose();
-    // Command blocks: a hairline above every prompt after the first.
-    if (prompts.length > 1 && prefs.current.blocks !== "off") {
-      const sep = t.registerDecoration({ marker: m, x: 0, width: t.cols, layer: "bottom" });
-      sep?.onRender((el) => {
-        el.classList.add("hopr-sep");
-        // As wide as the terminal is now, not as it was when the line was added.
-        el.style.width = "100%";
-      });
-    }
-  };
-
-  // Command blocks (terminal revamp T4): each finished command, with where its output is.
-  type Block = {
-    prompt: IMarker;
-    out: IMarker | null;
-    end: IMarker | null;
-    /** The output ended with a line break, so the end's line belongs to the next prompt. */
-    endsAtStart: boolean;
-    command: string;
-    exit: number | null;
-    durationMs: number;
-  };
-  const blocks: Block[] = [];
-  const blockOutput = (b: Block): string =>
-    !b.out || b.out.isDisposed || !b.end || b.end.isDisposed
-      ? ""
-      : readLines(t, b.out.line, b.end.line - (b.endsAtStart ? 1 : 0));
-  const took = (ms: number) =>
-    ms >= 60_000 ? `${Math.round(ms / 60_000)}m` : `${(ms / 1000).toFixed(1)}s`;
-  const addBlock = (b: Block) => {
-    blocks.push(b);
-    session.lastOutput = () => blockOutput(b);
-    if (blocks.length > MAX_PROMPTS) blocks.shift();
-    if (prefs.current.blocks !== "full" || b.prompt.isDisposed) return;
-    const time = b.durationMs >= 1000 ? ` ${took(b.durationMs)}` : "";
-    const label =
-      b.exit === null ? `done${time}` : b.exit === 0 ? `✓${time}` : `exit ${b.exit}${time}`;
-    const width = label.length + 2;
-    const chip = t.registerDecoration({
-      marker: b.prompt,
-      x: Math.max(0, t.cols - width - 1),
-      width,
-      layer: "top",
-    });
-    chip?.onRender((el) => {
-      // Stays at the right edge when the terminal is resized.
-      el.style.left = "auto";
-      el.style.right = "8px";
-      if (el.dataset.ready) return;
-      el.dataset.ready = "1";
-      el.classList.add("hopr-chip");
-      el.dataset.exit = b.exit === null ? "" : String(b.exit);
-      el.textContent = label;
-      el.title = `${b.command} · click for actions`;
-      el.addEventListener("mousedown", (e) => e.stopPropagation());
-      el.addEventListener("click", (e) => {
-        session.blockMenu = {
-          command: b.command,
-          output: blockOutput(b),
-          x: e.clientX,
-          y: e.clientY,
-        };
-      });
-    });
-  };
-  // Scrolled back into the output of a command: pin that command at the top of the pane.
-  const updateSticky = () => {
+  const blocks = new CommandBlocks(t, session, (rows) => {
+    // The line being typed moved along with its prompt.
+    if (!inputAt || inputAt.marker.isDisposed) return;
     const buf = t.buffer.active;
-    const top = buf.viewportY;
-    let found: Block | undefined;
-    if (prefs.current.blocks === "full" && top < buf.baseY) {
-      for (let i = blocks.length - 1; i >= 0; i--) {
-        const b = blocks.at(i);
-        if (!b || b.prompt.isDisposed) continue;
-        if (b.prompt.line < top) {
-          if ((b.end?.line ?? Number.POSITIVE_INFINITY) > top) found = b;
-          break;
-        }
-      }
-    }
-    const next = found
-      ? { command: found.command, exit: found.exit, line: found.prompt.line }
-      : null;
-    if (next?.line !== session.sticky?.line) session.sticky = next;
-  };
-  // Output scrolls the buffer once per line: work out the pinned command once per frame.
-  let stickyFrame = 0;
-  t.onScroll(() => {
-    if (stickyFrame) return;
-    stickyFrame = requestAnimationFrame(() => {
-      stickyFrame = 0;
-      updateSticky();
-    });
+    const marker = t.registerMarker(inputAt.marker.line + rows - buf.baseY - buf.cursorY);
+    inputAt = marker ? { marker, col: inputAt.col } : null;
   });
 
   // Click on the line being typed to move the cursor there (arrow keys are sent). Only
@@ -172,38 +79,17 @@ export function attachShellIntegration(
     if (dx === 0) return;
     session.write(encoder.encode((dx > 0 ? "\x1b[C" : "\x1b[D").repeat(Math.abs(dx))));
   });
-  const markExit = (marker: IMarker | null, exit: number | null) => {
-    if (!marker || marker.isDisposed) return;
-    const failed = exit !== null && exit !== 0;
-    const deco = t.registerDecoration({
-      marker,
-      x: 0,
-      width: 1,
-      layer: "top",
-      // Failed commands show beside the scrollbar, to find them again.
-      overviewRulerOptions: failed
-        ? { color: t.options.theme?.red ?? "", position: "right" }
-        : undefined,
-    });
-    deco?.onRender((el) => {
-      el.classList.add("hopr-exit");
-      el.dataset.exit = exit === null ? "" : String(exit);
-      el.title = exit === null ? "Finished" : `Exit code ${exit}`;
-    });
-  };
   const tracker = new CommandTracker(() => (inputAt ? readFrom(inputAt) : ""));
   const onMark = (m: Mark | null): boolean => {
     if (!m) return true;
     if (m.kind === "prompt" && !tracker.running) {
-      promptAt = t.registerMarker(0) ?? null;
-      if (promptAt) addPrompt(promptAt);
+      const marker = t.registerMarker(0);
+      current = marker ? blocks.prompt(marker) : null;
     } else if (m.kind === "input" && !tracker.running) {
       inputAt = spot();
       // Shells that send only B still get a prompt mark.
-      if (!promptAt && inputAt) {
-        promptAt = inputAt.marker;
-        addPrompt(promptAt);
-      }
+      if (!current && inputAt) current = blocks.prompt(inputAt.marker);
+      if (current) blocks.read(current);
     } else if (m.kind === "cwd") {
       session.cwd = m.path;
     }
@@ -213,23 +99,16 @@ export function attachShellIntegration(
       session.running = tracker.command;
       inputAt = null;
       outAt = t.registerMarker(0) ?? null;
+      if (current) {
+        blocks.read(current);
+        current.out = outAt;
+      }
     }
     if (done || m.kind === "prompt") session.running = null;
     if (done) {
-      if (promptAt && done.command) {
-        addBlock({
-          prompt: promptAt,
-          out: outAt,
-          end: t.registerMarker(0) ?? null,
-          endsAtStart: t.buffer.active.cursorX === 0,
-          command: done.command,
-          exit: done.exit,
-          durationMs: done.durationMs,
-        });
-      }
+      if (current) blocks.finish(current, done);
       outAt = null;
-      markExit(promptAt, done.exit);
-      promptAt = null;
+      current = null;
       session.commandFinished(done, true);
     }
     return true;
@@ -274,25 +153,22 @@ export function attachShellIntegration(
   return {
     jumpPrompt: (dir) => {
       const top = t.buffer.active.viewportY;
-      const lines = prompts.filter((m) => !m.isDisposed && m.line >= 0).map((m) => m.line);
+      const lines = blocks.prompts.map((m) => m.line).filter((l) => l >= 0);
       const target = dir < 0 ? lines.filter((l) => l < top).at(-1) : lines.find((l) => l > top);
       if (target !== undefined) t.scrollToLine(target);
       else if (dir > 0) t.scrollToBottom();
     },
     commandRows: () => {
       const bottom = t.buffer.active.viewportY + t.rows - 1;
-      const alive = blocks.filter((b) => !b.prompt.isDisposed && b.end && !b.end.isDisposed);
-      const block = alive.filter((b) => b.prompt.line <= bottom).at(-1);
-      // Still running, or nothing finished yet: from its prompt to the end.
-      const start = outAt ? promptAt : block?.prompt;
-      const end = outAt ? null : block?.end;
-      if (!start) return null;
-      return () => {
-        if (start.isDisposed) return null;
-        return { from: start.line, to: end?.line ?? t.buffer.active.length - 1 };
-      };
+      // Nothing running: the last command that finished above the bottom of the view.
+      if (!outAt || !current) return blocks.rowsAbove(bottom);
+      const running = current;
+      return () =>
+        running.prompt.isDisposed
+          ? null
+          : { from: running.prompt.line, to: t.buffer.active.length - 1 };
     },
-    hasPrompts: () => prompts.some((m) => !m.isDisposed),
+    hasPrompts: () => blocks.prompts.length > 0,
     typed: watchTyped,
   };
 }

@@ -106,3 +106,31 @@ export function today(d = new Date()): string {
   const p = (n: number) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
+
+export interface Part {
+  text: string;
+  kind: "text" | "blank" | "builtin" | "secret";
+}
+
+/** The body cut into plain text and its placeholders, for colouring. */
+export function parts(body: string): Part[] {
+  const out: Part[] = [];
+  let at = 0;
+  for (const m of body.matchAll(TOKEN)) {
+    if (m.index > at) out.push({ text: body.slice(at, m.index), kind: "text" });
+    const t = parse(m[1] ?? "", 0);
+    out.push({ text: m[0], kind: t.secret !== null ? "secret" : t.builtin ? "builtin" : "blank" });
+    at = m.index + m[0].length;
+  }
+  if (at < body.length) out.push({ text: body.slice(at), kind: "text" });
+  return out;
+}
+
+/** Fill the blanks only: `{{host}}`, `{{user}}` and secrets stay for each host to fill in. */
+export function renderForHosts(
+  body: string,
+  values: Record<string, string>,
+  clipboard: string,
+): string {
+  return render(body, values, { host: "{{host}}", user: "{{user}}", date: today(), clipboard });
+}

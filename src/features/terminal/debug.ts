@@ -220,7 +220,10 @@ export function installDebugHooks() {
         const s = snippets.list.find((x) => x.name === name);
         if (s) await snippets.run(s);
         return snippets.pending
-          ? { fields: snippets.pending.fields.map((f) => f.key), confirm: snippets.pending.confirm }
+          ? {
+              fields: snippets.pending.fields.map((f) => f.key),
+              confirm: snippets.reason(snippets.pending),
+            }
           : null;
       },
       snippetNotice: () => ({ notice: snippets.notice, error: snippets.error }),

@@ -36,7 +36,8 @@ import SettingsDrawer from "$features/shell/SettingsDrawer.svelte";
 import StatusBar from "$features/shell/StatusBar.svelte";
 import { shell } from "$features/shell/shell.state.svelte";
 import TitleBar from "$features/shell/TitleBar.svelte";
-import SnippetsDrawer from "$features/snippets/SnippetsDrawer.svelte";
+import RunSnippet from "$features/snippets/RunSnippet.svelte";
+import SnippetsPage from "$features/snippets/SnippetsPage.svelte";
 import { snippets } from "$features/snippets/snippets.svelte";
 import { syncStore } from "$features/sync/sync.svelte";
 import CloseGuard from "$features/terminal/CloseGuard.svelte";
@@ -170,11 +171,7 @@ $effect(() =>
       id: `snippet.${s.id}`,
       title: `Snippet: ${s.folder ? `${s.folder} / ` : ""}${s.name}`,
       group: "Snippets",
-      when: () => sessions.active?.state.kind === "ready",
-      run: () => {
-        shell.drawer = "snippets";
-        void snippets.run(s);
-      },
+      run: () => void snippets.run(s),
     })),
   ),
 );
@@ -388,7 +385,7 @@ function onkeydown(e: KeyboardEvent) {
   {:else if shell.drawer === "tunnels"}
     <TunnelsPage />
   {:else if shell.drawer === "snippets"}
-    <SnippetsDrawer />
+    <SnippetsPage />
   {/if}
 {/snippet}
 
@@ -445,6 +442,7 @@ function onkeydown(e: KeyboardEvent) {
     {/if}
   </div>
   {#if !fullscreen.on && vault.unlocked && !onboarding}<StatusBar />{/if}
+  {#if snippets.pending && vault.unlocked}{#key snippets.pending.snippet}<RunSnippet run={snippets.pending} />{/key}{/if}
   {#if palette.open && vault.unlocked}<Palette />{/if}
   {#if isMainWindow && updates.available && !updates.dismissed}<UpdateToast />{/if}
   {#if vault.unlocked && !onboarding}<TransferPill />{/if}

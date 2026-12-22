@@ -164,6 +164,7 @@ function on(e: Event): boolean {
 <div class="group flex flex-col gap-3">
   <h3 class="section-label text-faint">Copy &amp; paste</h3>
   <label class="check"><input type="checkbox" checked={p.copyOnSelect} onchange={(e) => prefs.update({ copyOnSelect: on(e) })} /> Copy on select</label>
+  <label class="check"><input type="checkbox" checked={p.snippetKeys} onchange={(e) => prefs.update({ snippetKeys: on(e) })} /> Typing ;; on an empty line opens the snippet picker</label>
   <label class="check">
     <input type="checkbox" checked={p.smartCopyPaste} onchange={(e) => prefs.update({ smartCopyPaste: on(e) })} />
     Smart Ctrl+C / Ctrl+V

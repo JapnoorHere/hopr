@@ -12,13 +12,15 @@ import { type ITerminalOptions, Terminal } from "@xterm/xterm";
 import { untrack } from "svelte";
 import { broadcast } from "$features/broadcast/broadcast.svelte";
 import { shell as chrome } from "$features/shell/shell.state.svelte";
+import SnippetPicker from "$features/snippets/SnippetPicker.svelte";
 import { snippets } from "$features/snippets/snippets.svelte";
+import { SnippetTrigger } from "$features/snippets/trigger";
 import { readClipboard } from "$lib/clipboard";
 import { appearance } from "$lib/design/appearance.svelte";
 import { searchHighlight } from "$lib/design/highlight";
 import { INVISIBLE, terminalTheme } from "$lib/design/palettes";
 import { isDark, terminalColors } from "$lib/design/themes";
-import { inTauri } from "$lib/ipc";
+import { inTauri, type Snippet } from "$lib/ipc";
 import { isMac, motionLevel } from "$lib/platform";
 import { shortcuts } from "$lib/shortcuts";
 import Kbd from "$lib/ui/Kbd.svelte";
@@ -442,6 +444,13 @@ $effect(() => {
     });
 
     t.onData((s) => {
+      // Typed at a prompt, `;;` picks a snippet; the second one is sent only if you don't.
+      const asked = snippetKeys.typed(s);
+      if (asked && prefs.current.snippetKeys && t.buffer.active.type === "normal") {
+        const spot = cursorSpot(t);
+        // After this key is done with: the browser would put the focus back here otherwise.
+        if (spot) return void setTimeout(() => (picking = spot));
+      }
       const bytes = encoder.encode(s);
       session.write(bytes);
       broadcast.mirror(session, bytes);
@@ -580,6 +589,43 @@ function openSearch(query?: string) {
   searching = true;
 }
 
+// The snippet picker (`;;`).
+const snippetKeys = new SnippetTrigger();
+let picking = $state<{
+  at: { x: number; y: number; line: number };
+  box: { width: number; height: number };
+} | null>(null);
+
+function cursorSpot(t: Terminal): typeof picking {
+  const screen = host?.querySelector<HTMLElement>(".xterm-screen");
+  const pane = host?.offsetParent;
+  if (!screen || !pane) return null;
+  const [s, box] = [screen.getBoundingClientRect(), pane.getBoundingClientRect()];
+  const line = s.height / t.rows;
+  const { cursorX, cursorY } = t.buffer.active;
+  return {
+    at: {
+      x: s.left - box.left + (cursorX * s.width) / t.cols,
+      y: s.top - box.top + cursorY * line,
+      line,
+    },
+    box: { width: box.width, height: box.height },
+  };
+}
+
+/** Closed: run the choice instead of the `;` already typed, or type the other `;`. */
+function picked(choice: Snippet | null) {
+  if (!picking) return;
+  picking = null;
+  const bytes = new TextEncoder().encode(choice ? "\x7f" : ";");
+  session.write(bytes);
+  broadcast.mirror(session, bytes);
+  term?.focus();
+  if (!choice) return;
+  snippetKeys.cleared();
+  void snippets.run(choice, session);
+}
+
 function saveSnippet(text: string) {
   snippets.newFrom(text);
   chrome.drawer = "snippets";
@@ -618,6 +664,7 @@ function closeSearch() {
   {#if term && host && prefs.current.selectionBar}
     <SelectionBar {term} {host} oncopy={() => session.copy()} onfind={() => openSearch()} onsave={saveSnippet} />
   {/if}
+  {#if picking}<SnippetPicker {...picking} onpick={picked} oncancel={() => picked(null)} />{/if}
   {#if mark?.on}
     <p class="mark" role="status">
       <b>Selecting</b> <Kbd keys="Arrows" /> move <Kbd keys="Shift" /> extend <Kbd keys="Enter" /> copy <Kbd keys="Esc" /> stop

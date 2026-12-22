@@ -13,8 +13,10 @@ use specta::Type;
 use tauri::{AppHandle, Manager, State};
 use tauri_specta::Event;
 use tokio::sync::Semaphore;
+use zeroize::Zeroizing;
 
 use crate::sessions;
+use crate::snippets::{fill_builtin, fill_secrets};
 use crate::state::AppState;
 
 /// Longest one host may take.
@@ -98,8 +100,14 @@ struct Ctx {
     cancel: Arc<AtomicBool>,
     failed: Arc<AtomicBool>,
     run_id: String,
-    command: String,
+    command: Zeroizing<String>,
     stop_on_fail: bool,
+}
+
+/// The command as this host runs it: `{{host}}` and `{{user}}` become its own.
+fn command_for(command: &str, h: &Host) -> Zeroizing<String> {
+    let text = Zeroizing::new(fill_builtin(command, "host", &h.hostname));
+    Zeroizing::new(fill_builtin(&text, "user", &h.username))
 }
 
 async fn run_one(ctx: Arc<Ctx>, h: Host) {
@@ -118,7 +126,8 @@ async fn run_one(ctx: Arc<Ctx>, h: Host) {
     let result = if h.protocol == Protocol::Ssh {
         match sessions::quiet_params(&ctx.state, &h.id, hopr_ssh::SessionHooks::default()).await {
             Ok(params) => {
-                tokio::time::timeout(PER_HOST_TIMEOUT, hopr_ssh::exec(params, &ctx.command, &[]))
+                let command = command_for(&ctx.command, &h);
+                tokio::time::timeout(PER_HOST_TIMEOUT, hopr_ssh::exec(params, &command, &[]))
                     .await
                     .unwrap_or_else(|_| {
                         Err(AppError::new(
@@ -180,6 +189,9 @@ pub async fn group_run(
     for id in &host_ids {
         hosts.push(state.store.get_host(id).await?);
     }
+    // The audit log keeps the name of a secret, never its value.
+    let shown = command.lines().next().unwrap_or_default().to_owned();
+    let command = fill_secrets(&state, command).await?;
     let run_id = uuid::Uuid::new_v4().to_string();
     let cancel = Arc::new(AtomicBool::new(false));
     if let Ok(mut m) = runs.0.lock() {
@@ -191,7 +203,7 @@ pub async fn group_run(
         format!(
             "Ran on {} hosts ({parallel} at a time): {}",
             hosts.len(),
-            command.lines().next().unwrap_or_default()
+            shown
         ),
     );
     for h in &hosts {

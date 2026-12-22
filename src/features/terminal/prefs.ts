@@ -18,6 +18,8 @@ export interface TerminalPrefs {
   cursorGlide: boolean;
   scrollback: number;
   copyOnSelect: boolean;
+  /** `;;` on an empty line opens the snippet picker. */
+  snippetKeys: boolean;
   /** Ctrl+C copies a selection (else interrupts) and Ctrl+V pastes, like Windows Terminal. */
   smartCopyPaste: boolean;
   /** Right-click opens a menu, or copies the selection and else pastes. */
@@ -58,6 +60,7 @@ export const DEFAULT_PREFS: TerminalPrefs = {
   cursorGlide: true,
   scrollback: 10_000,
   copyOnSelect: false,
+  snippetKeys: true,
   smartCopyPaste: true,
   rightClick: "menu",
   selectionBar: false,
@@ -98,6 +101,7 @@ export function parsePrefs(raw: unknown): TerminalPrefs {
     cursorGlide: bool(r.cursorGlide, d.cursorGlide),
     scrollback: Math.round(clamp(r.scrollback, SCROLLBACK.min, SCROLLBACK.max, d.scrollback)),
     copyOnSelect: bool(r.copyOnSelect, d.copyOnSelect),
+    snippetKeys: bool(r.snippetKeys, d.snippetKeys),
     smartCopyPaste: bool(r.smartCopyPaste, d.smartCopyPaste),
     rightClick: oneOf(r.rightClick, ["menu", "paste"] as const, d.rightClick),
     selectionBar: bool(r.selectionBar, d.selectionBar),

@@ -117,6 +117,46 @@ fn fill(text: &str, name: &str, value: &str) -> String {
     out
 }
 
+/// `text` with every `{{secret:name}}` filled in from the vault.
+pub(crate) async fn fill_secrets(
+    state: &AppState,
+    text: String,
+) -> Result<Zeroizing<String>, AppError> {
+    let names: Vec<String> = secret_refs(&text).into_iter().map(str::to_owned).collect();
+    let mut filled = Zeroizing::new(text);
+    if !names.is_empty() {
+        let vault = state.vault()?;
+        for name in &names {
+            let value = state.store.get_secret(&vault, name).await?.ok_or_else(|| {
+                AppError::invalid(format!(
+                    "No secret named \"{name}\"; add it under Snippets → Secrets"
+                ))
+            })?;
+            *filled = fill(&filled, name, value.expose_secret());
+        }
+    }
+    Ok(filled)
+}
+
+/// Replace `{{name}}` (spacing inside the braces allowed) with `value`.
+pub(crate) fn fill_builtin(text: &str, name: &str, value: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(i) = rest.find("{{") {
+        let after = &rest[i + 2..];
+        let Some(end) = after.find("}}") else { break };
+        out.push_str(&rest[..i]);
+        if after[..end].trim() == name {
+            out.push_str(value);
+        } else {
+            out.push_str(&rest[i..i + end + 4]);
+        }
+        rest = &after[end + 2..];
+    }
+    out.push_str(rest);
+    out
+}
+
 /// Type `text` into a session, with `{{secret:name}}` filled in from the vault; `enter`
 /// presses Enter after it. Returns how many secrets were used.
 #[tauri::command]
@@ -131,30 +171,28 @@ pub async fn session_type(
     if text.len() > 64 * 1024 {
         return Err(AppError::invalid("That is too much text to type at once"));
     }
-    let names: Vec<String> = secret_refs(&text).into_iter().map(str::to_owned).collect();
-    let mut filled = Zeroizing::new(text);
-    if !names.is_empty() {
-        let vault = state.vault()?;
-        for name in &names {
-            let value = state.store.get_secret(&vault, name).await?.ok_or_else(|| {
-                AppError::invalid(format!(
-                    "No secret named \"{name}\"; add it under Snippets → Secrets"
-                ))
-            })?;
-            *filled = fill(&filled, name, value.expose_secret());
-        }
-    }
+    let used = secret_refs(&text).len();
+    let filled = fill_secrets(&state, text).await?;
     let mut bytes = Zeroizing::new(filled.as_bytes().to_vec());
     if enter {
         bytes.push(b'\r');
     }
     manager.write(&id, bytes.to_vec())?;
-    Ok(u32::try_from(names.len()).unwrap_or(u32::MAX))
+    Ok(u32::try_from(used).unwrap_or(u32::MAX))
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{fill, secret_refs};
+    use super::{fill, fill_builtin, secret_refs};
+
+    #[test]
+    fn fills_only_the_named_builtin() {
+        let text = "ping {{ host }} {{user}} {{.Names}} {{";
+        assert_eq!(
+            fill_builtin(text, "host", "db"),
+            "ping db {{user}} {{.Names}} {{"
+        );
+    }
 
     #[test]
     fn finds_and_fills_secret_placeholders() {

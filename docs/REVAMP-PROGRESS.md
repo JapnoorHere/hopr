@@ -42,7 +42,9 @@ What is built from [REVAMP-PLAN.md](REVAMP-PLAN.md) and [RELEASE-ISSUES.md](RELE
 
 ## Phase 6: everything else
 - [x] Tunnels: cards that read as sentences, a form that asks what you want to do, who has a busy port, back by itself after a drop, Undo
-- [ ] Snippets, History and Replay, Keys, Run on hosts, Broadcast
+- [x] Snippets: list and editor side by side, coloured blanks, remembered values, run in this pane, all panes or hosts, secrets apart, `;;` picker in the terminal
+- [x] Command marks stay on their command after a split or resize on Windows servers
+- [ ] History and Replay, Keys, Run on hosts, Broadcast
 
 ## Phase 7: first and last impressions
 - [ ] Not started
