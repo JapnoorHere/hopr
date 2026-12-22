@@ -1,5 +1,6 @@
 //! Queueing uploads and downloads, with names that never overwrite by accident.
 
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 use hopr_core::model::RemoteKind;
@@ -34,18 +35,44 @@ pub(super) fn free_local(path: PathBuf) -> PathBuf {
     path
 }
 
-/// What to do when a transfer's target already exists.
+/// What to do with one transfer whose target already exists.
 #[derive(Serialize, Deserialize, Clone, Copy, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
 pub enum ConflictPolicy {
-    /// Queue nothing and report the clashes, so the user can choose.
-    Ask,
     /// Replace the existing file (folders merge).
     Overwrite,
-    /// Leave existing files alone.
+    /// Leave the existing file alone.
     Skip,
     /// Keep both: `name (1).ext`.
     Rename,
+}
+
+/// What each name that is already taken should do.
+type Answers = HashMap<String, ConflictPolicy>;
+
+/// One of the two files a clash is about.
+#[derive(Serialize, Deserialize, Clone, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct ClashSide {
+    /// A folder.
+    pub dir: bool,
+    /// Size in bytes.
+    #[specta(type = u32)]
+    pub size: f64,
+    /// Modified, Unix seconds.
+    pub modified: Option<u32>,
+}
+
+/// A name that is already taken at the target.
+#[derive(Serialize, Deserialize, Clone, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct Clash {
+    /// The name both have.
+    pub name: String,
+    /// What is being transferred.
+    pub incoming: ClashSide,
+    /// What is there now.
+    pub existing: ClashSide,
 }
 
 /// Result of queueing transfers.
@@ -54,9 +81,35 @@ pub enum ConflictPolicy {
 pub struct QueueResult {
     /// Transfers queued.
     pub queued: u32,
-    /// Names that already exist at the target (only with `ConflictPolicy::Ask`; nothing
-    /// was queued then).
-    pub conflicts: Vec<String>,
+    /// Taken names without an answer. Nothing is queued while there are any, so everything
+    /// is asked before the first byte moves.
+    pub conflicts: Vec<Clash>,
+}
+
+fn local_side(path: &Path) -> Option<ClashSide> {
+    let m = std::fs::metadata(path).ok()?;
+    #[allow(clippy::cast_precision_loss)]
+    Some(ClashSide {
+        dir: m.is_dir(),
+        size: m.len() as f64,
+        modified: super::local::modified(&m),
+    })
+}
+
+async fn remote_side(s: &Sftp, path: &str) -> Option<ClashSide> {
+    let e = s.stat(path).await.ok()?;
+    Some(ClashSide {
+        dir: e.kind == RemoteKind::Dir,
+        size: e.size,
+        modified: e.modified,
+    })
+}
+
+fn asked(conflicts: Vec<Clash>) -> QueueResult {
+    QueueResult {
+        queued: 0,
+        conflicts,
+    }
 }
 
 /// A remote path not taken yet: `name`, then `name (1)`, `name (2)`…
@@ -87,27 +140,31 @@ pub async fn transfers_upload(
     host_id: String,
     local_paths: Vec<String>,
     remote_dir: String,
-    policy: ConflictPolicy,
+    answers: Answers,
 ) -> Result<QueueResult, AppError> {
     check_path(&remote_dir)?;
     let s = sftp(&app, &host_id).await?;
-    if policy == ConflictPolicy::Ask {
-        let mut conflicts = Vec::new();
-        for p in &local_paths {
-            let name = Path::new(p)
-                .file_name()
-                .map(|n| n.to_string_lossy().into_owned())
-                .unwrap_or_default();
-            if s.exists(&hopr_sftp::join(&remote_dir, &name)).await {
-                conflicts.push(name);
-            }
+    let mut conflicts = Vec::new();
+    for p in &local_paths {
+        let name = Path::new(p)
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        if answers.contains_key(&name) {
+            continue;
         }
-        if !conflicts.is_empty() {
-            return Ok(QueueResult {
-                queued: 0,
-                conflicts,
+        if let Some(existing) = remote_side(&s, &hopr_sftp::join(&remote_dir, &name)).await
+            && let Some(incoming) = local_side(Path::new(p))
+        {
+            conflicts.push(Clash {
+                name,
+                incoming,
+                existing,
             });
         }
+    }
+    if !conflicts.is_empty() {
+        return Ok(asked(conflicts));
     }
     let label = label_of(&app, &host_id).await;
     let mut queued = 0;
@@ -124,10 +181,11 @@ pub async fn transfers_upload(
         let meta = std::fs::metadata(&local)
             .map_err(|_| AppError::invalid(format!("Can't read {}", local.display())))?;
         if top && s.exists(&remote).await {
-            match policy {
+            // A file that appeared since the question was asked is left alone.
+            match answers.get(&name).unwrap_or(&ConflictPolicy::Skip) {
                 ConflictPolicy::Skip => continue,
                 ConflictPolicy::Rename => remote = free_remote(&s, &remote).await,
-                ConflictPolicy::Overwrite | ConflictPolicy::Ask => {}
+                ConflictPolicy::Overwrite => {}
             }
         }
         if meta.is_dir() {
@@ -168,7 +226,7 @@ pub async fn transfers_download(
     host_id: String,
     remote_paths: Vec<String>,
     local_dir: Option<String>,
-    policy: ConflictPolicy,
+    answers: Answers,
 ) -> Result<QueueResult, AppError> {
     let s = sftp(&app, &host_id).await?;
     let base = match local_dir {
@@ -178,18 +236,24 @@ pub async fn transfers_download(
             .download_dir()
             .map_err(|_| AppError::new(ErrorCode::Internal, "No Downloads folder"))?,
     };
-    if policy == ConflictPolicy::Ask {
-        let conflicts: Vec<String> = remote_paths
-            .iter()
-            .map(|p| hopr_sftp::file_name(p).to_owned())
-            .filter(|n| base.join(n).exists())
-            .collect();
-        if !conflicts.is_empty() {
-            return Ok(QueueResult {
-                queued: 0,
-                conflicts,
+    let mut conflicts = Vec::new();
+    for p in &remote_paths {
+        let name = hopr_sftp::file_name(p).to_owned();
+        if answers.contains_key(&name) {
+            continue;
+        }
+        if let Some(existing) = local_side(&base.join(&name))
+            && let Some(incoming) = remote_side(&s, p).await
+        {
+            conflicts.push(Clash {
+                name,
+                incoming,
+                existing,
             });
         }
+    }
+    if !conflicts.is_empty() {
+        return Ok(asked(conflicts));
     }
     let label = label_of(&app, &host_id).await;
     let mut queued = 0;
@@ -202,10 +266,10 @@ pub async fn transfers_download(
         let entry = s.stat(&remote).await?;
         let mut target = dir.join(&entry.name);
         if top && target.exists() {
-            match policy {
+            match answers.get(&entry.name).unwrap_or(&ConflictPolicy::Skip) {
                 ConflictPolicy::Skip => continue,
                 ConflictPolicy::Rename => target = free_local(target),
-                ConflictPolicy::Overwrite | ConflictPolicy::Ask => {}
+                ConflictPolicy::Overwrite => {}
             }
         }
         if entry.kind == RemoteKind::Dir {

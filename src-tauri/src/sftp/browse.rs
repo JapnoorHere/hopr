@@ -97,6 +97,43 @@ pub async fn sftp_rename(
     sftp(&app, &host_id).await?.rename(&path, &to).await
 }
 
+/// Move entries into `dir`. Checked first: nothing moves when a name is taken there.
+#[tauri::command]
+#[specta::specta]
+pub async fn sftp_move(
+    app: AppHandle,
+    host_id: String,
+    paths: Vec<String>,
+    dir: String,
+) -> Result<(), AppError> {
+    check_path(&dir)?;
+    let s = sftp(&app, &host_id).await?;
+    let mut moves = Vec::new();
+    for p in &paths {
+        check_path(p)?;
+        let name = hopr_sftp::file_name(p);
+        if dir == *p || dir.starts_with(&format!("{}/", p.trim_end_matches('/'))) {
+            return Err(AppError::invalid(format!(
+                "{name} can't be moved into itself"
+            )));
+        }
+        let to = hopr_sftp::join(&dir, name);
+        if to == *p {
+            continue;
+        }
+        if s.exists(&to).await {
+            return Err(AppError::invalid(format!(
+                "There is already a {name} in {dir}. Nothing was moved."
+            )));
+        }
+        moves.push((p, to));
+    }
+    for (from, to) in moves {
+        s.rename(from, &to).await?;
+    }
+    Ok(())
+}
+
 /// Delete entries (folders with their contents).
 #[tauri::command]
 #[specta::specta]

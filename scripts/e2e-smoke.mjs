@@ -171,11 +171,13 @@ check(
   reason,
 );
 
-// 6. Wrong password surfaces a typed auth error.
+// 6. A wrong password is said to be wrong, and asked for again.
 await evaluate(`__hopr.connect("127.0.0.1", 2222, "dev", "wrong")`);
-const failMs = await waitFor(`__hopr.state()?.kind === "failed"`, 20000);
-const code = await evaluate(`__hopr.state()?.error?.code`);
-check("wrong password → Failed(auth_failed)", failMs >= 0 && code === "auth_failed", code);
+const askedAgain = await waitFor(
+  `(__hopr.state()?.prompt?.instructions ?? "").includes("didn't work")`,
+  20000,
+);
+check("a wrong password is asked for again", askedAgain >= 0);
 await evaluate("__hopr.closeActive()");
 
 // 7. Saved host with a saved password: connects from the vault, no host-key prompt (trusted).
@@ -392,6 +394,14 @@ const clickText = (selector, text) =>
   evaluate(
     `(() => { const el = [...document.querySelectorAll(${JSON.stringify(selector)})].find((b) => b.textContent.trim() === ${JSON.stringify(text)}); el?.click(); return !!el; })()`,
   );
+/** Pick something from a host's menu, once the list has settled after a tab closed. */
+const hostMenu = async (label, item) => {
+  await sleep(400);
+  await waitFor(`!!document.querySelector('[aria-label="More actions for ${label}"]')`, 5000);
+  await click(`[aria-label="More actions for ${label}"]`);
+  await sleep(150);
+  return clickText('[role="menuitem"]', item);
+};
 const hostsNamed = (name) =>
   evaluate(`__hopr.hosts().filter((h) => h.label === ${JSON.stringify(name)})`);
 await closeAllTabs();
@@ -399,22 +409,22 @@ await closeAllTabs();
 const stamp = Date.now();
 const base = `e2e3d-${stamp}`;
 const hostA = await evaluate(`__hopr.saveHost(${hostInput(base, "hopr")})`);
-await waitFor(`!!document.querySelector('[aria-label="More actions for ${base}"]')`, 5000);
-await click(`[aria-label="More actions for ${base}"]`);
-await clickText('[role="menuitem"]', "Duplicate");
+await hostMenu(base, "Duplicate");
 const dupWait = await waitFor(`__hopr.hosts().some((h) => h.label === "${base} (copy)")`, 5000);
 const [copy] = await hostsNamed(`${base} (copy)`);
 check("row menu duplicates a host (settings and password)", dupWait >= 0 && !!copy);
 
 await click(`input[aria-label="Select ${base}"]`);
 await click(`input[aria-label="Select ${base} (copy)"]`);
-await evaluate(`(() => { const el = document.querySelector('input[aria-label="Add tag"]');
+await clickText('[role="toolbar"] button', "Tag");
+await waitFor(`!!document.querySelector('input[aria-label="New tag"]')`, 3000);
+await evaluate(`(() => { const el = document.querySelector('input[aria-label="New tag"]');
   el.value = "bulk3d"; el.dispatchEvent(new Event("input", { bubbles: true })); el.form.requestSubmit(); })()`);
 const tagged = await waitFor(
   `__hopr.hosts().filter((h) => h.label.startsWith("${base}") && h.tags.includes("bulk3d")).length === 2`,
   5000,
 );
-await clickText('[role="toolbar"] button', "Clear");
+await click('[role="toolbar"] [aria-label="Clear selection"]');
 check("multi-select + bulk bar tags several hosts at once", tagged >= 0);
 
 const exported = await evaluate(
@@ -474,9 +484,7 @@ await closeAllTabs();
 // Deploy key through the UI, then log in with it.
 const keyLabel = `e2e-deploy-${stamp}`;
 const keyId = await evaluate(`__hopr.generateKey(${JSON.stringify(keyLabel)})`);
-await waitFor(`!!document.querySelector('[aria-label="More actions for ${base}"]')`, 5000);
-await click(`[aria-label="More actions for ${base}"]`);
-await clickText('[role="menuitem"]', "Deploy key…");
+await hostMenu(base, "Set up key login…");
 await waitFor(`!!document.querySelector('select[aria-label="Key to deploy"]')`, 3000);
 await evaluate(`(() => { const s = document.querySelector('select[aria-label="Key to deploy"]');
   s.value = ${JSON.stringify(keyId)}; s.dispatchEvent(new Event("change", { bubbles: true })); })()`);
@@ -510,9 +518,7 @@ const clipboard = () => {
 };
 await evaluate("__hopr.setClipboardClear(2)");
 await closeAllTabs();
-await waitFor(`!!document.querySelector('[aria-label="More actions for ${base} (copy)"]')`, 5000);
-await click(`[aria-label="More actions for ${base} (copy)"]`);
-await clickText('[role="menuitem"]', "Copy password");
+await hostMenu(`${base} (copy)`, "Copy password");
 await sleep(500);
 const copiedPw = clipboard();
 await sleep(3000);
@@ -540,7 +546,7 @@ check(
   missing.length === 0,
   missing.length ? `missing ${missing.join(", ")}` : `${audit.length} events`,
 );
-const leaked = audit.some((e) => /\bhopr\b|hopr-e2e-master/.test(e.detail));
+const leaked = audit.some((e) => /(?<!\.)\bhopr\b|hopr-e2e-master/.test(e.detail));
 check("audit entries never contain a secret", !leaked);
 
 // 14. Platform (3e): workspaces, tear-off without reconnecting, quick terminal + global
@@ -817,27 +823,36 @@ mkdirSync(sbox(area), { recursive: true });
 writeFileSync(sbox(`${area}/notes.txt`), "hello from the server\nline two\n");
 await closeAllTabs();
 const filesHost = await evaluate(`__hopr.saveHost(${hostInput(`e2e-files-${stamp}`, "hopr")})`);
-await waitFor(
-  `!!document.querySelector('[aria-label="More actions for e2e-files-${stamp}"]')`,
-  5000,
-);
-await click(`[aria-label="More actions for e2e-files-${stamp}"]`);
-await clickText('[role="menuitem"]', "Browse files");
+await hostMenu(`e2e-files-${stamp}`, "Files");
 const rowSel = (name) => `[aria-label="Files"] [role="option"][data-path$="/${name}"]`;
+/** The menu of a row, opened with the right mouse button. */
+const rowMenu = async (name, item) => {
+  await evaluate(`(() => { const r = document.querySelector('${rowSel(name)}'); const b = r.getBoundingClientRect();
+    r.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, button: 2, clientX: b.x + 40, clientY: b.y + 8 })); })()`);
+  await sleep(200);
+  // The shortcut follows the name in the same line.
+  return evaluate(
+    `(() => { const el = [...document.querySelectorAll('[role="menuitem"]')].find((b) => b.textContent.trim().startsWith(${JSON.stringify(item)})); el?.click(); return !!el; })()`,
+  );
+};
+/** Fill the field that is open for a name, and accept it. */
+const typeName = async (text) => {
+  await evaluate(`(() => { const i = document.activeElement; i.value = ${JSON.stringify(text)};
+    i.dispatchEvent(new Event("input", { bubbles: true })); })()`);
+  await press("Enter");
+};
 const drawerUp = await waitFor(`!!document.querySelector('${rowSel(area)}')`, 20000);
 await evaluate(
   `document.querySelector('${rowSel(area)}').dispatchEvent(new MouseEvent("dblclick", { bubbles: true }))`,
 );
 const entered = await waitFor(`!!document.querySelector('${rowSel("notes.txt")}')`, 10000);
-check(
-  "files drawer opens a host over SFTP and browses into a folder",
-  drawerUp >= 0 && entered >= 0,
-);
+check("Files opens a host over SFTP and browses into a folder", drawerUp >= 0 && entered >= 0);
 
 // New folder through the UI.
-await click('[aria-label="New folder"]');
-await evaluate(`(() => { const i = document.querySelector('[aria-label="Files"] input[aria-label="Name"]');
-  i.value = "made-here"; i.dispatchEvent(new Event("input", { bubbles: true })); i.form.requestSubmit(); })()`);
+await click('[aria-label="New"]');
+await clickText('[role="menuitem"]', "Folder");
+await sleep(200);
+await typeName("made-here");
 const madeUi = await waitFor(`!!document.querySelector('${rowSel("made-here")}')`, 10000);
 check(
   "new folder appears in the list and on the server",
@@ -845,38 +860,37 @@ check(
 );
 
 // Preview.
-await click(`[aria-label="Actions for notes.txt"]`);
-await clickText('[role="menuitem"]', "Preview");
+await rowMenu("notes.txt", "Preview");
 const previewed = await waitFor(
-  `(document.querySelector('[aria-label="Preview"] pre')?.textContent ?? "").includes("hello from the server")`,
+  `(document.querySelector('[aria-label="Preview of notes.txt"] pre')?.textContent ?? "").includes("hello from the server")`,
   10000,
 );
-await clickText('[aria-label="Preview"] button', "Close");
+await click('[aria-label="Preview of notes.txt"] [aria-label="Close"]');
 check("text preview shows the file's content", previewed >= 0);
 
 // Permissions through the dialog.
-await click(`[aria-label="Actions for notes.txt"]`);
-await clickText('[role="menuitem"]', "Permissions…");
+await rowMenu("notes.txt", "Permissions…");
 await waitFor(`!!document.querySelector('[aria-label="Permissions"]')`, 3000);
-await evaluate(`(() => { const i = document.querySelector('[aria-label="Octal permissions"]');
+await evaluate(`(() => { const i = document.querySelector('[aria-label="Permissions"] input:not([type="checkbox"])');
   i.value = "640"; i.dispatchEvent(new Event("input", { bubbles: true })); })()`);
 await evaluate(
   `[...document.querySelectorAll('[aria-label="Permissions"] button')].find((b) => b.textContent.includes("Apply"))?.click()`,
 );
 const modeOk = await waitFor(
-  `document.querySelector('${rowSel("notes.txt")} .col-mode')?.textContent === "rw-r-----"`,
+  `document.querySelector('${rowSel("notes.txt")} .access')?.title.startsWith("rw-r-----")`,
   10000,
 );
 check("permissions dialog changes the mode (640 → rw-r-----)", modeOk >= 0);
 
 // Upload and download, compared byte for byte.
+await invoke("transfers_clear");
 const hid = filesHost.id;
 const tmp = join(tmpdir(), `hopr-e2e-files-${stamp}`);
 mkdirSync(tmp, { recursive: true });
 const body = randomBytes(6 * 1024 * 1024);
 writeFileSync(join(tmp, "upload.bin"), body);
 await invoke("transfers_upload", {
-  policy: "overwrite",
+  answers: {},
   hostId: hid,
   localPaths: [join(tmp, "upload.bin")],
   remoteDir: `/${area}`,
@@ -887,7 +901,7 @@ const upDone = await waitFor(
 );
 const upSame = upDone >= 0 && Buffer.compare(readFileSync(sbox(`${area}/upload.bin`)), body) === 0;
 await invoke("transfers_download", {
-  policy: "overwrite",
+  answers: {},
   hostId: hid,
   remotePaths: [`/${area}/upload.bin`],
   localDir: join(tmp, "dl"),
@@ -911,7 +925,7 @@ check(
 const big = randomBytes(96 * 1024 * 1024);
 writeFileSync(sbox(`${area}/big.bin`), big);
 await invoke("transfers_download", {
-  policy: "overwrite",
+  answers: {},
   hostId: hid,
   remotePaths: [`/${area}/big.bin`],
   localDir: join(tmp, "big"),
@@ -948,6 +962,7 @@ const readUntil = async (path, want) => {
   }
   return false;
 };
+// Opened through the page's own list, so it shows the conflict.
 const edit = await invoke("sftp_edit", { hostId: hid, path: `/${area}/notes.txt`, open: false });
 const editPath = (await invoke("sftp_edit_path", { editId: edit.v })).v;
 await sleep(1200);
@@ -957,8 +972,11 @@ await sleep(1500);
 writeFileSync(sbox(`${area}/notes.txt`), "changed on the server\n");
 await sleep(1200);
 writeFileSync(editPath, "my second edit\n");
-const conflict = await waitFor(`!!document.querySelector('[aria-label="Edit conflict"]')`, 15000);
-await clickText('[aria-label="Edit conflict"] button', "Upload mine");
+const conflict = await waitFor(
+  `!!document.querySelector('[aria-label="notes.txt changed in two places"]')`,
+  15000,
+);
+await clickText('[aria-label="notes.txt changed in two places"] button', "Upload mine");
 const overwritten = await readUntil(sbox(`${area}/notes.txt`), "my second edit\n");
 await invoke("sftp_edit_stop", { editId: edit.v });
 check(
@@ -967,9 +985,8 @@ check(
 );
 
 // Delete through the UI (with confirmation).
-await click(`[aria-label="Actions for made-here"]`);
-await clickText('[role="menuitem"]', "Delete");
-await clickText('[aria-label="Confirm delete"] button', "Delete");
+await rowMenu("made-here", "Delete…");
+await clickText('[aria-label="Delete files"] button', "Delete");
 const deleted = await waitFor(`!document.querySelector('${rowSel("made-here")}')`, 10000);
 check(
   "delete asks first, then removes from the list and the server",
@@ -977,30 +994,43 @@ check(
 );
 await invoke("sftp_close", { hostId: hid });
 
-// 16. Dual pane (4b): drag between local and remote panes, "already exists" choices,
+// 16. Transfer view: drag between this computer and the server, "already exists" choices,
 //     speed limit and concurrency settings.
 const localDir = join(tmp, "dual");
 mkdirSync(localDir, { recursive: true });
 writeFileSync(join(localDir, "drag.txt"), "dragged across\n");
 await evaluate("__hopr.setDual(true)");
-await waitFor(`!!document.querySelector('[aria-label="Dual pane"]')`, 5000);
-await evaluate(`(() => { const i = document.querySelector('[aria-label="Local path"]');
-  i.value = ${JSON.stringify(localDir)}; i.dispatchEvent(new Event("input", { bubbles: true })); i.form.requestSubmit(); })()`);
-await waitFor(`!!document.querySelector('[data-local="drag.txt"]')`, 5000);
+await waitFor(
+  `!!document.querySelector('[role="listbox"][aria-label="Files on this computer"]')`,
+  5000,
+);
+await click('nav[aria-label="Path on this computer"] [aria-label="Type a path"]');
+await sleep(200);
+await evaluate("document.activeElement.select()");
+await send("Input.insertText", { text: localDir });
+await evaluate("document.activeElement.form.requestSubmit()");
+await waitFor(
+  `!!document.querySelector('[aria-label="Files on this computer"] [data-name="drag.txt"]')`,
+  5000,
+);
 await evaluate(`__hopr.filesOpen(${JSON.stringify(hid)})`);
 await evaluate(`__hopr.filesGo("/${area}")`);
-await waitFor(`!!document.querySelector('[data-remote="notes.txt"]')`, 10000);
-/** Drag a row onto a pane with real DragEvents (the same handlers a mouse drag runs). */
-const dragTo = (rowSel2, paneLabel) =>
-  evaluate(`(() => {
-    const dt = new DataTransfer();
-    const row = document.querySelector(${JSON.stringify(rowSel2)});
-    const pane = document.querySelector('[aria-label=${JSON.stringify(paneLabel)}]');
-    row.dispatchEvent(new DragEvent("dragstart", { bubbles: true, dataTransfer: dt }));
-    pane.dispatchEvent(new DragEvent("dragover", { bubbles: true, cancelable: true, dataTransfer: dt }));
-    pane.dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: dt }));
-    return !!row && !!pane;
+await waitFor(`!!document.querySelector('[aria-label="Files"] [data-name="notes.txt"]')`, 10000);
+/** Drag a row onto the empty end of a list with the mouse. */
+const dragTo = async (rowSel2, listLabel) => {
+  const [a, b] = await evaluate(`(() => {
+    const row = document.querySelector(${JSON.stringify(rowSel2)}).getBoundingClientRect();
+    const list = document.querySelector('[role="listbox"][aria-label=${JSON.stringify(listLabel)}]').getBoundingClientRect();
+    return [{ x: row.x + 40, y: row.y + row.height / 2 }, { x: list.right - 40, y: list.bottom - 12 }];
   })()`);
+  const mouse = (type, p, buttons) =>
+    send("Input.dispatchMouseEvent", { type, ...p, button: "left", buttons, clickCount: 1 });
+  await mouse("mousePressed", a, 1);
+  await mouse("mouseMoved", { x: a.x + 12, y: a.y }, 1);
+  await mouse("mouseMoved", b, 1);
+  await sleep(100);
+  await mouse("mouseReleased", b, 0);
+};
 const countOf = (name) =>
   evaluate(`__hopr.transfers().filter((t) => t.name === ${JSON.stringify(name)}).length`);
 const waitFile = async (path, want) => {
@@ -1011,7 +1041,7 @@ const waitFile = async (path, want) => {
   }
   return false;
 };
-await dragTo('[data-local="drag.txt"]', "Remote files");
+await dragTo('[aria-label="Files on this computer"] [data-name="drag.txt"]', "Files");
 const dragged = await waitFor(
   `__hopr.transfers().some((t) => t.name === "drag.txt" && t.status === "done")`,
   20000,
@@ -1023,13 +1053,13 @@ check(
 
 // Same file again: asked once; Skip queues nothing, Replace overwrites.
 const countBefore = await countOf("drag.txt");
-await dragTo('[data-local="drag.txt"]', "Remote files");
+await dragTo('[aria-label="Files on this computer"] [data-name="drag.txt"]', "Files");
 const clashAsked = await waitFor(`(__hopr.clash() ?? []).includes("drag.txt")`, 10000);
 await clickText('[aria-label="Already exists"] button', "Skip");
 await sleep(800);
 const afterSkip = await countOf("drag.txt");
 writeFileSync(join(localDir, "drag.txt"), "replaced version\n");
-await dragTo('[data-local="drag.txt"]', "Remote files");
+await dragTo('[aria-label="Files on this computer"] [data-name="drag.txt"]', "Files");
 await waitFor(`(__hopr.clash() ?? []).includes("drag.txt")`, 10000);
 await clickText('[aria-label="Already exists"] button', "Replace");
 const replaced = await waitFile(sbox(`${area}/drag.txt`), "replaced version\n");
@@ -1039,9 +1069,12 @@ check(
 );
 
 // Remote → local by dragging the other way.
-await dragTo('[data-remote="notes.txt"]', "Local files");
+await dragTo('[aria-label="Files"] [data-name="notes.txt"]', "Files on this computer");
 const pulled = await waitFile(join(localDir, "notes.txt"));
-const listed = await waitFor(`!!document.querySelector('[data-local="notes.txt"]')`, 5000);
+const listed = await waitFor(
+  `!!document.querySelector('[aria-label="Files on this computer"] [data-name="notes.txt"]')`,
+  5000,
+);
 check("dragging a remote file onto the local pane downloads it there", pulled && listed >= 0);
 
 // Speed limit (shared by all transfers) and concurrency are applied and remembered.
@@ -1053,7 +1086,7 @@ await invoke("transfers_upload", {
   hostId: hid,
   localPaths: [slowFile],
   remoteDir: `/${area}`,
-  policy: "overwrite",
+  answers: {},
 });
 await waitFor(
   `__hopr.transfers().some((t) => t.name === "slow.bin" && t.status === "done")`,

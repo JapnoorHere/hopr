@@ -21,6 +21,8 @@ pub(super) struct Edit {
     local: PathBuf,
     /// Remote mtime when we last downloaded or uploaded it.
     remote_mtime: Option<u32>,
+    /// The local copy as last sent or fetched: a newer one is a save to upload.
+    seen: Option<std::time::SystemTime>,
     pub(super) stop: Arc<AtomicBool>,
 }
 
@@ -30,6 +32,8 @@ pub(super) struct Edit {
 pub struct EditEvent {
     /// Edit id.
     pub edit_id: String,
+    /// Host the file is on.
+    pub host_id: String,
     /// Remote path.
     pub remote: String,
     /// `opened`, `saved`, `conflict` (changed on the server too) or `error`.
@@ -58,12 +62,14 @@ pub fn clear_temp() {
 pub(super) fn edit_event(
     app: &AppHandle,
     edit_id: &str,
+    host_id: &str,
     remote: &str,
     status: &str,
     message: Option<String>,
 ) {
     let _ = EditEvent {
         edit_id: edit_id.to_owned(),
+        host_id: host_id.to_owned(),
         remote: remote.to_owned(),
         status: status.to_owned(),
         message,
@@ -142,6 +148,7 @@ pub async fn sftp_edit(
                 remote: path.clone(),
                 local: local.clone(),
                 remote_mtime: entry.modified,
+                seen: local_mtime(&local),
                 stop: stop.clone(),
             },
         );
@@ -151,30 +158,37 @@ pub async fn sftp_edit(
             .open_path(local.to_string_lossy(), None::<&str>)
             .map_err(|e| AppError::internal("Couldn't open an editor", e))?;
     }
-    edit_event(&app, &edit_id, &path, "opened", None);
+    edit_event(&app, &edit_id, &host_id, &path, "opened", None);
 
     // Watch the local copy; upload on every save.
     let app2 = app.clone();
-    let id = edit_id.clone();
+    let (id, host) = (edit_id.clone(), host_id.clone());
     tauri::async_runtime::spawn(async move {
-        let mut seen = local_mtime(&local);
         while !stop.load(Ordering::Relaxed) {
             tokio::time::sleep(Duration::from_millis(700)).await;
             let now = local_mtime(&local);
-            if now.is_none() || now == seen {
+            let saved = now.is_some()
+                && app2.state::<Files>().edits.lock().is_ok_and(|mut edits| {
+                    edits.get_mut(&id).is_some_and(|e| {
+                        let new = e.seen != now;
+                        e.seen = now;
+                        new
+                    })
+                });
+            if !saved {
                 continue;
             }
-            seen = now;
             match upload_edit(&app2, &id, false).await {
-                Ok(status) => edit_event(&app2, &id, &path, status, None),
-                Err(e) => edit_event(&app2, &id, &path, "error", Some(e.message)),
+                Ok(status) => edit_event(&app2, &id, &host, &path, status, None),
+                Err(e) => edit_event(&app2, &id, &host, &path, "error", Some(e.message)),
             }
         }
     });
     Ok(edit_id)
 }
 
-/// After a conflict: upload anyway (`overwrite`), or keep the server's version.
+/// After a conflict: upload anyway (`overwrite`), or take the server's version into the local
+/// copy (editors offer to reload it).
 #[tauri::command]
 #[specta::specta]
 pub async fn sftp_edit_resolve(
@@ -182,18 +196,67 @@ pub async fn sftp_edit_resolve(
     edit_id: String,
     overwrite: bool,
 ) -> Result<(), AppError> {
+    let (host_id, remote, local) = edit_of(&app, &edit_id)?;
     if overwrite {
         let status = upload_edit(&app, &edit_id, true).await?;
-        let path = app
-            .state::<Files>()
-            .edits
-            .lock()
-            .ok()
-            .and_then(|e| e.get(&edit_id).map(|e| e.remote.clone()))
-            .unwrap_or_default();
-        edit_event(&app, &edit_id, &path, status, None);
+        edit_event(&app, &edit_id, &host_id, &remote, status, None);
+        return Ok(());
+    }
+    let s = sftp(&app, &host_id).await?;
+    s.download(&remote, &local, false, &AtomicBool::new(false), |_, _| {})
+        .await?;
+    let mtime = s.stat(&remote).await.ok().and_then(|e| e.modified);
+    if let Ok(mut edits) = app.state::<Files>().edits.lock()
+        && let Some(e) = edits.get_mut(&edit_id)
+    {
+        e.remote_mtime = mtime;
+        e.seen = local_mtime(&local);
     }
     Ok(())
+}
+
+fn edit_of(app: &AppHandle, edit_id: &str) -> Result<(String, String, PathBuf), AppError> {
+    app.state::<Files>()
+        .edits
+        .lock()
+        .ok()
+        .and_then(|e| {
+            e.get(edit_id)
+                .map(|e| (e.host_id.clone(), e.remote.clone(), e.local.clone()))
+        })
+        .ok_or_else(|| AppError::invalid("That edit has ended"))
+}
+
+/// Both versions of a file that changed in two places.
+#[derive(Serialize, Deserialize, Clone, Type)]
+pub struct EditVersions {
+    /// The local copy.
+    pub mine: String,
+    /// What the server has now.
+    pub theirs: String,
+}
+
+/// The two versions behind a conflict, to compare. Text files only.
+#[tauri::command]
+#[specta::specta]
+pub async fn sftp_edit_versions(app: AppHandle, edit_id: String) -> Result<EditVersions, AppError> {
+    let (host_id, remote, local) = edit_of(&app, &edit_id)?;
+    let theirs = sftp(&app, &host_id)
+        .await?
+        .read_head(&remote, PREVIEW_MAX + 1)
+        .await?;
+    let mine =
+        std::fs::read(&local).map_err(|e| AppError::internal("Couldn't read your copy", e))?;
+    if mine.len() > PREVIEW_MAX || theirs.len() > PREVIEW_MAX {
+        return Err(AppError::invalid("The file is too large to compare here"));
+    }
+    if mine.contains(&0) || theirs.contains(&0) {
+        return Err(AppError::invalid("Only text files can be compared"));
+    }
+    Ok(EditVersions {
+        mine: String::from_utf8_lossy(&mine).into_owned(),
+        theirs: String::from_utf8_lossy(&theirs).into_owned(),
+    })
 }
 
 /// Stop watching a locally edited file and delete the temp copy.

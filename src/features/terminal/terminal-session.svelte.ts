@@ -138,6 +138,9 @@ export class TerminalSession {
   bytesIn = 0;
   /** Input typed before the session id is known (see `write`). */
   #earlyWrites: Uint8Array[] = [];
+  /** The shell has said something. That can reach us just before the news that it is ready, and
+   *  a question in it (where is the cursor?) needs its answer: Windows shells wait for it. */
+  #talking = false;
   /** Set when this session was moved from another window instead of connected here. */
   #adopted: Adopted | null = null;
   /** Working directory reported by the shell (OSC 7). */
@@ -403,6 +406,7 @@ export class TerminalSession {
 
   setState(state: SessionState) {
     this.state = state;
+    if (["reconnecting", "closed", "failed"].includes(state.kind)) this.#talking = false;
     if (state.kind === "ready") this.readyAt ??= Date.now();
     if (state.kind === "closed") this.endedAt ??= Date.now();
     // A new shell after a drop hasn't reported anything yet.
@@ -505,7 +509,7 @@ export class TerminalSession {
 
   /** Send input. `raw` bytes go as they are, whatever the host's encoding. */
   write(input: Uint8Array, raw = false) {
-    if (this.state.kind !== "ready") return;
+    if (this.state.kind !== "ready" && !this.#talking) return;
     const data = raw || !this.#codec ? input : this.#codec.input(input);
     if (this.id) {
       void commands.sessionWrite(this.id, Array.from(data));
@@ -578,6 +582,7 @@ export class TerminalSession {
 
   #onOutput(chunk: Uint8Array) {
     this.bytesIn += chunk.byteLength;
+    this.#talking = true;
     if (this.#held) {
       this.#held.push(chunk);
       if (hasPromptMark(chunk)) this.#release();

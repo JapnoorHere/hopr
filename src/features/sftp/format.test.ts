@@ -1,19 +1,22 @@
 import { describe, expect, it } from "vitest";
-import type { RemoteEntry } from "$lib/ipc";
 import {
+  access,
   crumbs,
+  fileTime,
   filterEntries,
   formatSize,
-  formatTime,
+  localCrumbs,
   modeString,
   octal,
   parentPath,
   parseOctal,
   shellQuote,
   sortEntries,
+  timeLeft,
 } from "./format";
+import { type FileRow, fileIcon } from "./rows";
 
-const e = (name: string, kind: RemoteEntry["kind"], size = 0, modified = 0): RemoteEntry => ({
+const e = (name: string, kind: FileRow["kind"], size = 0, modified = 0): FileRow => ({
   name,
   path: `/x/${name}`,
   kind,
@@ -68,13 +71,48 @@ describe("sftp formatting", () => {
   });
 });
 
-describe("formatTime", () => {
-  it("is empty when the time is unknown", () => {
-    expect(formatTime(null)).toBe("");
-    expect(formatTime(0)).toBe("");
+describe("files in words", () => {
+  const now = new Date(2026, 11, 24, 15, 0).getTime();
+  const at = (y: number, m: number, d: number, h = 13) => new Date(y, m, d, h, 47).getTime() / 1000;
+
+  it("says when a file changed", () => {
+    expect(fileTime(null)).toBe("");
+    expect(fileTime(at(2026, 11, 24), now)).toMatch(/^Today /);
+    expect(fileTime(at(2026, 11, 23, 23), now)).toMatch(/^Yesterday /);
+    expect(fileTime(at(2026, 2, 12), now)).not.toMatch(/2026/);
+    expect(fileTime(at(2024, 2, 12), now)).toMatch(/2024/);
   });
 
-  it("shows a date and a time", () => {
-    expect(formatTime(1_700_000_000)).toMatch(/\d/);
+  it("says who can get at it", () => {
+    expect(access(0o600)).toBe("Private");
+    expect(access(0o640)).toBe("Group can read");
+    expect(access(0o644)).toBe("Everyone can read");
+    expect(access(0o777)).toBe("Everyone can change");
+  });
+
+  it("says how long is left", () => {
+    expect(timeLeft(800, 100)).toBe("8 s left");
+    expect(timeLeft(18_000, 100)).toBe("3 min left");
+    expect(timeLeft(800, 0)).toBe("");
+  });
+
+  it("splits Windows paths, drives and shares", () => {
+    expect(localCrumbs("C:\\Users\\me").map((c) => c.path)).toEqual([
+      "C:\\",
+      "C:\\Users",
+      "C:\\Users\\me",
+    ]);
+    expect(localCrumbs("\\\\nas\\media\\tv").map((c) => c.path)).toEqual([
+      "\\\\nas\\media",
+      "\\\\nas\\media\\tv",
+    ]);
+    expect(localCrumbs("/home/me").at(-1)?.path).toBe("/home/me");
+  });
+
+  it("picks an icon by name", () => {
+    expect(fileIcon({ name: "x", kind: "dir" })).not.toBe(fileIcon({ name: "x", kind: "file" }));
+    expect(fileIcon({ name: "a.zip", kind: "file" })).toBe(
+      fileIcon({ name: "b.tar", kind: "file" }),
+    );
   });
 });

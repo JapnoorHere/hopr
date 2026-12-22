@@ -81,6 +81,29 @@ pub(super) struct Job {
     notified: AtomicBool,
     /// Pause (true) rather than cancel (false) when `cancel` is set.
     pausing: Arc<AtomicBool>,
+    wrote: Arc<Wrote>,
+}
+
+/// What a transfer has put at its target, across attempts. Only its own bytes are continued:
+/// anything else there belongs to another file, or to an older version of this one.
+#[derive(Default)]
+pub(super) struct Wrote {
+    bytes: AtomicU64,
+    /// The target wasn't there before, so cancelling can remove it.
+    created: AtomicBool,
+}
+
+impl Wrote {
+    fn started(&self) -> bool {
+        self.bytes.load(Ordering::Relaxed) > 0
+    }
+}
+
+/// Finished transfers kept in the list.
+const KEEP_FINISHED: usize = 50;
+
+fn finished(s: TransferStatus) -> bool {
+    matches!(s, TransferStatus::Done | TransferStatus::Cancelled)
 }
 
 pub(super) fn emit(app: &AppHandle, t: &Transfer) {
@@ -105,6 +128,19 @@ pub(super) fn enqueue(app: &AppHandle, info: Transfer) {
             cancel: Arc::new(AtomicBool::new(false)),
             notified: AtomicBool::new(false),
             pausing: Arc::new(AtomicBool::new(false)),
+            wrote: Arc::default(),
+        });
+        // Only the newest finished ones stay in the list.
+        let over = jobs
+            .iter()
+            .filter(|j| finished(j.info.status))
+            .count()
+            .saturating_sub(KEEP_FINISHED);
+        let mut dropped = 0;
+        jobs.retain(|j| {
+            let drop = dropped < over && finished(j.info.status);
+            dropped += usize::from(drop);
+            !drop
         });
     }
     if let Ok(mut q) = files.queue.lock() {
@@ -191,7 +227,7 @@ async fn release_if_idle(app: &AppHandle, host_id: &str) {
 }
 
 pub(super) async fn run_job(app: &AppHandle, id: &str) {
-    let (info, cancel, pausing) = {
+    let (info, cancel, pausing, wrote) = {
         let files = app.state::<Files>();
         let Ok(jobs) = files.jobs.lock() else { return };
         let Some(j) = jobs.iter().find(|j| j.info.id == id) else {
@@ -200,7 +236,12 @@ pub(super) async fn run_job(app: &AppHandle, id: &str) {
         if j.info.status != TransferStatus::Queued {
             return;
         }
-        (j.info.clone(), j.cancel.clone(), j.pausing.clone())
+        (
+            j.info.clone(),
+            j.cancel.clone(),
+            j.pausing.clone(),
+            j.wrote.clone(),
+        )
     };
     cancel.store(false, Ordering::Relaxed);
     pausing.store(false, Ordering::Relaxed);
@@ -212,11 +253,9 @@ pub(super) async fn run_job(app: &AppHandle, id: &str) {
     }
 
     let mut attempt = 0;
-    // Resume whenever something is already there (a retry, or a paused transfer).
-    let mut resume = info.done > 0.0;
     let result = loop {
         attempt += 1;
-        let r = transfer_once(app, &info, resume, &cancel).await;
+        let r = transfer_once(app, &info, &wrote, &cancel).await;
         match r {
             Err(e) if retryable(&e) && attempt < ATTEMPTS && !cancel.load(Ordering::Relaxed) => {
                 // Drop the session so the next attempt reconnects.
@@ -226,7 +265,6 @@ pub(super) async fn run_job(app: &AppHandle, id: &str) {
                     .await
                     .remove(&info.host_id);
                 tokio::time::sleep(Duration::from_secs(u64::from(attempt))).await;
-                resume = true;
             }
             other => break other,
         }
@@ -254,25 +292,67 @@ pub(super) async fn run_job(app: &AppHandle, id: &str) {
         }
     });
     if let Some(t) = t {
-        if t.status == TransferStatus::Cancelled && t.direction == Direction::Download {
-            let _ = std::fs::remove_file(hopr_sftp::part_path(Path::new(&t.local)));
-        }
         emit(app, &t);
+        if t.status == TransferStatus::Cancelled {
+            discard(app, &t, &wrote).await;
+        }
     }
     release_if_idle(app, &info.host_id).await;
+}
+
+/// Clear away what a cancelled transfer left. A file it was replacing can't be brought back, so
+/// that is said instead.
+async fn discard(app: &AppHandle, t: &Transfer, wrote: &Wrote) {
+    if !wrote.started() {
+        return;
+    }
+    match t.direction {
+        Direction::Download => {
+            let _ = std::fs::remove_file(hopr_sftp::part_path(Path::new(&t.local)));
+        }
+        Direction::Upload if wrote.created.load(Ordering::Relaxed) => {
+            let removed = match sftp(app, &t.host_id).await {
+                Ok(s) => s.remove(&t.remote).await.is_ok(),
+                Err(_) => false,
+            };
+            if !removed {
+                return;
+            }
+        }
+        Direction::Upload => {
+            let t = update(app, &t.id, |t| {
+                t.error = Some(
+                    "Stopped while replacing the file, so the one on the server is incomplete"
+                        .to_owned(),
+                );
+            });
+            if let Some(t) = t {
+                emit(app, &t);
+            }
+            return;
+        }
+    }
+    wrote.bytes.store(0, Ordering::Relaxed);
 }
 
 pub(super) async fn transfer_once(
     app: &AppHandle,
     info: &Transfer,
-    resume: bool,
+    wrote: &Wrote,
     cancel: &AtomicBool,
 ) -> Result<(), AppError> {
     let s = sftp(app, &info.host_id).await?;
+    let resume = wrote.started();
+    if !resume && info.direction == Direction::Upload {
+        wrote
+            .created
+            .store(!s.exists(&info.remote).await, Ordering::Relaxed);
+    }
     let started = Instant::now();
     let last_emit = Mutex::new(None::<Instant>);
     let base = AtomicU64::new(u64::MAX);
     let progress = |done: u64, size: u64| {
+        wrote.bytes.store(done, Ordering::Relaxed);
         let start =
             match base.compare_exchange(u64::MAX, done, Ordering::Relaxed, Ordering::Relaxed) {
                 Ok(_) => done,
@@ -467,7 +547,7 @@ pub fn transfers_list(files: State<'_, Files>) -> Vec<Transfer> {
 
 pub(super) fn signal(app: &AppHandle, id: &str, pause: bool) -> Result<(), AppError> {
     let files = app.state::<Files>();
-    let queued = {
+    let (waiting, wrote) = {
         let jobs = files
             .jobs
             .lock()
@@ -478,10 +558,14 @@ pub(super) fn signal(app: &AppHandle, id: &str, pause: bool) -> Result<(), AppEr
             .ok_or_else(|| AppError::invalid("No such transfer"))?;
         j.pausing.store(pause, Ordering::Relaxed);
         j.cancel.store(true, Ordering::Relaxed);
-        j.info.status == TransferStatus::Queued
+        let waiting = matches!(
+            j.info.status,
+            TransferStatus::Queued | TransferStatus::Paused
+        );
+        (waiting, j.wrote.clone())
     };
-    if queued {
-        // Not started: take it out of the queue right away.
+    if waiting {
+        // Not running: take it out of the queue right away.
         if let Ok(mut q) = files.queue.lock() {
             q.retain(|x| x != id);
         }
@@ -494,6 +578,13 @@ pub(super) fn signal(app: &AppHandle, id: &str, pause: bool) -> Result<(), AppEr
         });
         if let Some(t) = t {
             emit(app, &t);
+            if !pause {
+                let app = app.clone();
+                tauri::async_runtime::spawn(async move {
+                    discard(&app, &t, &wrote).await;
+                    release_if_idle(&app, &t.host_id).await;
+                });
+            }
         }
     }
     Ok(())

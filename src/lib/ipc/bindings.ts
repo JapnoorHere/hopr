@@ -308,6 +308,8 @@ export const commands = {
 	sftpTouch: (hostId: string, dir: string, name: string) => typedError<null, AppError>(__TAURI_INVOKE("sftp_touch", { hostId, dir, name })),
 	/**  Rename an entry within its folder. */
 	sftpRename: (hostId: string, path: string, name: string) => typedError<null, AppError>(__TAURI_INVOKE("sftp_rename", { hostId, path, name })),
+	/**  Move entries into `dir`. Checked first: nothing moves when a name is taken there. */
+	sftpMove: (hostId: string, paths: string[], dir: string) => typedError<null, AppError>(__TAURI_INVOKE("sftp_move", { hostId, paths, dir })),
 	/**  Delete entries (folders with their contents). */
 	sftpRemove: (hostId: string, paths: string[]) => typedError<null, AppError>(__TAURI_INVOKE("sftp_remove", { hostId, paths })),
 	/**  Change permissions. */
@@ -322,16 +324,21 @@ export const commands = {
 	 *  `conflict` asks first. `open` is false only in tests.
 	 */
 	sftpEdit: (hostId: string, path: string, open: boolean) => typedError<string, AppError>(__TAURI_INVOKE("sftp_edit", { hostId, path, open })),
-	/**  After a conflict: upload anyway (`overwrite`), or keep the server's version. */
+	/**
+	 *  After a conflict: upload anyway (`overwrite`), or take the server's version into the local
+	 *  copy (editors offer to reload it).
+	 */
 	sftpEditResolve: (editId: string, overwrite: boolean) => typedError<null, AppError>(__TAURI_INVOKE("sftp_edit_resolve", { editId, overwrite })),
+	/**  The two versions behind a conflict, to compare. Text files only. */
+	sftpEditVersions: (editId: string) => typedError<EditVersions, AppError>(__TAURI_INVOKE("sftp_edit_versions", { editId })),
 	/**  Stop watching a locally edited file and delete the temp copy. */
 	sftpEditStop: (editId: string) => __TAURI_INVOKE<void>("sftp_edit_stop", { editId }),
 	/**  Local path of an edit (tests write to it to simulate saving in an editor). */
 	sftpEditPath: (editId: string) => __TAURI_INVOKE<string | null>("sftp_edit_path", { editId }),
 	/**  Queue uploads of local files and folders into `remote_dir` (folders recursively). */
-	transfersUpload: (hostId: string, localPaths: string[], remoteDir: string, policy: ConflictPolicy) => typedError<QueueResult, AppError>(__TAURI_INVOKE("transfers_upload", { hostId, localPaths, remoteDir, policy })),
+	transfersUpload: (hostId: string, localPaths: string[], remoteDir: string, answers: { [key in string]: ConflictPolicy }) => typedError<QueueResult, AppError>(__TAURI_INVOKE("transfers_upload", { hostId, localPaths, remoteDir, answers })),
 	/**  Queue downloads of remote files and folders into `local_dir` (default: Downloads). */
-	transfersDownload: (hostId: string, remotePaths: string[], localDir: string | null, policy: ConflictPolicy) => typedError<QueueResult, AppError>(__TAURI_INVOKE("transfers_download", { hostId, remotePaths, localDir, policy })),
+	transfersDownload: (hostId: string, remotePaths: string[], localDir: string | null, answers: { [key in string]: ConflictPolicy }) => typedError<QueueResult, AppError>(__TAURI_INVOKE("transfers_download", { hostId, remotePaths, localDir, answers })),
 	/**  Every transfer in this run (oldest first). */
 	transfersList: () => __TAURI_INVOKE<Transfer[]>("transfers_list"),
 	/**  Stop a transfer for good. */
@@ -350,6 +357,8 @@ export const commands = {
 	localList: (path: string) => typedError<LocalEntry[], AppError>(__TAURI_INVOKE("local_list", { path })),
 	/**  Where the local pane starts: the home folder. */
 	localHome: () => __TAURI_INVOKE<string>("local_home"),
+	/**  The user's folders and the drives of this computer. */
+	localPlaces: () => typedError<LocalPlace[], AppError>(__TAURI_INVOKE("local_places")),
 	historySettings: () => __TAURI_INVOKE<HistorySettings>("history_settings"),
 	historySetSettings: (settings: HistorySettings) => typedError<null, AppError>(__TAURI_INVOKE("history_set_settings", { settings })),
 	/**
@@ -583,6 +592,26 @@ export type CertificateInfo = {
 	expired: boolean,
 };
 
+/**  A name that is already taken at the target. */
+export type Clash = {
+	/**  The name both have. */
+	name: string,
+	/**  What is being transferred. */
+	incoming: ClashSide,
+	/**  What is there now. */
+	existing: ClashSide,
+};
+
+/**  One of the two files a clash is about. */
+export type ClashSide = {
+	/**  A folder. */
+	dir: boolean,
+	/**  Size in bytes. */
+	size: number,
+	/**  Modified, Unix seconds. */
+	modified: number | null,
+};
+
 /**  Why a session closed. */
 export type CloseReason = 
 /**  The user closed it. */
@@ -630,13 +659,11 @@ export type CommandRecord = {
 	durationMs: number | null,
 };
 
-/**  What to do when a transfer's target already exists. */
+/**  What to do with one transfer whose target already exists. */
 export type ConflictPolicy = 
-/**  Queue nothing and report the clashes, so the user can choose. */
-"ask" | 
 /**  Replace the existing file (folders merge). */
 "overwrite" | 
-/**  Leave existing files alone. */
+/**  Leave the existing file alone. */
 "skip" | 
 /**  Keep both: `name (1).ext`. */
 "rename";
@@ -732,12 +759,22 @@ export type DragPointer = {
 export type EditEvent = {
 	/**  Edit id. */
 	editId: string,
+	/**  Host the file is on. */
+	hostId: string,
 	/**  Remote path. */
 	remote: string,
 	/**  `opened`, `saved`, `conflict` (changed on the server too) or `error`. */
 	status: string,
 	/**  Detail for errors. */
 	message: string | null,
+};
+
+/**  Both versions of a file that changed in two places. */
+export type EditVersions = {
+	/**  The local copy. */
+	mine: string,
+	/**  What the server has now. */
+	theirs: string,
 };
 
 /**  Environment badge (HOPR_PLAN §9.5). `Prod` gets a red edge and extra confirmations. */
@@ -1182,6 +1219,14 @@ export type LocalEntry = {
 	modified: number | null,
 };
 
+/**  A folder worth a shortcut: a drive, or one of the user's own. */
+export type LocalPlace = {
+	/**  What to call it. */
+	name: string,
+	/**  Full path. */
+	path: string,
+};
+
 /**  The primary window owns app-level tasks. Keep its webview alive while other windows use them. */
 export type MainTabsClosedEvent = null;
 
@@ -1294,10 +1339,10 @@ export type QueueResult = {
 	/**  Transfers queued. */
 	queued: number,
 	/**
-	 *  Names that already exist at the target (only with `ConflictPolicy::Ask`; nothing
-	 *  was queued then).
+	 *  Taken names without an answer. Nothing is queued while there are any, so everything
+	 *  is asked before the first byte moves.
 	 */
-	conflicts: string[],
+	conflicts: Clash[],
 };
 
 /**  Terminal bytes. Sent to JS as a raw `ArrayBuffer`, not a JSON number array. */

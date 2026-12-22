@@ -52,12 +52,25 @@ let { title, about, wide = false, actions, children }: Props = $props();
         <ArrowsOutSimple size={15} />
       </IconButton>
     {/snippet}
-    {#if actions}<div class="flex flex-wrap gap-2 pt-1 pb-3">{@render actions()}</div>{/if}
-    {@render children()}
+    <div class="docked">
+      {#if actions}<div class="flex flex-wrap gap-2 pt-1 pb-3">{@render actions()}</div>{/if}
+      <div class="rest" class:fills={wide}>{@render children()}</div>
+    </div>
   </Drawer>
 {/if}
 
 <style>
+  .docked {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+  .rest {
+    flex: 1;
+  }
+  .rest.fills {
+    min-height: 0;
+  }
   .page {
     position: absolute;
     inset: 0;

@@ -5,7 +5,7 @@
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::sync::{Arc, Mutex};
 
-use hopr_core::AppError;
+use hopr_core::{AppError, ErrorCode};
 use hopr_sftp::Sftp;
 use hopr_ssh::ConnectParams;
 use tauri::{AppHandle, Manager};
@@ -36,6 +36,10 @@ const IMAGE_MAX: usize = 4 * 1024 * 1024;
 /// Open SFTP sessions by host id, plus the transfer queue and local edits.
 pub struct Files {
     sessions: tokio::sync::Mutex<HashMap<String, Arc<Sftp>>>,
+    /// Held per host while its session opens, so a slow server holds up nobody else.
+    opening: Mutex<HashMap<String, Arc<tokio::sync::Mutex<()>>>>,
+    /// Goes up when everything closes: a session that was still opening is then unwanted.
+    era: std::sync::atomic::AtomicU64,
     jobs: Mutex<Vec<Job>>,
     queue: Mutex<VecDeque<String>>,
     slots: Arc<Semaphore>,
@@ -50,6 +54,8 @@ impl Default for Files {
     fn default() -> Self {
         Self {
             sessions: tokio::sync::Mutex::new(HashMap::new()),
+            opening: Mutex::new(HashMap::new()),
+            era: std::sync::atomic::AtomicU64::new(0),
             jobs: Mutex::new(Vec::new()),
             queue: Mutex::new(VecDeque::new()),
             slots: Arc::new(Semaphore::new(CONCURRENCY)),
@@ -64,6 +70,7 @@ impl Default for Files {
 /// Close everything SFTP holds for the open profile: transfers, sessions, local edits.
 pub(crate) async fn reset(app: &AppHandle) {
     let files = app.state::<Files>();
+    files.era.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
     transfers::cancel_all(&files);
     if let Ok(mut idle) = files.close_when_idle.lock() {
         idle.clear();
@@ -87,8 +94,19 @@ pub(crate) async fn reset(app: &AppHandle) {
     }
 }
 
+/// The lock a host's session opens under.
+fn opening(files: &Files, host_id: &str) -> Arc<tokio::sync::Mutex<()>> {
+    files
+        .opening
+        .lock()
+        .map(|mut m| m.entry(host_id.to_owned()).or_default().clone())
+        .unwrap_or_default()
+}
+
 /// Drop a host's SFTP session and close its connection.
 async fn close_session(app: &AppHandle, host_id: &str) {
+    let turn = opening(&app.state::<Files>(), host_id);
+    let _turn = turn.lock().await;
     let s = app.state::<Files>().sessions.lock().await.remove(host_id);
     if let Some(s) = s {
         s.close().await;
@@ -105,14 +123,31 @@ async fn sftp(app: &AppHandle, host_id: &str) -> Result<Arc<Sftp>, AppError> {
     let state = app.state::<Arc<AppState>>().inner().clone();
     state.require_unlocked()?;
     let files = app.state::<Files>();
-    let mut map = files.sessions.lock().await;
-    if let Some(s) = map.get(host_id)
-        && s.is_open()
-    {
-        return Ok(s.clone());
+    let era = files.era.load(std::sync::atomic::Ordering::SeqCst);
+    let turn = opening(&files, host_id);
+    let _turn = turn.lock().await;
+    let old = {
+        let mut map = files.sessions.lock().await;
+        match map.get(host_id) {
+            Some(s) if s.is_open() => return Ok(s.clone()),
+            _ => map.remove(host_id),
+        }
+    };
+    // Its SFTP may have ended with the connection still up.
+    if let Some(old) = old {
+        old.close().await;
     }
     let params = params_for(&state, host_id).await?;
     let s = Arc::new(hopr_sftp::connect_throttled(params, files.throttle.clone()).await?);
+    let mut map = files.sessions.lock().await;
+    if files.era.load(std::sync::atomic::Ordering::SeqCst) != era {
+        drop(map);
+        s.close().await;
+        return Err(AppError::new(
+            ErrorCode::Disconnected,
+            "Closed while connecting",
+        ));
+    }
     map.insert(host_id.to_owned(), s.clone());
     Ok(s)
 }

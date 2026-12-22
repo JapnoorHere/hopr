@@ -30,8 +30,10 @@ let { label, onclose, onescape, place = "center", layer = 50, children }: Props 
 let scrim = $state<HTMLElement>();
 const self = Symbol("modal");
 
+/** Read before the content mounts: it may take the focus itself. */
+const before = document.activeElement as HTMLElement | null;
+
 $effect(() => {
-  const before = document.activeElement as HTMLElement | null;
   open.push(self);
   return () => {
     open.splice(open.indexOf(self), 1);

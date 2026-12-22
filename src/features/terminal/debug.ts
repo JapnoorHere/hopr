@@ -123,15 +123,17 @@ export function installDebugHooks() {
       filesGo: (path: string) => files.go(path),
       files: () => ({
         cwd: files.cwd,
-        names: files.entries.map((e) => e.name),
+        names: files.rows.map((e) => e.name),
         error: files.error,
         notice: files.notice,
       }),
       transfers: () => transfers.list.map((t) => ({ ...t })),
       setDual: (on: boolean) => {
-        files.dual = on;
+        files.setView(on ? "transfer" : "browse");
+        if (on) shell.openPage("files");
+        else shell.close();
       },
-      clash: () => (files.clash ? [...files.clash.names] : null),
+      clash: () => (files.clash ? files.clash.clashes.map((c) => c.name) : null),
       closeAll: async () => {
         for (const t of [...sessions.tabs]) await sessions.closeTab(t);
       },

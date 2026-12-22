@@ -25,8 +25,8 @@ import SwitchCover from "$features/profiles/SwitchCover.svelte";
 import AuditDrawer from "$features/settings/AuditDrawer.svelte";
 import UpdateToast from "$features/settings/UpdateToast.svelte";
 import { updates } from "$features/settings/updates.svelte";
-import DualPane from "$features/sftp/DualPane.svelte";
-import FilesDrawer from "$features/sftp/FilesDrawer.svelte";
+import ClashDialog from "$features/sftp/ClashDialog.svelte";
+import FilesPage from "$features/sftp/FilesPage.svelte";
 import { files } from "$features/sftp/files.svelte";
 import TransferPill from "$features/sftp/TransferPill.svelte";
 import { transfers } from "$features/sftp/transfers.svelte";
@@ -78,7 +78,6 @@ const terminalFullscreen = $derived(
     !shell.drawer &&
     library.editing === null &&
     !library.deploying &&
-    !files.dual &&
     !grouprun.open &&
     !history.replaying,
 );
@@ -381,7 +380,7 @@ function onkeydown(e: KeyboardEvent) {
   {:else if shell.drawer === "import"}
     <ImportDialog />
   {:else if shell.drawer === "files"}
-    <FilesDrawer />
+    <FilesPage />
   {:else if shell.drawer === "audit"}
     <AuditDrawer />
   {:else if shell.drawer === "history"}
@@ -408,18 +407,22 @@ function onkeydown(e: KeyboardEvent) {
           {#if !fullscreen.on || (!protectedView && !terminalFullscreen)}<Rail />{/if}
           <main class="relative flex min-w-0 flex-1">
             <!-- Every session stays mounted so background tabs keep their scrollback. -->
-            {#each sessions.sessionTabs as tab (tab.key)}
-              <Workspace {tab} visible={tab.key === sessions.activeKey} immersive={terminalFullscreen} />
-            {/each}
+            <!-- What a page covers can't be typed into or tabbed to. -->
+            <div class="contents" inert={!!shell.page || grouprun.open}>
+              {#each sessions.sessionTabs as tab (tab.key)}
+                <Workspace {tab} visible={tab.key === sessions.activeKey} immersive={terminalFullscreen} />
+              {/each}
+            </div>
             {#if shell.page}{@render drawer()}{/if}
-            {#if files.dual}<DualPane />{/if}
             {#if grouprun.open}<RunOnHosts />{/if}
             <BroadcastBanner />
             {#if history.replaying}{#key history.replaying}<Replay name={history.replaying} />{/key}{/if}
             {#if sessions.selectedTab?.isHome}
-              {#key sessions.selectedTab.key}
-                <HostsView tab={sessions.selectedTab} />
-              {/key}
+              <div class="contents" inert={!!shell.page || grouprun.open}>
+                {#key sessions.selectedTab.key}
+                  <HostsView tab={sessions.selectedTab} />
+                {/key}
+              </div>
             {/if}
           </main>
           <!-- Side panels dock to the right of the content, full height. -->
@@ -428,7 +431,8 @@ function onkeydown(e: KeyboardEvent) {
               <HostEditor id={library.editing === "new" ? null : library.editing} />
             {/key}
           {:else if library.deploying}
-            <DeployKeyDrawer hostId={library.deploying.hostId} keyId={library.deploying.keyId} />
+            <!-- Asked for another host while it is open: start over with that one. -->
+            {#key library.deploying}<DeployKeyDrawer hostId={library.deploying.hostId} keyId={library.deploying.keyId} />{/key}
           {:else if viewed && !shell.drawer}
             <HostDetails host={viewed} />
           {/if}
@@ -444,6 +448,7 @@ function onkeydown(e: KeyboardEvent) {
   {#if palette.open && vault.unlocked}<Palette />{/if}
   {#if isMainWindow && updates.available && !updates.dismissed}<UpdateToast />{/if}
   {#if vault.unlocked && !onboarding}<TransferPill />{/if}
+  {#if files.clash && vault.unlocked}{#key files.clash}<ClashDialog question={files.clash} onanswer={(a) => files.answerClash(a)} />{/key}{/if}
   <Toaster />
   <CloseGuard />
   <SelectMenu />

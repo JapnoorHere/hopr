@@ -5,6 +5,7 @@
 
 #[cfg(feature = "server")]
 pub mod server;
+mod stream;
 mod transfer;
 
 use std::path::{Path, PathBuf};
@@ -110,6 +111,7 @@ pub fn entry(name: &str, path: String, attrs: &FileAttributes) -> RemoteEntry {
 /// An open SFTP session. Share it behind an `Arc`; requests run concurrently.
 pub struct Sftp {
     session: SftpSession,
+    alive: stream::Alive,
     connection: QuietConnection,
     throttle: Option<std::sync::Arc<Throttle>>,
 }
@@ -117,12 +119,14 @@ pub struct Sftp {
 /// Open SFTP to the last hop of `params`.
 pub async fn connect(params: ConnectParams) -> Result<Sftp, AppError> {
     let sub = hopr_ssh::subsystem(params, "sftp").await?;
-    let session = SftpSession::new(sub.stream)
+    let (channel, alive) = stream::Watched::new(sub.stream);
+    let session = SftpSession::new(channel)
         .await
         .map_err(|e| AppError::internal("The server's SFTP didn't start", e))?;
     session.set_timeout(30);
     Ok(Sftp {
         session,
+        alive,
         connection: sub.connection,
         throttle: None,
     })
@@ -186,9 +190,10 @@ impl Sftp {
         }
     }
 
-    /// The SSH connection underneath is still up.
+    /// SFTP and the SSH connection underneath are both still up. Either can end alone: a
+    /// server may stop SFTP, or send something that ends the session.
     pub fn is_open(&self) -> bool {
-        self.connection.is_open()
+        self.alive.get() && self.connection.is_open()
     }
 
     /// Close the session and its connection.

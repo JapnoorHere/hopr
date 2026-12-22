@@ -209,6 +209,20 @@ async fn browse_and_file_operations() {
 }
 
 #[tokio::test]
+async fn a_folder_with_thousands_of_files_lists_them_all() {
+    let f = fixture().await;
+    let dir = f.root.join("home").join("many");
+    std::fs::create_dir_all(&dir).unwrap();
+    for i in 0..5_000 {
+        std::fs::write(dir.join(format!("file-{i}.log")), "").unwrap();
+    }
+    let s = hopr_sftp::connect((f.params)()).await.unwrap();
+    assert_eq!(s.list("/home/many").await.unwrap().len(), 5_000);
+    assert!(s.is_open());
+    s.close().await;
+}
+
+#[tokio::test]
 async fn upload_download_roundtrip_and_preview() {
     let fx = fixture().await;
     let sftp = hopr_sftp::connect((fx.params)()).await.unwrap();

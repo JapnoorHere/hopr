@@ -14,7 +14,7 @@ What is built from [REVAMP-PLAN.md](REVAMP-PLAN.md) and [RELEASE-ISSUES.md](RELE
 - [x] Sidebar, pages, status bar, tab strip, tab menu, pane headers, swap and move
 - [x] Detach: a real window follows the pointer; attach shows a gap; Undo; one-tab windows join by title bar
 - [x] Snap layouts on Maximize
-- [ ] Panel overlays the terminal under 900 px (#23)
+- [x] Panel overlays the terminal under 900 px (#23)
 
 ## Phase 3: terminal
 - [x] Right-click menu, keyboard selection, jump to latest, marks for matches and failures, kitty keys
@@ -26,10 +26,19 @@ What is built from [REVAMP-PLAN.md](REVAMP-PLAN.md) and [RELEASE-ISSUES.md](RELE
 - Pictures from *local* Windows shells are dropped by Windows' console layer; over SSH they show
 
 ## Phase 4: hosts
-- [ ] Not started
+- [x] One box to search or connect, filters, details panel, sorting, drag into groups, bulk bar
+- [x] Editor: basics and four closed sections, paste an ssh command, Test, per-host colours, start command, keep-alive, encoding, agent
+- [x] Import in three steps with review, duplicates and Undo (#19)
+- [x] Command palette: tabs, recent hosts, suggestions, host actions
 
 ## Phase 5: files
-- [ ] Not started
+- [x] One page, Browse or Transfer view: range and box selection, keyboard, type to jump, right-click menu, history, saved folders (#17, #30)
+- [x] Names that are taken are asked about once, before anything moves, with both files' size and date
+- [x] Preview, permissions as checkboxes, delete that asks for the name on production, move with Undo
+- [x] Editing on this computer: see what changed on both sides before choosing; each copy of Hopr keeps its own files (#39)
+- [x] Transfers continue only from their own bytes, and a cancelled upload leaves nothing behind
+- [x] A dead SFTP session reopens; one slow server no longer holds up the others
+- [ ] Dragging files out to Explorer (needs the system's own drag); comparing two folders
 
 ## Phase 6: everything else
 - [ ] Not started

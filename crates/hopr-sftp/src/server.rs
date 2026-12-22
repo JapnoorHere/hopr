@@ -16,9 +16,16 @@ use russh_sftp::protocol::{
 /// Modes set with `chmod`, by real path (only consulted where the OS has no Unix bits).
 pub type Modes = Arc<Mutex<HashMap<PathBuf, u32>>>;
 
+/// Names in one reply, like OpenSSH: a packet has a size limit.
+const BATCH: usize = 100;
+
 enum Open {
     File(fs::File),
-    Dir { path: PathBuf, sent: bool },
+    /// What is left to send, read when the first batch is asked for.
+    Dir {
+        path: PathBuf,
+        left: Option<Vec<PathBuf>>,
+    },
 }
 
 /// One SFTP session serving `root`.
@@ -306,27 +313,30 @@ impl russh_sftp::server::Handler for LocalFs {
         }
         let handle = self.handle(Open::Dir {
             path: real,
-            sent: false,
+            left: None,
         });
         Ok(Handle { id, handle })
     }
 
     async fn readdir(&mut self, id: u32, handle: String) -> Result<Name, Self::Error> {
-        let path = match self.handles.get_mut(&handle) {
-            Some(Open::Dir { path, sent }) if !*sent => {
-                *sent = true;
-                path.clone()
-            }
-            Some(Open::Dir { .. }) => return Err(StatusCode::Eof),
-            _ => return Err(StatusCode::Failure),
+        let Some(Open::Dir { path, left }) = self.handles.get_mut(&handle) else {
+            return Err(StatusCode::Failure);
         };
-        let mut files = Vec::new();
-        for e in fs::read_dir(&path).map_err(io_status)?.flatten() {
-            let name = e.file_name().to_string_lossy().into_owned();
-            if let Ok(attrs) = self.attrs(&e.path()) {
-                files.push(File::new(name, attrs));
-            }
+        if left.is_none() {
+            let all = fs::read_dir(&*path).map_err(io_status)?.flatten();
+            *left = Some(all.map(|e| e.path()).collect());
         }
+        let Some(left) = left.as_mut().filter(|l| !l.is_empty()) else {
+            return Err(StatusCode::Eof);
+        };
+        let batch: Vec<PathBuf> = left.drain(..left.len().min(BATCH)).collect();
+        let files = batch
+            .iter()
+            .filter_map(|p| {
+                let name = p.file_name()?.to_string_lossy().into_owned();
+                Some(File::new(name, self.attrs(p).ok()?))
+            })
+            .collect();
         Ok(Name { id, files })
     }
 

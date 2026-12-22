@@ -561,7 +561,8 @@ $effect(() => {
 });
 
 $effect(() => {
-  if (active && term && !searching) term.focus();
+  // Again when a page that covered it closes.
+  if (active && term && !searching && !chrome.page) term.focus();
 });
 
 // Highlights worked out from this terminal's own colours, so every theme reads well.

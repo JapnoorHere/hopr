@@ -1,0 +1,459 @@
+<script lang="ts">
+/**
+ * Files: browse a server, or put this computer beside it and move files across. The panel
+ * beside a terminal is the same list, shorter.
+ */
+import { open as pickFiles } from "@tauri-apps/plugin-dialog";
+import { revealItemInDir } from "@tauri-apps/plugin-opener";
+import {
+  ArrowClockwise,
+  CaretDown,
+  Copy,
+  DownloadSimple,
+  FilePlus,
+  FolderOpen,
+  FolderPlus,
+  FolderSimple,
+  MagnifyingGlass,
+  Plus,
+  SlidersHorizontal,
+  Star,
+  Trash,
+  UploadSimple,
+  X,
+} from "phosphor-svelte";
+import { untrack } from "svelte";
+import { library } from "$features/hosts/library.svelte";
+import PagePanel from "$features/shell/PagePanel.svelte";
+import { shell } from "$features/shell/shell.state.svelte";
+import { sessions } from "$features/terminal/session.svelte";
+import { fileDrop } from "$lib/filedrop.svelte";
+import { expand } from "$lib/motion";
+import ContextItem from "$lib/ui/ContextItem.svelte";
+import ContextMenu from "$lib/ui/ContextMenu.svelte";
+import IconButton from "$lib/ui/IconButton.svelte";
+import Menu from "$lib/ui/Menu.svelte";
+import Segmented from "$lib/ui/Segmented.svelte";
+import DeleteDialog from "./DeleteDialog.svelte";
+import EditsBar from "./EditsBar.svelte";
+import FileList from "./FileList.svelte";
+import FileMenu from "./FileMenu.svelte";
+import FilePreview from "./FilePreview.svelte";
+import { type DropTarget, dropAt, filedrag } from "./filedrag.svelte";
+import { type FilesView, files } from "./files.svelte";
+import { baseName, countOf, crumbs, formatSize, localCrumbs } from "./format";
+import HostChoice from "./HostChoice.svelte";
+import { local } from "./local.svelte";
+import MoveDialog from "./MoveDialog.svelte";
+import PathBar from "./PathBar.svelte";
+import PermissionsDialog from "./PermissionsDialog.svelte";
+import type { FileRow } from "./rows";
+import TransferStrip from "./TransferStrip.svelte";
+import { transfers } from "./transfers.svelte";
+
+const VIEWS = [
+  { id: "browse", label: "Browse" },
+  { id: "transfer", label: "Transfer" },
+] as const satisfies readonly { id: FilesView; label: string }[];
+
+const beside = $derived(shell.wide && files.view === "transfer");
+let menu = $state<"new" | "view" | "saved" | null>(null);
+let context = $state.raw<{
+  x: number;
+  y: number;
+  row: FileRow | null;
+  side: "local" | "remote";
+} | null>(null);
+let moving = $state.raw<string[] | null>(null);
+const size = $derived(files.chosen.reduce((sum, r) => sum + (r.kind === "file" ? r.size : 0), 0));
+const recent = $derived(
+  library.hosts
+    .filter((h) => h.protocol === "ssh" && h.lastConnectedAt)
+    .sort((a, b) => (b.lastConnectedAt ?? "").localeCompare(a.lastConnectedAt ?? ""))
+    .slice(0, 5),
+);
+const rest = $derived(library.hosts.filter((h) => h.protocol === "ssh" && !recent.includes(h)));
+
+// Leaving Files lets the host's SFTP connection go.
+$effect(() => () => {
+  if (shell.drawer !== "files") files.release();
+});
+
+// Follow the terminal in front. Never log in to a host nobody picked.
+$effect(() => {
+  const t = untrack(() => sessions.active?.target);
+  untrack(() => {
+    if (!files.hostId && t?.kind === "host") void files.open(t.hostId);
+  });
+});
+
+$effect(() => {
+  if (beside) untrack(() => void local.start());
+});
+
+// Files that arrive show up without asking.
+$effect(() => {
+  if (!transfers.arrived) return;
+  const timer = setTimeout(() => {
+    if (files.cwd && !files.loading) void files.refresh();
+    if (beside && local.cwd) void local.refresh();
+  }, 250);
+  return () => clearTimeout(timer);
+});
+
+async function upload() {
+  const picked = await pickFiles({ multiple: true, title: `Upload to ${files.cwd}` });
+  if (picked) await files.upload(Array.isArray(picked) ? picked : [picked]);
+}
+
+async function downloadTo(paths: string[]) {
+  const dir = await pickFiles({ directory: true, title: "Download to" });
+  if (typeof dir === "string") await files.download(paths, dir);
+}
+
+function dropped(t: DropTarget, paths: string[]) {
+  if (filedrag.from === "local") void files.upload(paths, t.dir);
+  else if (t.side === "local") void files.download(paths, t.dir);
+  else void files.moveTo(paths, t.dir);
+}
+
+function remoteKey(e: KeyboardEvent, row: FileRow | undefined): boolean {
+  const plain = !e.ctrlKey && !e.metaKey && !e.shiftKey;
+  if (e.key === "Delete" && files.selected.length) files.deleting = files.selected;
+  else if (e.key === "F2" && row) files.naming = { kind: "rename", path: row.path };
+  else if (e.key === " " && plain && row && row.kind !== "dir") void files.showPreview(row);
+  else return false;
+  return true;
+}
+
+function openLocal(row: FileRow) {
+  if (row.kind === "dir") void local.go(row.path);
+  else if (files.cwd) void files.upload([row.path]);
+}
+
+/** What letting go now would do. */
+const promise = $derived.by(() => {
+  const t = filedrag.over;
+  if (!filedrag.active) return "";
+  const what = countOf(filedrag.paths);
+  if (!t) return what;
+  if (filedrag.from === "local") return `Upload ${what} to ${t.dir}`;
+  return t.side === "local"
+    ? `Download ${what} to ${baseName(t.dir)}`
+    : `Move ${what} to ${baseName(t.dir)}`;
+});
+const systemDrop = $derived.by(() => {
+  if (!fileDrop.over?.dataset.drop?.startsWith("remote:")) return "";
+  const dir = dropAt(fileDrop.x, fileDrop.y)?.dir ?? files.cwd;
+  return `Upload ${fileDrop.count === 1 ? "1 file" : `${fileDrop.count} files`} to ${dir}`;
+});
+const summary = $derived(
+  files.selected.length
+    ? `${files.selected.length} of ${files.shown.length.toLocaleString()} selected${size ? ` · ${formatSize(size)}` : ""}`
+    : `${files.shown.length.toLocaleString()} item${files.shown.length === 1 ? "" : "s"}`,
+);
+</script>
+
+{#snippet hostPicker()}
+  <select class="input host" value={files.hostId ?? ""} onchange={(e) => void files.open(e.currentTarget.value)} aria-label="Host">
+    <option value="" disabled>Choose a host</option>
+    {#if recent.length}
+      <optgroup label="Recent">{#each recent as h (h.id)}<option value={h.id}>{h.label}</option>{/each}</optgroup>
+      <optgroup label="All hosts">{#each rest as h (h.id)}<option value={h.id}>{h.label}</option>{/each}</optgroup>
+    {:else}
+      {#each rest as h (h.id)}<option value={h.id}>{h.label}</option>{/each}
+    {/if}
+  </select>
+{/snippet}
+
+{#snippet filter(pane: typeof files | typeof local, label: string)}
+  <label class="filter">
+    <MagnifyingGlass size={14} class="shrink-0 text-muted" />
+    <input
+      bind:value={pane.filter}
+      placeholder="Filter"
+      aria-label={label}
+      spellcheck="false"
+      autocomplete="off"
+      onkeydown={(e) => {
+        if (e.key !== "Escape" || !pane.filter) return;
+        e.stopPropagation();
+        pane.filter = "";
+      }}
+    />
+  </label>
+{/snippet}
+
+<PagePanel title="Files" about={files.host ? `On ${files.host.label}` : "Browse, edit and move the files on your servers."} wide>
+  {#snippet actions()}
+    {@render hostPicker()}
+    {#if shell.wide}
+      <Segmented label="View" compact options={VIEWS} value={files.view} onchange={(v) => files.setView(v)} />
+    {/if}
+    {#if !beside}
+      <button type="button" class="btn-primary" disabled={!files.cwd} onclick={upload}><UploadSimple size={15} /> Upload</button>
+    {/if}
+  {/snippet}
+
+  <div class="page">
+    {#if !files.hostId}
+      <HostChoice />
+    {:else}
+      <EditsBar />
+      <div class="panes" class:beside>
+        {#if beside}
+          <section class="pane" aria-label="This computer">
+            <div class="bar">
+              <select class="input place" value="" aria-label="Places on this computer" onchange={(e) => { const to = e.currentTarget.value; e.currentTarget.value = ""; void local.go(to); }}>
+                <option value="" disabled>This computer</option>
+                {#each local.places as p (p.path)}<option value={p.path}>{p.name}</option>{/each}
+              </select>
+              {@render filter(local, "Filter files on this computer")}
+              <button type="button" class="btn-ghost" disabled={!local.selected.length || !files.cwd} onclick={() => files.upload(local.selected)}>
+                <UploadSimple size={14} /> Upload{local.selected.length > 1 ? ` ${local.selected.length}` : ""}
+              </button>
+            </div>
+            <div class="bar"><PathBar pane={local} crumbs={localCrumbs(local.cwd)} label="Path on this computer" ontyped={(t) => local.goTyped(t)} /></div>
+            <FileList
+              pane={local}
+              label="Files on this computer"
+              onopen={openLocal}
+              ondropfiles={dropped}
+              oncontext={(x, y, row) => (context = { x, y, row, side: "local" })}
+              empty="This folder is empty."
+            />
+            <p class="foot tabular">{local.selected.length ? `${local.selected.length} of ` : ""}{local.shown.length.toLocaleString()} item{local.shown.length === 1 ? "" : "s"}{local.selected.length ? " selected" : ""}</p>
+          </section>
+        {/if}
+        <section class="pane" aria-label="Files on {files.host?.label ?? 'the server'}">
+          {#if files.selected.length > 0 && !files.naming}
+            <div class="bar picked" role="toolbar" aria-label="Selected files">
+              <IconButton label="Clear selection" size={28} tip="bottom-start" onclick={() => files.clearSelection()}><X size={14} /></IconButton>
+              <span class="count tabular">{files.selected.length} selected</span>
+              <button type="button" class="btn-ghost" onclick={() => files.download(files.selected, beside ? local.cwd : null)}><DownloadSimple size={14} /> Download</button>
+              <button type="button" class="btn-ghost" onclick={() => (moving = files.selected)}><FolderSimple size={14} /> Move to…</button>
+              <button type="button" class="btn-ghost" onclick={() => (files.deleting = files.selected)}><Trash size={14} /> Delete</button>
+            </div>
+          {:else}
+            <div class="bar">
+              {@render filter(files, "Filter files")}
+              <Menu label="Saved folders" open={menu === "saved"} onopenchange={(o) => (menu = o ? "saved" : null)} width="260px" floating>
+                {#snippet trigger(props)}
+                  <button type="button" class="btn-ghost" {...props} aria-label="Saved folders" disabled={!files.cwd}>
+                    <Star size={14} weight={files.hostBookmarks.includes(files.cwd) ? "fill" : "regular"} /><CaretDown size={10} />
+                  </button>
+                {/snippet}
+                <button type="button" role="menuitem" class="menu-item" onclick={() => files.toggleBookmark(files.cwd)}>
+                  <Star size={14} /> {files.hostBookmarks.includes(files.cwd) ? "Forget this folder" : "Save this folder"}
+                </button>
+                {#if files.hostBookmarks.length}
+                  <hr class="menu-sep" />
+                  {#each files.hostBookmarks as b (b)}
+                    <button type="button" role="menuitem" class="menu-item" title={b} onclick={() => files.go(b)}><FolderSimple size={14} /><span class="truncate">{b}</span></button>
+                  {/each}
+                {/if}
+              </Menu>
+              <Menu label="New" open={menu === "new"} onopenchange={(o) => (menu = o ? "new" : null)} floating>
+                {#snippet trigger(props)}
+                  <button type="button" class="btn-ghost" {...props} aria-label="New" disabled={!files.cwd}><Plus size={14} /> <span class="word">New</span> <CaretDown size={10} /></button>
+                {/snippet}
+                <button type="button" role="menuitem" class="menu-item" onclick={() => (files.naming = { kind: "folder" })}><FolderPlus size={14} /> Folder</button>
+                <button type="button" role="menuitem" class="menu-item" onclick={() => (files.naming = { kind: "file" })}><FilePlus size={14} /> File</button>
+              </Menu>
+              <Menu label="View" open={menu === "view"} onopenchange={(o) => (menu = o ? "view" : null)} floating>
+                {#snippet trigger(props)}
+                  <button type="button" class="btn-ghost" {...props} aria-label="View"><SlidersHorizontal size={14} /> <span class="word">View</span> <CaretDown size={10} /></button>
+                {/snippet}
+                <button type="button" role="menuitem" class="menu-item" onclick={() => files.refresh()}><ArrowClockwise size={14} /> Refresh</button>
+                <button type="button" role="menuitem" class="menu-item" onclick={() => { files.setHidden(!files.showHidden); local.setHidden(files.showHidden); }}>
+                  {files.showHidden ? "Hide hidden files" : "Show hidden files"}
+                </button>
+              </Menu>
+            </div>
+          {/if}
+          <div class="bar"><PathBar pane={files} crumbs={files.cwd ? crumbs(files.cwd) : []} label="Path" ontyped={(t) => files.goTyped(t)} /></div>
+          <FileList
+            pane={files}
+            label="Files"
+            onopen={(r) => files.activate(r)}
+            ondropfiles={dropped}
+            oncontext={(x, y, row) => (context = { x, y, row, side: "remote" })}
+            onkey={remoteKey}
+            empty="This folder is empty. Drop files here."
+            takesFiles
+            onsystemdrop={(paths, dir) => void files.upload(paths, dir)}
+          >
+            {#snippet failed()}
+              {#if files.asks && !files.cwd && files.host}
+                {@const host = files.host}
+                <button type="button" class="btn-primary" onclick={() => (library.connect(host), shell.close())}>Open a terminal to sign in</button>
+              {/if}
+              <button type="button" class={files.asks ? "btn-ghost" : "btn-primary"} onclick={() => (files.cwd ? files.refresh() : files.open(files.hostId ?? ""))}>Try again</button>
+            {/snippet}
+          </FileList>
+          <p class="foot tabular" role="status">
+            {#if files.connecting}Connecting to {files.host?.label}…{:else if systemDrop}<b transition:expand>{systemDrop}</b>{:else if files.cwd}{summary}{/if}
+          </p>
+        </section>
+      </div>
+    {/if}
+    <TransferStrip />
+  </div>
+</PagePanel>
+
+{#if context}
+  {@const c = context}
+  <ContextMenu x={c.x} y={c.y} width={230} label={c.row ? `Actions for ${c.row.name}` : "Folder"} onclose={() => (context = null)}>
+    {#if c.side === "remote"}
+      <FileMenu row={c.row} localDir={beside ? local.cwd : null} onmove={(p) => (moving = p)} onupload={upload} ondownloadto={downloadTo} />
+    {:else}
+      {@const at = c.row?.path ?? local.cwd}
+      {#if c.row?.kind === "dir"}<ContextItem label="Open" icon={FolderOpen} keys="Enter" onselect={() => local.go(at)} />{/if}
+      {#if c.row}<ContextItem label="Upload" icon={UploadSimple} disabled={!files.cwd} onselect={() => files.upload(local.selected)} />{/if}
+      <ContextItem label="Show in Explorer" onselect={() => revealItemInDir(at)} />
+      <ContextItem label="Copy path" icon={Copy} onselect={() => navigator.clipboard.writeText(at).then(() => files.flash("Path copied"))} />
+      {#if !c.row}<ContextItem label="Refresh" icon={ArrowClockwise} keys="F5" onselect={() => local.refresh()} />{/if}
+    {/if}
+  </ContextMenu>
+{/if}
+{#if filedrag.active}
+  <div class="ghost" class:on={!!filedrag.over} style:left="{filedrag.x + 12}px" style:top="{filedrag.y + 12}px">{promise}</div>
+{/if}
+{#if files.deleting}<DeleteDialog paths={files.deleting} />{/if}
+{#if files.permissions}<PermissionsDialog row={files.permissions} />{/if}
+{#if moving}<MoveDialog paths={moving} onclose={() => (moving = null)} />{/if}
+<FilePreview />
+
+<style>
+  .page {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    height: 100%;
+    min-height: 0;
+    container: page / inline-size;
+  }
+  .panes {
+    display: grid;
+    flex: 1;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    min-height: 0;
+  }
+  .panes.beside {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .pane {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    container: pane / inline-size;
+  }
+  .bar {
+    display: flex;
+    flex-shrink: 0;
+    gap: 6px;
+    align-items: center;
+    padding: 8px 8px 0;
+  }
+  .bar + .bar {
+    padding-bottom: 8px;
+  }
+  .picked {
+    background: color-mix(in oklab, var(--accent) 10%, transparent);
+    padding-bottom: 4px;
+  }
+  .picked + .bar {
+    padding-top: 4px;
+  }
+  .count {
+    flex: 1;
+    overflow: hidden;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .filter {
+    display: flex;
+    flex: 1;
+    gap: 7px;
+    align-items: center;
+    min-width: 60px;
+    height: 32px;
+    padding: 0 10px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+  }
+  .filter:focus-within {
+    border-color: var(--accent);
+  }
+  .filter input {
+    flex: 1;
+    width: 0;
+    min-width: 0;
+    font-size: 13px;
+    color: var(--text);
+    background: transparent;
+    outline: none;
+  }
+  .filter input::placeholder {
+    color: var(--text-faint);
+  }
+  .host {
+    width: auto;
+    min-width: 150px;
+    max-width: 240px;
+  }
+  .place {
+    width: 150px;
+    flex-shrink: 0;
+  }
+  @container pane (max-width: 420px) {
+    .word {
+      display: none;
+    }
+    .place {
+      width: 134px;
+    }
+  }
+  .foot {
+    flex-shrink: 0;
+    height: 28px;
+    padding: 0 12px;
+    font-size: 12px;
+    line-height: 28px;
+    color: var(--text-muted);
+    border-top: 1px solid var(--border);
+  }
+  .foot b {
+    font-weight: 600;
+    color: var(--accent);
+  }
+  .ghost {
+    position: fixed;
+    z-index: 80;
+    max-width: 360px;
+    padding: 5px 11px;
+    overflow: hidden;
+    font-size: 12px;
+    color: var(--text);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    pointer-events: none;
+    background: var(--surface-3);
+    border: 1px solid var(--border-strong);
+    border-radius: 999px;
+    box-shadow: var(--shadow-pop);
+  }
+  .ghost.on {
+    color: var(--accent-fg, var(--bg));
+    background: var(--accent);
+    border-color: transparent;
+  }
+</style>
