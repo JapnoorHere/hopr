@@ -229,7 +229,13 @@ pub async fn transfers_download(
     answers: Answers,
 ) -> Result<QueueResult, AppError> {
     let s = sftp(&app, &host_id).await?;
-    let base = match local_dir {
+    // The chosen folder may be on a drive that isn't there now.
+    let chosen = app
+        .state::<crate::device::Device>()
+        .get()
+        .download_dir
+        .filter(|d| Path::new(d).is_dir());
+    let base = match local_dir.or(chosen) {
         Some(d) => PathBuf::from(d),
         None => app
             .path()

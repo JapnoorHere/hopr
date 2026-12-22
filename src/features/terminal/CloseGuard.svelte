@@ -1,5 +1,6 @@
 <script lang="ts">
 /** "vim is still running": asked before closing tabs, panes or a window with work in them. */
+import { takeFocus } from "$lib/focus";
 import { springIn } from "$lib/motion";
 import Modal from "$lib/ui/Modal.svelte";
 import { closing } from "./closing.svelte";
@@ -47,8 +48,7 @@ function answer(go: boolean) {
       </label>
       <div class="flex justify-end gap-2">
         <button type="button" class="btn-secondary" onclick={() => answer(false)}>Keep open</button>
-        <!-- svelte-ignore a11y_autofocus -->
-        <button type="button" class="btn-primary" autofocus onclick={() => answer(true)}>
+        <button type="button" class="btn-primary" {@attach takeFocus} onclick={() => answer(true)}>
           {one ? "Close" : "Close all"}
         </button>
       </div>

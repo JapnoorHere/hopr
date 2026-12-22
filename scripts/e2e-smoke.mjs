@@ -1005,7 +1005,7 @@ await waitFor(
   5000,
 );
 await click('nav[aria-label="Path on this computer"] [aria-label="Type a path"]');
-await sleep(200);
+await waitFor(`document.activeElement instanceof HTMLInputElement`, 3000);
 await evaluate("document.activeElement.select()");
 await send("Input.insertText", { text: localDir });
 await evaluate("document.activeElement.form.requestSubmit()");
@@ -1060,12 +1060,13 @@ await sleep(800);
 const afterSkip = await countOf("drag.txt");
 writeFileSync(join(localDir, "drag.txt"), "replaced version\n");
 await dragTo('[aria-label="Files on this computer"] [data-name="drag.txt"]', "Files");
-await waitFor(`(__hopr.clash() ?? []).includes("drag.txt")`, 10000);
+const clashAgain = await waitFor(`(__hopr.clash() ?? []).includes("drag.txt")`, 10000);
 await clickText('[aria-label="Already exists"] button', "Replace");
 const replaced = await waitFile(sbox(`${area}/drag.txt`), "replaced version\n");
 check(
   "an existing target asks once: Skip queues nothing, Replace overwrites",
   clashAsked >= 0 && afterSkip === countBefore && replaced,
+  `asked ${clashAsked >= 0 && clashAgain >= 0}, queued ${afterSkip - countBefore}, replaced ${replaced}`,
 );
 
 // Remote → local by dragging the other way.
@@ -1078,7 +1079,9 @@ const listed = await waitFor(
 check("dragging a remote file onto the local pane downloads it there", pulled && listed >= 0);
 
 // Speed limit (shared by all transfers) and concurrency are applied and remembered.
-await invoke("transfers_set_settings", { settings: { concurrency: 2, limitKbps: 1024 } });
+await invoke("transfers_set_settings", {
+  settings: { concurrency: 2, limitKbps: 1024, downloadDir: null, editor: null },
+});
 const slowFile = join(tmp, "slow.bin");
 writeFileSync(slowFile, randomBytes(2 * 1024 * 1024));
 const t0 = Date.now();
@@ -1094,7 +1097,9 @@ await waitFor(
 );
 const slowSecs = (Date.now() - t0) / 1000;
 const kept = (await invoke("transfers_settings")).v;
-await invoke("transfers_set_settings", { settings: { concurrency: 3, limitKbps: 0 } });
+await invoke("transfers_set_settings", {
+  settings: { concurrency: 3, limitKbps: 0, downloadDir: null, editor: null },
+});
 check(
   "speed limit slows transfers (2 MB at 1 MB/s) and settings are kept",
   slowSecs >= 1.5 && kept?.concurrency === 2 && kept?.limitKbps === 1024,
@@ -1167,7 +1172,14 @@ check(
 );
 
 // Enable integration from Settings → History → Shell integration → Enable here.
-await click('nav[aria-label="Primary"] [aria-label="Settings"]');
+/** Settings, on one of its sections. */
+async function openSettings(section) {
+  await click('nav[aria-label="Primary"] [aria-label="Settings"]');
+  const button = `nav[aria-label="Settings sections"] [data-id="${section}"]`;
+  await waitFor(`!!document.querySelector(${JSON.stringify(button)})`, 5000);
+  await click(button);
+}
+await openSettings("history");
 await waitFor(`!!document.querySelector('[aria-label="Shell"]')`, 5000);
 await evaluate(`(() => { const s = document.querySelector('[aria-label="Shell"]');
   s.value = "pwsh"; s.dispatchEvent(new Event("change", { bubbles: true })); })()`);
@@ -1500,7 +1512,7 @@ check(
 );
 
 // Language: German in Settings changes the rail; back to the system language.
-await click('nav [aria-label="Settings"]');
+await openSettings("general");
 await waitFor(`!!document.querySelector('[aria-label="Language"]')`, 5000);
 await evaluate(`(() => { const s = document.querySelector('[aria-label="Language"]');
   s.value = "de"; s.dispatchEvent(new Event("change", { bubbles: true })); })()`);
@@ -1743,7 +1755,7 @@ echo.close();
 await closeAllTabs();
 const syncDir = join(tmp, `sync-${stamp}`);
 mkdirSync(syncDir, { recursive: true });
-await click('nav [aria-label="Settings"]');
+await openSettings("sync");
 await waitFor(`!!document.querySelector('[aria-label="Sync folder"]')`, 5000);
 const fill = (label, value) =>
   evaluate(`(() => { const i = document.querySelector('[aria-label=${JSON.stringify(label)}]');
@@ -1786,6 +1798,8 @@ check(
 
 // Joining the same folder with the wrong passphrase is refused; the right one works.
 await clickText('[aria-label="Sync"] button', "Turn off");
+await waitFor(`!!document.querySelector('[aria-label="Turn off sync"]')`, 5000);
+await clickText('[aria-label="Turn off sync"] button', "Turn off");
 await waitFor(`!!document.querySelector('[aria-label="Sync passphrase"]')`, 5000);
 await fill("Sync folder", syncDir);
 await fill("Device name", `E2E ${stamp}`);

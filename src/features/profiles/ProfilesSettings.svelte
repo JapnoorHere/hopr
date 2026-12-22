@@ -1,93 +1,75 @@
 <script lang="ts">
-/** Settings > Profiles: every profile, with edit and open, and the start-up picker toggle. */
-import { ArrowRight, PencilSimple, Plus, Trash } from "phosphor-svelte";
+/** Settings > Profiles: the same tiles as the picker, and what opens when Hopr starts. */
+import { Plus } from "phosphor-svelte";
+import Choice from "$features/settings/ui/Choice.svelte";
+import Group from "$features/settings/ui/Group.svelte";
 import { sessions } from "$features/terminal/session.svelte";
-import type { Profile } from "$lib/ipc";
-import { commands } from "$lib/ipc";
-import ConfirmBar from "$lib/ui/ConfirmBar.svelte";
+import { commands, type Profile } from "$lib/ipc";
 import { toast } from "$lib/ui/toast.svelte";
 import { isQuickWindow } from "$lib/window";
-import ProfileAvatar from "./ProfileAvatar.svelte";
 import ProfileDeleteDialog from "./ProfileDeleteDialog.svelte";
 import ProfileDialog from "./ProfileDialog.svelte";
+import ProfileTile from "./ProfileTile.svelte";
 import { profileName, profiles } from "./profiles.svelte";
+import SwitchAsk from "./SwitchAsk.svelte";
 
 let editing = $state<Profile | null | "new">(null);
 let deleting = $state<Profile | null>(null);
-let confirming = $state<Profile | null>(null);
+let asking = $state<Profile | null>(null);
+let menuFor = $state<string | null>(null);
 
-const since = (p: Profile) =>
-  p.createdAt
-    ? new Date(p.createdAt * 1000).toLocaleDateString(undefined, { dateStyle: "medium" })
-    : "";
-
-async function open(p: Profile) {
-  if (sessions.sessionTabs.length > 0 && confirming?.id !== p.id) {
-    confirming = p;
+async function open(p: Profile, sure = false) {
+  if (p.id === profiles.current) {
+    editing = p;
     return;
   }
+  if (isQuickWindow) return void commands.mainShow();
+  if (!sure && sessions.sessionTabs.length > 0) {
+    asking = p;
+    return;
+  }
+  asking = null;
   const r = await profiles.open(p.id);
   if (!r.ok) toast.error(r.error.message);
 }
+
+const start = $derived(profiles.askAtStart ? "ask" : (profiles.always ?? "last"));
+const starts = $derived([
+  { value: "ask", label: "Ask me" },
+  { value: "last", label: "The one used last" },
+  ...profiles.list.map((p) => ({ value: p.id, label: profileName(p) })),
+]);
+function setStart(v: string) {
+  void profiles.setStart(v === "ask", v === "ask" || v === "last" ? null : v);
+}
 </script>
 
-<div class="group flex flex-col gap-3">
-  <div class="flex items-center gap-2">
-    <h3 class="section-label flex-1 text-faint">Profiles</h3>
-    <button type="button" class="btn-ghost" onclick={() => (editing = "new")}><Plus size={14} /> New profile</button>
-  </div>
-  <p class="-mt-1 text-xs text-muted">
-    Each profile has its own hosts, keys, history and master password. Switching closes your open tabs.
-  </p>
-  {#if isQuickWindow}
-    <p class="-mt-1 flex items-center gap-2 text-xs text-muted">
-      Switch profiles from Hopr itself: switching closes this window.
-      <button type="button" class="btn-ghost" onclick={() => commands.mainShow()}>Open Hopr</button>
-    </p>
+<Group title="Your profiles" help="Each has its own hosts, keys, history and master password." plain>
+  {#snippet tools()}
+    <button type="button" class="btn-secondary" onclick={() => (editing = "new")}><Plus size={14} /> New profile</button>
+  {/snippet}
+  {#if asking}
+    <div class="ask">
+      <SwitchAsk profile={asking} onconfirm={() => asking && open(asking, true)} oncancel={() => (asking = null)} />
+    </div>
   {/if}
-  <ul class="list">
+  <div class="tiles">
     {#each profiles.list as p (p.id)}
-      <li class="row">
-        <ProfileAvatar profile={p} size={32} />
-        <span class="min-w-0 flex-1">
-          <span class="block truncate text-sm text-fg">{profileName(p)}</span>
-          <span class="block text-xs text-faint">
-            {p.id === profiles.current ? "Open now" : since(p) ? `Created ${since(p)}` : "Your original data"}
-          </span>
-        </span>
-        <button type="button" class="btn-ghost" aria-label="Edit {profileName(p)}" onclick={() => (editing = p)}>
-          <PencilSimple size={14} /> Edit
-        </button>
-        {#if p.id !== profiles.current}
-          <button type="button" class="btn-ghost danger-ghost" aria-label="Delete {profileName(p)}" title="Delete" onclick={() => (deleting = p)}>
-            <Trash size={14} />
-          </button>
-        {/if}
-        {#if p.id !== profiles.current && !isQuickWindow}
-          <button type="button" class="btn-ghost" onclick={() => open(p)}>
-            {profiles.switching === p.id ? "Opening…" : "Open"}
-            <ArrowRight size={13} />
-          </button>
-        {/if}
-      </li>
-      {#if confirming?.id === p.id}
-        <li class="p-2">
-          <ConfirmBar confirmLabel="Switch" onconfirm={() => open(p)} oncancel={() => (confirming = null)}>
-            Switching closes {sessions.sessionTabs.length} open tab{sessions.sessionTabs.length === 1 ? "" : "s"}.
-          </ConfirmBar>
-        </li>
-      {/if}
+      <ProfileTile
+        profile={p}
+        menuOpen={menuFor === p.id}
+        onmenu={(o) => (menuFor = o ? p.id : null)}
+        onpick={() => open(p)}
+        onedit={() => (editing = p)}
+        ondelete={() => (deleting = p)}
+      />
     {/each}
-  </ul>
-  <label class="check text-sm">
-    <input
-      type="checkbox"
-      checked={profiles.askAtStart}
-      onchange={(e) => profiles.setAskAtStart((e.currentTarget as HTMLInputElement).checked)}
-    />
-    Ask which profile to open when Hopr starts
-  </label>
-</div>
+  </div>
+</Group>
+
+<Group>
+  <Choice label="When Hopr starts, open" help={profiles.list.length < 2 ? "With one profile there is nothing to ask." : undefined} name="Profile at start" value={start} options={starts} onchange={setStart} />
+</Group>
 
 {#if editing}
   <ProfileDialog profile={editing === "new" ? null : editing} onclose={() => (editing = null)} />
@@ -97,23 +79,13 @@ async function open(p: Profile) {
 {/if}
 
 <style>
-  .danger-ghost:hover {
-    color: var(--danger);
-  }
-  .list {
+  .tiles {
     display: flex;
-    flex-direction: column;
-    background: var(--bg);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
+    flex-wrap: wrap;
+    gap: 14px;
+    padding: 4px 0;
   }
-  .row {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 10px 12px;
-  }
-  .row + .row {
-    border-top: 1px solid var(--border);
+  .ask {
+    margin-bottom: 14px;
   }
 </style>

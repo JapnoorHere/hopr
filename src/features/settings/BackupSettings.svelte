@@ -1,4 +1,5 @@
 <script lang="ts">
+/** Copies of the vault (made daily or by hand), restoring one, and settings as a file. */
 import { revealItemInDir } from "@tauri-apps/plugin-opener";
 import { prefs } from "$features/terminal/prefs.svelte";
 import { wrap } from "$features/vault/vault.svelte";
@@ -7,26 +8,26 @@ import { parseAppearance } from "$lib/design/theme";
 import { saveText } from "$lib/download";
 import { type BackupInfo, commands, inTauri } from "$lib/ipc";
 import { shortcuts } from "$lib/shortcuts";
+import { ago, fullTime } from "$lib/time";
+import FieldError from "$lib/ui/FieldError.svelte";
 import PasswordInput from "$lib/ui/PasswordInput.svelte";
 import { toast } from "$lib/ui/toast.svelte";
+import Group from "./ui/Group.svelte";
+import Row from "./ui/Row.svelte";
 
-/** Results show as toasts. */
-function say(m: { ok: boolean; text: string }) {
-  if (m.ok) toast.success(m.text);
-  else toast.error(m.text);
-}
 let backups = $state<BackupInfo[]>([]);
 let busy = $state(false);
 /** The backup being restored: a saved one by name, or a picked file's bytes. */
 let restoring = $state<{ name: string | null; bytes: number[] | null; label: string } | null>(null);
 let password = $state("");
+let error = $state<string | null>(null);
 let pending = $state(false);
 
 $effect(() => {
-  void loadBackups();
+  void load();
 });
 
-async function loadBackups() {
+async function load() {
   if (!inTauri) return;
   const r = await commands.backupsList();
   if (r.status === "ok") backups = r.data;
@@ -43,22 +44,25 @@ function exportSettings() {
     keybindings: shortcuts.overrides(),
   };
   saveText("hopr-settings.json", JSON.stringify(data, null, 2), "application/json");
-  say({ ok: true, text: "Exported hopr-settings.json" });
+  toast.success("Saved hopr-settings.json");
 }
 
 async function importSettings(e: Event) {
-  const file = (e.currentTarget as HTMLInputElement).files?.[0];
+  const input = e.currentTarget as HTMLInputElement;
+  const file = input.files?.[0];
+  input.value = "";
   if (!file) return;
   try {
     const data = JSON.parse(await file.text()) as Record<string, unknown>;
-    if (data.hopr !== "settings") throw new Error("not a Hopr settings file");
+    if (data.hopr !== "settings") throw new Error("it isn't a Hopr settings file");
     appearance.update(parseAppearance(data.appearance));
     prefs.update(data.terminal as object);
     shortcuts.replaceOverrides(data.keybindings);
-    say({ ok: true, text: "Settings imported" });
+    toast.success("Settings loaded");
   } catch (err) {
-    const why = err instanceof Error ? err.message : "invalid file";
-    say({ ok: false, text: `Could not import: ${why}` });
+    const why =
+      err instanceof Error && !(err instanceof SyntaxError) ? err.message : "it can't be read";
+    toast.error(`Couldn't load that file: ${why}`);
   }
 }
 
@@ -66,12 +70,15 @@ async function backupNow() {
   busy = true;
   const res = wrap(await commands.backupNow());
   busy = false;
-  say(
-    res.ok
-      ? { ok: true, text: `Backed up to ${res.data.name}` }
-      : { ok: false, text: res.error.message },
-  );
-  await loadBackups();
+  if (res.ok) toast.success("Backed up");
+  else toast.error(res.error.message);
+  await load();
+}
+
+function ask(r: NonNullable<typeof restoring>) {
+  restoring = r;
+  password = "";
+  error = null;
 }
 
 async function pickFile(e: Event) {
@@ -79,38 +86,37 @@ async function pickFile(e: Event) {
   const file = input.files?.[0];
   input.value = "";
   if (!file) return;
-  restoring = {
+  ask({
     name: null,
     bytes: Array.from(new Uint8Array(await file.arrayBuffer())),
     label: file.name,
-  };
+  });
 }
 
 async function restore(e: SubmitEvent) {
   e.preventDefault();
   const r = restoring;
   if (!r) return;
+  if (!password) {
+    error = "Enter the master password it was made with";
+    return;
+  }
   busy = true;
   const res = wrap(await commands.backupRestore(r.name, r.bytes, password));
   busy = false;
   password = "";
   if (!res.ok) {
-    say({ ok: false, text: res.error.message });
+    error = res.error.message;
     return;
   }
   restoring = null;
   pending = true;
-  say({ ok: true, text: `${r.label} will be restored when Hopr restarts.` });
 }
 
 async function showFolder() {
-  const dir = await commands.backupsDir();
-  await revealItemInDir(dir).catch(() => undefined);
-}
-
-function when(iso: string): string {
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? iso : d.toLocaleString();
+  await revealItemInDir(await commands.backupsDir()).catch(() =>
+    toast.error("Couldn't open the folder"),
+  );
 }
 
 function size(bytes: number): string {
@@ -120,76 +126,106 @@ function size(bytes: number): string {
 }
 </script>
 
-<section class="mt-5 flex flex-col gap-2">
-  <h3 class="section-label text-faint">Backup</h3>
-  {#if inTauri}
-    <p class="text-xs text-muted">
-      Your whole vault, encrypted with your master password. Hopr makes one every day and keeps the last 7.
-    </p>
-    <div class="flex flex-wrap gap-2">
-      <button type="button" class="btn-ghost" disabled={busy} onclick={backupNow}>Back up now</button>
-      <label class="btn-ghost">
-        Restore from file…
-        <input type="file" accept=".hopr" class="hidden" onchange={pickFile} aria-label="Restore from a .hopr file" />
-      </label>
-      <button type="button" class="btn-ghost" onclick={showFolder}>Show folder</button>
-    </div>
-    {#if pending}
-      <div class="flex items-center gap-2 rounded-md border border-border px-3 py-2">
-        <span class="flex-1 text-xs text-fg">A restore is ready. It replaces your current data when Hopr restarts.</span>
-        <button type="button" class="btn-primary" onclick={() => commands.appRestart("restore a backup")}>Restart now</button>
+{#snippet question()}
+  {#if restoring}
+    <form class="ask" onsubmit={restore} novalidate>
+      <p>
+        <b>Go back to {restoring.label}?</b> Hosts, keys, snippets, tunnels, history and this profile's settings are
+        replaced when Hopr restarts. What you have now is kept as a copy beside them.
+      </p>
+      <PasswordInput bind:value={password} placeholder="Master password it was made with" aria-label="Backup master password" autofocus aria-invalid={!!error} oninput={() => (error = null)} />
+      <FieldError message={error} />
+      <div>
+        <button type="button" class="btn-ghost" onclick={() => (restoring = null)}>Cancel</button>
+        <button type="submit" class="btn-primary" disabled={busy}>{busy ? "Checking…" : "Restore"}</button>
       </div>
-    {/if}
-    {#if restoring}
-      <form class="flex flex-col gap-2 rounded-md border border-border p-3" onsubmit={restore}>
-        <span class="text-xs text-fg">Restore {restoring.label}? Your current data is kept as a copy next to it.</span>
-        <PasswordInput
-          bind:value={password}
-          placeholder="Master password of that backup"
-          aria-label="Backup master password"
-          autofocus
-        />
-        <div class="flex justify-end gap-2">
-          <button type="button" class="btn-ghost" onclick={() => (restoring = null)}>Cancel</button>
-          <button type="submit" class="btn-primary" disabled={busy || !password}>Restore</button>
-        </div>
-      </form>
-    {/if}
-    <ul class="flex flex-col gap-1" aria-label="Backups">
-      {#each backups as b (b.name)}
-        <li class="item">
-          <span class="min-w-0 flex-1">
-            <span class="block truncate text-sm text-fg">{when(b.createdAt)}</span>
-            <span class="block text-xs text-faint">{b.automatic ? "Daily" : "Manual"} · {size(b.size)}</span>
-          </span>
-          <button type="button" class="btn-ghost" onclick={() => (restoring = { name: b.name, bytes: null, label: when(b.createdAt) })}>
-            Restore
-          </button>
-        </li>
-      {:else}
-        <li class="text-xs text-faint">No backups yet.</li>
-      {/each}
-    </ul>
+    </form>
   {/if}
+{/snippet}
 
-  <p class="mt-2 text-xs text-muted">Appearance, terminal settings and shortcuts as a file:</p>
-  <div class="flex gap-2">
-    <button type="button" class="btn-ghost" onclick={exportSettings}>Export settings</button>
-    <label class="btn-ghost">
-      Import settings
-      <input type="file" accept="application/json,.json" class="hidden" onchange={importSettings} />
-    </label>
-  </div>
-</section>
+{#if inTauri}
+  {#if pending}
+    <div class="ready" role="status">
+      <span>The backup goes in when Hopr restarts.</span>
+      <button type="button" class="btn-primary" onclick={() => commands.appRestart("restore a backup")}>Restart now</button>
+    </div>
+  {/if}
+  <Group title="Your vault" help="Encrypted with your master password. Hopr makes a copy every day and keeps the last 7.">
+    {#snippet tools()}
+      <button type="button" class="btn-secondary" disabled={busy} onclick={backupNow}>Back up now</button>
+    {/snippet}
+    <div role="list" aria-label="Backups">
+      {#each backups as b (b.name)}
+        <div role="listitem" title={fullTime(b.createdAt)}>
+          <Row label={ago(b.createdAt)} help="{fullTime(b.createdAt)} · {b.automatic ? 'daily' : 'by hand'} · {size(b.size)}">
+            <button type="button" class="btn-ghost" onclick={() => ask({ name: b.name, bytes: null, label: `the backup of ${fullTime(b.createdAt)}` })}>Restore…</button>
+          </Row>
+          {#if restoring?.name === b.name}{@render question()}{/if}
+        </div>
+      {:else}
+        <p class="none">No backups yet. The first one is made today.</p>
+      {/each}
+    </div>
+  </Group>
+  <Group>
+    <Row label="From a file" help="A .hopr file from another computer or folder.">
+      <label class="btn-secondary">Restore from a file…<input type="file" accept=".hopr" class="sr-only" onchange={pickFile} aria-label="Restore from a .hopr file" /></label>
+    </Row>
+    {#if restoring?.name === null}{@render question()}{/if}
+    <Row label="Where backups are"><button type="button" class="btn-ghost" onclick={showFolder}>Show folder</button></Row>
+  </Group>
+{/if}
+
+<Group title="Settings as a file" help="Appearance, terminal settings and shortcuts. No hosts, no passwords.">
+  <Row label="Take them to another computer">
+    <label class="btn-ghost">Load…<input type="file" accept="application/json,.json" class="sr-only" onchange={importSettings} aria-label="Load a settings file" /></label>
+    <button type="button" class="btn-secondary" onclick={exportSettings}>Save to a file</button>
+  </Row>
+</Group>
 
 <style>
-  .item {
+  [role="listitem"] + [role="listitem"] {
+    border-top: 1px solid var(--border);
+  }
+  .ask {
     display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 4px 16px 14px;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--text-muted);
+  }
+  b {
+    font-weight: 500;
+    color: var(--text);
+  }
+  .ask div {
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+  }
+  .ready {
+    display: flex;
+    gap: 12px;
     align-items: center;
-    gap: 4px;
-    padding: 6px 4px 6px 10px;
-    background: var(--bg);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
+    padding: 10px 10px 10px 16px;
+    margin-bottom: 20px;
+    font-size: 13px;
+    color: var(--text);
+    background: color-mix(in oklab, var(--accent) 12%, transparent);
+    border-radius: var(--radius);
+  }
+  .ready span {
+    flex: 1;
+  }
+  .none {
+    padding: 16px;
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+  label:focus-within {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
   }
 </style>

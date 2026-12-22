@@ -4,8 +4,10 @@
  * bar or (on a confirm field) a tick once it matches. The text masks again when the field loses
  * focus. Other attributes (aria-*, autocomplete, autofocus, oninput…) go to the input.
  */
+
 import { Check, Eye, EyeSlash, Key, LockSimple, Warning } from "phosphor-svelte";
 import type { HTMLInputAttributes } from "svelte/elements";
+import { offerFocus } from "$lib/focus";
 
 interface Props extends Omit<HTMLInputAttributes, "type" | "value" | "class"> {
   value?: string;
@@ -25,6 +27,7 @@ let {
   meter = null,
   matches = null,
   class: cls = "",
+  autofocus = false,
   onkeydown,
   onkeyup,
   onblur,
@@ -48,6 +51,7 @@ function readCaps(e: KeyboardEvent) {
     {/if}
     <input
       {...rest}
+      {@attach autofocus && offerFocus}
       type={shown ? "text" : "password"}
       bind:value
       spellcheck="false"

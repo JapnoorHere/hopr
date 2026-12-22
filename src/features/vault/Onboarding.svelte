@@ -1,643 +1,212 @@
 <script lang="ts">
 /**
- * First run, step by step. Per profile: look, name (if unnamed), master password, recovery
- * key, hosts. Once per computer: the welcome before and the shortcuts after.
+ * First run of a profile, in three short steps: a vault, a look, your servers. Or none of
+ * them: "Just give me a terminal" starts a shell, and the vault waits until it is needed.
  */
-
-import {
-  ArrowLeft,
-  ArrowRight,
-  Check,
-  Copy,
-  DownloadSimple,
-  Palette,
-  ShieldCheck,
-  Sparkle,
-  UserCircle,
-} from "phosphor-svelte";
+import { CheckCircle, DownloadSimple, HardDrives, Plus } from "phosphor-svelte";
+import { Importing, outcome, sourceName } from "$features/hosts/importing.svelte";
 import { library } from "$features/hosts/library.svelte";
-import ProfileAvatar from "$features/profiles/ProfileAvatar.svelte";
-import { profiles } from "$features/profiles/profiles.svelte";
-import ThemeScope from "$features/settings/ThemeScope.svelte";
+import { profileName, profiles } from "$features/profiles/profiles.svelte";
+import ThemeCard from "$features/settings/ThemeCard.svelte";
 import { appearance } from "$lib/design/appearance.svelte";
-import { builtIn, PROFILE_COLORS, type ThemeId, themeStyle } from "$lib/design/themes";
+import { builtIn, type ThemeId } from "$lib/design/themes";
 import HoprMark from "$lib/icons/HoprMark.svelte";
-import { commands, type ImportRow, inTauri, type Profile } from "$lib/ipc";
-import { appear } from "$lib/motion";
-import { readText, writeText } from "$lib/storage";
-import ColorSwatches from "$lib/ui/ColorSwatches.svelte";
+import type { ForeignSource } from "$lib/ipc";
+import { appear, stagger } from "$lib/motion";
 import FieldError from "$lib/ui/FieldError.svelte";
-import { focusFirstInvalid } from "$lib/ui/form";
-import Kbd from "$lib/ui/Kbd.svelte";
-import PasswordInput from "$lib/ui/PasswordInput.svelte";
-import { toast } from "$lib/ui/toast.svelte";
-import { isMasterPasswordTooShort, MIN_MASTER_PASSWORD, strengthMeter } from "./strength";
-import { vault, wrap } from "./vault.svelte";
+import VaultForm from "./VaultForm.svelte";
+import { vault } from "./vault.svelte";
 
-type Step = "welcome" | "look" | "profile" | "secure" | "recovery" | "hosts" | "ready";
-
-/** Device-wide (not per profile): the welcome and the tips show only the first time. */
-const SEEN_KEY = "hopr.onboarded";
-const firstOnDevice = readText(SEEN_KEY) !== "1";
-const needsName = !profiles.active?.name;
-// The vault already exists (Hopr reloaded while the recovery key was up): carry on from hosts.
-const resumed = !!vault.status?.exists;
-
-const steps: Step[] = [
-  ...(firstOnDevice ? (["welcome"] as const) : []),
-  "look",
-  ...(needsName ? (["profile"] as const) : []),
-  "secure",
-  "recovery",
-  "hosts",
-  ...(firstOnDevice ? (["ready"] as const) : []),
-];
-let at = $state(resumed ? steps.indexOf("hosts") : 0);
-let dir = $state(1);
-const step = $derived(steps[at] as Step);
-/** Past the password, there's no going back to change it here (Settings can). */
-const locked = $derived(steps.indexOf("recovery") <= at);
-
-const LABEL: Record<Step, string> = {
-  welcome: "Welcome",
-  look: "Look",
-  profile: "Profile",
-  secure: "Secure",
-  recovery: "Recovery",
-  hosts: "Hosts",
-  ready: "Ready",
-};
-
-function go(by: number) {
-  dir = by;
-  at = Math.min(steps.length - 1, Math.max(0, at + by));
-}
-
-// ── Look ──────────────────────────────────────────────────────────────────────────
+const STEPS = ["vault", "look", "servers"] as const;
 const PICKS: ThemeId[] = [
-  "ember",
-  "graphite",
+  "hopr-dark",
   "tokyo-night",
   "catppuccin-mocha",
-  "nord",
   "rose-pine",
-  "paper",
+  "nord",
+  "gruvbox-material",
+  "hopr-light",
   "catppuccin-latte",
 ];
 
-// ── Profile ───────────────────────────────────────────────────────────────────────
-let name = $state(profiles.active?.name ?? "");
-let color = $state<string>(profiles.active?.color ?? PROFILE_COLORS[0]);
-let nameError = $state<string | null>(null);
-const preview = $derived<Profile>({
-  id: "preview",
-  name: name.trim() || "?",
-  color,
-  createdAt: 0,
-  look: null,
-});
+// The vault is there already when Hopr reloaded between the steps.
+let at = $state(vault.status?.exists ? 1 : 0);
+const step = $derived(STEPS[at]);
+const extra = $derived(profiles.list.length > 1);
 
-async function saveProfile() {
-  nameError = null;
-  if (!name.trim()) {
-    nameError = "Give this profile a name";
-    return;
-  }
-  if (inTauri) {
-    const r = await profiles.update(profiles.current, { name, color });
-    if (!r.ok) {
-      nameError = r.error.message;
-      return;
-    }
-  }
-  go(1);
-}
-
-// ── Secure ────────────────────────────────────────────────────────────────────────
-let password = $state("");
-let confirm = $state("");
-let unlockEasy = $state(true);
-let busy = $state(false);
-let errors = $state<{ password?: string; confirm?: string; form?: string }>({});
-let form = $state<HTMLFormElement>();
-let recoveryKey = $state("");
-
-async function create() {
-  errors = {};
-  if (!password) errors.password = "Choose a master password";
-  else if (isMasterPasswordTooShort(password))
-    errors.password = `Use at least ${MIN_MASTER_PASSWORD} characters`;
-  else if (!confirm) errors.confirm = "Type the password again to confirm it";
-  else if (password !== confirm) errors.confirm = "The passwords don't match";
-  if (errors.password || errors.confirm) return focusFirstInvalid(form);
-  busy = true;
-  // Quick unlock next time: this device remembers the key, stored as the vault is created
-  // (so the password isn't run through the KDF twice).
-  const res = await vault.create(password, unlockEasy);
-  if (!res.ok) {
-    busy = false;
-    errors = { form: res.error.message };
-    return;
-  }
-  recoveryKey = res.data;
-  password = "";
-  confirm = "";
-  busy = false;
-  go(1);
-}
-
-// ── Recovery ──────────────────────────────────────────────────────────────────────
-let copied = $state(false);
-let saved = $state(false);
-
-async function copyKey() {
-  await navigator.clipboard.writeText(recoveryKey);
-  copied = true;
-  toast.success("Recovery key copied");
-  setTimeout(() => (copied = false), 1500);
-}
-
-// ── Hosts ─────────────────────────────────────────────────────────────────────────
-let found = $state<ImportRow[] | null>(null);
-let importing = $state(false);
-let imported = $state<number | null>(null);
-
+const im = new Importing();
+/** Programs with sessions to bring, and what came of each. */
+let brought = $state<Partial<Record<ForeignSource, string>>>({});
+const found = $derived(im.found?.filter((f) => f.count > 0) ?? []);
 $effect(() => {
-  if (step !== "hosts" || found !== null) return;
-  if (!inTauri) {
-    found = [];
-    return;
-  }
-  void commands.importPreview("openssh", null).then((r) => {
-    const res = wrap(r);
-    found = res.ok ? res.data.rows : [];
-  });
+  if (step === "servers" && im.found === null) void im.look();
 });
 
-async function importAll() {
-  if (!found?.length) return;
-  importing = true;
-  const res = wrap(
-    await commands.importApply(
-      "openssh",
-      null,
-      found.map((x, index) => ({ index, label: x.host.label, action: "add" })),
-    ),
-  );
-  importing = false;
-  if (!res.ok) {
-    toast.error(res.error.message);
-    return;
-  }
-  imported = res.data.hosts;
-  await library.refresh();
+async function bring(source: ForeignSource) {
+  im.step = "choose";
+  await im.open(source, null);
+  if (im.error) return;
+  await im.apply();
+  if (im.summary) brought[source] = outcome(im.summary);
 }
 
-// ── Done ──────────────────────────────────────────────────────────────────────────
 function finish() {
-  try {
-    writeText(SEEN_KEY, "1");
-  } catch {
-    // Not remembered: the welcome shows again next time, which is harmless.
-  }
-  recoveryKey = "";
   vault.showRecovery = false;
 }
-
-function next() {
-  if (step === "profile") void saveProfile();
-  else if (step === "secure") void create();
-  else if (step === "recovery" && !saved) return;
-  else if (at === steps.length - 1) finish();
-  else go(1);
+function addOne() {
+  finish();
+  library.newHost();
 }
-
-const nextLabel = $derived(
-  step === "welcome"
-    ? "Get started"
-    : step === "secure"
-      ? busy
-        ? "Creating your vault…"
-        : "Create vault"
-      : at === steps.length - 1
-        ? "Open Hopr"
-        : step === "hosts" && imported === null && found?.length
-          ? "Skip for now"
-          : "Continue",
-);
 </script>
 
 <div class="stage">
-  <div class="card">
-    <!-- Progress: one segment per step, labels underneath. -->
-    <ol class="progress" aria-label="Setup steps">
-      {#each steps as s, i (s)}
-        <li class:done={i < at} class:now={i === at} aria-current={i === at ? "step" : undefined}>
-          <span class="bar"></span>
-          <span class="lbl">{LABEL[s]}</span>
-        </li>
-      {/each}
-    </ol>
-
-    <form
-      class="body"
-      novalidate
-      bind:this={form}
-      onsubmit={(e) => {
-        e.preventDefault();
-        next();
-      }}
-    >
-      {#key step}
-        <div class="pane" in:appear={{ x: 18 * dir, y: 0, duration: 260 }}>
-          {#if step === "welcome"}
-            <div class="hero">
-              <HoprMark size={64} animated />
-              <h1>Welcome to Hopr</h1>
-              <p>
-                A fast, private SSH client. Hop through jump hosts, keep your keys encrypted, and land in a terminal
-                that feels at home.
-              </p>
-              <ul class="perks">
-                <li><ShieldCheck size={16} /> Everything stays encrypted on this computer</li>
-                <li><Sparkle size={16} /> Themes, split panes and smart copy and paste</li>
-                <li><DownloadSimple size={16} /> Bring your ~/.ssh/config hosts in one click</li>
-              </ul>
-            </div>
-          {:else if step === "look"}
-            <header><Palette size={20} /><div><h2>Pick a look</h2><p>It changes as you click. More themes, and your own, in Settings.</p></div></header>
-            <div class="themes" role="radiogroup" aria-label="Theme">
-              {#each PICKS as id (id)}
-                {@const th = builtIn(id)}
-                <button
-                  type="button"
-                  role="radio"
-                  aria-checked={appearance.current.theme === id}
-                  class="theme"
-                  class:on={appearance.current.theme === id}
-                  style={themeStyle(th)}
-                  onclick={() => appearance.update({ theme: id })}
-                >
-                  <span class="swatch">
-                    {#each [th.ansi.red, th.ansi.yellow, th.ansi.green, th.ansi.blue] as c, i (i)}<i style:background={c}></i>{/each}
-                    <b></b>
-                  </span>
-                  <span class="tname">{th.name}</span>
-                </button>
-              {/each}
-            </div>
-            <div class="mt-4"><ThemeScope onboarding /></div>
-          {:else if step === "profile"}
-            <header><UserCircle size={20} /><div><h2>Name this profile</h2><p>Profiles keep separate hosts, keys and passwords. You can add more later.</p></div></header>
-            <div class="profile">
-              <ProfileAvatar profile={preview} size={56} />
-              <div class="flex-1">
-                <label class="field">
-                  <span class="section-label text-faint">Name</span>
-                  <!-- svelte-ignore a11y_autofocus -->
-                  <input class="input" bind:value={name} maxlength="40" placeholder="Name this profile" autofocus aria-invalid={!!nameError} oninput={() => (nameError = null)} />
-                </label>
-                {#if nameError}<div class="mt-1.5"><FieldError message={nameError} /></div>{/if}
-              </div>
-            </div>
-            <div style:--swatch-gap="var(--surface-1)">
-              <ColorSwatches colors={PROFILE_COLORS} value={color} onchange={(c) => (color = c)} />
-            </div>
-          {:else if step === "secure"}
-            <header><ShieldCheck size={20} /><div><h2>Lock it with a master password</h2><p>It encrypts your hosts, passwords and keys. Hopr never sees it or sends it anywhere.</p></div></header>
-            <label class="field">
-              <span class="section-label text-faint">Master password</span>
-              <PasswordInput
-                bind:value={password}
-                aria-label="Master password"
-                autocomplete="new-password"
-                autofocus
-                aria-invalid={!!errors.password}
-                oninput={() => (errors.password = undefined)}
-                meter={strengthMeter(password)}
-              />
-              <FieldError message={errors.password} />
-            </label>
-            <label class="field">
-              <span class="section-label text-faint">Confirm</span>
-              <PasswordInput
-                bind:value={confirm}
-                aria-label="Confirm master password"
-                autocomplete="new-password"
-                aria-invalid={!!errors.confirm}
-                oninput={() => (errors.confirm = undefined)}
-                matches={confirm === password}
-              />
-              <FieldError message={errors.confirm} />
-            </label>
-            <label class="check">
-              <input type="checkbox" bind:checked={unlockEasy} />
-              Remember this device (no password on this computer)
-            </label>
-            <FieldError message={errors.form} />
-          {:else if step === "recovery"}
-            <header><ShieldCheck size={20} class="text-success" /><div><h2>Save your recovery key</h2><p>If you forget your password, this key is the only way back in. Hopr can't recover it for you.</p></div></header>
-            <div class="key">
-              <code class="reveal select-text" data-testid="recovery-key">{recoveryKey || "Shown once, when the vault was created."}</code>
-              {#if recoveryKey}
-                <button type="button" class="btn-ghost" onclick={copyKey}>
-                  {#if copied}<Check size={14} /> Copied{:else}<Copy size={14} /> Copy{/if}
-                </button>
-              {/if}
-            </div>
-            <label class="check"><input type="checkbox" bind:checked={saved} /> I've saved my recovery key somewhere safe</label>
-          {:else if step === "hosts"}
-            <header><DownloadSimple size={20} /><div><h2>Bring your hosts</h2><p>Hopr can import the hosts in your ~/.ssh/config, with their users, ports and jump hosts.</p></div></header>
-            {#if found === null}
-              <p class="text-sm text-muted">Looking for ~/.ssh/config…</p>
-            {:else if imported !== null}
-              <div class="ok"><Check size={18} /> Imported {imported} host{imported === 1 ? "" : "s"}.</div>
-            {:else if found.length}
-              <div class="found">
-                {#each found.slice(0, 8) as a (a.host.label)}<span class="chip">{a.host.label}</span>{/each}
-                {#if found.length > 8}<span class="chip more">+{found.length - 8} more</span>{/if}
-              </div>
-              <button type="button" class="btn-primary self-start" disabled={importing} onclick={importAll}>
-                <DownloadSimple size={14} /> {importing ? "Importing…" : `Import ${found.length} host${found.length === 1 ? "" : "s"}`}
-              </button>
-            {:else}
-              <p class="text-sm text-muted">No ~/.ssh/config found. Add hosts any time from the Hosts screen, or import from other apps there.</p>
-            {/if}
-          {:else if step === "ready"}
-            <div class="hero">
-              <HoprMark size={48} animated />
-              <h1>You're all set</h1>
-              <p>A few keys worth knowing:</p>
-              <ul class="keys">
-                <li><Kbd keys="Ctrl+Shift+P" /> Command palette: every action, searchable</li>
-                <li><Kbd keys="Ctrl+Shift+T" /> New tab</li>
-                <li><Kbd keys="Ctrl+Shift+L" /> Lock Hopr</li>
-              </ul>
-            </div>
-          {/if}
-        </div>
-      {/key}
-
-      <footer>
-        {#if at > 0 && !locked && !resumed}
-          <button type="button" class="btn-ghost" onclick={() => go(-1)}><ArrowLeft size={14} /> Back</button>
+  <div class="column" class:wide={step === "look"}>
+    {#key step}
+      <div class="step" in:appear={{ y: 10, duration: 260 }}>
+        {#if step === "vault"}
+          <span class="mark"><HoprMark size={52} animated /></span>
+          <h1>{extra ? `Set up ${profileName(profiles.active)}` : "Welcome to Hopr"}</h1>
+          <p>Your servers, passwords and keys live in a vault on this computer. One password opens it, and only you know it.</p>
+          <div class="form">
+            <VaultForm ondone={() => (at = 1)} other={{ label: "Just give me a terminal", run: () => vault.startGuest() }} />
+          </div>
+        {:else if step === "look"}
+          <h1>Pick a look</h1>
+          <p>Hopr and its terminals change as you click. There are more in Settings.</p>
+          <div class="themes" role="radiogroup" aria-label="Theme">
+            {#each PICKS as id (id)}
+              <ThemeCard theme={builtIn(id)} selected={appearance.current.theme === id} onpick={() => appearance.update({ theme: id })} />
+            {/each}
+          </div>
+          <footer><button type="button" class="btn-primary" onclick={() => (at = 2)}>Continue</button></footer>
+        {:else}
+          <h1>Bring your servers</h1>
+          <p>{im.found === null ? "Looking on this computer…" : found.length ? "Hopr found these on this computer. Passwords stay where they are; Hopr asks when you first connect." : "Add the first one now, or later from the Hosts page."}</p>
+          <ul>
+            {#each found as f, i (f.source)}
+              <li in:appear={{ y: 6, delay: stagger(i) }}>
+                <HardDrives size={18} />
+                <span>
+                  <b>{sourceName(f.source)}</b>
+                  {brought[f.source] ?? `${f.count} server${f.count === 1 ? "" : "s"}`}
+                </span>
+                {#if brought[f.source]}<span class="ok"><CheckCircle size={20} weight="fill" /></span>
+                {:else}<button type="button" class="btn-secondary" disabled={im.busy} aria-label="Import from {sourceName(f.source)}" onclick={() => bring(f.source)}><DownloadSimple size={14} /> Import</button>{/if}
+              </li>
+            {/each}
+          </ul>
+          <FieldError message={im.error} />
+          <footer>
+            <button type="button" class="btn-secondary" onclick={addOne}><Plus size={14} /> Add a server</button>
+            <button type="button" class="btn-primary" onclick={finish}>Open Hopr</button>
+          </footer>
         {/if}
-        <span class="flex-1"></span>
-        <span class="count">{at + 1} / {steps.length}</span>
-        <button type="submit" class="btn-primary go" disabled={busy || (step === "recovery" && !saved)}>
-          {nextLabel}
-          {#if step !== "secure"}<ArrowRight size={14} />{/if}
-        </button>
-      </footer>
-    </form>
+      </div>
+    {/key}
+    <ol aria-label="Setup steps">
+      {#each STEPS as s, i (s)}<li class:on={i === at} aria-current={i === at ? "step" : undefined}><span class="sr-only">Step {i + 1} of {STEPS.length}</span></li>{/each}
+    </ol>
   </div>
 </div>
 
 <style>
   .stage {
     display: grid;
-    place-items: center;
     width: 100%;
-    padding: 32px 20px;
+    padding: 32px 24px;
     overflow: auto;
+    place-items: center;
   }
-  .card {
-    display: flex;
-    flex-direction: column;
-    width: min(560px, 100%);
-    background: var(--surface-1);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-pop);
+  .column {
+    width: min(400px, 100%);
   }
-  .progress {
-    display: flex;
-    gap: 6px;
-    padding: 18px 22px 0;
+  .column.wide {
+    width: min(760px, 100%);
   }
-  .progress li {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    gap: 6px;
-    min-width: 0;
-  }
-  .bar {
-    height: 3px;
-    border-radius: 99px;
-    background: var(--surface-3);
-    transition: background var(--dur-slow) var(--ease-out);
-  }
-  .done .bar,
-  .now .bar {
-    background: var(--accent);
-  }
-  .lbl {
-    overflow: hidden;
-    font-size: 12px;
-    letter-spacing: 0.04em;
-    color: var(--text-faint);
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .now .lbl {
-    color: var(--text);
-  }
-  .body {
+  .step {
     display: flex;
     flex-direction: column;
   }
-  .pane {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-    min-height: 300px;
-    padding: 24px 24px 8px;
-  }
-  header {
-    display: flex;
-    gap: 12px;
+  .mark {
+    margin-bottom: 20px;
     color: var(--accent);
   }
-  header h2 {
-    font-size: 17px;
+  h1 {
+    font-size: 24px;
     font-weight: 600;
     color: var(--text);
-  }
-  header p {
-    margin-top: 2px;
-    font-size: 13px;
-    color: var(--text-muted);
-  }
-  .hero {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 10px;
-    text-align: center;
-  }
-  .hero h1 {
-    margin-top: 8px;
-    font-size: 24px;
-    font-weight: 650;
     letter-spacing: -0.01em;
   }
-  .hero p {
-    max-width: 400px;
-    font-size: 13.5px;
+  h1 + p {
+    max-width: 56ch;
+    margin-top: 6px;
+    font-size: 14px;
+    line-height: 1.5;
     color: var(--text-muted);
   }
-  .perks,
-  .keys {
-    display: grid;
-    gap: 8px;
-    margin-top: 10px;
-    text-align: left;
-  }
-  .perks li,
-  .keys li {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    font-size: 13px;
-    color: var(--text-muted);
-  }
-  .perks :global(svg) {
-    color: var(--accent);
+  .form {
+    margin-top: 24px;
   }
   .themes {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 10px;
+    grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+    gap: 12px;
+    margin-top: 24px;
   }
-  .theme {
+  ul {
     display: flex;
     flex-direction: column;
     gap: 8px;
-    padding: 8px;
-    text-align: left;
-    background: var(--bg);
+    margin: 20px 0 12px;
+  }
+  ul li {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    min-height: 56px;
+    padding: 8px 10px 8px 14px;
+    color: var(--text-muted);
+    background: var(--surface-1);
     border: 1px solid var(--border);
     border-radius: var(--radius);
-    transition:
-      border-color var(--dur-fast) var(--ease-out),
-      transform var(--dur) var(--ease-spring);
   }
-  .theme:hover {
-    transform: translateY(-2px);
+  ul li > span:not(.ok) {
+    flex: 1;
+    font-size: 12.5px;
   }
-  .theme.on {
-    border-color: var(--accent);
-    box-shadow: 0 0 0 1px var(--accent);
-  }
-  .swatch {
-    display: flex;
-    align-items: center;
-    gap: 3px;
-    height: 34px;
-    padding: 0 8px;
-    background: var(--surface-2);
-    border-radius: var(--radius-sm);
-  }
-  .swatch i {
-    width: 7px;
-    height: 7px;
-    border-radius: 99px;
-  }
-  .swatch b {
-    width: 6px;
-    height: 18px;
-    margin-left: auto;
-    border-radius: 3px;
-    background: var(--accent);
-  }
-  .tname {
-    overflow: hidden;
-    font-size: 12px;
+  b {
+    display: block;
+    font-size: 13.5px;
     font-weight: 500;
     color: var(--text);
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .profile {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-  }
-  .key {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 14px;
-    background: var(--bg);
-    border: 1px dashed var(--border-strong);
-    border-radius: var(--radius);
-  }
-  .key code {
-    flex: 1;
-    font-family: var(--font-mono);
-    font-size: 15px;
-    letter-spacing: 0.04em;
-    word-break: break-all;
-    color: var(--text);
-  }
-  /* The recovery key is uncovered left to right once, so it reads as something new. */
-  .reveal {
-    animation: key-reveal 700ms var(--ease-out) 1 both;
-  }
-  @keyframes key-reveal {
-    from {
-      clip-path: inset(0 100% 0 0);
-      filter: blur(2px);
-    }
-  }
-  :global(:root[data-motion="reduced"]) .reveal {
-    animation: none;
-  }
-  .found {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-  .chip {
-    padding: 3px 9px;
-    font-family: var(--font-mono);
-    font-size: 12px;
-    color: var(--text-muted);
-    background: var(--surface-2);
-    border: 1px solid var(--border);
-    border-radius: 99px;
-  }
-  .chip.more {
-    font-family: var(--font-ui);
   }
   .ok {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 12px 14px;
-    font-size: 14px;
+    margin-right: 6px;
     color: var(--success);
-    background: color-mix(in oklab, var(--success) 10%, transparent);
-    border-radius: var(--radius);
   }
   footer {
     display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 14px 24px 20px;
+    gap: 8px;
+    justify-content: flex-end;
+    margin-top: 20px;
   }
-  .count {
-    font-size: 12px;
-    font-variant-numeric: tabular-nums;
-    color: var(--text-faint);
+  ol {
+    display: flex;
+    gap: 6px;
+    justify-content: center;
+    margin-top: 40px;
   }
-  .go :global(svg) {
-    transition: translate var(--dur) var(--ease-spring);
+  ol li {
+    width: 6px;
+    height: 6px;
+    background: var(--border-control);
+    border-radius: 99px;
+    transition:
+      width var(--dur-slow) var(--ease-out),
+      background var(--dur) var(--ease-out);
   }
-  .go:hover :global(svg) {
-    translate: 3px 0;
+  ol li.on {
+    width: 20px;
+    background: var(--accent);
   }
 </style>

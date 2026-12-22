@@ -1,5 +1,6 @@
 <script lang="ts">
 /** A serial host's settings: the port (with the ones found on this computer) and the line format. */
+import { takeFocus } from "$lib/focus";
 import type { Parity, SerialFlow } from "$lib/ipc";
 import FieldError from "$lib/ui/FieldError.svelte";
 import type { FieldErrors } from "$lib/ui/form";
@@ -36,7 +37,6 @@ const BAUDS = [1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200, 230400, 4608
 
 <label class="field">
   <span class="text-sm text-muted">Serial port</span>
-  <!-- svelte-ignore a11y_autofocus -->
   <input
     class="input font-mono"
     bind:value={port}
@@ -44,7 +44,7 @@ const BAUDS = [1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200, 230400, 4608
     placeholder="COM3 or /dev/ttyUSB0"
     spellcheck="false"
     aria-label="Serial port"
-    autofocus
+    {@attach takeFocus}
     aria-invalid={!!errors.hostname}
     oninput={fix("hostname")}
   />

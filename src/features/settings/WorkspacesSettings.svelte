@@ -1,112 +1,186 @@
 <script lang="ts">
+/** Saved layouts as small pictures: open one, or have it open when Hopr starts. */
+import { DotsThree, Trash } from "phosphor-svelte";
 import { sessions } from "$features/terminal/session.svelte";
 import { paneCount, parseWorkspace } from "$features/workspace/snapshot";
 import { workspaces } from "$features/workspace/workspaces.svelte";
-import { inTauri } from "$lib/ipc";
+import type { Workspace } from "$lib/ipc";
+import { ago } from "$lib/time";
+import ContextItem from "$lib/ui/ContextItem.svelte";
 import FieldError from "$lib/ui/FieldError.svelte";
+import Menu from "$lib/ui/Menu.svelte";
 import { toast } from "$lib/ui/toast.svelte";
 import { isMainWindow } from "$lib/window";
+import LayoutPicture from "./LayoutPicture.svelte";
+import Group from "./ui/Group.svelte";
+
+const PICTURES = 4;
 
 let name = $state("");
-/** Results show as toasts. */
-function say(m: { ok: boolean; text: string }) {
-  if (m.ok) toast.success(m.text);
-  else toast.error(m.text);
-}
+let error = $state<string | null>(null);
+let menu = $state<string | null>(null);
+const open = $derived(sessions.sessionTabs.length);
+const all = $derived(
+  workspaces.list
+    .map((w) => ({ w, layout: parseWorkspace(w.layoutJson) }))
+    // The last session is kept even when nothing was open: nothing to open there.
+    .filter(({ w, layout }) => !w.autosave || !!layout?.tabs.length),
+);
 
 $effect(() => {
   void workspaces.refresh();
 });
 
-let nameError = $state<string | null>(null);
-
 async function save(e: SubmitEvent) {
   e.preventDefault();
-  nameError = null;
-  if (sessions.sessionTabs.length === 0) {
-    toast.info("Open the tabs you want first; a workspace saves the current layout");
-    return;
-  }
   if (!name.trim()) {
-    nameError = "Name this layout, e.g. Deploy day";
+    error = "Give it a name, such as Deploy day";
     return;
   }
-  const res = await workspaces.save(name);
-  if (res.ok) {
-    say({ ok: true, text: `Saved “${res.data.name}”` });
-    name = "";
-  } else {
-    say({ ok: false, text: res.error.message });
+  const r = await workspaces.save(name);
+  if (!r.ok) {
+    error = r.error.message;
+    return;
   }
+  toast.success(`Saved “${r.data.name}”`);
+  name = "";
 }
 
-function summary(json: string): string {
-  const ws = parseWorkspace(json);
-  if (!ws) return "empty";
-  const t = ws.tabs.length;
-  const p = paneCount(ws);
-  return `${t} tab${t === 1 ? "" : "s"}${p > t ? `, ${p} panes` : ""}`;
+function summary(w: Workspace, tabs: number, panes: number): string {
+  const what = `${tabs} tab${tabs === 1 ? "" : "s"}${panes > tabs ? `, ${panes} panes` : ""}`;
+  return `${what} · saved ${ago(w.updatedAt).toLowerCase()}`;
 }
 </script>
 
-{#if inTauri && isMainWindow}
-  <section class="mt-5 flex flex-col gap-2">
-    <h3 class="section-label text-faint">Workspaces</h3>
-    <form class="flex flex-col gap-1" onsubmit={save} novalidate>
-      <div class="flex gap-2">
-        <input
-          class="input flex-1"
-          bind:value={name}
-          placeholder="Name this layout"
-          aria-label="Workspace name"
-          aria-invalid={!!nameError}
-          oninput={() => (nameError = null)}
-        />
-        <button type="submit" class="btn-secondary">Save current</button>
-      </div>
-      <FieldError message={nameError} />
+{#if isMainWindow}
+  <Group title="Save what is open now" plain>
+    <form onsubmit={save} novalidate>
+      <input class="input" bind:value={name} disabled={!open} placeholder={open ? "Name this layout" : "Open some terminals first"} aria-label="Workspace name" aria-invalid={!!error} oninput={() => (error = null)} />
+      <button type="submit" class="btn-secondary" disabled={!open}>Save {open ? `${open} tab${open === 1 ? "" : "s"}` : ""}</button>
     </form>
-    {#each workspaces.list as w (w.id)}
-      <div class="item">
-        <div class="min-w-0 flex-1">
-          <p class="truncate text-sm text-fg">{w.name}{w.startup ? " · opens at start" : ""}</p>
-          <p class="text-xs text-faint">
-            {summary(w.layoutJson)}{w.autosave ? " · saved automatically" : ""}
-          </p>
-        </div>
-        <button type="button" class="btn-ghost" onclick={() => workspaces.open(w)}>Open</button>
-        {#if !w.autosave}
-          <button
-            type="button"
-            class="btn-ghost"
-            onclick={() => workspaces.setStartup(w.startup ? null : w.id)}
-          >
-            {w.startup ? "Don't open at start" : "Open at start"}
-          </button>
-          <button
-            type="button"
-            class="btn-ghost"
-            aria-label="Delete {w.name}"
-            onclick={() => workspaces.remove(w.id)}>Delete</button
-          >
-        {/if}
-      </div>
-    {:else}
-      <p class="text-xs text-muted">
-        Your tabs and splits are saved as you work and offered back next time.
-      </p>
-    {/each}
-  </section>
+    <FieldError message={error} />
+  </Group>
+
+  <Group title="Saved" plain>
+    <ul>
+      {#each all as { w, layout } (w.id)}
+        <li data-row>
+          <span class="pictures" aria-hidden="true">
+            {#each layout?.tabs.slice(0, PICTURES) ?? [] as t, i (i)}<span class="picture"><LayoutPicture layout={t.layout} /></span>{/each}
+            {#if (layout?.tabs.length ?? 0) > PICTURES}<span class="rest">+{(layout?.tabs.length ?? 0) - PICTURES}</span>{/if}
+          </span>
+          <span class="text">
+            <span class="name">{w.autosave ? "Last time" : w.name}{#if w.startup}<em>Opens at start</em>{/if}</span>
+            <span>{layout ? summary(w, layout.tabs.length, paneCount(layout)) : "Can't be read"}</span>
+          </span>
+          <button type="button" class="btn-secondary" onclick={() => workspaces.open(w)}>Open</button>
+          {#if !w.autosave}
+            <Menu label="More for {w.name}" floating open={menu === w.id} onopenchange={(o) => (menu = o ? w.id : null)}>
+              {#snippet trigger(props)}
+                <button type="button" class="more" aria-label="More for {w.name}" {...props}><DotsThree size={18} weight="bold" /></button>
+              {/snippet}
+              <ContextItem label={w.startup ? "Don't open at start" : "Open when Hopr starts"} onselect={() => workspaces.setStartup(w.startup ? null : w.id)} />
+              <ContextItem label="Delete" icon={Trash} danger onselect={() => workspaces.remove(w.id)} />
+            </Menu>
+          {/if}
+        </li>
+      {:else}
+        <li class="none">Hopr keeps your tabs and splits as you work and offers them back next time. Named layouts show up here.</li>
+      {/each}
+    </ul>
+  </Group>
+{:else}
+  <p class="none">Workspaces open from Hopr's main window.</p>
 {/if}
 
 <style>
-  .item {
+  form {
     display: flex;
-    align-items: center;
-    gap: 4px;
-    padding: 6px 4px 6px 10px;
-    background: var(--bg);
+    gap: 8px;
+    margin-bottom: 4px;
+  }
+  form input {
+    flex: 1;
+  }
+  ul {
     border: 1px solid var(--border);
+    border-radius: var(--radius);
+  }
+  li {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    min-height: 64px;
+    padding: 10px 12px 10px 14px;
+    font-size: 13px;
+    color: var(--text-muted);
+    background: var(--surface-1);
+  }
+  li:first-child {
+    border-radius: var(--radius) var(--radius) 0 0;
+  }
+  li + li {
+    border-top: 1px solid var(--border);
+  }
+  .pictures {
+    display: flex;
+    gap: 5px;
+    min-width: 105px;
+  }
+  .picture {
+    width: 50px;
+    height: 34px;
+    padding: 3px;
+    background: var(--bg);
+    border: 1px solid var(--border-strong);
+    border-radius: 5px;
+  }
+  .rest {
+    align-self: center;
+    font-size: 12px;
+  }
+  .text {
+    flex: 1;
+    min-width: 0;
+  }
+  .text span {
+    display: block;
+    font-size: 12.5px;
+  }
+  .text .name {
+    font-size: 13px;
+    color: var(--text);
+  }
+  em {
+    padding: 1px 7px;
+    margin-left: 8px;
+    font-size: 11.5px;
+    font-style: normal;
+    color: var(--accent);
+    background: color-mix(in oklab, var(--accent) 14%, transparent);
+    border-radius: 999px;
+  }
+  .more {
+    display: grid;
+    width: 30px;
+    height: 30px;
     border-radius: var(--radius-sm);
+    place-items: center;
+  }
+  .more:hover {
+    color: var(--text);
+    background: var(--surface-3);
+  }
+  .none {
+    line-height: 1.5;
+  }
+  @container settings (max-width: 600px) {
+    .pictures {
+      width: auto;
+    }
+    .picture:nth-child(n + 2),
+    .rest {
+      display: none;
+    }
   }
 </style>

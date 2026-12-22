@@ -1,0 +1,113 @@
+<script lang="ts">
+/** Hopr on this computer: language, sidebar, tray, quick terminal, ways in from outside. */
+
+import { layout, type RailSide } from "$features/shell/layout.svelte";
+import { wrap } from "$features/vault/vault.svelte";
+import { takeFocus } from "$lib/focus";
+import { i18n, LOCALES, type LocalePref, t } from "$lib/i18n/i18n.svelte";
+import { commands, inTauri, type Outside } from "$lib/ipc";
+import { chordOf } from "$lib/shortcuts";
+import Kbd from "$lib/ui/Kbd.svelte";
+import Segmented from "$lib/ui/Segmented.svelte";
+import { toast } from "$lib/ui/toast.svelte";
+import Choice from "./ui/Choice.svelte";
+import Group from "./ui/Group.svelte";
+import Row from "./ui/Row.svelte";
+import Switch from "./ui/Switch.svelte";
+
+let closeToTray = $state(true);
+let hotkey = $state("");
+let recording = $state(false);
+let outside = $state<Outside | null>(null);
+
+$effect(() => {
+  if (!inTauri) return;
+  void commands.desktopPrefs().then((r) => {
+    closeToTray = r.closeToTray;
+    hotkey = r.quickHotkey;
+  });
+  void readOutside();
+});
+
+const languages = $derived<{ value: LocalePref; label: string }[]>([
+  {
+    value: "system",
+    label: t("settings.languageSystem", { name: LOCALES[i18n.systemLocale].name }),
+  },
+  ...Object.entries(LOCALES).map(([code, l]) => ({ value: code as LocalePref, label: l.name })),
+]);
+
+async function readOutside() {
+  outside = await commands.outsideGet();
+}
+
+async function setOutside(what: "explorer" | "command", on: boolean) {
+  const change = what === "explorer" ? commands.outsideSetExplorer : commands.outsideSetCommand;
+  const r = wrap(await change(on));
+  if (!r.ok) toast.error(r.error.message);
+  await readOutside();
+}
+
+async function setTray(on: boolean) {
+  const r = wrap(await commands.desktopSetCloseToTray(on));
+  if (r.ok) closeToTray = on;
+  else toast.error(r.error.message);
+}
+
+async function setHotkey(chord: string) {
+  recording = false;
+  const r = wrap(await commands.desktopSetQuickHotkey(chord));
+  if (r.ok) hotkey = chord;
+  else toast.error(r.error.message);
+}
+
+function record(e: KeyboardEvent) {
+  e.preventDefault();
+  e.stopPropagation();
+  if (e.key === "Escape") {
+    recording = false;
+    return;
+  }
+  const chord = chordOf(e);
+  if (chord) void setHotkey(chord);
+}
+</script>
+
+<Group>
+  <Choice label={t("settings.language")} help={t("settings.languageHint")} name="Language" value={i18n.pref} options={languages} onchange={(v) => i18n.set(v)} />
+  <Row label="Sidebar">
+    <Segmented compact label="Sidebar side" options={[{ id: "left", label: "Left" }, { id: "right", label: "Right" }] as const} value={layout.current.railSide} onchange={(v: RailSide) => layout.update({ railSide: v })} />
+  </Row>
+  <Switch label="Hide the sidebar" help="It slides in when the pointer reaches the edge." checked={layout.current.railAutoHide} onchange={(on) => layout.update({ railAutoHide: on })} />
+</Group>
+
+<Group title="Hosts">
+  <Switch label="One click connects" help="Otherwise one click shows a host's details and two connect." checked={layout.current.connectOnClick} onchange={(on) => layout.update({ connectOnClick: on })} />
+  <Switch label={t("settings.showRecentHosts")} checked={layout.current.showRecentHosts} onchange={(on) => layout.update({ showRecentHosts: on })} />
+</Group>
+
+{#if inTauri}
+  <Group title="This computer" help="The same in every profile.">
+    <Switch label="Keep running when the window closes" help="Sessions, tunnels and transfers go on. Hopr waits in the tray." checked={closeToTray} onchange={setTray} />
+    <Row label="Quick terminal" help="This shortcut opens a terminal from any app, and hides it again.">
+      {#if recording}
+        <button type="button" class="btn-secondary" {@attach takeFocus} data-shortcut-recorder onkeydown={record} onblur={() => (recording = false)}>Press the keys, Esc to cancel</button>
+      {:else}
+        {#if hotkey}<Kbd keys={hotkey} />{:else}<span class="off">Off</span>{/if}
+        <button type="button" class="btn-ghost" aria-label="Change the quick terminal shortcut" onclick={() => (recording = true)}>Change</button>
+        {#if hotkey}<button type="button" class="btn-ghost" onclick={() => setHotkey("")}>Turn off</button>{/if}
+      {/if}
+    </Row>
+    {#if outside?.supported}
+      <Switch label="“Open in Hopr” in Explorer" help="Right-click a folder. On Windows 11 it is under “Show more options”." checked={outside.explorer} onchange={(on) => setOutside("explorer", on)} />
+      <Switch label="The hopr command" help="In any terminal: “hopr .” opens this folder, “hopr ssh web-01” connects to a saved host." checked={outside.command} onchange={(on) => setOutside("command", on)} />
+    {/if}
+  </Group>
+{/if}
+
+<style>
+  .off {
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+</style>

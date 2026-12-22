@@ -38,6 +38,13 @@ pub struct Profile {
     /// Unix seconds.
     #[specta(type = u32)]
     pub created_at: u64,
+    /// When it was last open, in Unix seconds.
+    #[serde(default)]
+    #[specta(type = Option<u32>)]
+    pub last_used: Option<u64>,
+    /// Hosts saved in it, counted while it was open.
+    #[serde(default)]
+    pub hosts: Option<u32>,
     pub look: Option<ProfileLook>,
 }
 
@@ -49,6 +56,9 @@ pub struct Registry {
     /// Show the profile picker every time Hopr opens.
     #[serde(default = "yes")]
     pub ask_at_start: bool,
+    /// Open this one at every start, whichever was used last.
+    #[serde(default)]
+    pub always: Option<String>,
     /// Set by a switch: the restart that follows opens the chosen profile without asking again.
     #[serde(default)]
     pub skip_ask_once: bool,
@@ -66,6 +76,8 @@ pub struct ProfilesView {
     /// The open profile.
     pub current: String,
     pub ask_at_start: bool,
+    /// The profile that opens at every start, if one was chosen.
+    pub always: Option<String>,
     /// Show the picker now (this launch).
     pub ask_now: bool,
 }
@@ -95,6 +107,8 @@ fn original(created_at: u64) -> Profile {
         name: String::new(),
         color: "#7aa2f7".to_owned(),
         created_at,
+        last_used: None,
+        hosts: None,
         look: None,
     }
 }
@@ -114,6 +128,7 @@ impl Registry {
             profiles: vec![original(now())],
             last: DEFAULT_ID.to_owned(),
             ask_at_start: true,
+            always: None,
             skip_ask_once: false,
         }
     }
@@ -130,7 +145,21 @@ impl Registry {
         if !self.profiles.iter().any(|p| p.id == self.last) {
             self.last = DEFAULT_ID.to_owned();
         }
+        if !self
+            .profiles
+            .iter()
+            .any(|p| Some(&p.id) == self.always.as_ref())
+        {
+            self.always = None;
+        }
         self
+    }
+
+    /// Note that a profile is open now.
+    fn used(&mut self, id: &str) {
+        if let Some(p) = self.profiles.iter_mut().find(|p| p.id == id) {
+            p.last_used = Some(now());
+        }
     }
 
     pub fn get(&self, id: &str) -> Option<&Profile> {
@@ -166,6 +195,8 @@ impl Registry {
             name,
             color: color.to_owned(),
             created_at: now(),
+            last_used: None,
+            hosts: None,
             look: None,
         };
         self.profiles.push(p.clone());
@@ -210,6 +241,10 @@ impl Registry {
         self.profiles.retain(|p| p.id != id);
         if self.profiles.len() == before {
             return Err(AppError::invalid("That profile no longer exists"));
+        }
+        if self.always.as_deref() == Some(id) {
+            self.always = None;
+            self.ask_at_start = true;
         }
         if self.last == id {
             self.last = current.to_owned();
@@ -272,7 +307,12 @@ impl Profiles {
         let ask_now = reg.ask_at_start && !reg.skip_ask_once && reg.profiles.len() > 1;
         if reg.skip_ask_once {
             reg.skip_ask_once = false;
+        } else if !reg.ask_at_start
+            && let Some(id) = reg.always.clone()
+        {
+            reg.last = id;
         }
+        reg.used(&reg.last.clone());
         let _ = save(&root, &reg);
         Self {
             current: Mutex::new(reg.last.clone()),
@@ -300,6 +340,7 @@ impl Profiles {
             profiles: reg.profiles.clone(),
             current: self.current(),
             ask_at_start: reg.ask_at_start,
+            always: reg.always.clone(),
             ask_now: self.ask_now.load(Ordering::Relaxed),
         }
     }
@@ -365,12 +406,29 @@ pub fn profile_set_look(state: S<'_>, look: ProfileLook) -> Result<(), AppError>
     })
 }
 
-/// Show the picker every time Hopr opens, or open the last profile straight away.
+/// How many hosts the open profile has, for the picker.
 #[tauri::command]
 #[specta::specta]
-pub fn profiles_set_ask_at_start(state: S<'_>, ask: bool) -> Result<(), AppError> {
+pub fn profile_set_hosts(state: S<'_>, hosts: u32) -> Result<(), AppError> {
+    let current = state.current();
     state.edit(|r| {
+        if let Some(p) = r.profiles.iter_mut().find(|p| p.id == current) {
+            p.hosts = Some(hosts);
+        }
+        Ok(())
+    })
+}
+
+/// What opens at a start: the picker (`ask`), always the same profile, or the last one.
+#[tauri::command]
+#[specta::specta]
+pub fn profiles_set_start(state: S<'_>, ask: bool, always: Option<String>) -> Result<(), AppError> {
+    state.edit(|r| {
+        if always.as_deref().is_some_and(|id| r.get(id).is_none()) {
+            return Err(AppError::invalid("That profile no longer exists"));
+        }
         r.ask_at_start = ask;
+        r.always = if ask { None } else { always };
         Ok(())
     })
 }
@@ -401,7 +459,9 @@ pub async fn profile_switch(
         if r.get(&id).is_none() {
             return Err(AppError::invalid("That profile no longer exists"));
         }
+        r.used(&r.last.clone());
         r.last = id.clone();
+        r.used(&id);
         Ok(())
     })?;
     state.ask_now.store(false, Ordering::Relaxed);
@@ -552,6 +612,29 @@ mod tests {
         assert_eq!(opened.current(), p.id);
         assert!(!opened.ask_now.load(Ordering::Relaxed));
         assert!(Profiles::open(root).ask_now.load(Ordering::Relaxed));
+    }
+
+    #[test]
+    fn one_profile_can_open_at_every_start() {
+        let root = temp();
+        let mut reg = Registry::fresh();
+        let p = reg.create("Work", "#112233").unwrap();
+        reg.ask_at_start = false;
+        reg.always = Some(p.id.clone());
+        save(&root, &reg).unwrap();
+        let opened = Profiles::open(root.clone());
+        assert_eq!(opened.current(), p.id);
+        assert!(load(&root).get(&p.id).unwrap().last_used.is_some());
+        // A switch wins once: the person just asked for another one.
+        let mut reg = load(&root);
+        reg.last = DEFAULT_ID.to_owned();
+        reg.skip_ask_once = true;
+        save(&root, &reg).unwrap();
+        assert_eq!(Profiles::open(root.clone()).current(), DEFAULT_ID);
+        assert_eq!(Profiles::open(root).current(), p.id);
+        // Deleting it goes back to asking.
+        reg.remove(&p.id, DEFAULT_ID).unwrap();
+        assert!(reg.always.is_none() && reg.ask_at_start);
     }
 
     #[test]

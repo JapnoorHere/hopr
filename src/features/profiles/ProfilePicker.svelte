@@ -4,21 +4,19 @@
  * switcher. Each tile is drawn in that profile's own theme on the plain background. Picking the open profile carries
  * on; another one opens in place.
  */
-import { DotsThree, PencilSimple, Plus, Trash, X } from "phosphor-svelte";
+import { Plus, X } from "phosphor-svelte";
 import { fade } from "svelte/transition";
 import { sessions } from "$features/terminal/session.svelte";
-import { lookSpec, themeStyle } from "$lib/design/themes";
 import HoprMark from "$lib/icons/HoprMark.svelte";
 import type { Profile } from "$lib/ipc";
 import { appear, stagger } from "$lib/motion";
 import { motion } from "$lib/platform";
-import ConfirmBar from "$lib/ui/ConfirmBar.svelte";
-import Menu from "$lib/ui/Menu.svelte";
 import { toast } from "$lib/ui/toast.svelte";
-import ProfileAvatar from "./ProfileAvatar.svelte";
 import ProfileDeleteDialog from "./ProfileDeleteDialog.svelte";
 import ProfileDialog from "./ProfileDialog.svelte";
-import { profileName, profiles } from "./profiles.svelte";
+import ProfileTile from "./ProfileTile.svelte";
+import { profiles } from "./profiles.svelte";
+import SwitchAsk from "./SwitchAsk.svelte";
 
 /** Opened from the switcher (can be dismissed), rather than at start-up. */
 let { dismissible = false }: { dismissible?: boolean } = $props();
@@ -88,64 +86,30 @@ $effect(() => {
 
     <div class="tiles" bind:this={grid} role="listbox" aria-label="Profiles">
       {#each profiles.list as p, i (p.id)}
-        <div class="tile-wrap" in:appear={{ y: 10, delay: 120 + stagger(i), duration: 260 }}>
-          <button
-            type="button"
-            role="option"
-            aria-selected={p.id === profiles.current}
-            class="tile"
-            class:current={p.id === profiles.current}
-            class:opening={profiles.switching === p.id}
-            data-tile
-            data-id={p.id}
-            style={themeStyle(lookSpec(p.look))}
-            onclick={() => pick(p)}
-            title={i < 9 ? `Open (${i + 1})` : "Open"}
-          >
-            <span class="stripe"></span>
-            <ProfileAvatar profile={p} size={64} />
-            <span class="name">{profileName(p)}</span>
-            <span class="meta">
-              {#if profiles.switching === p.id}Opening…{:else if p.id === profiles.current}Last used{:else}&nbsp;{/if}
-            </span>
-          </button>
-          <div class="more-wrap" class:shown={menuFor === p.id}>
-            <Menu
-              label="{profileName(p)} options"
-              width="170px"
-              open={menuFor === p.id}
-              onopenchange={(o) => (menuFor = o ? p.id : null)}
-            >
-              {#snippet trigger(props)}
-                <button type="button" class="more" aria-label="Options for {profileName(p)}" title="Options" {...props}>
-                  <DotsThree size={16} weight="bold" />
-                </button>
-              {/snippet}
-              <button type="button" role="menuitem" class="menu-item" onclick={() => (editing = p)}>
-                <PencilSimple size={14} /> Edit…
-              </button>
-              <button type="button" role="menuitem" class="menu-item danger" onclick={() => (deleting = p)}>
-                <Trash size={14} /> Delete…
-              </button>
-            </Menu>
-          </div>
+        <div in:appear={{ y: 10, delay: 120 + stagger(i), duration: 260 }}>
+          <ProfileTile
+            profile={p}
+            option
+            key={i < 9 ? i + 1 : undefined}
+            menuOpen={menuFor === p.id}
+            onmenu={(o) => (menuFor = o ? p.id : null)}
+            onpick={() => pick(p)}
+            onedit={() => (editing = p)}
+            ondelete={() => (deleting = p)}
+          />
         </div>
       {/each}
-      <div class="tile-wrap" in:appear={{ y: 10, delay: 120 + stagger(profiles.list.length), duration: 260 }}>
-        <button type="button" class="tile add" data-tile onclick={() => (editing = "new")}>
+      <div in:appear={{ y: 10, delay: 120 + stagger(profiles.list.length), duration: 260 }}>
+        <button type="button" class="add" data-tile onclick={() => (editing = "new")}>
           <span class="plus"><Plus size={26} /></span>
-          <span class="name">Add profile</span>
-          <span class="meta">&nbsp;</span>
+          Add profile
         </button>
       </div>
     </div>
 
     {#if confirming}
       <div class="mt-6 w-full max-w-[520px] text-left">
-        <ConfirmBar confirmLabel="Switch" onconfirm={() => confirming && pick(confirming)} oncancel={() => (confirming = null)}>
-          Switching to <b>{profileName(confirming)}</b> closes {sessions.sessionTabs.length} open
-          tab{sessions.sessionTabs.length === 1 ? "" : "s"}.
-        </ConfirmBar>
+        <SwitchAsk profile={confirming} onconfirm={() => confirming && pick(confirming)} oncancel={() => (confirming = null)} />
       </div>
     {/if}
 
@@ -153,9 +117,9 @@ $effect(() => {
       <input
         type="checkbox"
         checked={profiles.askAtStart}
-        onchange={(e) => profiles.setAskAtStart((e.currentTarget as HTMLInputElement).checked)}
+        onchange={(e) => profiles.setStart(e.currentTarget.checked, null)}
       />
-      Show this when Hopr opens
+      Ask every time Hopr opens
     </label>
   </div>
 </div>
@@ -176,7 +140,8 @@ $effect(() => {
     place-items: center;
     overflow: auto;
     background: var(--bg);
-  }  .dismiss {
+  }
+  .dismiss {
     position: absolute;
     top: 14px;
     right: 14px;
@@ -207,103 +172,32 @@ $effect(() => {
     max-width: 880px;
     margin-top: 36px;
   }
-  .tile-wrap {
-    position: relative;
-  }
-  .tile {
-    position: relative;
+  .add {
     display: flex;
     flex-direction: column;
+    gap: 16px;
     align-items: center;
-    gap: 10px;
-    width: 156px;
-    padding: 26px 12px 16px;
-    overflow: hidden;
-    background: var(--bg);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    outline: none;
-    transition:
-      transform var(--dur) var(--ease-spring),
-      border-color var(--dur-fast) var(--ease-out),
-      box-shadow var(--dur) var(--ease-out);
-  }
-  .tile:hover,
-  .tile:focus-visible {
-    transform: translateY(-3px);
-    border-color: var(--accent);
-    box-shadow:
-      0 0 0 1px var(--accent),
-      var(--shadow-pop);
-  }
-  .tile:active {
-    transform: translateY(-1px) scale(0.98);
-  }
-  .tile.opening {
-    animation: pulse 900ms var(--ease-in-out) infinite;
-  }
-  @keyframes pulse {
-    50% {
-      box-shadow: 0 0 0 4px color-mix(in oklab, var(--accent) 35%, transparent);
-    }
-  }
-  /* The profile's surface and accent along the top: its theme at a glance. */
-  .stripe {
-    position: absolute;
-    inset: 0 0 auto;
-    height: 4px;
-    background: var(--accent);
-    opacity: 0.85;
-  }
-  .name {
-    max-width: 100%;
-    overflow: hidden;
+    width: 184px;
+    height: 188px;
+    padding-top: 28px;
     font-size: 14px;
-    font-weight: 500;
+    color: var(--text-muted);
+    border: 1px dashed var(--border-strong);
+    border-radius: var(--radius-lg);
+    transition:
+      color var(--dur-fast) var(--ease-out),
+      border-color var(--dur-fast) var(--ease-out);
+  }
+  .add:hover {
     color: var(--text);
-    white-space: nowrap;
-    text-overflow: ellipsis;
-  }
-  .meta {
-    font-size: 12px;
-    color: var(--text-faint);
-  }
-  .tile.add {
-    background: transparent;
-    border-style: dashed;
+    border-color: var(--accent);
   }
   .plus {
     display: grid;
-    place-items: center;
-    width: 64px;
-    height: 64px;
-    color: var(--text-muted);
+    width: 56px;
+    height: 56px;
     background: var(--surface-2);
     border-radius: 999px;
-  }
-  .more-wrap {
-    position: absolute;
-    top: 8px;
-    right: 8px;
-    z-index: 2;
-  }
-  .more {
-    display: grid;
     place-items: center;
-    width: 26px;
-    height: 26px;
-    color: var(--text-muted);
-    background: var(--surface-2);
-    border-radius: var(--radius-sm);
-    opacity: 0;
-    transition: opacity var(--dur-fast) var(--ease-out);
-  }
-  .tile-wrap:hover .more,
-  .more-wrap.shown .more,
-  .more:focus-visible {
-    opacity: 1;
-  }
-  .more:hover {
-    color: var(--text);
   }
 </style>

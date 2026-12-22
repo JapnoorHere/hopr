@@ -3,6 +3,7 @@
  * Activity pings keep the backend's auto-lock timer fresh while the user works.
  */
 import { type AppError, commands, events, inTauri, type VaultStatus } from "$lib/ipc";
+import { readText, removeKey, writeText } from "$lib/storage";
 import { isMainWindow, isQuickWindow } from "$lib/window";
 
 export type Result<T> = { ok: true; data: T } | { ok: false; error: AppError };
@@ -15,6 +16,9 @@ export function wrap<T>(
 
 const ACTIVITY_PING_MS = 30_000;
 
+/** Remembers "Just give me a terminal" for this profile. */
+const GUEST_KEY = "hopr.guest";
+
 class VaultStore {
   /** `null` until the first status call returns. */
   status = $state<VaultStatus | null>(null);
@@ -24,10 +28,32 @@ class VaultStore {
   /** Just created: keep onboarding up until the recovery key is acknowledged. */
   showRecovery = $state(false);
 
+  /** Using terminals without a vault; one is made when something is first saved. */
+  guest = $state(false);
+  /** Windows Hello is asking. */
+  asking = $state(false);
+
   #lastPing = 0;
 
   get unlocked(): boolean {
     return this.status?.unlocked ?? false;
+  }
+
+  /** Terminals can be used: unlocked, or there is no vault to unlock. */
+  get open(): boolean {
+    return this.unlocked || this.guest;
+  }
+
+  startGuest() {
+    this.guest = true;
+    writeText(GUEST_KEY, "1");
+  }
+
+  /** The vault was made, or the last terminal closed: from here on it's the usual Hopr. */
+  endGuest() {
+    this.guest = false;
+    this.showRecovery = false;
+    removeKey(GUEST_KEY);
   }
 
   async init(): Promise<void> {
@@ -37,6 +63,8 @@ class VaultStore {
         exists: true,
         unlocked: true,
         remembered: false,
+        helloReady: false,
+        hello: false,
         autoLockMinutes: 0,
         clipboardClearSecs: 30,
       };
@@ -49,12 +77,12 @@ class VaultStore {
     });
     await events.vaultUnlockedEvent.listen(() => void this.refresh());
     await this.refresh();
+    if (this.status?.exists === false && readText(GUEST_KEY) === "1") this.guest = true;
     // Every window runs this; the main window (or the quick terminal opened on its own)
-    // unlocks with the remembered key at startup.
-
-    if ((isMainWindow || isQuickWindow) && this.status?.exists && !this.status.unlocked) {
-      if (this.status.remembered) await this.unlockRemembered();
-    }
+    // unlocks with the remembered key at startup. Windows Hello waits for the unlock screen.
+    const s = this.status;
+    if ((isMainWindow || isQuickWindow) && s?.exists && !s.unlocked && s.remembered && !s.hello)
+      await this.unlockRemembered();
     const onActivity = () => this.activity();
     window.addEventListener("keydown", onActivity, { passive: true, capture: true });
     window.addEventListener("pointerdown", onActivity, { passive: true, capture: true });
@@ -90,16 +118,19 @@ class VaultStore {
   async unlock(password: string, remember: boolean): Promise<Result<null>> {
     const res = wrap(await commands.vaultUnlock(password, remember));
     if (res.ok) {
-      if (this.status) this.status = { ...this.status, remembered: remember };
+      if (this.status) this.status = { ...this.status, remembered: remember || this.status.hello };
       this.#setUnlocked(true);
     }
     return res;
   }
 
+  /** With the key this computer keeps. Windows Hello asks first, if that is on. */
   async unlockRemembered(): Promise<Result<null>> {
+    this.asking = this.status?.hello ?? false;
     const res = wrap(await commands.vaultUnlockRemembered());
+    this.asking = false;
     if (res.ok) this.#setUnlocked(true);
-    else if (this.status) this.status = { ...this.status, remembered: false };
+    else if (this.status && !this.status.hello) this.status = { ...this.status, remembered: false };
     return res;
   }
 
@@ -125,6 +156,15 @@ class VaultStore {
   async setClipboardClear(seconds: number): Promise<Result<null>> {
     const res = wrap(await commands.vaultSetClipboardClear(seconds));
     if (res.ok && this.status) this.status = { ...this.status, clipboardClearSecs: seconds };
+    return res;
+  }
+
+  /** Unlock with Windows Hello from now on (it asks once to be sure), or stop. */
+  async setHello(on: boolean): Promise<Result<null>> {
+    this.asking = on;
+    const res = wrap(await commands.vaultSetHello(on));
+    this.asking = false;
+    if (res.ok && this.status) this.status = { ...this.status, hello: on, remembered: on };
     return res;
   }
 

@@ -12,7 +12,7 @@ use tauri::{AppHandle, State};
 use tauri_specta::Event;
 
 use crate::state::{AUTO_LOCK_KEY, AppState, VaultLockedEvent, keychain};
-use crate::{backups, clipboard};
+use crate::{backups, clipboard, hello};
 
 type S<'a> = State<'a, Arc<AppState>>;
 
@@ -29,6 +29,10 @@ pub struct VaultStatus {
     pub unlocked: bool,
     /// A remembered key is in the OS keychain.
     pub remembered: bool,
+    /// Windows Hello is set up on this computer.
+    pub hello_ready: bool,
+    /// The remembered key asks for Windows Hello first.
+    pub hello: bool,
     /// Auto-lock timeout in minutes (0 = never).
     pub auto_lock_minutes: u32,
     /// Seconds before a copied secret is cleared from the clipboard (0 = never).
@@ -75,6 +79,12 @@ async fn header(state: &AppState) -> Result<VaultHeader, AppError> {
         .ok_or_else(|| AppError::invalid("Create a vault first"))
 }
 
+/// Windows Hello guards the remembered key of this profile.
+async fn hello_on(state: &AppState) -> bool {
+    let on = state.store.setting::<bool>(hello::KEY).await;
+    on.ok().flatten().unwrap_or(false)
+}
+
 /// Current vault status.
 #[tauri::command]
 #[specta::specta]
@@ -83,6 +93,8 @@ pub async fn vault_status(state: S<'_>) -> Result<VaultStatus, AppError> {
         exists: state.store.vault_header().await?.is_some(),
         unlocked: state.is_unlocked(),
         remembered: keychain::exists(),
+        hello_ready: hello::available().await,
+        hello: hello_on(&state).await,
         auto_lock_minutes: state.auto_lock_minutes(),
         clipboard_clear_secs: state.clipboard_clear_secs(),
     })
@@ -143,6 +155,8 @@ pub async fn vault_unlock(
             }
             vault_err(e)
         })?;
+    // With Windows Hello on, the key stays remembered: Hello is what guards it.
+    let remember = remember || hello_on(&state).await;
     if remember {
         if !keychain::store(&vault.export_dek()) {
             eprintln!("hopr: could not store the vault key in the OS keychain");
@@ -163,16 +177,29 @@ pub async fn vault_unlock(
     Ok(())
 }
 
-/// Unlock with the key remembered in the OS keychain.
+/// Unlock with the key remembered in the OS keychain, after Windows Hello if that is on.
 #[tauri::command]
 #[specta::specta]
-pub async fn vault_unlock_remembered(app: AppHandle, state: S<'_>) -> Result<(), AppError> {
+pub async fn vault_unlock_remembered(
+    app: AppHandle,
+    window: tauri::WebviewWindow,
+    state: S<'_>,
+) -> Result<(), AppError> {
     let header = header(&state).await?;
     let dek = keychain::load()
         .ok_or_else(|| AppError::invalid("This device doesn't remember the vault key"))?;
+    let guarded = hello_on(&state).await;
+    if guarded {
+        hello::verify(&window, "Unlock Hopr").await?;
+    }
     match hopr_vault::unlock_with_dek(&header, &dek) {
         Ok(v) => {
-            unlocked(&state, v, "Remembered device key");
+            let how = if guarded {
+                "Windows Hello"
+            } else {
+                "Remembered device key"
+            };
+            unlocked(&state, v, how);
             let _ = VaultUnlockedEvent.emit(&app);
             Ok(())
         }
@@ -265,6 +292,32 @@ pub async fn vault_forget_device(state: S<'_>) -> Result<(), AppError> {
         None,
         "This device no longer remembers the vault key",
     );
+    Ok(())
+}
+
+/// Unlock with Windows Hello from now on, or stop. Turning it on asks once to be sure it works;
+/// turning it off also forgets the key, so nobody gets in without the password.
+#[tauri::command]
+#[specta::specta]
+pub async fn vault_set_hello(
+    window: tauri::WebviewWindow,
+    state: S<'_>,
+    on: bool,
+) -> Result<(), AppError> {
+    let vault = state.vault()?;
+    if on {
+        hello::verify(&window, "Use Windows Hello to unlock Hopr").await?;
+        if !keychain::store(&vault.export_dek()) {
+            return Err(AppError::invalid(
+                "This computer's credential store didn't take the key",
+            ));
+        }
+    } else {
+        keychain::forget();
+    }
+    state.store.set_setting(hello::KEY, &on).await?;
+    let what = if on { "turned on" } else { "turned off" };
+    state.audit("settings.hello", None, format!("Windows Hello {what}"));
     Ok(())
 }
 

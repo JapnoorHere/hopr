@@ -6,6 +6,7 @@ mod commands;
 mod device;
 mod fonts;
 mod grouprun;
+mod hello;
 mod history;
 mod imports;
 mod launch;
@@ -47,7 +48,8 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             profiles::profile_create,
             profiles::profile_update,
             profiles::profile_set_look,
-            profiles::profiles_set_ask_at_start,
+            profiles::profile_set_hosts,
+            profiles::profiles_set_start,
             profiles::profile_delete,
             profiles::profile_switch,
             vault::vault_status,
@@ -58,6 +60,7 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             vault::vault_change_password,
             vault::vault_lock,
             vault::vault_forget_device,
+            vault::vault_set_hello,
             vault::vault_activity,
             vault::vault_set_auto_lock,
             clipboard::clipboard_read_text,
@@ -379,6 +382,8 @@ pub fn run() {
                     };
                     let state = Arc::new(state::AppState::new(store, data_dir, minutes, clear));
                     let transfer = sftp::TransferSettings {
+                        download_dir: saved.download_dir.clone(),
+                        editor: saved.editor.clone(),
                         concurrency: match saved.transfer_concurrency {
                             Some(v) => v,
                             None => state

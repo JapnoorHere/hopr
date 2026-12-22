@@ -1,14 +1,18 @@
 <script lang="ts">
 import { Key } from "phosphor-svelte";
+import { offerFocus } from "$lib/focus";
 import type { AuthPrompt } from "$lib/ipc";
 import { shake } from "$lib/motion";
 import PasswordInput from "$lib/ui/PasswordInput.svelte";
 
-let {
-  prompt,
-  onanswer,
-}: { prompt: AuthPrompt; onanswer: (responses: string[] | null, remember: boolean) => void } =
-  $props();
+interface Props {
+  prompt: AuthPrompt;
+  /** Its pane is the one in use. */
+  front: boolean;
+  onanswer: (responses: string[] | null, remember: boolean) => void;
+}
+
+let { prompt, front, onanswer }: Props = $props();
 
 // The card is re-created per prompt ({#key} in TerminalPane), so the initial value is enough.
 // svelte-ignore state_referenced_locally
@@ -44,10 +48,9 @@ function submit(e: SubmitEvent) {
     <label class="field">
       <span class="text-xs text-muted">{field.label.replace(/:\s*$/, "")}</span>
       {#if field.echo}
-        <!-- svelte-ignore a11y_autofocus -->
-        <input class="input" type="text" bind:value={values[i]} autocomplete="off" spellcheck="false" autofocus={i === 0} />
+        <input class="input" type="text" bind:value={values[i]} autocomplete="off" spellcheck="false" {@attach front && i === 0 && offerFocus} />
       {:else}
-        <PasswordInput bind:value={values[i]} autocomplete="off" autofocus={i === 0} />
+        <PasswordInput bind:value={values[i]} autocomplete="off" autofocus={front && i === 0} />
       {/if}
     </label>
   {/each}

@@ -50,7 +50,13 @@ What is built from [REVAMP-PLAN.md](REVAMP-PLAN.md) and [RELEASE-ISSUES.md](RELE
 - [x] Broadcast: banner with the count, each pane joins or leaves, production left out until added by hand
 
 ## Phase 7: first and last impressions
-- [ ] Not started
+- [x] Settings as a full page, one section at a time, search over all of them, About with a problem report you read first
+- [x] First run in three steps, or "Just give me a terminal" with no vault until something is saved
+- [x] Unlock with Windows Hello, sessions still running, a local terminal while locked (the Hello prompt itself needs a person to try)
+- [x] Audit log in sentences under Security
+- [ ] Profiles: open in a new window
+- [ ] Quick terminal: slides, height, hides on focus loss, remembers tabs
+- [ ] Full screen edge delay and first-time hint, update dot and quiet toast
 
 ## Phase 8: stand out
 - [ ] Not started

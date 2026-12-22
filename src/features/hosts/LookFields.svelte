@@ -1,6 +1,8 @@
 <script lang="ts">
 /** How a host is sorted and shown: group, tags, environment, terminal theme, notes. */
+
 import { THEMES } from "$lib/design/themes";
+import { takeFocus } from "$lib/focus";
 import type { Environment } from "$lib/ipc";
 import { expand } from "$lib/motion";
 import FieldError from "$lib/ui/FieldError.svelte";
@@ -45,14 +47,13 @@ const more = $derived.by(() => {
     </select>
   </label>
   {#if f.groupId === NEW_GROUP}
-    <!-- svelte-ignore a11y_autofocus -->
     <input
       transition:expand
       class="input"
       bind:value={f.newGroup}
       placeholder="Group name"
       aria-label="New group name"
-      autofocus
+      {@attach takeFocus}
       aria-invalid={!!f.errors.newGroup}
       oninput={f.fix("newGroup")}
     />

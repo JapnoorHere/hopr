@@ -22,7 +22,6 @@ let text = $state("");
 let trail = $state<HTMLElement>();
 
 function type() {
-  if (!pane.cwd) return;
   text = pane.cwd;
   typing = true;
 }

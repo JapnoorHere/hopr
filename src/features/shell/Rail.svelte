@@ -182,7 +182,7 @@ $effect(() => {
   {/each}
   <div class="flex-1"></div>
   {@render item(t("rail.palette"), MagnifyingGlass, "Ctrl+Shift+P", palette.open, () => palette.show())}
-  {@render item(t("rail.lock"), LockSimple, "Ctrl+Shift+L", false, () => void vault.lock())}
+  {#if vault.unlocked}{@render item(t("rail.lock"), LockSimple, "Ctrl+Shift+L", false, () => void vault.lock())}{/if}
   {@render item(t("rail.settings"), GearSix, "Ctrl+,", shell.drawer === "settings", () => shell.toggle("settings"))}
   {#if auto}
     {@render item(t("rail.keepShown"), PushPinSimple, undefined, false, () => layout.update({ railAutoHide: false }))}

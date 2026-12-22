@@ -36,7 +36,7 @@ describe("shell state", () => {
   });
 
   it("never makes a page of a dialog", () => {
-    shell.openPage("settings");
+    shell.openPage("import");
     expect(shell.page).toBeNull();
   });
 });

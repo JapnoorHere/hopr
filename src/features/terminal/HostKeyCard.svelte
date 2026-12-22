@@ -1,15 +1,19 @@
 <script lang="ts">
 /** Is this the right server? Asked the first time, and loudly when its key changed. */
+
 import { Check, CopySimple, ShieldCheck, ShieldWarning } from "phosphor-svelte";
+import { offerFocus } from "$lib/focus";
 import type { HostKeyDecision, HostKeyPrompt } from "$lib/ipc";
 
 interface Props {
   prompt: HostKeyPrompt;
   production?: boolean;
+  /** Its pane is the one in use. */
+  front: boolean;
   onanswer: (d: HostKeyDecision) => void;
 }
 
-let { prompt, production = false, onanswer }: Props = $props();
+let { prompt, production = false, front, onanswer }: Props = $props();
 
 let understood = $state(false);
 let typed = $state("");
@@ -79,8 +83,7 @@ async function copy() {
     <div class="flex justify-end gap-2">
       <button type="button" class="btn-ghost" onclick={() => onanswer("reject")}>Cancel</button>
       <button type="button" class="btn-ghost" onclick={() => onanswer("once")}>Connect once</button>
-      <!-- svelte-ignore a11y_autofocus -->
-      <button type="button" class="btn-primary" autofocus onclick={() => onanswer("trust")}>Trust and connect</button>
+      <button type="button" class="btn-primary" {@attach front && offerFocus} onclick={() => onanswer("trust")}>Trust and connect</button>
     </div>
   </div>
 {:else}
@@ -118,8 +121,7 @@ async function copy() {
     {/if}
     <div class="flex justify-end gap-2">
       <button type="button" class="btn-danger" disabled={!sure} onclick={() => onanswer("trust")}>Replace key and connect</button>
-      <!-- svelte-ignore a11y_autofocus -->
-      <button type="button" class="btn-primary" autofocus onclick={() => onanswer("reject")}>Don't connect</button>
+      <button type="button" class="btn-primary" {@attach front && offerFocus} onclick={() => onanswer("reject")}>Don't connect</button>
     </div>
   </div>
 {/if}

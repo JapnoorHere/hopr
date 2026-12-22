@@ -240,7 +240,7 @@ $effect(() => {
     <div class="overlay" transition:fade={{ duration: motion(140) }}>
       <div class="flex flex-col items-center gap-4" in:springIn={{ scale: 0.97, y: 6 }}>
         <div class="w-72"><ConnectRoute {progress} {names} compact /></div>
-        <HostKeyCard prompt={phase.prompt} production={session.environment === "prod"} onanswer={(d) => session.answerHostKey(d)} />
+        <HostKeyCard front={sessions.active === session} prompt={phase.prompt} production={session.environment === "prod"} onanswer={(d) => session.answerHostKey(d)} />
       </div>
     </div>
   {:else if phase.kind === "prompting"}
@@ -249,7 +249,7 @@ $effect(() => {
         <div class="w-72"><ConnectRoute {progress} {names} compact /></div>
         {#key phase.prompt}
           <div in:springIn={{ scale: 0.97, y: 10 }}>
-            <AuthPromptCard prompt={phase.prompt} onanswer={(r, remember) => session.answerPrompt(r, remember)} />
+            <AuthPromptCard front={sessions.active === session} prompt={phase.prompt} onanswer={(r, remember) => session.answerPrompt(r, remember)} />
           </div>
         {/key}
       </div>

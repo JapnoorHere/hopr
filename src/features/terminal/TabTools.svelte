@@ -10,6 +10,7 @@ import {
 } from "phosphor-svelte";
 import type { Snippet } from "svelte";
 import { shell } from "$features/shell/shell.state.svelte";
+import { openTab } from "$features/workspace/commands";
 import IconButton from "$lib/ui/IconButton.svelte";
 import Kbd from "$lib/ui/Kbd.svelte";
 import Menu from "$lib/ui/Menu.svelte";
@@ -24,7 +25,7 @@ let dir = $state<"row" | "column">("row");
 
 function home() {
   shell.leavePage();
-  sessions.newTab();
+  openTab();
 }
 </script>
 

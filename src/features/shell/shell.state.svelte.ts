@@ -4,14 +4,20 @@ export type DrawerId =
   | "settings"
   | "keys"
   | "import"
-  | "audit"
   | "files"
   | "history"
   | "tunnels"
   | "snippets";
 
 /** Sections that can fill the page; the others are always a panel or a dialog. */
-const PAGES: ReadonlySet<DrawerId> = new Set(["files", "tunnels", "snippets", "history", "keys"]);
+const PAGES: ReadonlySet<DrawerId> = new Set([
+  "files",
+  "tunnels",
+  "snippets",
+  "history",
+  "keys",
+  "settings",
+]);
 
 class ShellState {
   #drawer = $state<DrawerId | null>(null);
@@ -25,7 +31,7 @@ class ShellState {
   /** Which Keys panel to show the next time the Keys drawer opens. */
   keysIntent = $state<"list" | "generate" | "import">("list");
 
-  /** Settings opens scrolled to this section (then it is cleared). */
+  /** Settings opens on this section (then it is cleared). */
   settingsSection = $state<string | null>(null);
 
   get drawer(): DrawerId | null {
@@ -34,7 +40,8 @@ class ShellState {
 
   /** Opening a section picks its place: beside a terminal or a form, else the whole page. */
   set drawer(id: DrawerId | null) {
-    if (id !== this.#drawer) this.wide = id !== null && PAGES.has(id) && !this.beside;
+    if (id !== this.#drawer)
+      this.wide = id !== null && PAGES.has(id) && (id === "settings" || !this.beside);
     this.#drawer = id;
   }
 

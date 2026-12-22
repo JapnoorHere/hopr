@@ -731,7 +731,7 @@ function closeSearch() {
       <pre class="lines">{preview(pendingPaste.text)}</pre>
     </AskStrip>
   {:else if pendingClipboard !== null}
-    <AskStrip label="Allow clipboard write" yes="Allow" no="Deny" onanswer={confirmClipboard}>
+    <AskStrip label="Allow clipboard write" unasked yes="Allow" no="Deny" onanswer={confirmClipboard}>
       <span class="block truncate">
         The server wants to copy {pendingClipboard.length} characters to your clipboard.
         <span class="text-muted">“{pendingClipboard.slice(0, 40)}{pendingClipboard.length > 40 ? "…" : ""}”</span>

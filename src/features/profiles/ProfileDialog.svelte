@@ -3,8 +3,10 @@
  * Create or edit a profile: a name the person chooses and an avatar colour. Deleting is
  * separate (ProfileDeleteDialog), so Enter here only ever saves.
  */
+
 import { X } from "phosphor-svelte";
 import { PROFILE_COLORS } from "$lib/design/themes";
+import { takeFocus } from "$lib/focus";
 import type { Profile } from "$lib/ipc";
 import { sink, springIn } from "$lib/motion";
 import ColorSwatches from "$lib/ui/ColorSwatches.svelte";
@@ -90,7 +92,6 @@ async function submit(open: boolean) {
 
     <label class="field mt-5">
       <span class="text-xs text-muted">Name</span>
-      <!-- svelte-ignore a11y_autofocus -->
       <input
         class="input"
         bind:value={name}
@@ -98,7 +99,7 @@ async function submit(open: boolean) {
         placeholder="Name this profile"
         aria-invalid={!!error}
         oninput={() => (error = null)}
-        autofocus
+        {@attach takeFocus}
         spellcheck="false"
       />
     </label>

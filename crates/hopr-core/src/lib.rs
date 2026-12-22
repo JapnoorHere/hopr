@@ -38,6 +38,8 @@ pub enum ErrorCode {
     NeedsPerson,
     /// Anything not covered above.
     Internal,
+    /// The person closed a prompt; nothing went wrong.
+    Cancelled,
 }
 
 /// Error that crosses the IPC boundary. Never carries secrets.

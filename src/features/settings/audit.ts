@@ -1,42 +1,77 @@
-/** Audit log presentation: titles, filters and CSV export (X7). */
+/** The audit log as people read it: sentences, filters and a CSV export (X7). */
 import type { AuditEvent } from "$lib/ipc";
 
-const TITLES: Record<string, string> = {
-  "vault.unlock": "Unlocked",
-  "vault.unlock_failed": "Unlock failed",
-  "vault.lock": "Locked",
-  "vault.recover": "Recovered with recovery key",
-  "vault.password_changed": "Master password changed",
-  "vault.forget_device": "Device forgotten",
-  "session.connect": "Connected",
-  "session.auth_failed": "Login failed",
-  "host_key.trust": "Host key trusted",
-  "host_key.replace": "Changed host key accepted",
-  "host_key.blocked": "Changed host key blocked",
-  "host_key.forget": "Host key forgotten",
-  "host.copy_password": "Password copied",
-  "host.delete": "Host deleted",
-  "hosts.export": "Hosts exported",
-  "key.deploy": "Key deployed",
-  "key.deploy_failed": "Key deploy failed",
-  "key.delete": "Key deleted",
-  "settings.auto_lock": "Auto-lock changed",
-  "settings.clipboard_clear": "Clipboard clearing changed",
+type Say = (host: string, e: AuditEvent) => string;
+
+/** `host` is the host's name, or "a host" when the event has none. */
+const SENTENCES: Record<string, Say> = {
+  "vault.unlock": () => "Unlocked Hopr",
+  "vault.unlock_failed": () => "Someone tried to unlock Hopr and failed",
+  "vault.lock": (_, e) => (/inactiv/i.test(e.detail) ? "Hopr locked itself" : "Locked Hopr"),
+  "vault.recover": () => "Set a new master password with the recovery key",
+  "vault.password_changed": () => "Changed the master password",
+  "vault.forget_device": () => "This computer asks for the password again",
+  "session.connect": (h) => `Connected to ${h}`,
+  "session.auth_failed": (h) => `${h} refused the login`,
+  "host_key.trust": (h) => `Trusted ${h} for the first time`,
+  "host_key.replace": (h) => `Accepted a changed key of ${h}`,
+  "host_key.blocked": (h) => `Stopped: the key of ${h} had changed`,
+  "host_key.forget": () => "Forgot a trusted server",
+  "host.copy_password": (h) => `Copied the password of ${h}`,
+  "host.delete": (h) => `Deleted ${h}`,
+  "hosts.export": () => "Exported hosts to a file",
+  "key.deploy": (h) => `Installed a key on ${h}`,
+  "key.deploy_failed": (h) => `Couldn't install a key on ${h}`,
+  "key.delete": () => "Deleted a key",
+  "key.certificate": () => "Changed a key's certificate",
+  "secret.set": () => "Saved a snippet secret",
+  "secret.delete": () => "Deleted a snippet secret",
+  "group.run": () => "Ran a command on several hosts",
+  "tunnel.start": (h) => `Opened a tunnel through ${h}`,
+  "history.clear": () => "Cleared the history",
+  "backup.create": () => "Made a backup",
+  "backup.restore": () => "Restored a backup",
+  "sync.enable": () => "Turned sync on",
+  "sync.disable": () => "Turned sync off",
+  "settings.auto_lock": () => "Changed when Hopr locks",
+  "settings.hello": (_, e) =>
+    /off$/.test(e.detail) ? "Turned Windows Hello off" : "Turned Windows Hello on",
+  "settings.clipboard_clear": () => "Changed when copied passwords are cleared",
+  import: () => "Imported hosts",
 };
 
-export function auditTitle(kind: string): string {
-  return TITLES[kind] ?? kind;
+export function sentence(e: AuditEvent): string {
+  return SENTENCES[e.kind]?.(e.hostLabel || "a host", e) ?? e.kind;
 }
 
-export type AuditFilter = "all" | "access" | "sessions" | "host_keys" | "secrets" | "settings";
+/** Details that only repeat the sentence are left out. */
+export function detail(e: AuditEvent): string {
+  if (e.detail === e.hostLabel) return "";
+  return [
+    "host.copy_password",
+    "host.delete",
+    "sync.disable",
+    "vault.lock",
+    "vault.unlock_failed",
+    "settings.hello",
+  ].includes(e.kind)
+    ? ""
+    : e.detail;
+}
 
-export const AUDIT_FILTERS: { id: AuditFilter; label: string }[] = [
-  { id: "all", label: "All events" },
-  { id: "access", label: "Unlock & lock" },
-  { id: "sessions", label: "Connections" },
-  { id: "host_keys", label: "Host keys" },
-  { id: "secrets", label: "Secrets & keys" },
-  { id: "settings", label: "Settings & data" },
+/** Worth a second look. */
+export const isAlarm = (e: AuditEvent) =>
+  e.kind.endsWith("failed") || e.kind === "host_key.blocked" || e.kind === "host_key.replace";
+
+export type AuditFilter = "all" | "alarms" | "access" | "sessions" | "secrets" | "settings";
+
+export const AUDIT_FILTERS: { value: AuditFilter; label: string }[] = [
+  { value: "all", label: "Everything" },
+  { value: "alarms", label: "Worth a look" },
+  { value: "access", label: "Unlocking" },
+  { value: "sessions", label: "Connections" },
+  { value: "secrets", label: "Passwords and keys" },
+  { value: "settings", label: "Settings and data" },
 ];
 
 export function matchesFilter(e: AuditEvent, f: AuditFilter): boolean {
@@ -44,27 +79,30 @@ export function matchesFilter(e: AuditEvent, f: AuditFilter): boolean {
   switch (f) {
     case "all":
       return true;
+    case "alarms":
+      return isAlarm(e);
     case "access":
       return k.startsWith("vault.");
     case "sessions":
-      return k.startsWith("session.");
-    case "host_keys":
-      return k.startsWith("host_key.");
+      return /^(session|host_key|tunnel|group)\./.test(k);
     case "secrets":
-      return k === "host.copy_password" || k.startsWith("key.");
+      return k === "host.copy_password" || /^(key|secret)\./.test(k);
     case "settings":
-      return k.startsWith("settings.") || k.startsWith("hosts.") || k === "host.delete";
+      return (
+        /^(settings|hosts|backup|sync|history)\./.test(k) || k === "host.delete" || k === "import"
+      );
   }
 }
 
 function field(v: string): string {
+  // A leading = or @ would run as a formula in a spreadsheet.
   const s = /^[=+\-@\t\r]/.test(v) ? `'${v}` : v;
   return /[",\r\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
 }
 
 export function auditCsv(events: AuditEvent[]): string {
   const rows = events.map((e) =>
-    [e.at, e.kind, auditTitle(e.kind), e.hostLabel ?? "", e.detail].map(field).join(","),
+    [e.at, e.kind, sentence(e), e.hostLabel ?? "", e.detail].map(field).join(","),
   );
   return `${["time,kind,event,host,detail", ...rows].join("\r\n")}\r\n`;
 }

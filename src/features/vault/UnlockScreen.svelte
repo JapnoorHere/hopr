@@ -1,10 +1,15 @@
 <script lang="ts">
-import { LockSimple, LockSimpleOpen } from "phosphor-svelte";
+import { LockSimple, LockSimpleOpen, ScanSmiley, TerminalWindow } from "phosphor-svelte";
+import { untrack } from "svelte";
+import { sessions } from "$features/terminal/session.svelte";
+import { takeFocus } from "$lib/focus";
 import HoprMark from "$lib/icons/HoprMark.svelte";
+import { commands } from "$lib/ipc";
 import { appear, pop } from "$lib/motion";
 import FieldError from "$lib/ui/FieldError.svelte";
 import { type FieldErrors, focusFirstInvalid } from "$lib/ui/form";
 import PasswordInput from "$lib/ui/PasswordInput.svelte";
+import { isMainWindow } from "$lib/window";
 import { isMasterPasswordTooShort, MIN_MASTER_PASSWORD, strengthMeter } from "./strength";
 import { vault } from "./vault.svelte";
 
@@ -19,6 +24,22 @@ let errors = $state<FieldErrors<"password" | "recoveryKey" | "newPassword" | "co
   {},
 );
 let form = $state<HTMLFormElement>();
+
+/** Windows Hello is on and this computer has the key it guards. */
+const hello = $derived(!!vault.status?.hello && vault.status.remembered);
+const running = $derived(sessions.list.filter((s) => s.state.kind === "ready").length);
+
+async function askHello() {
+  errors = {};
+  const res = await vault.unlockRemembered();
+  if (!res.ok && res.error.code !== "cancelled") errors = { form: res.error.message };
+}
+// When Hopr has just started, Hello asks by itself. After a lock it waits: you may be leaving.
+$effect(() => {
+  if (!hello || vault.everUnlocked || !isMainWindow) return;
+  const soon = setTimeout(() => void untrack(askHello), 400);
+  return () => clearTimeout(soon);
+});
 
 const reason = $derived(
   vault.lockReason === "idle"
@@ -102,8 +123,8 @@ function switchMode(m: typeof mode) {
             {/if}
             {reason}
           </h1>
-          {#if vault.everUnlocked}
-            <p class="mt-1 text-sm text-muted">Your sessions are still running.</p>
+          {#if running}
+            <p class="mt-1 text-sm text-muted">{running} session{running === 1 ? " is" : "s are"} still running.</p>
           {/if}
         </div>
         <label class="field">
@@ -118,17 +139,27 @@ function switchMode(m: typeof mode) {
           />
           <FieldError message={errors.password} />
         </label>
-        <label class="check">
-          <input type="checkbox" bind:checked={remember} />
-          Remember on this device
-        </label>
+        {#if !vault.status?.hello}
+          <label class="check">
+            <input type="checkbox" bind:checked={remember} />
+            Remember on this computer
+          </label>
+        {/if}
         <FieldError message={errors.form} />
         <button type="submit" class="btn-primary" disabled={busy}>
           {busy ? "Unlocking…" : "Unlock"}
         </button>
-        <button type="button" class="btn-ghost self-start" onclick={() => switchMode("recover")}>
-          Forgot your password?
-        </button>
+        {#if hello}
+          <button type="button" class="btn-secondary" disabled={vault.asking} onclick={askHello}>
+            <ScanSmiley size={16} /> {vault.asking ? "Waiting for Windows Hello…" : "Use Windows Hello"}
+          </button>
+        {/if}
+        <div class="flex flex-wrap justify-between gap-2">
+          <button type="button" class="btn-ghost" onclick={() => switchMode("recover")}>Forgot your password?</button>
+          <button type="button" class="btn-ghost" title="Opens the quick terminal. Your servers stay locked." onclick={() => void commands.quickToggle()}>
+            <TerminalWindow size={15} /> Local terminal
+          </button>
+        </div>
       </form>
     {:else}
       <form class="flex flex-col gap-4" onsubmit={recover} novalidate bind:this={form}>
@@ -138,14 +169,13 @@ function switchMode(m: typeof mode) {
         </div>
         <label class="field">
           <span class="section-label text-faint">Recovery key</span>
-          <!-- svelte-ignore a11y_autofocus -->
           <input
             class="input font-mono"
             bind:value={recoveryKey}
             placeholder="XXXX-XXXX-XXXX-…"
             spellcheck="false"
             autocomplete="off"
-            autofocus
+            {@attach takeFocus}
             aria-invalid={!!errors.recoveryKey}
             oninput={() => (errors.recoveryKey = undefined)}
           />

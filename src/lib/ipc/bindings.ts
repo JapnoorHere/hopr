@@ -17,8 +17,10 @@ export const commands = {
 	profileUpdate: (id: string, name: string | null, color: string | null) => typedError<Profile, AppError>(__TAURI_INVOKE("profile_update", { id, name, color })),
 	/**  Remember the open profile's theme colours for the picker. */
 	profileSetLook: (look: ProfileLook) => typedError<null, AppError>(__TAURI_INVOKE("profile_set_look", { look })),
-	/**  Show the picker every time Hopr opens, or open the last profile straight away. */
-	profilesSetAskAtStart: (ask: boolean) => typedError<null, AppError>(__TAURI_INVOKE("profiles_set_ask_at_start", { ask })),
+	/**  How many hosts the open profile has, for the picker. */
+	profileSetHosts: (hosts: number) => typedError<null, AppError>(__TAURI_INVOKE("profile_set_hosts", { hosts })),
+	/**  What opens at a start: the picker (`ask`), always the same profile, or the last one. */
+	profilesSetStart: (ask: boolean, always: string | null) => typedError<null, AppError>(__TAURI_INVOKE("profiles_set_start", { ask, always })),
 	/**  Delete a profile and all its data (hosts, keys, history, backups). Not the open one. */
 	profileDelete: (id: string) => typedError<null, AppError>(__TAURI_INVOKE("profile_delete", { id })),
 	/**
@@ -36,7 +38,7 @@ export const commands = {
 	vaultCreate: (password: string, remember: boolean) => typedError<string, AppError>(__TAURI_INVOKE("vault_create", { password, remember })),
 	/**  Unlock with the master password, optionally remembering this device. */
 	vaultUnlock: (password: string, remember: boolean) => typedError<null, AppError>(__TAURI_INVOKE("vault_unlock", { password, remember })),
-	/**  Unlock with the key remembered in the OS keychain. */
+	/**  Unlock with the key remembered in the OS keychain, after Windows Hello if that is on. */
 	vaultUnlockRemembered: () => typedError<null, AppError>(__TAURI_INVOKE("vault_unlock_remembered")),
 	/**  Reset the master password with the recovery key. */
 	vaultRecover: (recoveryKey: string, newPassword: string) => typedError<null, AppError>(__TAURI_INVOKE("vault_recover", { recoveryKey, newPassword })),
@@ -46,6 +48,11 @@ export const commands = {
 	vaultLock: () => __TAURI_INVOKE<void>("vault_lock"),
 	/**  Forget the remembered key on this device. */
 	vaultForgetDevice: () => typedError<null, AppError>(__TAURI_INVOKE("vault_forget_device")),
+	/**
+	 *  Unlock with Windows Hello from now on, or stop. Turning it on asks once to be sure it works;
+	 *  turning it off also forgets the key, so nobody gets in without the password.
+	 */
+	vaultSetHello: (on: boolean) => typedError<null, AppError>(__TAURI_INVOKE("vault_set_hello", { on })),
 	/**  The user is active (throttled pings from the UI): postpones auto-lock. */
 	vaultActivity: () => __TAURI_INVOKE<void>("vault_activity"),
 	/**  Set the auto-lock timeout (0 = never). */
@@ -811,7 +818,9 @@ export type ErrorCode =
 /**  Nobody was there to answer: a new host key to check, or a login that isn't saved. */
 "needs_person" | 
 /**  Anything not covered above. */
-"internal";
+"internal" | 
+/**  The person closed a prompt; nothing went wrong. */
+"cancelled";
 
 /**  What a recording is saved as. */
 export type ExportAs = 
@@ -1299,6 +1308,10 @@ export type Profile = {
 	color: string,
 	/**  Unix seconds. */
 	createdAt: number,
+	/**  When it was last open, in Unix seconds. */
+	lastUsed?: number | null,
+	/**  Hosts saved in it, counted while it was open. */
+	hosts?: number | null,
 	look: ProfileLook | null,
 };
 
@@ -1315,6 +1328,8 @@ export type ProfilesView = {
 	/**  The open profile. */
 	current: string,
 	askAtStart: boolean,
+	/**  The profile that opens at every start, if one was chosen. */
+	always: string | null,
 	/**  Show the picker now (this launch). */
 	askNow: boolean,
 };
@@ -1688,6 +1703,10 @@ export type TransferSettings = {
 	concurrency: number,
 	/**  Total speed limit in KiB/s (0 = none). */
 	limitKbps: number,
+	/**  Where downloads land; none = the Downloads folder. */
+	downloadDir: string | null,
+	/**  Program that opens remote files for editing; none = the file type's own app. */
+	editor: string | null,
 };
 
 /**  Where a transfer is. */
@@ -1845,6 +1864,10 @@ export type VaultStatus = {
 	unlocked: boolean,
 	/**  A remembered key is in the OS keychain. */
 	remembered: boolean,
+	/**  Windows Hello is set up on this computer. */
+	helloReady: boolean,
+	/**  The remembered key asks for Windows Hello first. */
+	hello: boolean,
 	/**  Auto-lock timeout in minutes (0 = never). */
 	autoLockMinutes: number,
 	/**  Seconds before a copied secret is cleared from the clipboard (0 = never). */

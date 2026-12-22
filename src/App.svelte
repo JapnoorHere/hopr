@@ -22,7 +22,7 @@ import { palette } from "$features/palette/palette-state.svelte";
 import ProfilePicker from "$features/profiles/ProfilePicker.svelte";
 import { profiles } from "$features/profiles/profiles.svelte";
 import SwitchCover from "$features/profiles/SwitchCover.svelte";
-import AuditDrawer from "$features/settings/AuditDrawer.svelte";
+import SettingsPage from "$features/settings/SettingsPage.svelte";
 import UpdateToast from "$features/settings/UpdateToast.svelte";
 import { updates } from "$features/settings/updates.svelte";
 import ClashDialog from "$features/sftp/ClashDialog.svelte";
@@ -32,7 +32,6 @@ import TransferPill from "$features/sftp/TransferPill.svelte";
 import { transfers } from "$features/sftp/transfers.svelte";
 import FullscreenHeader from "$features/shell/FullscreenHeader.svelte";
 import Rail from "$features/shell/Rail.svelte";
-import SettingsDrawer from "$features/shell/SettingsDrawer.svelte";
 import StatusBar from "$features/shell/StatusBar.svelte";
 import { shell } from "$features/shell/shell.state.svelte";
 import TitleBar from "$features/shell/TitleBar.svelte";
@@ -45,10 +44,11 @@ import { closing } from "$features/terminal/closing.svelte";
 import { sessions } from "$features/terminal/session.svelte";
 import TunnelsPage from "$features/tunnels/TunnelsPage.svelte";
 import { tunnels } from "$features/tunnels/tunnels.svelte";
+import NeedVault from "$features/vault/NeedVault.svelte";
 import Onboarding from "$features/vault/Onboarding.svelte";
 import UnlockScreen from "$features/vault/UnlockScreen.svelte";
 import { vault } from "$features/vault/vault.svelte";
-import { registerAppCommands } from "$features/workspace/commands";
+import { openLocalShell, registerAppCommands } from "$features/workspace/commands";
 import { keepText, keepTextRunning } from "$features/workspace/keeptext";
 import { openLaunches } from "$features/workspace/launch";
 import Workspace from "$features/workspace/Workspace.svelte";
@@ -63,14 +63,33 @@ import SelectMenu from "$lib/ui/SelectMenu.svelte";
 import Toaster from "$lib/ui/Toaster.svelte";
 import { isMainWindow, isTornOffWindow } from "$lib/window";
 
-const onboarding = $derived(!!vault.status && (!vault.status.exists || vault.showRecovery));
+const onboarding = $derived(
+  !!vault.status && !vault.guest && (!vault.status.exists || vault.showRecovery),
+);
 /** The host whose details sit beside the Hosts page. */
 const viewed = $derived(
   sessions.selectedTab?.isHome && hostlist.viewing ? library.host(hostlist.viewing) : undefined,
 );
 const protectedView = $derived(
-  !vault.unlocked || onboarding || profiles.picking || profiles.switching !== null,
+  !vault.open || onboarding || profiles.picking || profiles.switching !== null,
 );
+/** Without a vault, whatever would save something asks for one first. */
+const needsVault = $derived(
+  vault.guest &&
+    ((shell.drawer !== null && shell.drawer !== "settings") ||
+      library.editing !== null ||
+      library.deploying !== null ||
+      grouprun.open ||
+      !!sessions.selectedTab?.isHome),
+);
+function withoutVault() {
+  shell.close();
+  library.editing = null;
+  library.deploying = null;
+  grouprun.open = false;
+  const home = sessions.selectedTab;
+  if (home?.isHome) void sessions.closeTab(home);
+}
 const terminalFullscreen = $derived(
   fullscreen.on &&
     !broadcast.pending &&
@@ -101,6 +120,9 @@ $effect(() => {
 $effect(() => {
   if (isMainWindow) profiles.syncLook(appearance.profileSpec);
 });
+$effect(() => {
+  if (isMainWindow && library.loaded) profiles.countHosts(library.hosts.length);
+});
 // The profile picker is outside any profile: it shows Hopr's own look.
 $effect(() => {
   const picking = profiles.picking;
@@ -121,6 +143,16 @@ $effect(() => {
   if (vault.unlocked && !onboarding && !isTornOffWindow && sessions.tabs.length === 0) {
     sessions.newTab();
   }
+});
+// Without a vault there is only a terminal; closing the last one goes back to the first screen.
+let guestStarted = false;
+$effect(() => {
+  if (!vault.guest || vault.unlocked || isTornOffWindow) return;
+  if (sessions.tabs.length > 0) guestStarted = true;
+  else if (guestStarted) {
+    guestStarted = false;
+    vault.endGuest();
+  } else untrack(() => void openLocalShell());
 });
 
 // Main window: open the startup workspace or offer the last session, then autosave.
@@ -283,7 +315,7 @@ $effect(() => {
 // Subscribe before taking queued tabs so launch and cross-window drops share one path.
 let adopted = $state(false);
 $effect(() => {
-  if (!inTauri || !vault.unlocked || onboarding || profiles.picking) return;
+  if (!inTauri || !vault.open || onboarding || profiles.picking) return;
   let disposed = false;
   let unlisten: (() => void) | undefined;
   const take = async () => {
@@ -339,7 +371,7 @@ function inTerminal(e: KeyboardEvent): boolean {
 }
 
 function onkeydown(e: KeyboardEvent) {
-  if (!vault.unlocked || onboarding) return;
+  if (!vault.open || onboarding) return;
   if (e.key === "Escape") {
     if (palette.open) palette.close();
     else if (history.replaying) history.replaying = null;
@@ -371,15 +403,13 @@ function onkeydown(e: KeyboardEvent) {
 
 {#snippet drawer()}
   {#if shell.drawer === "settings"}
-    <SettingsDrawer />
+    <SettingsPage />
   {:else if shell.drawer === "keys"}
     <KeysPage />
   {:else if shell.drawer === "import"}
     <ImportDialog />
   {:else if shell.drawer === "files"}
     <FilesPage />
-  {:else if shell.drawer === "audit"}
-    <AuditDrawer />
   {:else if shell.drawer === "history"}
     <HistoryPage />
   {:else if shell.drawer === "tunnels"}
@@ -391,7 +421,7 @@ function onkeydown(e: KeyboardEvent) {
 
 <div class="app-root flex h-full flex-col bg-bg text-fg">
   <FullscreenHeader tucked={terminalFullscreen} {protectedView} broadcasting={broadcast.active}>
-    <TitleBar showFocusedLabel={terminalFullscreen} acceptDrop={!protectedView} />
+    <TitleBar showFocusedLabel={terminalFullscreen} acceptDrop={!protectedView} plain={onboarding} />
   </FullscreenHeader>
   <div class="relative flex min-h-0 flex-1">
     {#if profiles.picking}<ProfilePicker dismissible={profiles.fromMenu} />{/if}
@@ -399,7 +429,7 @@ function onkeydown(e: KeyboardEvent) {
     {#if onboarding}
       <Onboarding />
     {:else if vault.status}
-      {#if vault.everUnlocked}
+      {#if vault.everUnlocked || vault.guest}
         <div class="flex min-h-0 min-w-0 flex-1" class:opacity-0={fullscreen.on && protectedView} inert={fullscreen.on && protectedView}>
           {#if !fullscreen.on || (!protectedView && !terminalFullscreen)}<Rail />{/if}
           <main class="flex min-w-0 flex-1 flex-col">
@@ -412,10 +442,10 @@ function onkeydown(e: KeyboardEvent) {
                 <Workspace {tab} visible={tab.key === sessions.activeKey} immersive={terminalFullscreen} />
               {/each}
             </div>
-            {#if shell.page}{@render drawer()}{/if}
-            {#if grouprun.open}<RunOnHosts />{/if}
+            {#if shell.page && !needsVault}{@render drawer()}{/if}
+            {#if grouprun.open && !needsVault}<RunOnHosts />{/if}
             {#if history.replaying}{#key history.replaying}<Replay name={history.replaying} />{/key}{/if}
-            {#if sessions.selectedTab?.isHome}
+            {#if sessions.selectedTab?.isHome && !needsVault}
               <div class="contents" inert={!!shell.page || grouprun.open}>
                 {#key sessions.selectedTab.key}
                   <HostsView tab={sessions.selectedTab} />
@@ -425,7 +455,9 @@ function onkeydown(e: KeyboardEvent) {
             </div>
           </main>
           <!-- Side panels dock to the right of the content, full height. -->
-          {#if library.editing !== null}
+          {#if needsVault}
+            <NeedVault oncancel={withoutVault} />
+          {:else if library.editing !== null}
             {#key library.editing}
               <HostEditor id={library.editing === "new" ? null : library.editing} />
             {/key}
@@ -435,17 +467,17 @@ function onkeydown(e: KeyboardEvent) {
           {:else if viewed && !shell.drawer}
             <HostDetails host={viewed} />
           {/if}
-          {#if !shell.page}{@render drawer()}{/if}
+          {#if !shell.page && !needsVault}{@render drawer()}{/if}
         </div>
       {/if}
-      {#if !vault.unlocked}
+      {#if !vault.open}
         <UnlockScreen />
       {/if}
     {/if}
   </div>
-  {#if !fullscreen.on && vault.unlocked && !onboarding}<StatusBar />{/if}
+  {#if !fullscreen.on && vault.open && !onboarding}<StatusBar />{/if}
   {#if snippets.pending && vault.unlocked}{#key snippets.pending.snippet}<RunSnippet run={snippets.pending} />{/key}{/if}
-  {#if palette.open && vault.unlocked}<Palette />{/if}
+  {#if palette.open && vault.open}<Palette />{/if}
   {#if isMainWindow && updates.available && !updates.dismissed}<UpdateToast />{/if}
   {#if vault.unlocked && !onboarding}<TransferPill />{/if}
   {#if files.clash && vault.unlocked}{#key files.clash}<ClashDialog question={files.clash} onanswer={(a) => files.answerClash(a)} />{/key}{/if}

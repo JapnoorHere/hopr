@@ -1,8 +1,10 @@
 <script lang="ts">
 /** The part of the host editor that is always open: address, user, name, sign-in. */
+
 import { CheckCircle, Info } from "phosphor-svelte";
 import { shell } from "$features/shell/shell.state.svelte";
 import { parseTarget } from "$features/terminal/target";
+import { takeFocus } from "$lib/focus";
 import { type AuthKind, commands, type Host, inTauri, type Protocol } from "$lib/ipc";
 import { appear, expand } from "$lib/motion";
 import FieldError from "$lib/ui/FieldError.svelte";
@@ -79,14 +81,13 @@ function leaveAddress() {
     <div class="grid grid-cols-[1fr_76px] gap-2">
       <label class="field">
         <span class="label">Address</span>
-        <!-- svelte-ignore a11y_autofocus -->
         <input
           class="input"
           bind:value={f.hostname}
           placeholder={f.protocol === "ssh" ? "10.0.3.4, or paste an ssh command" : "10.0.3.4"}
           spellcheck="false"
           autocomplete="off"
-          autofocus
+          {@attach takeFocus}
           aria-invalid={!!f.errors.hostname}
           oninput={() => {
             f.fix("hostname")();

@@ -13,6 +13,8 @@ class ProfilesStore {
   list = $state<Profile[]>([]);
   current = $state("default");
   askAtStart = $state(true);
+  /** The profile that opens at every start, when one was chosen. */
+  always = $state<string | null>(null);
   /** The picker is showing (at start-up, or opened from the switcher). */
   picking = $state(false);
   /** The picker was opened from the switcher (so it can be dismissed). */
@@ -29,6 +31,7 @@ class ProfilesStore {
     this.list = v.profiles;
     this.current = v.current;
     this.askAtStart = v.askAtStart;
+    this.always = v.always;
     this.picking = isMainWindow && v.askNow;
     setStorageScope(v.current);
   }
@@ -38,6 +41,7 @@ class ProfilesStore {
     const v = await commands.profilesGet();
     this.list = v.profiles;
     this.askAtStart = v.askAtStart;
+    this.always = v.always;
   }
 
   async create(name: string, color: string) {
@@ -58,9 +62,19 @@ class ProfilesStore {
     return r;
   }
 
-  async setAskAtStart(ask: boolean) {
+  /** At a start: ask, always open one profile, or (neither) the one used last. */
+  async setStart(ask: boolean, always: string | null) {
     this.askAtStart = ask;
-    wrap(await commands.profilesSetAskAtStart(ask));
+    this.always = always;
+    wrap(await commands.profilesSetStart(ask, always));
+  }
+
+  /** How many hosts this profile has, for its tile. */
+  #hosts = -1;
+  countHosts(n: number) {
+    if (!inTauri || n === this.#hosts) return;
+    this.#hosts = n;
+    void commands.profileSetHosts(n).then(() => this.refresh());
   }
 
   /** Open a profile: the current one just closes the picker; another is opened in place. */

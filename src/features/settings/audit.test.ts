@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AuditEvent } from "$lib/ipc";
-import { auditCsv, auditTitle, matchesFilter } from "./audit";
+import { auditCsv, matchesFilter, sentence } from "./audit";
 
 const ev = (kind: string, detail = ""): AuditEvent => ({
   id: kind,
@@ -12,16 +12,20 @@ const ev = (kind: string, detail = ""): AuditEvent => ({
 });
 
 describe("audit presentation", () => {
-  it("titles known kinds and falls back to the raw kind", () => {
-    expect(auditTitle("host_key.replace")).toBe("Changed host key accepted");
-    expect(auditTitle("something.new")).toBe("something.new");
+  it("says what happened, and falls back to the raw kind", () => {
+    const copied = { ...ev("host.copy_password"), hostLabel: "db-primary" };
+    expect(sentence(copied)).toBe("Copied the password of db-primary");
+    expect(sentence(ev("session.connect"))).toBe("Connected to a host");
+    expect(sentence(ev("something.new"))).toBe("something.new");
   });
 
   it("filters by family", () => {
     expect(matchesFilter(ev("vault.unlock_failed"), "access")).toBe(true);
     expect(matchesFilter(ev("host.copy_password"), "secrets")).toBe(true);
     expect(matchesFilter(ev("key.deploy"), "secrets")).toBe(true);
-    expect(matchesFilter(ev("session.connect"), "host_keys")).toBe(false);
+    expect(matchesFilter(ev("session.connect"), "sessions")).toBe(true);
+    expect(matchesFilter(ev("session.auth_failed"), "alarms")).toBe(true);
+    expect(matchesFilter(ev("session.connect"), "alarms")).toBe(false);
     expect(matchesFilter(ev("hosts.export"), "settings")).toBe(true);
   });
 

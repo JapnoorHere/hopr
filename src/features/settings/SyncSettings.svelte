@@ -1,20 +1,24 @@
 <script lang="ts">
+/** Sync through a folder you already share: three steps once, then how it is going. */
 import { open as pickFolder } from "@tauri-apps/plugin-dialog";
-import { ArrowsClockwise } from "phosphor-svelte";
+import { ArrowsClockwise, CheckCircle, Desktop, Laptop, WarningCircle } from "phosphor-svelte";
 import { syncStore } from "$features/sync/sync.svelte";
-import { inTauri } from "$lib/ipc";
-import { pop } from "$lib/motion";
+import { ago, fullTime } from "$lib/time";
+import ConfirmBar from "$lib/ui/ConfirmBar.svelte";
 import FieldError from "$lib/ui/FieldError.svelte";
 import { type FieldErrors, focusFirstInvalid, hasErrors } from "$lib/ui/form";
 import PasswordInput from "$lib/ui/PasswordInput.svelte";
 import { toast } from "$lib/ui/toast.svelte";
+import Group from "./ui/Group.svelte";
+import Row from "./ui/Row.svelte";
 
 let folder = $state("");
 let deviceName = $state("");
 let passphrase = $state("");
-let confirmText = $state("");
-let errors = $state<FieldErrors<"folder" | "deviceName" | "passphrase" | "confirm" | "form">>({});
+let repeat = $state("");
+let errors = $state<FieldErrors<"folder" | "deviceName" | "passphrase" | "repeat" | "form">>({});
 let form = $state<HTMLFormElement>();
+let leaving = $state(false);
 
 $effect(() => {
   void syncStore.refresh();
@@ -22,163 +26,214 @@ $effect(() => {
 
 async function choose() {
   const picked = await pickFolder({ directory: true, title: "Folder to sync through" });
-  if (typeof picked === "string") folder = picked;
+  if (typeof picked !== "string") return;
+  folder = picked;
+  errors.folder = undefined;
 }
 
 async function enable(e: SubmitEvent) {
   e.preventDefault();
   errors = {};
   if (!folder.trim()) errors.folder = "Choose the folder to sync through";
-  if (!deviceName.trim()) errors.deviceName = "Name this computer, e.g. Work laptop";
+  if (!deviceName.trim()) errors.deviceName = "Name this computer, such as Work laptop";
   if (!passphrase) errors.passphrase = "Enter the sync passphrase";
   else if (passphrase.length < 8) errors.passphrase = "Use at least 8 characters";
-  else if (confirmText && confirmText !== passphrase)
-    errors.confirm = "The passphrases don't match";
+  else if (repeat && repeat !== passphrase) errors.repeat = "The passphrases don't match";
   if (hasErrors(errors)) return focusFirstInvalid(form);
   if (await syncStore.enable(folder, passphrase, deviceName)) {
     passphrase = "";
-    confirmText = "";
+    repeat = "";
     toast.success("Sync is on");
     return;
   }
   const m = syncStore.error ?? "Couldn't turn sync on";
-  const low = m.toLowerCase();
-  errors = low.includes("passphrase")
-    ? { passphrase: m }
-    : low.includes("folder")
-      ? { folder: m }
-      : low.includes("device") || low.includes("name")
-        ? { deviceName: m }
-        : { form: m };
+  if (/passphrase/i.test(m)) errors.passphrase = m;
+  else if (/folder/i.test(m)) errors.folder = m;
+  else if (/device|name/i.test(m)) errors.deviceName = m;
+  else errors.form = m;
   void focusFirstInvalid(form);
 }
 
 async function syncNow() {
-  if (await syncStore.now()) {
-    const l = syncStore.last;
-    toast.success(l ? `Synced · ${l.applied} changed, ${l.deleted} removed` : "Synced");
-  } else toast.error(syncStore.error ?? "Sync failed");
+  if (!(await syncStore.now())) return void toast.error(syncStore.error ?? "Sync failed");
+  const l = syncStore.last;
+  toast.success(
+    l && l.applied + l.deleted
+      ? `Synced, ${l.applied + l.deleted} changes from your other computers`
+      : "Everything is up to date",
+  );
 }
 
 async function turnOff() {
+  leaving = false;
   await syncStore.disable();
-  toast.success("Sync turned off on this computer");
-}
-
-function ago(iso: string | null): string {
-  if (!iso) return "never";
-  const s = Math.round((Date.now() - Date.parse(iso)) / 1000);
-  if (s < 60) return "just now";
-  if (s < 3600) return `${Math.round(s / 60)} min ago`;
-  return new Date(iso).toLocaleString();
+  toast.success("Sync is off on this computer");
 }
 </script>
 
-{#if inTauri}
-  <section class="mt-5 flex flex-col gap-2" aria-label="Sync">
-    <h3 class="section-label text-faint">Sync</h3>
-    {#if syncStore.status?.enabled}
-      {@const s = syncStore.status}
-      <p class="text-sm text-fg" role="status">
-        Syncing through <code class="text-xs">{s.folder}</code> as “{s.deviceName}”.
-      </p>
-      <p class="text-xs text-muted">
-        Last synced {ago(s.lastSync)}{s.devices.length ? " · with" : " · no other devices yet."}
-      </p>
-      {#if s.devices.length}
-        <div class="flex flex-wrap gap-1.5">
-          {#each s.devices as d, i (d.name)}
-            <span class="device" in:pop={{ delay: i * 60 }}>{d.name}</span>
-          {/each}
+<div aria-label="Sync" role="group">
+  {#if syncStore.status?.enabled}
+    {@const s = syncStore.status}
+    <Group>
+      <div class="state" data-row role="status">
+        {#if s.lastError}<span class="bad"><WarningCircle size={22} weight="fill" /></span>
+        {:else}<span class="good"><CheckCircle size={22} weight="fill" /></span>{/if}
+        <div>
+          <p>{s.lastError ? "Sync needs a look" : "In sync"}</p>
+          <span title={s.lastSync ? fullTime(s.lastSync) : undefined}>{s.lastSync ? `Last synced ${ago(s.lastSync).toLowerCase()}` : "Not synced yet"}</span>
         </div>
-      {/if}
-      {#if s.lastError}<p class="text-xs text-danger" role="alert">{s.lastError}</p>{/if}
-      {#if syncStore.last}
-        <p class="text-xs text-muted" aria-label="Last sync result">
-          {syncStore.last.applied} changed, {syncStore.last.deleted} removed here · {syncStore.last.pushed} records shared
-        </p>
-        {#each syncStore.last.warnings as w, i (i)}<p class="text-xs text-warning">{w}</p>{/each}
-      {/if}
-      <div class="flex gap-2">
-        <button type="button" class="btn-ghost" disabled={syncStore.busy} onclick={syncNow}>
-          <ArrowsClockwise size={14} class={syncStore.busy ? "spin" : ""} />
-          {syncStore.busy ? "Syncing…" : "Sync now"}
-        </button>
-        <button type="button" class="btn-ghost" onclick={turnOff}>Turn off</button>
+        <button type="button" class="btn-secondary" disabled={syncStore.busy} onclick={syncNow}><ArrowsClockwise size={14} class={syncStore.busy ? "spin" : ""} /> {syncStore.busy ? "Syncing…" : "Sync now"}</button>
       </div>
-    {:else}
-      <p class="text-xs text-muted">
-        Keep your hosts, keys and snippets the same on all your computers, through a folder you already sync (like
-        OneDrive or Dropbox). It's encrypted, so the folder's provider can't read it.
-      </p>
-      <form class="flex flex-col gap-2" onsubmit={enable} novalidate bind:this={form}>
-        <div class="flex gap-2">
-          <input
-            class="input min-w-0 flex-1 font-mono text-xs"
-            bind:value={folder}
-            placeholder="Folder"
-            aria-label="Sync folder"
-            spellcheck="false"
-            aria-invalid={!!errors.folder}
-            oninput={() => (errors.folder = undefined)}
-          />
-          <button
-            type="button"
-            class="btn-secondary"
-            onclick={async () => {
-              await choose();
-              if (folder) errors.folder = undefined;
-            }}>Choose…</button
-          >
-        </div>
-        <FieldError message={errors.folder} />
-        <input
-          class="input"
-          bind:value={deviceName}
-          placeholder="This computer's name, e.g. Work laptop"
-          aria-label="Device name"
-          aria-invalid={!!errors.deviceName}
-          oninput={() => (errors.deviceName = undefined)}
-        />
-        <FieldError message={errors.deviceName} />
-        <PasswordInput
-          icon="key"
-          bind:value={passphrase}
-          placeholder="Sync passphrase"
-          aria-label="Sync passphrase"
-          aria-invalid={!!errors.passphrase}
-          oninput={() => (errors.passphrase = undefined)}
-        />
-        <FieldError message={errors.passphrase} />
-        <PasswordInput
-          icon="key"
-          bind:value={confirmText}
-          placeholder="Repeat it (first computer only)"
-          aria-label="Repeat sync passphrase"
-          aria-invalid={!!errors.confirm}
-          oninput={() => (errors.confirm = undefined)}
-          matches={confirmText === passphrase}
-        />
-        <FieldError message={errors.confirm} />
-        <p class="text-xs text-faint">
-          Use the same passphrase on every computer. It isn't your master password and can't be recovered if lost.
-        </p>
-        <FieldError message={errors.form} />
-        <button type="submit" class="btn-primary self-start" disabled={syncStore.busy}>
-          {syncStore.busy ? "Setting up…" : "Turn on sync"}
-        </button>
-      </form>
-    {/if}
-  </section>
-{/if}
+      {#if s.lastError}<p class="note bad" role="alert">{s.lastError}</p>{/if}
+      {#each syncStore.last?.warnings ?? [] as w, i (i)}<p class="note warn">{w}</p>{/each}
+      <Row label="Folder" help={s.folder ?? ""}>
+        <button type="button" class="btn-ghost" onclick={() => (leaving = true)}>Turn off</button>
+      </Row>
+      {#if leaving}
+        <div class="note"><ConfirmBar label="Turn off sync" confirmLabel="Turn off" onconfirm={turnOff} oncancel={() => (leaving = false)}>This computer stops syncing. Its hosts and keys stay, and so does the folder.</ConfirmBar></div>
+      {/if}
+    </Group>
+    <Group title="Your computers">
+      <Row label={s.deviceName ?? "This computer"}><span class="when"><Laptop size={15} /> This one</span></Row>
+      {#each s.devices as d (d.name)}
+        <Row label={d.name}><span class="when" title={fullTime(d.writtenAt)}><Desktop size={15} /> {ago(d.writtenAt)}</span></Row>
+      {/each}
+      {#if !s.devices.length}<p class="note">Turn sync on with the same folder and passphrase on another computer, and it shows up here.</p>{/if}
+    </Group>
+  {:else}
+    <p class="intro">
+      Hopr writes one encrypted file per computer into a folder that OneDrive, Dropbox or a network drive already
+      shares. Whoever runs that folder can't read it.
+    </p>
+    <form onsubmit={enable} novalidate bind:this={form}>
+      <ol>
+        <li>
+          <h3>Choose a shared folder</h3>
+          <div class="line">
+            <input class="input font-mono" bind:value={folder} placeholder={"C:\\Users\\you\\OneDrive\\Hopr"} aria-label="Sync folder" spellcheck="false" aria-invalid={!!errors.folder} oninput={() => (errors.folder = undefined)} />
+            <button type="button" class="btn-secondary" onclick={choose}>Choose…</button>
+          </div>
+          <FieldError message={errors.folder} />
+        </li>
+        <li>
+          <h3>Name this computer</h3>
+          <input class="input" bind:value={deviceName} placeholder="Work laptop" aria-label="Device name" aria-invalid={!!errors.deviceName} oninput={() => (errors.deviceName = undefined)} />
+          <FieldError message={errors.deviceName} />
+        </li>
+        <li>
+          <h3>Set the passphrase</h3>
+          <p>The same one on every computer. It isn't your master password, and nobody can recover it.</p>
+          <PasswordInput icon="key" bind:value={passphrase} placeholder="Sync passphrase" aria-label="Sync passphrase" aria-invalid={!!errors.passphrase} oninput={() => (errors.passphrase = undefined)} />
+          <FieldError message={errors.passphrase} />
+          <PasswordInput icon="key" bind:value={repeat} placeholder="Again, on the first computer" aria-label="Repeat sync passphrase" aria-invalid={!!errors.repeat} oninput={() => (errors.repeat = undefined)} matches={repeat === passphrase} />
+          <FieldError message={errors.repeat} />
+        </li>
+      </ol>
+      <FieldError message={errors.form} />
+      <button type="submit" class="btn-primary" disabled={syncStore.busy}>{syncStore.busy ? "Setting up…" : "Turn on sync"}</button>
+    </form>
+  {/if}
+</div>
 
 <style>
-  .device {
-    padding: 1px 8px;
-    font-size: 12px;
+  .state {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    padding: 14px 16px;
+    font-size: 12.5px;
     color: var(--text-muted);
-    background: var(--surface-3);
-    border-radius: 999px;
+  }
+  .state div {
+    flex: 1;
+  }
+  .state p {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text);
+  }
+  .good {
+    color: var(--success);
+  }
+  .bad {
+    color: var(--danger);
+  }
+  .warn {
+    color: var(--warning);
+  }
+  .note {
+    padding: 10px 16px;
+    font-size: 12.5px;
+    border-top: 1px solid var(--border);
+  }
+  .note:not(.bad, .warn) {
+    color: var(--text-muted);
+  }
+  .when {
+    display: flex;
+    gap: 7px;
+    align-items: center;
+    font-size: 12.5px;
+    color: var(--text-muted);
+  }
+  .intro,
+  li p {
+    max-width: 62ch;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--text-muted);
+  }
+  ol {
+    margin: 20px 0;
+    counter-reset: step;
+  }
+  li {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-width: 520px;
+    padding: 0 0 24px 44px;
+    counter-increment: step;
+  }
+  li::before {
+    position: absolute;
+    top: -2px;
+    left: 0;
+    display: grid;
+    width: 26px;
+    height: 26px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--accent);
+    content: counter(step);
+    background: color-mix(in oklab, var(--accent) 14%, transparent);
+    border-radius: 50%;
+    place-items: center;
+  }
+  li:not(:last-child)::after {
+    position: absolute;
+    top: 30px;
+    bottom: 6px;
+    left: 13px;
+    width: 1px;
+    content: "";
+    background: var(--border);
+  }
+  h3 {
+    font-size: 13.5px;
+    font-weight: 500;
+    color: var(--text);
+  }
+  .line {
+    display: flex;
+    gap: 8px;
+  }
+  .line input {
+    font-size: 12px;
+  }
+  form > button {
+    margin-left: 44px;
   }
   :global(.spin) {
     animation: sync-spin 0.9s linear infinite;

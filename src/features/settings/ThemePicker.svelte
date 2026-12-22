@@ -18,11 +18,13 @@ import {
   parseCustom,
   THEMES,
   type ThemeId,
-  type ThemeSpec,
-  themeStyle,
 } from "$lib/design/themes";
 import Segmented from "$lib/ui/Segmented.svelte";
 import { toast } from "$lib/ui/toast.svelte";
+import ThemeCard from "./ThemeCard.svelte";
+import Group from "./ui/Group.svelte";
+import Row from "./ui/Row.svelte";
+import Switch from "./ui/Switch.svelte";
 
 const DARK = THEMES.filter((th) => isDark(th));
 const LIGHT = THEMES.filter((th) => !isDark(th));
@@ -94,94 +96,49 @@ async function pasteJson() {
     toast.error("The clipboard doesn't hold a Hopr theme (JSON with bg, text, accent and ansi)");
   }
 }
-
-const dots = (s: ThemeSpec) => [
-  s.ansi.red,
-  s.ansi.yellow,
-  s.ansi.green,
-  s.ansi.cyan,
-  s.ansi.blue,
-  s.ansi.magenta,
-];
 </script>
 
-{#snippet card(th: ThemeSpec, selected: boolean, onpick: () => void)}
-  <button
-    type="button"
-    role="radio"
-    aria-checked={selected}
-    class="card"
-    class:selected
-    style={themeStyle(th)}
-    onclick={onpick}
-  >
-    <span class="flex gap-1">
-      <span class="flex h-6 flex-1 items-center gap-0.5 rounded-sm bg-surface-2 px-1.5">
-        {#each dots(th) as c, i (i)}<span class="dot" style:background={c}></span>{/each}
-      </span>
-      <span class="h-6 w-2 rounded-sm bg-accent"></span>
-    </span>
-    <span class="mt-2 block truncate text-sm font-medium text-fg">{th.name}</span>
-    <span class="block truncate text-xs text-muted">{th.feel}</span>
-  </button>
-{/snippet}
+<Group>
+  <Switch label="Match the system" help="Switch between a light and a dark theme with your computer." checked={cur.match} onchange={(match) => appearance.update({ match })} />
+  <Row label="Contrast" help="High makes text and edges of any theme stand out more.">
+    <Segmented label="Contrast" compact options={CONTRASTS} value={cur.contrast} onchange={(contrast) => appearance.update({ contrast })} />
+  </Row>
+</Group>
 
-<div class="group">
-  <h3 class="section-label mb-1 text-faint">Theme</h3>
-  <p class="mb-3 text-xs text-muted">Colours the whole app and every terminal.</p>
-  <div class="mb-4 flex flex-col gap-1">
-    <label class="switch-row">
-      <span class="min-w-0">
-        <span class="block text-sm text-fg">Match the system</span>
-        <span class="block text-xs text-muted">Switch between a light and a dark theme with your computer.</span>
-      </span>
-      <input type="checkbox" role="switch" checked={cur.match} onchange={(e) => appearance.update({ match: e.currentTarget.checked })} />
-    </label>
-    <div class="switch-row">
-      <span class="min-w-0">
-        <span class="block text-sm text-fg">Contrast</span>
-        <span class="block text-xs text-muted">High makes text and edges of any theme stand out more.</span>
-      </span>
-      <Segmented label="Contrast" compact options={CONTRASTS} value={cur.contrast} onchange={(contrast) => appearance.update({ contrast })} />
-    </div>
-  </div>
-  <div role="radiogroup" aria-label="Theme" class="flex flex-col gap-3">
+<Group title="Theme" help="Colours the whole app and every terminal." plain>
+  <div role="radiogroup" aria-label="Theme" class="flex flex-col gap-5">
     {#if !appearance.editsApp}
       <!-- The profile's theme: following Hopr's is a choice like any other. -->
       <div>
         <p class="sub">Follow Hopr</p>
-        <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {@render card(
-            { ...appearance.appSpec, name: "Same as Hopr", feel: appearance.appSpec.name },
-            !appearance.own,
-            () => appearance.followApp(),
-          )}
+        <div class="cards">
+          <ThemeCard theme={{ ...appearance.appSpec, name: "Same as Hopr", feel: appearance.appSpec.name }} selected={!appearance.own} onpick={() => appearance.followApp()} />
         </div>
       </div>
     {/if}
     <div>
       <p class="sub">{cur.match ? "When the system is dark" : "Dark"}</p>
-      <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <div class="cards">
         {#each DARK as th (th.id)}
-          {@render card(th, picked(th), () => pick(th))}
+          <ThemeCard theme={th} selected={picked(th)} onpick={() => pick(th)} />
         {/each}
       </div>
     </div>
     <div>
       <p class="sub">{cur.match ? "When the system is light" : "Light"}</p>
-      <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <div class="cards">
         {#each LIGHT as th (th.id)}
-          {@render card(th, picked(th), () => pick(th))}
+          <ThemeCard theme={th} selected={picked(th)} onpick={() => pick(th)} />
         {/each}
       </div>
     </div>
     <div>
       <p class="sub">Your own</p>
-      <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <div class="cards">
         {#if cur.custom}
-          {@render card(customSpec(cur.custom), chosen && editing, useCustom)}
+          <ThemeCard theme={customSpec(cur.custom)} selected={chosen && editing} onpick={useCustom} />
         {:else}
-          <button type="button" role="radio" aria-checked="false" class="card new" onclick={useCustom}>
+          <button type="button" role="radio" aria-checked="false" class="new" onclick={useCustom}>
             <PaintBrush size={18} class="text-accent" />
             <span class="mt-2 block text-sm font-medium text-fg">Custom</span>
             <span class="block text-xs text-muted">Start from {THEMES.find((x) => x.id === startId)?.name}</span>
@@ -190,16 +147,17 @@ const dots = (s: ThemeSpec) => [
       </div>
     </div>
   </div>
-</div>
+</Group>
 
 {#if editing}
-  <div class="group">
-    <div class="mb-3 flex flex-wrap items-center gap-2">
-      <h3 class="section-label flex-1 text-faint">Custom theme</h3>
-      <button type="button" class="btn-ghost" onclick={copyJson}><Copy size={14} /> Copy JSON</button>
-      <button type="button" class="btn-ghost" onclick={pasteJson}><ClipboardText size={14} /> Paste JSON</button>
-    </div>
-    <div class="flex flex-col gap-4">
+  <Group title="Your theme" help="Change any colour; the rest is worked out from these.">
+    {#snippet tools()}
+      <span class="flex gap-1">
+        <button type="button" class="btn-ghost" onclick={copyJson}><Copy size={14} /> Copy</button>
+        <button type="button" class="btn-ghost" onclick={pasteJson}><ClipboardText size={14} /> Paste</button>
+      </span>
+    {/snippet}
+    <div class="flex flex-col gap-4 p-4">
       <label class="field">
         <span class="text-xs text-muted">Start from</span>
         <div class="flex gap-2">
@@ -271,7 +229,7 @@ const dots = (s: ThemeSpec) => [
         </div>
       </div>
     </div>
-  </div>
+  </Group>
 {/if}
 
 <style>
@@ -280,53 +238,20 @@ const dots = (s: ThemeSpec) => [
     font-size: 12px;
     color: var(--text-muted);
   }
-  .card {
-    min-width: 0;
-    padding: 8px;
+  .new {
+    min-height: 118px;
+    padding: 14px;
     text-align: left;
-    background: var(--bg);
-    border: 1px solid var(--border);
+    border: 1px dashed var(--border-strong);
     border-radius: var(--radius);
-    transition:
-      border-color var(--dur-fast) var(--ease-out),
-      transform var(--dur-instant) var(--ease-out);
   }
-  .card:hover {
-    border-color: var(--border-strong);
-  }
-  .card:active {
-    transform: scale(0.98);
-  }
-  .card.selected {
+  .new:hover {
     border-color: var(--accent);
-    box-shadow: 0 0 0 1px var(--accent);
   }
-  .card.new {
-    border-style: dashed;
-    background: transparent;
-  }
-  .dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 999px;
-  }
-  .btn-ghost {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    height: 30px;
-    padding: 0 10px;
-    font-size: 12.5px;
-    color: var(--text-muted);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    transition:
-      color var(--dur-fast) var(--ease-out),
-      background var(--dur-fast) var(--ease-out);
-  }
-  .btn-ghost:hover {
-    color: var(--text);
-    background: var(--surface-3);
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+    gap: 10px;
   }
   .colour {
     display: flex;

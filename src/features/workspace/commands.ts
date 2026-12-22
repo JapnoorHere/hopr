@@ -37,6 +37,12 @@ export async function openLocalShell(id?: string): Promise<boolean> {
   return !!s;
 }
 
+/** A new tab: the Hosts page, or a shell while there is no vault to have hosts in. */
+export function openTab() {
+  if (vault.guest) void openLocalShell();
+  else sessions.newTab();
+}
+
 /** The quick terminal keeps Settings and its tabs, panes and terminal keys (no hosts, other
  * drawers or palette). */
 const QUICK_COMMANDS =
@@ -166,7 +172,7 @@ export function registerAppCommands(): () => void {
       id: "audit",
       title: "Audit log",
       group: "General",
-      run: () => shell.toggle("audit"),
+      run: () => shell.openSettings("security"),
     },
     {
       id: "tab.tearoff",
@@ -195,8 +201,8 @@ export function registerAppCommands(): () => void {
       group: "Workspaces",
       when: () => sessions.sessionTabs.length > 0,
       run: () => {
-        shell.drawer = "settings";
-        queueMicrotask(() =>
+        shell.openSettings("workspaces");
+        setTimeout(() =>
           document.querySelector<HTMLInputElement>('[aria-label="Workspace name"]')?.focus(),
         );
       },
@@ -253,7 +259,7 @@ export function registerAppCommands(): () => void {
       title: "New tab",
       group: "Tabs",
       keys: ["Ctrl+Shift+T"],
-      run: () => sessions.newTab(),
+      run: openTab,
     },
     {
       id: "tab.duplicate",

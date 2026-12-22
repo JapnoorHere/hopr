@@ -4,6 +4,8 @@
  * (FieldError.svelte).
  */
 
+import { noteProblem } from "$lib/problems";
+
 export type ToastKind = "success" | "error" | "info";
 
 export interface Toast {
@@ -45,7 +47,10 @@ class Toasts {
   }
 
   success = (text: string, action?: Toast["action"]) => this.show(text, "success", action);
-  error = (text: string, action?: Toast["action"]) => this.show(text, "error", action);
+  error = (text: string, action?: Toast["action"]) => {
+    noteProblem(text);
+    return this.show(text, "error", action);
+  };
   info = (text: string, action?: Toast["action"]) => this.show(text, "info", action);
 
   dismiss(id: number) {

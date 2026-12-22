@@ -11,7 +11,13 @@ import WindowControls from "./WindowControls.svelte";
 let {
   showFocusedLabel = false,
   acceptDrop = true,
-}: { showFocusedLabel?: boolean; acceptDrop?: boolean } = $props();
+  plain = false,
+}: {
+  showFocusedLabel?: boolean;
+  acceptDrop?: boolean;
+  /** Setting up: no tabs yet. */
+  plain?: boolean;
+} = $props();
 </script>
 
 <header
@@ -23,8 +29,8 @@ let {
   </div>
   <!-- The profile chip shows outside terminal mode (the hosts and lock screens), once there
        is more than one profile to switch between; Settings → Profiles adds the second. -->
-  {#if !profiles.picking && profiles.list.length > 1 && (!vault.unlocked || !sessions.activeTab)}<ProfileSwitcher />{/if}
-  {#if vault.unlocked}<TabStrip {acceptDrop} />{/if}
+  {#if !profiles.picking && profiles.list.length > 1 && (!vault.open || !sessions.activeTab)}<ProfileSwitcher />{/if}
+  {#if vault.open && !plain}<TabStrip {acceptDrop} />{/if}
   <!-- The empty area right of the tabs doubles as the window drag region. -->
   <div class="min-w-20 flex-1" data-tauri-drag-region={fullscreen.on ? undefined : ""}></div>
   {#if showFocusedLabel && sessions.active}

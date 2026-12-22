@@ -426,6 +426,10 @@ pub struct TransferSettings {
     pub concurrency: u32,
     /// Total speed limit in KiB/s (0 = none).
     pub limit_kbps: u32,
+    /// Where downloads land; none = the Downloads folder.
+    pub download_dir: Option<String>,
+    /// Program that opens remote files for editing; none = the file type's own app.
+    pub editor: Option<String>,
 }
 
 /// Settings key: transfers at once.
@@ -453,8 +457,10 @@ impl Files {
         self.throttle.set(u64::from(s.limit_kbps) * 1024);
     }
 
-    fn settings(&self) -> TransferSettings {
+    fn settings(&self, d: crate::device::DeviceSettings) -> TransferSettings {
         TransferSettings {
+            download_dir: d.download_dir,
+            editor: d.editor,
             concurrency: u32::try_from(self.concurrency.load(Ordering::Relaxed)).unwrap_or(3),
             limit_kbps: u32::try_from(self.throttle.get() / 1024).unwrap_or(0),
         }
@@ -464,8 +470,11 @@ impl Files {
 /// Current transfer settings.
 #[tauri::command]
 #[specta::specta]
-pub fn transfers_settings(files: State<'_, Files>) -> TransferSettings {
-    files.settings()
+pub fn transfers_settings(
+    files: State<'_, Files>,
+    device: State<'_, crate::device::Device>,
+) -> TransferSettings {
+    files.settings(device.get())
 }
 
 /// Change transfer settings (applies to running transfers too).
@@ -480,7 +489,19 @@ pub async fn transfers_set_settings(
             "Choose 1–8 transfers and a sensible limit",
         ));
     }
+    if let Some(dir) = &settings.download_dir
+        && !std::path::Path::new(dir).is_dir()
+    {
+        return Err(AppError::invalid("That folder doesn't exist"));
+    }
+    if let Some(editor) = &settings.editor
+        && !std::path::Path::new(editor).exists()
+    {
+        return Err(AppError::invalid("That program doesn't exist"));
+    }
     app.state::<crate::device::Device>().update(|d| {
+        d.download_dir.clone_from(&settings.download_dir);
+        d.editor.clone_from(&settings.editor);
         d.transfer_concurrency = Some(settings.concurrency);
         d.transfer_limit_kbps = Some(settings.limit_kbps);
     })?;

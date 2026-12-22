@@ -1,16 +1,20 @@
 <script lang="ts">
 /** A question across the top of a terminal (paste several lines? let the server copy?). */
+
 import type { Snippet } from "svelte";
+import { takeFocus } from "$lib/focus";
 
 interface Props {
   label: string;
+  /** Not asked for by the person at the keys (a server did it): Enter must not say yes. */
+  unasked?: boolean;
   yes: string;
   no: string;
   onanswer: (ok: boolean) => void;
   children: Snippet;
 }
 
-let { label, yes, no, onanswer, children }: Props = $props();
+let { label, unasked = false, yes, no, onanswer, children }: Props = $props();
 
 function onkeydown(e: KeyboardEvent) {
   if (e.key !== "Escape") return;
@@ -23,8 +27,7 @@ function onkeydown(e: KeyboardEvent) {
 <div class="strip" role="alertdialog" tabindex="-1" aria-label={label} {onkeydown}>
   <div class="min-w-0 flex-1 text-sm text-fg">{@render children()}</div>
   <button type="button" class="btn-ghost" onclick={() => onanswer(false)}>{no}</button>
-  <!-- svelte-ignore a11y_autofocus -->
-  <button type="button" class="btn-primary" autofocus onclick={() => onanswer(true)}>{yes}</button>
+  <button type="button" class="btn-primary" {@attach !unasked && takeFocus} onclick={() => onanswer(true)}>{yes}</button>
 </div>
 
 <style>

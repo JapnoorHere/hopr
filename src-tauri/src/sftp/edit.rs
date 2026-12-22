@@ -118,6 +118,28 @@ pub(super) async fn upload_edit(
     Ok("saved")
 }
 
+/// Open the local copy in the chosen editor, or in the file type's own app.
+fn open_in_editor(app: &AppHandle, local: &Path) -> Result<(), AppError> {
+    let fail = |e: &dyn std::fmt::Display| AppError::internal("Couldn't open an editor", e);
+    // The chosen editor may have been uninstalled since.
+    let editor = app
+        .state::<crate::device::Device>()
+        .get()
+        .editor
+        .filter(|e| Path::new(e).exists());
+    match editor {
+        Some(e) if !cfg!(target_os = "macos") => std::process::Command::new(e)
+            .arg(local)
+            .spawn()
+            .map(drop)
+            .map_err(|e| fail(&e)),
+        editor => app
+            .opener()
+            .open_path(local.to_string_lossy(), editor)
+            .map_err(|e| fail(&e)),
+    }
+}
+
 /// Download a file to a temp folder, open it in the default app, and upload it back each
 /// time it is saved. If the server copy changed meanwhile, an `EditEvent` with status
 /// `conflict` asks first. `open` is false only in tests.
@@ -154,9 +176,7 @@ pub async fn sftp_edit(
         );
     }
     if open {
-        app.opener()
-            .open_path(local.to_string_lossy(), None::<&str>)
-            .map_err(|e| AppError::internal("Couldn't open an editor", e))?;
+        open_in_editor(&app, &local)?;
     }
     edit_event(&app, &edit_id, &host_id, &path, "opened", None);
 

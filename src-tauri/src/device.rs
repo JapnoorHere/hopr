@@ -20,6 +20,10 @@ pub struct DeviceSettings {
     pub hotkey: Option<String>,
     pub transfer_concurrency: Option<u32>,
     pub transfer_limit_kbps: Option<u32>,
+    /// Where downloads land (unset: the Downloads folder).
+    pub download_dir: Option<String>,
+    /// Program that opens remote files for editing (unset: the file type's own app).
+    pub editor: Option<String>,
 }
 
 pub struct Device {

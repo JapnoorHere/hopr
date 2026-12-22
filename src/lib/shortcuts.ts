@@ -121,6 +121,11 @@ export class Registry {
     return [...this.#commands.values()].filter((c) => c.when?.() ?? true);
   }
 
+  /** Every command, also those that can't run right now (Settings lists them all). */
+  every(): Command[] {
+    return [...this.#commands.values()];
+  }
+
   get(id: string): Command | undefined {
     return this.#commands.get(id);
   }
