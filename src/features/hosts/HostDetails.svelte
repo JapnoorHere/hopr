@@ -73,7 +73,7 @@ async function copy(text: string, what: string) {
 
 function addTunnel() {
   shell.drawer = "tunnels";
-  tunnels.editing = "new";
+  tunnels.edit(null, { hostId: h.id });
 }
 
 function allSessions() {

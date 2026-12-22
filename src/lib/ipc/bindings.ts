@@ -423,10 +423,8 @@ export const commands = {
 	 *  Returns how many are running.
 	 */
 	tunnelsAutostart: () => typedError<number, AppError>(__TAURI_INVOKE("tunnels_autostart")),
-	/**  Whether `addr:port` is free to listen on here (P8). */
-	portFree: (addr: string, port: number) => __TAURI_INVOKE<boolean>("port_free", { addr, port }),
-	/**  A free port on `addr`, chosen by the system (P8). */
-	portPick: (addr: string) => typedError<number, AppError>(__TAURI_INVOKE("port_pick", { addr })),
+	/**  Look at `addr:port` on this computer. */
+	portCheck: (addr: string, port: number) => typedError<PortCheck, AppError>(__TAURI_INVOKE("port_check", { addr, port })),
 	snippetsList: () => typedError<Snippet[], AppError>(__TAURI_INVOKE("snippets_list")),
 	snippetSave: (id: string | null, input: SnippetInput) => typedError<Snippet, AppError>(__TAURI_INVOKE("snippet_save", { id, input })),
 	snippetDelete: (id: string) => typedError<null, AppError>(__TAURI_INVOKE("snippet_delete", { id })),
@@ -1259,6 +1257,16 @@ export type PingResult = {
 	status: string,
 };
 
+/**  Whether a port can be listened on, and what to do when it can't. */
+export type PortCheck = {
+	/**  Nothing listens there. */
+	free: boolean,
+	/**  The program that does, when the system says. */
+	owner: string | null,
+	/**  A free port close to it. */
+	suggestion: number | null,
+};
+
 /**  What the preview pane can show. */
 export type Preview = 
 /**  UTF-8 text (possibly cut off). */
@@ -1761,7 +1769,9 @@ export type TunnelState =
 "starting" | 
 /**  Listening and forwarding. */
 "running" | 
-/**  Couldn't start, or the connection dropped. */
+/**  The connection dropped; trying again. */
+"reconnecting" | 
+/**  Couldn't start, or can't come back without help. */
 "failed";
 
 /**  Every live tunnel's status, once a second while any runs. */

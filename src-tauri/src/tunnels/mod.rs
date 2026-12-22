@@ -3,6 +3,7 @@
 //! 1 Hz stats event while any is running.
 
 pub mod commands;
+pub mod ports;
 pub mod runtime;
 
 pub use runtime::TunnelManager;
@@ -26,7 +27,9 @@ pub enum TunnelState {
     Starting,
     /// Listening and forwarding.
     Running,
-    /// Couldn't start, or the connection dropped.
+    /// The connection dropped; trying again.
+    Reconnecting,
+    /// Couldn't start, or can't come back without help.
     Failed,
 }
 

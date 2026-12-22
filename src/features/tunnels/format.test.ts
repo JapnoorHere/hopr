@@ -1,6 +1,7 @@
 import { expect, it, describe as suite } from "vitest";
 import type { Tunnel } from "$lib/ipc";
-import { describe, exposed, rate, sparkline } from "./format";
+import { describe, exposed, rate, reach, sparkline } from "./format";
+import { webUrl } from "./presets";
 
 const t = (over: Partial<Tunnel>): Tunnel => ({
   id: "t",
@@ -17,13 +18,21 @@ const t = (over: Partial<Tunnel>): Tunnel => ({
 
 suite("tunnel format", () => {
   it("describes each kind, with the bound port when known", () => {
-    expect(describe(t({}), null)).toBe("127.0.0.1:15432 → db:5432");
-    expect(describe(t({ bindPort: 0 }), 50123)).toBe("127.0.0.1:50123 → db:5432");
-    expect(describe(t({ bindPort: 0 }), null)).toBe("127.0.0.1:auto → db:5432");
-    expect(describe(t({ kind: "dynamic", bindPort: 1080 }), null)).toBe("SOCKS5 on 127.0.0.1:1080");
+    expect(describe(t({}), null)).toBe("localhost:15432 → db:5432");
+    expect(describe(t({ bindPort: 0 }), 50123)).toBe("localhost:50123 → db:5432");
+    expect(describe(t({ bindPort: 0 }), null)).toBe("any free port → db:5432");
+    expect(describe(t({ kind: "dynamic", bindPort: 1080 }), null)).toBe(
+      "Browse through localhost:1080",
+    );
     expect(
       describe(t({ kind: "remote", bindPort: 8080, destHost: "localhost", destPort: 3000 }), null),
-    ).toBe("host 127.0.0.1:8080 → localhost:3000 (here)");
+    ).toBe("localhost:8080 on the server → localhost:3000 here");
+  });
+
+  it("gives an address you can type, also when listening on every interface", () => {
+    expect(reach("0.0.0.0", 80)).toBe("localhost:80");
+    expect(reach("192.168.1.4", 80)).toBe("192.168.1.4:80");
+    expect(webUrl("localhost:8443", 8443)).toBe("https://localhost:8443");
   });
 
   it("flags addresses open to the network", () => {

@@ -41,7 +41,8 @@ What is built from [REVAMP-PLAN.md](REVAMP-PLAN.md) and [RELEASE-ISSUES.md](RELE
 - [ ] Dragging files out to Explorer (needs the system's own drag); comparing two folders
 
 ## Phase 6: everything else
-- [ ] Not started
+- [x] Tunnels: cards that read as sentences, a form that asks what you want to do, who has a busy port, back by itself after a drop, Undo
+- [ ] Snippets, History and Replay, Keys, Run on hosts, Broadcast
 
 ## Phase 7: first and last impressions
 - [ ] Not started

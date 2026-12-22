@@ -35,6 +35,8 @@ class TunnelsStore {
   history = $state<Record<string, number[]>>({});
   /** Tunnel being edited: `"new"`, an id, or null. */
   editing = $state<string | null>(null);
+  /** What a new tunnel starts with: a host picked elsewhere, or a copy of another tunnel. */
+  prefill = $state.raw<Partial<TunnelInput>>({});
   error = $state<string | null>(null);
   #listening = false;
 
@@ -71,7 +73,24 @@ class TunnelsStore {
 
   running(id: string): boolean {
     const s = this.statusOf(id).state;
-    return s === "running" || s === "starting";
+    return s === "running" || s === "starting" || s === "reconnecting";
+  }
+
+  /** Open the editor on a tunnel, or on a new one. */
+  edit(id: string | null, prefill: Partial<TunnelInput> = {}) {
+    this.prefill = prefill;
+    this.editing = id ?? "new";
+  }
+
+  /** A tunnel of ours already listening on `port` here. */
+  onPort(port: number, except: string | null): Tunnel | undefined {
+    return this.list.find(
+      (t) =>
+        t.id !== except &&
+        t.kind !== "remote" &&
+        this.running(t.id) &&
+        (this.statusOf(t.id).boundPort ?? t.bindPort) === port,
+    );
   }
 
   /** Start or stop; returns an error message, or null. */
@@ -96,20 +115,43 @@ class TunnelsStore {
   async save(id: string | null, input: TunnelInput): Promise<string | null> {
     const r = wrap(await commands.tunnelSave(id, input));
     if (!r.ok) return r.error.message;
-    toast.success(id ? "Tunnel saved" : "Tunnel added");
     await this.refresh();
     this.editing = null;
+    // Saved to be used: a new one starts, and a running one takes its new settings at once.
+    const was = id !== null && this.running(id);
+    if (was) await commands.tunnelStop(r.data.id);
+    if (was || id === null) {
+      this.status[r.data.id] = idle(r.data.id);
+      await this.toggle(r.data.id);
+    } else toast.success("Tunnel saved");
     return null;
   }
 
+  /** Delete, with Undo: it is saved again as it was, and runs again if it ran. */
   async remove(id: string) {
+    const old = this.list.find((t) => t.id === id);
+    const ran = this.running(id);
     const r = wrap(await commands.tunnelDelete(id));
     if (!r.ok) {
       this.error = r.error.message;
       toast.error(r.error.message);
-    } else toast.success("Tunnel deleted");
+    } else
+      toast.success(
+        "Tunnel deleted",
+        old && {
+          label: "Undo",
+          run: () => void this.#restore(old, ran),
+        },
+      );
     delete this.status[id];
     await this.refresh();
+  }
+
+  async #restore({ id: _, ...input }: Tunnel, run: boolean) {
+    const r = wrap(await commands.tunnelSave(null, input));
+    if (!r.ok) return void toast.error(r.error.message);
+    await this.refresh();
+    if (run) await this.toggle(r.data.id);
   }
 
   /** Start "on unlock" tunnels. */

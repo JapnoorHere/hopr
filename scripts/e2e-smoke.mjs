@@ -1579,17 +1579,17 @@ const tunnelInput = (patch) => ({
   autoStart: false,
   ...patch,
 });
-const localPort = (await invoke("port_pick", { addr: "127.0.0.1" })).v;
+const localPort = (await invoke("port_check", { addr: "127.0.0.1", port: echoPort })).v.suggestion;
 const lt = (
   await invoke("tunnel_save", {
     id: null,
     input: tunnelInput({ label: `pg-${stamp}`, bindPort: localPort }),
   })
 ).v;
-// Start it from the Tunnels drawer's switch.
+// Start it with its switch on the Tunnels page.
 await click('nav [aria-label="Tunnels"]');
-await waitFor(`!!document.querySelector('[aria-label="Start pg-${stamp}"]')`, 5000);
-await click(`[aria-label="Start pg-${stamp}"]`);
+await waitFor(`!!document.querySelector('[role="switch"][aria-label="pg-${stamp}"]')`, 5000);
+await click(`[role="switch"][aria-label="pg-${stamp}"]`);
 const ltUp = await waitFor(
   `__hopr.tunnelStatus(${JSON.stringify(lt.id)}).state === "running"`,
   20000,
@@ -1598,7 +1598,7 @@ const viaL = await roundtrip(localPort, `via-L-${stamp}`);
 await sleep(1500);
 const ltStatus = await evaluate(`__hopr.tunnelStatus(${JSON.stringify(lt.id)})`);
 check(
-  "a local tunnel started from the drawer forwards traffic, with live counts",
+  "a local tunnel started from its switch forwards traffic, with live counts",
   ltUp >= 0 &&
     viaL?.includes(`via-L-${stamp}`) &&
     ltStatus.total >= 1 &&
@@ -1640,9 +1640,9 @@ const busy = (
   await invoke("tunnel_save", { id: null, input: tunnelInput({ bindPort: localPort }) })
 ).v;
 const busyStart = await invoke("tunnel_start", { id: busy.id });
-await click(`[aria-label="Stop pg-${stamp}"]`);
+await click(`[role="switch"][aria-label="pg-${stamp}"]`);
 await waitFor(`__hopr.tunnelStatus(${JSON.stringify(lt.id)}).state === "stopped"`, 5000);
-const freed = (await invoke("port_free", { addr: "127.0.0.1", port: localPort })).v;
+const freed = (await invoke("port_check", { addr: "127.0.0.1", port: localPort })).v.free;
 check(
   "a busy port is refused with a clear message; stopping frees it",
   !busyStart.ok && /already in use/.test(busyStart.e?.message ?? "") && freed === true,

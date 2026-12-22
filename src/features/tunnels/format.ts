@@ -4,12 +4,25 @@ import type { Tunnel } from "$lib/ipc";
 /** Seconds of traffic kept for the sparkline. */
 export const HISTORY = 60;
 
-/** `127.0.0.1:5432 → db:5432` style summary. */
-export function describe(t: Tunnel, bound: number | null): string {
+const LOOPBACK = new Set(["127.0.0.1", "::1", "[::1]", "localhost"]);
+
+/** `localhost:5432`: the address to use, not the one bound. "Any" isn't one you can visit. */
+export function reach(addr: string, port: number): string {
+  const host = LOOPBACK.has(addr.trim()) || exposed(addr) ? "localhost" : addr.trim();
+  return `${host}:${port}`;
+}
+
+/** Where a tunnel is entered: what you type into another program. */
+export function entrance(t: Tunnel, bound: number | null): string {
   const port = bound ?? t.bindPort;
-  const here = `${t.bindAddr}:${port || "auto"}`;
-  if (t.kind === "dynamic") return `SOCKS5 on ${here}`;
-  if (t.kind === "remote") return `host ${here} → ${t.destHost}:${t.destPort} (here)`;
+  return port ? reach(t.bindAddr, port) : "any free port";
+}
+
+/** One line: `localhost:5432 → db:5432`. */
+export function describe(t: Tunnel, bound: number | null): string {
+  const here = entrance(t, bound);
+  if (t.kind === "dynamic") return `Browse through ${here}`;
+  if (t.kind === "remote") return `${here} on the server → ${t.destHost}:${t.destPort} here`;
   return `${here} → ${t.destHost}:${t.destPort}`;
 }
 

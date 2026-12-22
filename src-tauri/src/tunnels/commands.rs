@@ -7,11 +7,10 @@ use hopr_core::model::{Protocol, Tunnel, TunnelInput};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use tauri::{AppHandle, State};
-use tokio::net::TcpListener;
 
 use crate::state::AppState;
 
-use super::runtime::{bind_error, start, stop};
+use super::runtime::{start, stop};
 use super::*;
 
 /// A tunnel and its live status.
@@ -110,23 +109,4 @@ pub async fn tunnels_autostart(
         }
     }
     Ok(n)
-}
-
-/// Whether `addr:port` is free to listen on here (P8).
-#[tauri::command]
-#[specta::specta]
-pub async fn port_free(addr: String, port: u16) -> bool {
-    TcpListener::bind((addr.as_str(), port)).await.is_ok()
-}
-
-/// A free port on `addr`, chosen by the system (P8).
-#[tauri::command]
-#[specta::specta]
-pub async fn port_pick(addr: String) -> Result<u16, AppError> {
-    let l = TcpListener::bind((addr.as_str(), 0))
-        .await
-        .map_err(|e| bind_error(&addr, 0, &e))?;
-    l.local_addr()
-        .map(|a| a.port())
-        .map_err(|e| AppError::internal("No free port", e))
 }

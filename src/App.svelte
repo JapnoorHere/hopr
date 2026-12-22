@@ -42,7 +42,7 @@ import { syncStore } from "$features/sync/sync.svelte";
 import CloseGuard from "$features/terminal/CloseGuard.svelte";
 import { closing } from "$features/terminal/closing.svelte";
 import { sessions } from "$features/terminal/session.svelte";
-import TunnelsDrawer from "$features/tunnels/TunnelsDrawer.svelte";
+import TunnelsPage from "$features/tunnels/TunnelsPage.svelte";
 import { tunnels } from "$features/tunnels/tunnels.svelte";
 import Onboarding from "$features/vault/Onboarding.svelte";
 import UnlockScreen from "$features/vault/UnlockScreen.svelte";
@@ -386,7 +386,7 @@ function onkeydown(e: KeyboardEvent) {
   {:else if shell.drawer === "history"}
     <HistoryDrawer />
   {:else if shell.drawer === "tunnels"}
-    <TunnelsDrawer />
+    <TunnelsPage />
   {:else if shell.drawer === "snippets"}
     <SnippetsDrawer />
   {/if}

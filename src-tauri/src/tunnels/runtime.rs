@@ -1,7 +1,7 @@
 //! Running tunnels: binding, forwarding, live stats and stopping.
 
 use std::collections::HashMap;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -20,6 +20,8 @@ use crate::state::AppState;
 use super::*;
 
 pub(super) struct Running {
+    /// Which start this is: a stop and a new start must not be mistaken for the old one.
+    run: u64,
     stop: watch::Sender<bool>,
     stats: Arc<ForwardStats>,
     conn: Option<Arc<QuietConnection>>,
@@ -36,6 +38,7 @@ pub(super) struct Running {
 pub struct TunnelManager {
     running: Mutex<HashMap<String, Running>>,
     ticking: AtomicBool,
+    runs: AtomicU64,
 }
 
 #[allow(clippy::cast_precision_loss)] // byte counters stay far below 2^53
@@ -63,17 +66,21 @@ impl TunnelManager {
             .unwrap_or_else(|| TunnelStatus::idle(id))
     }
 
-    fn fail(&self, id: &str, error: String) {
-        if let Ok(mut m) = self.running.lock()
-            && let Some(r) = m.get_mut(id)
-        {
+    fn fail(&self, id: &str, run: u64, error: String) {
+        self.with(id, run, |r| {
             r.state = TunnelState::Failed;
             r.error = Some(error);
             let _ = r.stop.send(true);
-        }
+        });
     }
 
-    /// Update rates; mark tunnels whose SSH link died as failed.
+    /// Change the tunnel if this start of it is still the current one.
+    fn with<T>(&self, id: &str, run: u64, f: impl FnOnce(&mut Running) -> T) -> Option<T> {
+        let mut m = self.running.lock().ok()?;
+        m.get_mut(id).filter(|r| r.run == run).map(f)
+    }
+
+    /// Update rates.
     #[allow(clippy::cast_precision_loss)]
     fn tick(&self) -> Vec<TunnelStatus> {
         let Ok(mut m) = self.running.lock() else {
@@ -92,11 +99,6 @@ impl TunnelManager {
                 down.saturating_sub(r.last.1) as f64 / secs,
             );
             r.last = (up, down, now);
-            if r.state == TunnelState::Running && r.conn.as_ref().is_some_and(|c| !c.is_open()) {
-                r.state = TunnelState::Failed;
-                r.error = Some("The SSH connection dropped".into());
-                let _ = r.stop.send(true);
-            }
             out.push(status_of(id, r));
         }
         out
@@ -117,7 +119,7 @@ pub(super) fn ensure_ticker(app: &AppHandle) {
             let tunnels = mgr.tick();
             let busy = tunnels
                 .iter()
-                .any(|t| matches!(t.state, TunnelState::Running | TunnelState::Starting));
+                .any(|t| !matches!(t.state, TunnelState::Stopped | TunnelState::Failed));
             let _ = TunnelStatsEvent { tunnels }.emit(&app);
             if !busy {
                 mgr.ticking.store(false, Ordering::SeqCst);
@@ -150,32 +152,32 @@ pub(super) fn bind_error(addr: &str, port: u16, e: &std::io::Error) -> AppError 
     AppError::invalid(message).with_detail(e.to_string())
 }
 
-/// Connect and start forwarding. Runs with the tunnel already marked "starting".
-pub(super) async fn run(app: &AppHandle, t: &Tunnel) -> Result<(), AppError> {
-    let state = app.state::<Arc<AppState>>().inner().clone();
+/// How to reach the host. Kept while the tunnel runs, so one that dropped comes back without
+/// asking the vault, which may be locked by then.
+struct Way {
+    params: ConnectParams,
+    routes: Option<RemoteForwards>,
+}
+
+/// Connect and start forwarding, listening on `port`.
+async fn open(app: &AppHandle, t: &Tunnel, way: &Way, port: u16, run: u64) -> Result<(), AppError> {
     let mgr = app.state::<TunnelManager>();
-    let (stats, stop_rx) = {
-        let m = mgr.running.lock().map_err(|_| poisoned())?;
-        let r = m
-            .get(&t.id)
-            .ok_or_else(|| AppError::invalid("The tunnel was stopped"))?;
-        (r.stats.clone(), r.stop.subscribe())
-    };
+    let (stats, stop_rx) = mgr
+        .with(&t.id, run, |r| (r.stats.clone(), r.stop.subscribe()))
+        .ok_or_else(|| AppError::invalid("The tunnel was stopped"))?;
     // Listen locally first, so a busy port fails before connecting.
     let listener = match t.kind {
         TunnelKind::Local | TunnelKind::Dynamic => Some(
-            TcpListener::bind((t.bind_addr.as_str(), t.bind_port))
+            TcpListener::bind((t.bind_addr.as_str(), port))
                 .await
-                .map_err(|e| bind_error(&t.bind_addr, t.bind_port, &e))?,
+                .map_err(|e| bind_error(&t.bind_addr, port, &e))?,
         ),
         TunnelKind::Remote => None,
     };
-    let routes = (t.kind == TunnelKind::Remote).then(RemoteForwards::default);
-    let params = params_for(&state, &t.host_id, routes.clone()).await?;
-    let conn = Arc::new(hopr_ssh::connect_quiet(&params).await?);
+    let conn = Arc::new(hopr_ssh::connect_quiet(&way.params).await?);
     let (bound, remote) = match listener {
         Some(l) => {
-            let port = l.local_addr().map(|a| a.port()).unwrap_or(t.bind_port);
+            let bound = l.local_addr().map(|a| a.port()).unwrap_or(port);
             if t.kind == TunnelKind::Dynamic {
                 tauri::async_runtime::spawn(serve_socks(conn.clone(), l, stats, stop_rx));
             } else {
@@ -188,35 +190,75 @@ pub(super) async fn run(app: &AppHandle, t: &Tunnel) -> Result<(), AppError> {
                     stop_rx,
                 ));
             }
-            (port, None)
+            (bound, None)
         }
         None => {
-            let port = conn.tcpip_forward(&t.bind_addr, t.bind_port).await?;
-            if let Some(r) = &routes {
-                r.insert(port, t.dest_host.clone(), t.dest_port, stats);
+            let bound = conn.tcpip_forward(&t.bind_addr, port).await?;
+            if let Some(r) = &way.routes {
+                r.insert(bound, t.dest_host.clone(), t.dest_port, stats);
             }
             (
-                u16::try_from(port).unwrap_or(t.bind_port),
-                Some((t.bind_addr.clone(), port)),
+                u16::try_from(bound).unwrap_or(port),
+                Some((t.bind_addr.clone(), bound)),
             )
         }
     };
-    let kept = if let Ok(mut m) = mgr.running.lock()
-        && let Some(r) = m.get_mut(&t.id)
-    {
+    let kept = mgr.with(&t.id, run, |r| {
         r.conn = Some(conn.clone());
         r.bound_port = Some(bound);
         r.remote = remote;
         r.state = TunnelState::Running;
         r.error = None;
-        true
-    } else {
-        false // stopped while connecting
-    };
-    if !kept {
-        conn.disconnect().await;
+    });
+    if kept.is_none() {
+        conn.disconnect().await; // stopped while connecting
     }
     Ok(())
+}
+
+/// Bring the tunnel back on the same port whenever its connection drops, for as long as it is
+/// on: after sleep, a network change or a server restart.
+async fn keep_up(app: AppHandle, t: Tunnel, way: Way, run: u64) {
+    let mgr = app.state::<TunnelManager>();
+    loop {
+        tokio::time::sleep(Duration::from_secs(1)).await;
+        let Some(up) = mgr.with(&t.id, run, |r| r.conn.as_ref().is_some_and(|c| c.is_open()))
+        else {
+            return;
+        };
+        if up {
+            continue;
+        }
+        let Some(port) = mgr.with(&t.id, run, |r| {
+            let _ = r.stop.send(true);
+            r.stop = watch::channel(false).0;
+            r.conn = None;
+            r.state = TunnelState::Reconnecting;
+            r.bound_port.unwrap_or(t.bind_port)
+        }) else {
+            return;
+        };
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            tokio::time::sleep(hopr_ssh::reconnect_delay(attempt)).await;
+            match open(&app, &t, &way, port, run).await {
+                Ok(()) => break,
+                Err(e) if e.retryable => {
+                    if mgr
+                        .with(&t.id, run, |r| r.error = Some(e.message))
+                        .is_none()
+                    {
+                        return;
+                    }
+                }
+                Err(e) => {
+                    mgr.fail(&t.id, run, e.message);
+                    return;
+                }
+            }
+        }
+    }
 }
 
 pub(super) fn describe(t: &Tunnel, bound: Option<u16>) -> String {
@@ -241,10 +283,11 @@ pub(super) async fn start(app: &AppHandle, id: &str) -> Result<TunnelStatus, App
     state.require_unlocked()?;
     let t = state.store.get_tunnel(id).await?;
     let mgr = app.state::<TunnelManager>();
+    let run = mgr.runs.fetch_add(1, Ordering::Relaxed);
     {
         let mut m = mgr.running.lock().map_err(|_| poisoned())?;
         if let Some(r) = m.get(id)
-            && matches!(r.state, TunnelState::Running | TunnelState::Starting)
+            && r.state != TunnelState::Failed
         {
             return Ok(status_of(id, r));
         }
@@ -252,6 +295,7 @@ pub(super) async fn start(app: &AppHandle, id: &str) -> Result<TunnelStatus, App
         m.insert(
             id.to_owned(),
             Running {
+                run,
                 stop,
                 stats: Arc::new(ForwardStats::default()),
                 conn: None,
@@ -265,9 +309,22 @@ pub(super) async fn start(app: &AppHandle, id: &str) -> Result<TunnelStatus, App
         );
     }
     ensure_ticker(app);
-    if let Err(e) = run(app, &t).await {
-        mgr.fail(id, e.message.clone());
-        return Err(e);
+    let routes = (t.kind == TunnelKind::Remote).then(RemoteForwards::default);
+    let opened = match params_for(&state, &t.host_id, routes.clone()).await {
+        Ok(params) => {
+            let way = Way { params, routes };
+            open(app, &t, &way, t.bind_port, run).await.map(|()| way)
+        }
+        Err(e) => Err(e),
+    };
+    match opened {
+        Ok(way) => {
+            tauri::async_runtime::spawn(keep_up(app.clone(), t.clone(), way, run));
+        }
+        Err(e) => {
+            mgr.fail(id, run, e.message.clone());
+            return Err(e);
+        }
     }
     let host = state
         .store
