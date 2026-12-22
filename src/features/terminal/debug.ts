@@ -230,7 +230,7 @@ export function installDebugHooks() {
       broadcast: () => ({
         active: broadcast.active,
         targets: broadcast.targets.length,
-        pending: broadcast.pending?.length ?? 0,
+        pending: broadcast.pending ? 1 : 0,
       }),
       broadcastTab: () => broadcast.startTab(),
       broadcastStop: () => broadcast.stop(),

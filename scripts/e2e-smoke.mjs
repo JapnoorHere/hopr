@@ -485,16 +485,16 @@ await closeAllTabs();
 const keyLabel = `e2e-deploy-${stamp}`;
 const keyId = await evaluate(`__hopr.generateKey(${JSON.stringify(keyLabel)})`);
 await hostMenu(base, "Set up key login…");
-await waitFor(`!!document.querySelector('select[aria-label="Key to deploy"]')`, 3000);
-await evaluate(`(() => { const s = document.querySelector('select[aria-label="Key to deploy"]');
+await waitFor(`!!document.querySelector('select[aria-label="Key to install"]')`, 3000);
+await evaluate(`(() => { const s = document.querySelector('select[aria-label="Key to install"]');
   s.value = ${JSON.stringify(keyId)}; s.dispatchEvent(new Event("change", { bubbles: true })); })()`);
-await clickText("button", "Deploy");
+await clickText("button", "Install key");
 const deployed = await waitFor(
-  `(document.querySelector('[aria-label="Deploy key"] [role="status"]')?.textContent ?? "").includes("now logs in with this key")`,
+  `(document.querySelector('[aria-label="Install key"] [role="status"]')?.textContent ?? "").includes("now logs in with this key")`,
   20000,
 );
 const deployMsg = await evaluate(
-  `document.querySelector('[aria-label="Deploy key"] [role="alert"], [aria-label="Deploy key"] [role="status"]')?.textContent?.trim()`,
+  `document.querySelector('[aria-label="Install key"] [role="alert"], [aria-label="Install key"] [role="status"]')?.textContent?.trim()`,
 );
 await clickText("button", "Done");
 await evaluate("__hopr.refreshLibrary()");

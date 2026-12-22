@@ -1,47 +1,107 @@
 <script lang="ts">
-import { Broadcast } from "phosphor-svelte";
+/** Stays on top of the terminals for as long as typing goes to several of them. */
+import { Broadcast, CaretDown } from "phosphor-svelte";
+import EnvTag from "$features/hosts/EnvTag.svelte";
+import { sessions } from "$features/terminal/session.svelte";
+import { expand } from "$lib/motion";
+import Menu from "$lib/ui/Menu.svelte";
 import { broadcast } from "./broadcast.svelte";
+
+let open = $state(false);
+
+const members = $derived(broadcast.members);
+const count = $derived(broadcast.targets.length);
+const left = $derived(
+  members.filter((s) => s.environment === "prod" && !broadcast.includes(s.key)).length,
+);
+const asked = $derived(broadcast.pending ? sessions.session(broadcast.pending) : null);
+
+// One terminal alone is no broadcast.
+$effect(() => {
+  if (broadcast.active && members.length < 2) broadcast.stop();
+});
 </script>
 
-{#if broadcast.pending}
-  <div class="banner warn" role="alertdialog" aria-label="Confirm broadcast">
-    <Broadcast size={16} />
-    <span class="flex-1 text-sm">
-      Broadcast to {broadcast.pending.length} sessions, including production? Everything you type goes to all of them.
-    </span>
-    <button type="button" class="btn-ghost" onclick={() => broadcast.confirm(false)}>Cancel</button>
-    <button type="button" class="btn-danger" onclick={() => broadcast.confirm(true)}>Broadcast</button>
-  </div>
-{:else if broadcast.active}
-  <div class="banner" role="status" aria-label="Broadcasting">
-    <Broadcast size={16} weight="fill" />
-    <span class="flex-1 text-sm">
-      Broadcasting to {broadcast.targets.length} sessions{broadcast.hasProd ? " (includes production)" : ""}: typing
-      goes to all of them.
-    </span>
-    <button type="button" class="btn-ghost" onclick={() => broadcast.stop()}>Stop</button>
+{#if broadcast.active}
+  <div class="wrap" transition:expand={{ duration: 160 }}>
+    {#if asked}
+      <div class="banner warn" role="alertdialog" aria-label="Confirm broadcast">
+        <Broadcast size={16} weight="fill" />
+        <span class="text">Add {asked.label}? It is production, and gets everything you type.</span>
+        <button type="button" class="btn-ghost" onclick={() => broadcast.confirm(false)}>Leave it out</button>
+        <button type="button" class="btn-danger" onclick={() => broadcast.confirm(true)}>Add it</button>
+      </div>
+    {:else}
+      <div class="banner" role="status" aria-label="Broadcasting">
+        <Broadcast size={16} weight="fill" />
+        <span class="text">
+          {#if count > 1}Typing goes to <b class="tabular">{count} terminals</b>
+          {:else}No other terminal gets what you type yet{/if}{#if left}<em>, {left} on production left out</em>{/if}
+        </span>
+        <Menu label="Terminals that get what you type" {open} onopenchange={(o) => (open = o)} floating width="260px" closeOnSelect={false}>
+          {#snippet trigger(props)}
+            <button type="button" class="btn-ghost" {...props}>Choose <CaretDown size={12} /></button>
+          {/snippet}
+          {#each members as s (s.key)}
+            <button type="button" role="menuitem" class="menu-item" aria-label="{broadcast.includes(s.key) ? 'Leave out' : 'Add'} {s.label}" onclick={() => broadcast.toggle(s.key)}>
+              <input type="checkbox" tabindex="-1" aria-hidden="true" checked={broadcast.includes(s.key)} />
+              <span class="truncate">{s.title ?? s.label}</span>
+              {#if s.environment === "prod"}<EnvTag env="prod" />{/if}
+            </button>
+          {/each}
+        </Menu>
+        <button type="button" class="btn-secondary" onclick={() => broadcast.stop()}>Stop</button>
+      </div>
+    {/if}
   </div>
 {/if}
 
 <style>
-  .banner {
-    position: absolute;
-    top: 8px;
-    left: 50%;
-    z-index: 25;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    width: min(640px, calc(100% - 32px));
-    padding: 6px 8px 6px 12px;
-    color: var(--text);
-    background: var(--surface-3);
-    border: 1px solid var(--accent);
-    border-radius: var(--radius);
-    transform: translateX(-50%);
-    box-shadow: var(--shadow-pop);
+  .wrap {
+    position: relative;
+    z-index: 14;
+    flex-shrink: 0;
   }
-  .banner.warn {
-    border-color: var(--danger);
+  .banner {
+    --tone: var(--accent);
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    height: 40px;
+    padding: 0 8px 0 14px;
+    font-size: 13px;
+    color: var(--text);
+    background: color-mix(in oklab, var(--tone) 14%, var(--surface-1));
+    border-bottom: 1px solid color-mix(in oklab, var(--tone) 45%, transparent);
+  }
+  .banner > :global(svg) {
+    flex-shrink: 0;
+    color: var(--tone);
+  }
+  .warn {
+    --tone: var(--danger);
+  }
+  .text {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  b {
+    font-weight: 600;
+  }
+  em {
+    font-style: normal;
+    color: var(--text-muted);
+  }
+  .menu-item input {
+    pointer-events: none;
+    accent-color: var(--accent);
+  }
+  .menu-item span {
+    flex: 1;
+    min-width: 0;
+    text-align: left;
   }
 </style>

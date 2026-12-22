@@ -15,8 +15,8 @@ import HostsView from "$features/hosts/HostsView.svelte";
 import { hostlist } from "$features/hosts/hostlist.svelte";
 import ImportDialog from "$features/hosts/ImportDialog.svelte";
 import { library } from "$features/hosts/library.svelte";
-import DeployKeyDrawer from "$features/keys/DeployKeyDrawer.svelte";
-import KeysDrawer from "$features/keys/KeysDrawer.svelte";
+import InstallKey from "$features/keys/InstallKey.svelte";
+import KeysPage from "$features/keys/KeysPage.svelte";
 import Palette from "$features/palette/Palette.svelte";
 import { palette } from "$features/palette/palette-state.svelte";
 import ProfilePicker from "$features/profiles/ProfilePicker.svelte";
@@ -373,7 +373,7 @@ function onkeydown(e: KeyboardEvent) {
   {#if shell.drawer === "settings"}
     <SettingsDrawer />
   {:else if shell.drawer === "keys"}
-    <KeysDrawer />
+    <KeysPage />
   {:else if shell.drawer === "import"}
     <ImportDialog />
   {:else if shell.drawer === "files"}
@@ -402,7 +402,9 @@ function onkeydown(e: KeyboardEvent) {
       {#if vault.everUnlocked}
         <div class="flex min-h-0 min-w-0 flex-1" class:opacity-0={fullscreen.on && protectedView} inert={fullscreen.on && protectedView}>
           {#if !fullscreen.on || (!protectedView && !terminalFullscreen)}<Rail />{/if}
-          <main class="relative flex min-w-0 flex-1">
+          <main class="flex min-w-0 flex-1 flex-col">
+            {#if !shell.page && !sessions.selectedTab?.isHome}<BroadcastBanner />{/if}
+            <div class="relative flex min-h-0 flex-1">
             <!-- Every session stays mounted so background tabs keep their scrollback. -->
             <!-- What a page covers can't be typed into or tabbed to. -->
             <div class="contents" inert={!!shell.page || grouprun.open}>
@@ -412,7 +414,6 @@ function onkeydown(e: KeyboardEvent) {
             </div>
             {#if shell.page}{@render drawer()}{/if}
             {#if grouprun.open}<RunOnHosts />{/if}
-            <BroadcastBanner />
             {#if history.replaying}{#key history.replaying}<Replay name={history.replaying} />{/key}{/if}
             {#if sessions.selectedTab?.isHome}
               <div class="contents" inert={!!shell.page || grouprun.open}>
@@ -421,6 +422,7 @@ function onkeydown(e: KeyboardEvent) {
                 {/key}
               </div>
             {/if}
+            </div>
           </main>
           <!-- Side panels dock to the right of the content, full height. -->
           {#if library.editing !== null}
@@ -429,7 +431,7 @@ function onkeydown(e: KeyboardEvent) {
             {/key}
           {:else if library.deploying}
             <!-- Asked for another host while it is open: start over with that one. -->
-            {#key library.deploying}<DeployKeyDrawer hostId={library.deploying.hostId} keyId={library.deploying.keyId} />{/key}
+            {#key library.deploying}<InstallKey hostId={library.deploying.hostId} keyId={library.deploying.keyId} />{/key}
           {:else if viewed && !shell.drawer}
             <HostDetails host={viewed} />
           {/if}

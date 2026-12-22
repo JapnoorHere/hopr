@@ -45,7 +45,9 @@ What is built from [REVAMP-PLAN.md](REVAMP-PLAN.md) and [RELEASE-ISSUES.md](RELE
 - [x] Snippets: list and editor side by side, coloured blanks, remembered values, run in this pane, all panes or hosts, secrets apart, `;;` picker in the terminal
 - [x] Command marks stay on their command after a split or resize on Windows servers
 - [x] History by day with filters, optional Ctrl+R search over every host, player with command marks and GIF export
-- [ ] Keys, Run on hosts, Broadcast
+- [x] Keys: your keys and trusted servers apart, create with a name only, install on a server from the key, trusted servers searchable
+- [x] Run on hosts: hosts by group, command editor, table that opens to full output, equal answers together with the differences marked, try the failed ones again
+- [x] Broadcast: banner with the count, each pane joins or leaves, production left out until added by hand
 
 ## Phase 7: first and last impressions
 - [ ] Not started

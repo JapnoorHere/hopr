@@ -1,32 +1,37 @@
 /** Run on hosts (§9.13 mode B, R3): pick hosts, run one command on all, collect results. */
 import { wrap } from "$features/vault/vault.svelte";
 import { commands, events, type GroupRunEvent, inTauri } from "$lib/ipc";
-import { toCsv, toJson } from "./export";
-
-export { toCsv, toJson };
+import { isDone } from "./results";
 
 class GroupRunStore {
   open = $state(false);
   selected = $state<string[]>([]);
   command = $state("");
-  parallel = $state(4);
+  parallel = $state(8);
   stopOnFail = $state(false);
   runId = $state<string | null>(null);
   /** Results by host id. */
   rows = $state<Record<string, GroupRunEvent>>({});
-  /** Command of the current results (for export). */
+  /** The hosts and the command of the results shown; what is ticked may have changed since. */
+  ranOn = $state<string[]>([]);
   ran = $state("");
   error = $state<string | null>(null);
+  starting = $state(false);
+  cancelling = $state(false);
   #listening = false;
   /** Events that arrived before their run id came back from the backend. */
   #early: GroupRunEvent[] = [];
 
   get results(): GroupRunEvent[] {
-    return this.selected.flatMap((id) => this.rows[id] ?? []);
+    return this.ranOn.flatMap((id) => this.rows[id] ?? []);
+  }
+
+  get done(): number {
+    return this.results.filter(isDone).length;
   }
 
   get running(): boolean {
-    return this.results.some((r) => r.state === "queued" || r.state === "running");
+    return this.starting || this.results.some((r) => !isDone(r));
   }
 
   async #listen() {
@@ -44,16 +49,20 @@ class GroupRunStore {
     void this.#listen();
   }
 
-  async run(): Promise<boolean> {
+  /** Run on what is ticked, or on `hosts` (the ones that failed, say). */
+  async run(hosts = this.selected, command = this.command): Promise<boolean> {
+    if (this.running) return false;
+    this.starting = true;
+    this.cancelling = false;
     this.error = null;
     await this.#listen();
     this.rows = {};
-    this.ran = this.command;
+    this.ranOn = [...hosts];
+    this.ran = command;
     this.runId = null;
     this.#early = [];
-    const r = wrap(
-      await commands.groupRun(this.selected, this.command, this.parallel, this.stopOnFail),
-    );
+    const r = wrap(await commands.groupRun(this.ranOn, command, this.parallel, this.stopOnFail));
+    this.starting = false;
     if (!r.ok) {
       this.error = r.error.message;
       return false;
@@ -68,7 +77,9 @@ class GroupRunStore {
   }
 
   async cancel() {
-    if (this.runId) await commands.groupRunCancel(this.runId);
+    if (!this.runId) return;
+    this.cancelling = true;
+    await commands.groupRunCancel(this.runId);
   }
 }
 

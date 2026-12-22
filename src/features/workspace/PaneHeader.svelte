@@ -1,7 +1,8 @@
 <script lang="ts">
 /** The bar on top of a pane in a split: what runs there, and what you can do with the pane.
  *  Drag it onto another pane to swap or move, or onto the tabs to give it its own tab. */
-import { ArrowLineUpRight, ArrowsIn, ArrowsOut, X } from "phosphor-svelte";
+import { ArrowLineUpRight, ArrowsIn, ArrowsOut, Broadcast, X } from "phosphor-svelte";
+import { broadcast } from "$features/broadcast/broadcast.svelte";
 import { closing } from "$features/terminal/closing.svelte";
 import StateDot from "$features/terminal/StateDot.svelte";
 import { sessions, type Tab } from "$features/terminal/session.svelte";
@@ -40,6 +41,11 @@ const zoomed = $derived(tab.zoomed === session.key);
   {#if session.environment === "prod"}<span class="prod">Production</span>{/if}
   <span class="flex-1"></span>
   {#if zoomed}<span class="tabular shrink-0 text-faint">{all.indexOf(session) + 1} of {all.length}</span>{/if}
+  {#if broadcast.offers(session.key)}
+    <button type="button" class="gets" class:on={broadcast.includes(session.key)} role="switch" aria-checked={broadcast.includes(session.key)} aria-label="Gets what you type: {session.label}" onpointerdown={(e) => e.stopPropagation()} onclick={() => broadcast.toggle(session.key)}>
+      <Broadcast size={12} weight={broadcast.includes(session.key) ? "fill" : "regular"} />{broadcast.includes(session.key) ? "Gets typing" : "Left out"}
+    </button>
+  {/if}
   <div class="actions">
     <IconButton label="Move to its own tab" size={24} tip="bottom-end" onclick={() => sessions.paneToTab(session)}>
       <ArrowLineUpRight size={13} />
@@ -83,6 +89,25 @@ const zoomed = $derived(tab.zoomed === session.key);
     color: var(--danger);
     background: color-mix(in oklab, var(--danger) 14%, transparent);
     border-radius: 4px;
+  }
+  .gets {
+    display: flex;
+    flex-shrink: 0;
+    gap: 5px;
+    align-items: center;
+    height: 20px;
+    padding: 0 8px;
+    border: 1px solid var(--border-strong);
+    border-radius: 999px;
+  }
+  .gets:hover {
+    color: var(--text);
+    background: var(--surface-3);
+  }
+  .gets.on {
+    color: var(--accent);
+    background: color-mix(in oklab, var(--accent) 14%, transparent);
+    border-color: transparent;
   }
   .actions {
     display: flex;

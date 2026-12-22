@@ -1,213 +1,112 @@
 <script lang="ts">
+/** One command on many servers: hosts on the left, the command and what they answered beside it. */
 import { X } from "phosphor-svelte";
 import { library } from "$features/hosts/library.svelte";
-import { saveText } from "$lib/download";
-import { pop } from "$lib/motion";
+import CommandText from "$features/snippets/CommandText.svelte";
+import { secretsIn } from "$features/snippets/template";
+import { appear } from "$lib/motion";
 import ConfirmBar from "$lib/ui/ConfirmBar.svelte";
 import FieldError from "$lib/ui/FieldError.svelte";
-import { grouprun, toCsv, toJson } from "./grouprun.svelte";
-
-let groupFilter = $state("*");
-let filter = $state("");
-let preview = $state(false);
-let confirmProd = $state(false);
-let expanded = $state<string | null>(null);
-
-const candidates = $derived(
-  library.hosts.filter(
-    (h) =>
-      h.protocol === "ssh" &&
-      (groupFilter === "*" || (h.groupId ?? "") === groupFilter) &&
-      (!filter ||
-        `${h.label} ${h.hostname} ${h.tags.join(" ")}`
-          .toLowerCase()
-          .includes(filter.toLowerCase())),
-  ),
-);
-const chosen = $derived(library.hosts.filter((h) => grouprun.selected.includes(h.id)));
-const prodChosen = $derived(chosen.filter((h) => h.environment === "prod"));
-const done = $derived(
-  grouprun.results.filter((r) => r.state === "ok" || r.state === "failed" || r.state === "skipped")
-    .length,
-);
-
-function toggle(id: string, on: boolean) {
-  grouprun.selected = on ? [...grouprun.selected, id] : grouprun.selected.filter((x) => x !== id);
-}
-
-function selectShown(on: boolean) {
-  const ids = candidates.map((h) => h.id);
-  grouprun.selected = on
-    ? [...new Set([...grouprun.selected, ...ids])]
-    : grouprun.selected.filter((x) => !ids.includes(x));
-}
+import IconButton from "$lib/ui/IconButton.svelte";
+import Kbd from "$lib/ui/Kbd.svelte";
+import { grouprun } from "./grouprun.svelte";
+import HostPicks from "./HostPicks.svelte";
+import Results from "./Results.svelte";
 
 let errors = $state<{ command?: string; hosts?: string }>({});
+/** Production is in the list: these hosts wait for a yes. */
+let asking = $state<string[] | null>(null);
+let area = $state<HTMLTextAreaElement>();
+let back = $state<HTMLElement>();
+$effect(() => area?.focus());
 
-async function start() {
+const count = $derived(grouprun.selected.length);
+const production = (ids: string[]) =>
+  library.hosts.filter((h) => ids.includes(h.id) && h.environment === "prod").map((h) => h.label);
+const secrets = $derived(secretsIn(grouprun.command));
+
+/** Changing the hosts or the command takes back the question about production. */
+$effect(() => {
+  void [grouprun.selected, grouprun.command];
+  asking = null;
+});
+
+function start(ids: string[] = grouprun.selected) {
   errors = {};
   if (!grouprun.command.trim()) errors.command = "Type the command to run";
-  if (grouprun.selected.length === 0) errors.hosts = "Tick at least one host on the left";
-  if (errors.command || errors.hosts) {
-    preview = false;
-    return;
-  }
-  if (prodChosen.length && !confirmProd) {
-    confirmProd = true;
-    return;
-  }
-  confirmProd = false;
-  preview = false;
-  await grouprun.run();
+  if (!ids.length) errors.hosts = "Tick at least one host on the left";
+  if (errors.command) area?.focus();
+  if (errors.command || errors.hosts || grouprun.running) return;
+  if (production(ids).length) asking = [...ids];
+  else void grouprun.run(ids);
 }
 
-function stamp() {
-  return new Date().toISOString().slice(0, 19).replaceAll(":", "");
+function confirm() {
+  const ids = asking;
+  asking = null;
+  if (ids) void grouprun.run(ids);
 }
+
+function onkeydown(e: KeyboardEvent) {
+  if (e.key !== "Enter" || !e.ctrlKey) return;
+  e.preventDefault();
+  if (asking) confirm();
+  else start();
+}
+
+const some = (names: string[]) =>
+  names.length > 4
+    ? `${names.slice(0, 3).join(", ")} and ${names.length - 3} more`
+    : names.join(", ");
 </script>
 
-<section class="runner" aria-label="Run on hosts">
-  <header class="flex items-center gap-2 border-b border-border px-4 py-2">
-    <h2 class="flex-1 text-sm font-medium">Run a command on hosts</h2>
-    <button type="button" class="tool" aria-label="Close run on hosts" onclick={() => (grouprun.open = false)}>
-      <X size={15} />
-    </button>
+<section class="runner" aria-label="Run on hosts" in:appear={{ duration: 160 }}>
+  <header>
+    <div>
+      <h1 class="text-lg font-semibold text-fg">Run on hosts</h1>
+      <p class="text-sm text-muted">One command on many servers, and what each of them answered.</p>
+    </div>
+    <IconButton label="Close run on hosts" shortcut="Esc" tip="bottom-end" onclick={() => (grouprun.open = false)}><X size={16} /></IconButton>
   </header>
   <div class="body">
-    <aside class="hosts" aria-label="Choose hosts">
-      <div class="flex gap-2">
-        <select class="input w-32" bind:value={groupFilter} aria-label="Group">
-          <option value="*">All groups</option>
-          <option value="">No group</option>
-          {#each library.groups as g (g.id)}<option value={g.id}>{g.name}</option>{/each}
-        </select>
-        <input class="input min-w-0 flex-1" bind:value={filter} placeholder="Filter" aria-label="Filter hosts" />
-      </div>
-      <div class="flex gap-3 py-1 text-xs">
-        <button type="button" class="link" onclick={() => selectShown(true)}>Select shown</button>
-        <button type="button" class="link" onclick={() => selectShown(false)}>Clear shown</button>
-        <span class="flex-1 text-right text-muted">{grouprun.selected.length} chosen</span>
-      </div>
-      <div class="list">
-        {#each candidates as h (h.id)}
-          <label class="pick">
-            <input
-              type="checkbox"
-              checked={grouprun.selected.includes(h.id)}
-              onchange={(e) => toggle(h.id, e.currentTarget.checked)}
-              aria-label="Run on {h.label}"
-            />
-            <span class="min-w-0 flex-1 truncate text-sm">{h.label}</span>
-            {#if h.environment === "prod"}<span class="prod">prod</span>{/if}
-          </label>
-        {/each}
-      </div>
-    </aside>
+    <HostPicks invalid={!!errors.hosts && !count} />
     <div class="main">
-      <textarea
-        class="input font-mono text-xs"
-        rows="3"
-        bind:value={grouprun.command}
-        placeholder="uptime"
-        aria-label="Command to run"
-        spellcheck="false"
-        aria-invalid={!!errors.command}
-        oninput={() => (errors.command = undefined)}
-      ></textarea>
+      <div class="editor" class:invalid={!!errors.command}>
+        <div class="code" bind:this={back} aria-hidden="true"><CommandText body={grouprun.command} />{"\n"}</div>
+        <textarea bind:this={area} bind:value={grouprun.command} {onkeydown} rows="3" placeholder="df -h /" aria-label="Command to run" spellcheck="false" aria-invalid={!!errors.command} oninput={() => (errors.command = undefined)} onscroll={(e) => back && (back.scrollTop = e.currentTarget.scrollTop)}></textarea>
+      </div>
       <FieldError message={errors.command} />
-      <FieldError message={grouprun.selected.length ? null : errors.hosts} />
-      <div class="flex flex-wrap items-center gap-3 text-xs">
-        <label class="flex items-center gap-1">
-          At a time
-          <select class="input w-16" bind:value={grouprun.parallel} aria-label="Parallel">
+      <FieldError message={count ? null : errors.hosts} />
+      <div class="bar">
+        <label>
+          At once
+          <select class="input" bind:value={grouprun.parallel} aria-label="Parallel">
             {#each [1, 2, 4, 8, 16, 32] as n (n)}<option value={n}>{n}</option>{/each}
           </select>
         </label>
-        <label class="check"><input type="checkbox" bind:checked={grouprun.stopOnFail} /> Stop after the first failure</label>
-        <span class="flex-1"></span>
-        <button
-          type="button"
-          class="btn-ghost"
-          disabled={!grouprun.command.trim() || grouprun.selected.length === 0}
-          title="Type a command and pick hosts to preview"
-          onclick={() => (preview = !preview)}>Preview</button
-        >
+        <label class="check"><input type="checkbox" bind:checked={grouprun.stopOnFail} /> Stop at the first failure</label>
+        <span></span>
         {#if grouprun.running}
-          <button type="button" class="btn-ghost" onclick={() => grouprun.cancel()}>Cancel</button>
+          <button type="button" class="btn-secondary" disabled={grouprun.cancelling || grouprun.starting} onclick={() => grouprun.cancel()}>{grouprun.cancelling ? "Finishing the ones that run…" : "Cancel the rest"}</button>
         {:else}
-          <button
-            type="button"
-            class="btn-primary"
-            onclick={start}>Run on {grouprun.selected.length}</button
-          >
+          <button type="button" class="btn-primary" onclick={() => start()}>{count ? `Run on ${count} host${count === 1 ? "" : "s"}` : "Run"} <Kbd keys="Ctrl+Enter" /></button>
         {/if}
       </div>
-      {#if preview}
-        <div class="panel text-xs" aria-label="Preview">
-          Will run <code>{grouprun.command}</code> on {chosen.length} host{chosen.length === 1 ? "" : "s"},
-          {grouprun.parallel} at a time{grouprun.stopOnFail ? ", stopping after the first failure" : ""}:
-          {chosen.map((h) => h.label).join(", ")}
-        </div>
-      {/if}
-      {#if confirmProd}
-        <ConfirmBar tone="danger" label="Confirm production run" confirmLabel="Run" onconfirm={start} oncancel={() => (confirmProd = false)}>
-            This includes {prodChosen.length} production host{prodChosen.length === 1 ? "" : "s"}
-            ({prodChosen.map((h) => h.label).join(", ")}). Run anyway?
+      {#if asking}
+        {@const names = production(asking)}
+        <ConfirmBar tone="danger" label="Confirm production run" confirmLabel={names.length === 1 ? "Run on production" : `Run on all ${asking.length}`} onconfirm={confirm} oncancel={() => (asking = null)}>
+          {names.length === 1 ? `${names[0]} is a production server.` : `${names.length} of these are production: ${some(names)}.`}
         </ConfirmBar>
       {/if}
-      {#if grouprun.error}<p class="text-xs text-danger" role="alert">{grouprun.error}</p>{/if}
-
-      {#if grouprun.results.length}
-        <div class="flex items-center gap-2 text-xs text-muted">
-          <span class="flex-1" role="status">{done} of {grouprun.results.length} done</span>
-          <button
-            type="button"
-            class="btn-ghost"
-            disabled={grouprun.running}
-            onclick={() => saveText(`hopr-run-${stamp()}.csv`, toCsv(grouprun.results), "text/csv")}>Export CSV</button
-          >
-          <button
-            type="button"
-            class="btn-ghost"
-            disabled={grouprun.running}
-            onclick={() =>
-              saveText(`hopr-run-${stamp()}.json`, toJson(grouprun.ran, grouprun.results), "application/json")}
-            >Export JSON</button
-          >
-        </div>
-        <table class="grid" aria-label="Results">
-          <thead>
-            <tr><th>Host</th><th>State</th><th>Exit</th><th>Time</th><th>Output</th></tr>
-          </thead>
-          <tbody>
-            {#each grouprun.results as r (r.hostId)}
-              <tr data-result={r.label} data-state={r.state}>
-                <td>{r.label}</td>
-                <td>
-                  {#key r.state}
-                    <span class="state {r.state}" class:running-glow={r.state === "running"} in:pop={{ duration: 300 }}>{r.state}</span>
-                  {/key}
-                </td>
-                <td class="tabular">{r.exitStatus ?? ""}</td>
-                <td class="tabular">{r.durationMs === null ? "" : `${(r.durationMs / 1000).toFixed(1)}s`}</td>
-                <td class="out">
-                  <button
-                    type="button"
-                    class="outbtn"
-                    onclick={() => (expanded = expanded === r.hostId ? null : r.hostId)}
-                  >
-                    {r.error ?? (r.stdout || r.stderr).split("\n")[0] ?? ""}
-                  </button>
-                </td>
-              </tr>
-              {#if expanded === r.hostId}
-                <tr>
-                  <td colspan="5"><pre class="full">{r.error ?? ""}{r.stdout}{r.stderr ? `\n${r.stderr}` : ""}</pre></td>
-                </tr>
-              {/if}
-            {/each}
-          </tbody>
-        </table>
+      {#if grouprun.error}<p class="text-sm text-danger" role="alert">{grouprun.error}</p>{/if}
+      {#if grouprun.ranOn.length && !grouprun.error}
+        <Results onrerun={start} />
+      {:else}
+        <p class="tip">
+          <code>{"{{host}}"}</code> and <code>{"{{user}}"}</code> become each server's own.
+          {#if secrets.length}Secrets are filled in from the vault and never shown.{/if}
+          Commands that ask something while they run get no answer here, so use their <code>-y</code> option.
+        </p>
       {/if}
     </div>
   </div>
@@ -217,132 +116,123 @@ function stamp() {
   .runner {
     position: absolute;
     inset: 0;
-    z-index: 15;
+    z-index: 26;
     display: flex;
     flex-direction: column;
     background: var(--bg);
+    container: runner / inline-size;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 24px 16px;
   }
   .body {
     display: grid;
-    min-height: 0;
     flex: 1;
-    grid-template-columns: 260px 1fr;
-    gap: 12px;
-    padding: 12px 16px;
+    grid-template-columns: minmax(200px, 280px) minmax(0, 1fr);
+    gap: 20px;
+    min-height: 0;
+    padding: 0 24px 24px;
   }
-  .hosts,
   .main {
     display: flex;
-    min-height: 0;
     flex-direction: column;
-    gap: 8px;
-  }
-  .main {
-    overflow: auto;
-  }
-  .list {
+    gap: 10px;
     min-height: 0;
-    flex: 1;
-    overflow-y: auto;
-    border: 1px solid var(--border);
+    padding: 0 4px 0 0;
+    overflow: hidden auto;
+  }
+  .editor {
+    position: relative;
+    flex-shrink: 0;
+    overflow: hidden;
+    background: var(--surface-1);
+    border: 1px solid var(--border-strong);
     border-radius: var(--radius);
   }
-  .pick {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 4px 8px;
+  .editor:focus-within {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent);
   }
-  .pick:hover {
-    background: var(--surface-2);
+  .editor.invalid {
+    border-color: var(--danger);
   }
-  .prod {
-    padding: 0 4px;
-    font-size: 12px;
-    color: var(--danger);
-    border: 1px solid currentColor;
-    border-radius: 3px;
-  }
-  .grid {
+  .code,
+  textarea {
     width: 100%;
-    font-size: 12px;
-    border-collapse: collapse;
-  }
-  .grid th {
-    padding: 4px 6px;
-    font-weight: 500;
-    text-align: left;
-    color: var(--text-muted);
-    border-bottom: 1px solid var(--border);
-  }
-  .grid td {
-    padding: 4px 6px;
-    vertical-align: top;
-    border-bottom: 1px solid var(--border);
-  }
-  .state {
-    padding: 0 6px;
-    border-radius: 999px;
-    background: var(--surface-3);
-  }
-  .state.ok {
-    color: var(--success);
-  }
-  .state.failed {
-    color: var(--danger);
-  }
-  .state.running {
-    color: var(--accent);
-  }
-  .out {
-    max-width: 320px;
-  }
-  .outbtn {
-    display: block;
-    max-width: 100%;
-    overflow: hidden;
+    padding: 10px 12px;
     font-family: var(--font-mono);
-    text-align: left;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .full {
-    max-height: 240px;
-    overflow: auto;
-    margin: 0;
-    padding: 8px;
-    font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: 13px;
+    line-height: 1.55;
     white-space: pre-wrap;
-    background: var(--surface-1);
-    border-radius: var(--radius-sm);
+    overflow-wrap: anywhere;
   }
-  .tool {
-    display: grid;
-    place-items: center;
-    width: 28px;
-    height: 28px;
-    color: var(--text-muted);
-    border-radius: 4px;
-  }
-  .tool:hover {
+  .code {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
     color: var(--text);
-    background: var(--surface-3);
+    pointer-events: none;
   }
-  .link {
-    color: var(--accent);
-    text-decoration: underline;
-    text-underline-offset: 2px;
+  textarea {
+    position: relative;
+    display: block;
+    max-height: 40vh;
+    color: transparent;
+    resize: vertical;
+    background: none;
+    outline: none;
+    caret-color: var(--text);
+    field-sizing: content;
+    min-height: 82px;
   }
-  .running-glow {
-    animation: run-glow 1.2s var(--ease-in-out) infinite;
+  textarea::placeholder {
+    color: var(--text-faint);
   }
-  @keyframes run-glow {
-    50% {
-      opacity: 0.55;
+  .bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    align-items: center;
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+  .bar label:first-child {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .bar select {
+    width: 68px;
+  }
+  .bar > span {
+    flex: 1;
+  }
+  .tip {
+    max-width: 62ch;
+    font-size: 13px;
+    line-height: 1.55;
+    color: var(--text-muted);
+  }
+  .tip code {
+    color: var(--text);
+  }
+  @container runner (max-width: 760px) {
+    .body {
+      grid-template-columns: 180px minmax(0, 1fr);
+      gap: 12px;
+      padding: 0 12px 12px;
     }
-  }
-  :global(:root[data-motion="reduced"]) .running-glow {
-    animation: none;
+    header {
+      padding: 12px;
+    }
+    .bar {
+      gap: 8px 12px;
+    }
+    .bar :global(kbd) {
+      display: none;
+    }
   }
 </style>
