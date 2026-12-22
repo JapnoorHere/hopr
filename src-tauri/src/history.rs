@@ -6,8 +6,8 @@ use std::sync::{Arc, Mutex};
 
 use hopr_core::AppError;
 use hopr_core::model::{CommandRecord, ConnectionRecord};
-use hopr_store::NewCommand;
 use hopr_store::history::is_excluded;
+use hopr_store::{CommandFilter, NewCommand};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use tauri::{AppHandle, State};
@@ -163,12 +163,20 @@ pub async fn history_list(
     state: State<'_, Arc<AppState>>,
     query: String,
     host_id: Option<String>,
+    cwd: Option<String>,
+    failed: bool,
     limit: u32,
 ) -> Result<Vec<CommandRecord>, AppError> {
     state.require_unlocked()?;
     Ok(state
         .store
-        .list_commands(&query, host_id.as_deref(), limit)
+        .list_commands(&CommandFilter {
+            query: &query,
+            host_id: host_id.as_deref(),
+            cwd: cwd.as_deref(),
+            failed,
+            limit,
+        })
         .await?)
 }
 

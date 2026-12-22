@@ -6,9 +6,13 @@ use std::io::{BufRead, BufReader, BufWriter, Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use base64::Engine as _;
+use base64::engine::general_purpose::STANDARD;
 use hopr_core::cast::{CastHeader, CastWriter, summary};
 use hopr_core::model::Recording;
 use hopr_core::{AppError, ErrorCode};
+use serde::Deserialize;
+use specta::Type;
 use tauri::{AppHandle, State};
 use time::OffsetDateTime;
 use time::format_description::well_known::Rfc3339;
@@ -64,8 +68,9 @@ fn slug(label: &str) -> String {
     }
 }
 
-/// Start recording a session (no-op if it already is). Returns the file name.
-pub fn start(state: &AppState, live: &Live) -> Result<String, AppError> {
+/// Start recording a session (no-op if it already is), beginning with what is on its
+/// `screen`. Returns the file name.
+pub fn start(state: &AppState, live: &Live, screen: &str) -> Result<String, AppError> {
     let mut rec = live
         .rec
         .lock()
@@ -98,7 +103,7 @@ pub fn start(state: &AppState, live: &Live) -> Result<String, AppError> {
     let (cols, rows) = live.size.lock().map(|s| *s).unwrap_or((80, 24));
     let file =
         File::create(dir.join(&name)).map_err(|e| io_err("Couldn't create the recording", &e))?;
-    let writer = CastWriter::new(
+    let mut writer = CastWriter::new(
         BufWriter::with_capacity(64 * 1024, file),
         &CastHeader {
             version: 2,
@@ -109,10 +114,15 @@ pub fn start(state: &AppState, live: &Live) -> Result<String, AppError> {
         },
     )
     .map_err(|e| io_err("Couldn't write the recording", &e))?;
+    if !screen.is_empty() {
+        writer
+            .output(screen.as_bytes())
+            .map_err(|e| io_err("Couldn't write the recording", &e))?;
+    }
     *rec = Some(Recorder {
         name: name.clone(),
         writer,
-        written: 0,
+        written: screen.len() as u64,
     });
     Ok(name)
 }
@@ -123,9 +133,13 @@ pub fn recording_start(
     state: State<'_, Arc<AppState>>,
     manager: State<'_, SessionManager>,
     id: String,
+    screen: String,
 ) -> Result<String, AppError> {
+    if screen.len() > 1024 * 1024 {
+        return Err(AppError::invalid("That screen is too large to record"));
+    }
     let live = manager.live(&id)?;
-    start(&state, &live)
+    start(&state, &live, &screen)
 }
 
 /// Stop recording. Returns the file name, or nothing if it wasn't recording.
@@ -261,24 +275,37 @@ pub fn recording_delete(state: State<'_, Arc<AppState>>, name: String) -> Result
     std::fs::remove_file(&path).map_err(|e| io_err("Couldn't delete the recording", &e))
 }
 
-/// Save a copy of a recording where the user picks: the `.cast` file, or `text` (the
-/// replay's plain-text log) as `.txt`. Returns the saved path, or nothing if cancelled.
+/// What a recording is saved as.
+#[derive(Debug, Deserialize, Type)]
+#[serde(tag = "kind", content = "data", rename_all = "snake_case")]
+pub enum ExportAs {
+    /// The recording itself, for other asciicast players.
+    Cast,
+    /// The replay's plain-text log.
+    Text(String),
+    /// An animated picture made by the player (base64).
+    Gif(String),
+}
+
+/// Save a copy of a recording where the user picks. Returns the saved path, or nothing if
+/// cancelled.
 #[tauri::command]
 #[specta::specta]
 pub async fn recording_export(
     app: AppHandle,
     state: State<'_, Arc<AppState>>,
     name: String,
-    text: Option<String>,
+    content: ExportAs,
 ) -> Result<Option<String>, AppError> {
     use tauri_plugin_dialog::DialogExt;
     let src = path_of(&state, &name)?;
     let stem = name.trim_end_matches(".cast").to_owned();
-    let (file_name, filter, ext) = if text.is_some() {
-        (format!("{stem}.txt"), "Text log", "txt")
-    } else {
-        (name.clone(), "asciicast", "cast")
+    let (filter, ext) = match content {
+        ExportAs::Cast => ("asciicast", "cast"),
+        ExportAs::Text(_) => ("Text log", "txt"),
+        ExportAs::Gif(_) => ("Animated picture", "gif"),
     };
+    let file_name = format!("{stem}.{ext}");
     let picked = tauri::async_runtime::spawn_blocking(move || {
         app.dialog()
             .file()
@@ -291,9 +318,15 @@ pub async fn recording_export(
     let Some(dest) = picked.and_then(|p| p.into_path().ok()) else {
         return Ok(None);
     };
-    let res = match text {
-        Some(t) => std::fs::write(&dest, t),
-        None => std::fs::copy(&src, &dest).map(|_| ()),
+    let res = match content {
+        ExportAs::Cast => tokio::fs::copy(&src, &dest).await.map(|_| ()),
+        ExportAs::Text(t) => tokio::fs::write(&dest, t).await,
+        ExportAs::Gif(data) => {
+            let bytes = STANDARD
+                .decode(data)
+                .map_err(|_| AppError::invalid("The picture couldn't be read"))?;
+            tokio::fs::write(&dest, bytes).await
+        }
     };
     res.map_err(|e| io_err("Couldn't save the file", &e))?;
     Ok(Some(dest.to_string_lossy().into_owned()))

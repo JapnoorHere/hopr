@@ -11,6 +11,7 @@ import { WebglAddon } from "@xterm/addon-webgl";
 import { type ITerminalOptions, Terminal } from "@xterm/xterm";
 import { untrack } from "svelte";
 import { broadcast } from "$features/broadcast/broadcast.svelte";
+import HistoryPicker from "$features/history/HistoryPicker.svelte";
 import { shell as chrome } from "$features/shell/shell.state.svelte";
 import SnippetPicker from "$features/snippets/SnippetPicker.svelte";
 import { snippets } from "$features/snippets/snippets.svelte";
@@ -28,11 +29,13 @@ import { toast } from "$lib/ui/toast.svelte";
 import AskStrip from "./AskStrip.svelte";
 import { lastLines } from "./buffer";
 import { sessionSpec } from "./colors";
+import { watchWindowsConsole } from "./conpty";
 import { FastSearch } from "./fast-search";
 import { attachGlideCursor, type GlideCursor } from "./glidecursor";
 import { attachShellIntegration, type ShellIntegration } from "./integration";
 import { attachKittyKeys, encodeKey } from "./kittykeys";
 import LatestButton from "./LatestButton.svelte";
+import type { Place } from "./LinePicker.svelte";
 import { MarkMode } from "./markmode.svelte";
 import { checkPaste, smartKey } from "./paste";
 import { decodeOsc52, type TerminalPrefs } from "./prefs";
@@ -328,6 +331,7 @@ $effect(() => {
     // key-up the handler below refuses: xterm clears the flag before asking, and a refused
     // key-up doesn't pull focus back to the terminal.
     let releasing = false;
+    watchWindowsConsole(t, session);
     const kitty = attachKittyKeys(t);
     const marking = new MarkMode(t, () => copySelection());
     mark = marking;
@@ -364,6 +368,23 @@ $effect(() => {
         e.preventDefault();
         t.input("\x1f");
         return false;
+      }
+      if (
+        e.type === "keydown" &&
+        e.ctrlKey &&
+        !e.altKey &&
+        !e.shiftKey &&
+        e.key.toLowerCase() === "r" &&
+        prefs.current.historySearch &&
+        !session.running &&
+        t.buffer.active.type === "normal"
+      ) {
+        const place = cursorSpot(t);
+        if (place) {
+          e.preventDefault();
+          setTimeout(() => (picking = { list: "history", place }));
+          return false;
+        }
       }
       const smart = smartKey(e, prefs.current.smartCopyPaste, t.hasSelection());
       if (smart) {
@@ -437,6 +458,12 @@ $effect(() => {
       serialize: () => serializer.serialize({ scrollback: 5000 }),
       keepable: () =>
         serializer.serialize({ scrollback: 1000, excludeAltBuffer: true, excludeModes: true }),
+      picture: () => {
+        // The cursor is put back too: a blank after the prompt is not kept.
+        const { cursorX, cursorY } = t.buffer.active;
+        const text = serializer.serialize({ scrollback: 0, excludeModes: true });
+        return `${text}\x1b[${cursorY + 1};${cursorX + 1}H`;
+      },
       jumpPrompt: shell.jumpPrompt,
       hasPrompts: shell.hasPrompts,
       viewportY: () => t.buffer.active.viewportY,
@@ -449,7 +476,7 @@ $effect(() => {
       if (asked && prefs.current.snippetKeys && t.buffer.active.type === "normal") {
         const spot = cursorSpot(t);
         // After this key is done with: the browser would put the focus back here otherwise.
-        if (spot) return void setTimeout(() => (picking = spot));
+        if (spot) return void setTimeout(() => (picking = { list: "snippets", place: spot }));
       }
       const bytes = encoder.encode(s);
       session.write(bytes);
@@ -591,12 +618,9 @@ function openSearch(query?: string) {
 
 // The snippet picker (`;;`).
 const snippetKeys = new SnippetTrigger();
-let picking = $state<{
-  at: { x: number; y: number; line: number };
-  box: { width: number; height: number };
-} | null>(null);
+let picking = $state<{ list: "snippets" | "history"; place: Place } | null>(null);
 
-function cursorSpot(t: Terminal): typeof picking {
+function cursorSpot(t: Terminal): Place | null {
   const screen = host?.querySelector<HTMLElement>(".xterm-screen");
   const pane = host?.offsetParent;
   if (!screen || !pane) return null;
@@ -624,6 +648,17 @@ function picked(choice: Snippet | null) {
   if (!choice) return;
   snippetKeys.cleared();
   void snippets.run(choice, session);
+}
+
+/** A command chosen from history goes on the line; Shift+Enter runs it too. */
+function recalled(command: string | null, run = false) {
+  if (!picking) return;
+  picking = null;
+  term?.focus();
+  if (!command) return;
+  const bytes = new TextEncoder().encode(run ? `${command}\r` : command);
+  session.write(bytes);
+  broadcast.mirror(session, bytes);
 }
 
 function saveSnippet(text: string) {
@@ -664,7 +699,16 @@ function closeSearch() {
   {#if term && host && prefs.current.selectionBar}
     <SelectionBar {term} {host} oncopy={() => session.copy()} onfind={() => openSearch()} onsave={saveSnippet} />
   {/if}
-  {#if picking}<SnippetPicker {...picking} onpick={picked} oncancel={() => picked(null)} />{/if}
+  {#if picking?.list === "snippets"}
+    <SnippetPicker place={picking.place} onpick={picked} oncancel={() => picked(null)} />
+  {:else if picking}
+    <HistoryPicker
+      place={picking.place}
+      hostId={session.target.kind === "host" ? session.target.hostId : null}
+      onpick={recalled}
+      oncancel={() => recalled(null)}
+    />
+  {/if}
   {#if mark?.on}
     <p class="mark" role="status">
       <b>Selecting</b> <Kbd keys="Arrows" /> move <Kbd keys="Shift" /> extend <Kbd keys="Enter" /> copy <Kbd keys="Esc" /> stop

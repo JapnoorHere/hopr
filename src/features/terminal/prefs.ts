@@ -20,6 +20,8 @@ export interface TerminalPrefs {
   copyOnSelect: boolean;
   /** `;;` on an empty line opens the snippet picker. */
   snippetKeys: boolean;
+  /** Ctrl+R searches Hopr's history instead of the shell's. */
+  historySearch: boolean;
   /** Ctrl+C copies a selection (else interrupts) and Ctrl+V pastes, like Windows Terminal. */
   smartCopyPaste: boolean;
   /** Right-click opens a menu, or copies the selection and else pastes. */
@@ -61,6 +63,7 @@ export const DEFAULT_PREFS: TerminalPrefs = {
   scrollback: 10_000,
   copyOnSelect: false,
   snippetKeys: true,
+  historySearch: false,
   smartCopyPaste: true,
   rightClick: "menu",
   selectionBar: false,
@@ -102,6 +105,7 @@ export function parsePrefs(raw: unknown): TerminalPrefs {
     scrollback: Math.round(clamp(r.scrollback, SCROLLBACK.min, SCROLLBACK.max, d.scrollback)),
     copyOnSelect: bool(r.copyOnSelect, d.copyOnSelect),
     snippetKeys: bool(r.snippetKeys, d.snippetKeys),
+    historySearch: bool(r.historySearch, d.historySearch),
     smartCopyPaste: bool(r.smartCopyPaste, d.smartCopyPaste),
     rightClick: oneOf(r.rightClick, ["menu", "paste"] as const, d.rightClick),
     selectionBar: bool(r.selectionBar, d.selectionBar),

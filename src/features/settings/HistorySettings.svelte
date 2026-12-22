@@ -1,5 +1,6 @@
 <script lang="ts">
 import { historyPrefs } from "$features/history/prefs.svelte";
+import { prefs } from "$features/terminal/prefs.svelte";
 import { sessions } from "$features/terminal/session.svelte";
 import { SHELL_NAMES, type ShellKind, SNIPPETS, STARTUP_FILES } from "$features/terminal/shellint";
 import { type HistorySettings, inTauri } from "$lib/ipc";
@@ -69,6 +70,14 @@ const canType = $derived(sessions.active?.state.kind === "ready");
         onchange={(e) => save({ ignoreSpace: e.currentTarget.checked })}
       />
       Skip commands that start with a space
+    </label>
+    <label class="flex items-center gap-2 text-sm">
+      <input
+        type="checkbox"
+        checked={prefs.current.historySearch}
+        onchange={(e) => prefs.update({ historySearch: e.currentTarget.checked })}
+      />
+      Ctrl+R in a terminal searches this history, on every host
     </label>
     <label class="field">
       <span class="text-xs text-muted">Never save commands matching (one per line, * = anything)</span>

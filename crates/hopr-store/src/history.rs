@@ -158,6 +158,21 @@ impl From<ConnectionRow> for ConnectionRecord {
 const SELECT_COMMANDS: &str = "SELECT id, host_id, host_label, command, cwd, exit_code, exact, started_at, duration_ms FROM command_history";
 const SELECT_CONNECTIONS: &str = "SELECT id, host_id, host_label, kind, started_at, ended_at, end_reason, bytes_in, bytes_out FROM connection_history";
 
+/// Which commands to list.
+#[derive(Debug, Clone, Default)]
+pub struct CommandFilter<'a> {
+    /// Words the command has to contain.
+    pub query: &'a str,
+    /// Only this host; "" for quick-connect and local sessions.
+    pub host_id: Option<&'a str>,
+    /// Only commands run in this folder.
+    pub cwd: Option<&'a str>,
+    /// Only commands that ended with an error.
+    pub failed: bool,
+    /// How many at most.
+    pub limit: u32,
+}
+
 /// `%`, `_` and `\` taken literally inside a LIKE pattern (with `ESCAPE '\'`).
 fn like_escape(s: &str) -> String {
     let mut out = String::with_capacity(s.len() + 2);
@@ -200,26 +215,40 @@ impl Store {
         Ok(row.into())
     }
 
-    /// Commands, newest first, optionally containing `query` and from one host
-    /// (`host_id` "" means quick-connect and local sessions).
-    pub async fn list_commands(
-        &self,
-        query: &str,
-        host_id: Option<&str>,
-        limit: u32,
-    ) -> Result<Vec<CommandRecord>> {
-        let mut sql = format!("{SELECT_COMMANDS} WHERE command LIKE ? ESCAPE '\\'");
-        match host_id {
+    /// Commands, newest first.
+    pub async fn list_commands(&self, f: &CommandFilter<'_>) -> Result<Vec<CommandRecord>> {
+        let mut sql = format!("{SELECT_COMMANDS} WHERE 1 = 1");
+        // Every word has to be there, in any order.
+        let words: Vec<String> = f.query.split_whitespace().map(like_escape).collect();
+        for _ in &words {
+            sql.push_str(" AND command LIKE ? ESCAPE '\\'");
+        }
+        match f.host_id {
             Some("") => sql.push_str(" AND host_id IS NULL"),
             Some(_) => sql.push_str(" AND host_id = ?"),
             None => {}
         }
+        if f.cwd.is_some() {
+            sql.push_str(" AND cwd = ?");
+        }
+        if f.failed {
+            sql.push_str(" AND exit_code IS NOT NULL AND exit_code <> 0");
+        }
         sql.push_str(" ORDER BY started_at DESC, id DESC LIMIT ?");
-        let mut q = sqlx::query_as::<_, CommandRow>(&sql).bind(like_escape(query.trim()));
-        if let Some(h) = host_id.filter(|h| !h.is_empty()) {
+        let mut q = sqlx::query_as::<_, CommandRow>(&sql);
+        for w in words {
+            q = q.bind(w);
+        }
+        if let Some(h) = f.host_id.filter(|h| !h.is_empty()) {
             q = q.bind(h);
         }
-        let rows = q.bind(limit.clamp(1, 5000)).fetch_all(&self.pool()).await?;
+        if let Some(cwd) = f.cwd {
+            q = q.bind(cwd);
+        }
+        let rows = q
+            .bind(f.limit.clamp(1, 5000))
+            .fetch_all(&self.pool())
+            .await?;
         Ok(rows.into_iter().map(Into::into).collect())
     }
 
@@ -394,6 +423,15 @@ mod tests {
         }
     }
 
+    fn only<'a>(query: &'a str, host_id: Option<&'a str>) -> CommandFilter<'a> {
+        CommandFilter {
+            query,
+            host_id,
+            limit: 100,
+            ..CommandFilter::default()
+        }
+    }
+
     #[tokio::test]
     async fn commands_roundtrip_search_and_filter() {
         let store = Store::open_memory().await.unwrap();
@@ -406,36 +444,40 @@ mod tests {
         assert_eq!(local.cwd.as_deref(), Some("/srv"));
         assert_eq!(local.exit_code, Some(0));
 
-        let all = store.list_commands("", None, 100).await.unwrap();
+        let all = store.list_commands(&only("", None)).await.unwrap();
         assert_eq!(all.len(), 3);
         assert_eq!(all[0].command, "git status", "newest first");
         // LIKE wildcards are literal.
         assert_eq!(
-            store.list_commands("100%", None, 100).await.unwrap().len(),
+            store
+                .list_commands(&only("100%", None))
+                .await
+                .unwrap()
+                .len(),
             1
         );
         assert!(
             store
-                .list_commands("_", None, 100)
+                .list_commands(&only("_", None))
                 .await
                 .unwrap()
                 .is_empty()
         );
         assert_eq!(
             store
-                .list_commands("", Some("h1"), 100)
+                .list_commands(&only("", Some("h1")))
                 .await
                 .unwrap()
                 .len(),
             1
         );
         assert_eq!(
-            store.list_commands("", Some(""), 100).await.unwrap()[0].command,
+            store.list_commands(&only("", Some(""))).await.unwrap()[0].command,
             "git status"
         );
 
         store.delete_command(&local.id).await.unwrap();
-        assert_eq!(store.list_commands("", None, 100).await.unwrap().len(), 2);
+        assert_eq!(store.list_commands(&only("", None)).await.unwrap().len(), 2);
         assert_eq!(store.clear_history().await.unwrap(), 2);
     }
 

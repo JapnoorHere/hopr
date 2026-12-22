@@ -5,7 +5,7 @@ import BroadcastBanner from "$features/broadcast/BroadcastBanner.svelte";
 import { broadcast } from "$features/broadcast/broadcast.svelte";
 import { grouprun } from "$features/grouprun/grouprun.svelte";
 import RunOnHosts from "$features/grouprun/RunOnHosts.svelte";
-import HistoryDrawer from "$features/history/HistoryDrawer.svelte";
+import HistoryPage from "$features/history/HistoryPage.svelte";
 import { history } from "$features/history/history.svelte";
 import { historyPrefs } from "$features/history/prefs.svelte";
 import Replay from "$features/history/Replay.svelte";
@@ -381,7 +381,7 @@ function onkeydown(e: KeyboardEvent) {
   {:else if shell.drawer === "audit"}
     <AuditDrawer />
   {:else if shell.drawer === "history"}
-    <HistoryDrawer />
+    <HistoryPage />
   {:else if shell.drawer === "tunnels"}
     <TunnelsPage />
   {:else if shell.drawer === "snippets"}

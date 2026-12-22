@@ -158,7 +158,7 @@ pub async fn session_open(
         conn_id: Mutex::new(None),
     });
     if app.state::<crate::history::HistoryState>().get().record_all
-        && let Err(e) = crate::recording::start(&state, &live)
+        && let Err(e) = crate::recording::start(&state, &live, "")
     {
         eprintln!("hopr: couldn't start recording: {}", e.message);
     }

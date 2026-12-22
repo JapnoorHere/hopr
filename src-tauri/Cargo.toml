@@ -27,6 +27,7 @@ hopr-term = { path = "../crates/hopr-term" }
 hopr-vault = { path = "../crates/hopr-vault" }
 keyring = { version = "3", features = ["windows-native", "apple-native", "sync-secret-service", "crypto-rust"] }
 secrecy = "0.10"
+base64 = "0.22"
 zeroize = "1"
 serde.workspace = true
 tokio.workspace = true

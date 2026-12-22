@@ -42,3 +42,39 @@ export function span(ms: number): string {
   const h = Math.floor(min / 60);
   return min % 60 ? `${h} h ${min % 60} min` : `${h} h`;
 }
+
+/** The day `iso` was on, as a heading: "Today", "Yesterday", "Monday 21 December". */
+export function day(iso: string, now = Date.now()): string {
+  const at = Date.parse(iso);
+  if (Number.isNaN(at)) return "";
+  const days = Math.round((startOfDay(now) - startOfDay(at)) / DAY);
+  if (days <= 0) return "Today";
+  if (days === 1) return "Yesterday";
+  const sameYear = new Date(at).getFullYear() === new Date(now).getFullYear();
+  return new Date(at).toLocaleDateString(undefined, {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    ...(sameYear ? {} : { year: "numeric" }),
+  });
+}
+
+/** The time of day: "14:05". */
+export function clockTime(iso: string): string {
+  const at = Date.parse(iso);
+  return Number.isNaN(at)
+    ? ""
+    : new Date(at).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+}
+
+/** Items under a heading for each day, in the order given. */
+export function byDay<T>(items: T[], at: (item: T) => string, now = Date.now()) {
+  const out: { day: string; items: T[] }[] = [];
+  for (const it of items) {
+    const d = day(at(it), now);
+    const last = out.at(-1);
+    if (last?.day === d) last.items.push(it);
+    else out.push({ day: d, items: [it] });
+  }
+  return out;
+}

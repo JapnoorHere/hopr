@@ -27,7 +27,7 @@ use sqlx::SqlitePool;
 use sqlx::sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePoolOptions, SqliteSynchronous};
 
 pub use audit::{AUDIT_KEEP, NewAudit};
-pub use history::NewCommand;
+pub use history::{CommandFilter, NewCommand};
 pub use hosts::HostCredentials;
 pub use keys::NewKey;
 pub use known::TrustKey;

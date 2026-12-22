@@ -54,6 +54,8 @@ export interface TerminalSink {
   serialize(): string;
   /** The latest lines without any full-screen program, to show again after a restart. */
   keepable(): string;
+  /** What is on the screen now, with its colours. */
+  picture(): string;
   /** Scroll to the previous (-1) or next (1) prompt (shell integration). */
   jumpPrompt(dir: -1 | 1): void;
   /** Whether any prompt marks are known. */
@@ -155,6 +157,8 @@ export class TerminalSession {
   integrationTried = false;
   /** The shell sends shell-integration marks (OSC 133). */
   integrated = $state(false);
+  /** A Windows console is on the other side (see `conpty.ts`). */
+  windowsConsole = false;
   /** Recording file name while recording. */
   recording = $state<string | null>(null);
   /** The last command that finished (status bar, E2E). */
@@ -333,7 +337,7 @@ export class TerminalSession {
       this.recording = null;
       return null;
     }
-    const r = await commands.recordingStart(this.id);
+    const r = await commands.recordingStart(this.id, this.#sink?.picture() ?? "");
     if (r.status === "error") return r.error.message;
     this.recording = r.data;
     return null;

@@ -386,7 +386,7 @@ export const commands = {
 	durationMs: number | null,
 } | null, AppError>(__TAURI_INVOKE("history_add", { entry })),
 	/**  Commands, newest first. `host_id` "" means quick-connect and local sessions. */
-	historyList: (query: string, hostId: string | null, limit: number) => typedError<CommandRecord[], AppError>(__TAURI_INVOKE("history_list", { query, hostId, limit })),
+	historyList: (query: string, hostId: string | null, cwd: string | null, failed: boolean, limit: number) => typedError<CommandRecord[], AppError>(__TAURI_INVOKE("history_list", { query, hostId, cwd, failed, limit })),
 	historyDelete: (id: string) => typedError<null, AppError>(__TAURI_INVOKE("history_delete", { id })),
 	/**  Forget every command and connection. */
 	historyClear: () => typedError<number, AppError>(__TAURI_INVOKE("history_clear")),
@@ -394,7 +394,7 @@ export const commands = {
 	connectionsList: (hostId: string | null, limit: number) => typedError<ConnectionRecord[], AppError>(__TAURI_INVOKE("connections_list", { hostId, limit })),
 	/**  Show a system notification (a long command finished while Hopr was in the background). */
 	notify: (title: string, body: string) => typedError<null, AppError>(__TAURI_INVOKE("notify", { title, body })),
-	recordingStart: (id: string) => typedError<string, AppError>(__TAURI_INVOKE("recording_start", { id })),
+	recordingStart: (id: string, screen: string) => typedError<string, AppError>(__TAURI_INVOKE("recording_start", { id, screen })),
 	/**  Stop recording. Returns the file name, or nothing if it wasn't recording. */
 	recordingStop: (id: string) => typedError<string | null, AppError>(__TAURI_INVOKE("recording_stop", { id })),
 	/**  The file a session is recording to, if any. */
@@ -405,10 +405,10 @@ export const commands = {
 	recordingRead: (name: string) => typedError<string, AppError>(__TAURI_INVOKE("recording_read", { name })),
 	recordingDelete: (name: string) => typedError<null, AppError>(__TAURI_INVOKE("recording_delete", { name })),
 	/**
-	 *  Save a copy of a recording where the user picks: the `.cast` file, or `text` (the
-	 *  replay's plain-text log) as `.txt`. Returns the saved path, or nothing if cancelled.
+	 *  Save a copy of a recording where the user picks. Returns the saved path, or nothing if
+	 *  cancelled.
 	 */
-	recordingExport: (name: string, text: string | null) => typedError<string | null, AppError>(__TAURI_INVOKE("recording_export", { name, text })),
+	recordingExport: (name: string, content: ExportAs) => typedError<string | null, AppError>(__TAURI_INVOKE("recording_export", { name, content })),
 	tunnelsList: () => typedError<TunnelView[], AppError>(__TAURI_INVOKE("tunnels_list")),
 	/**
 	 *  Create (no `id`) or update a tunnel. A running tunnel keeps its old settings until
@@ -812,6 +812,15 @@ export type ErrorCode =
 "needs_person" | 
 /**  Anything not covered above. */
 "internal";
+
+/**  What a recording is saved as. */
+export type ExportAs = 
+/**  The recording itself, for other asciicast players. */
+{ kind: "cast" } | 
+/**  The replay's plain-text log. */
+{ kind: "text"; data: string } | 
+/**  An animated picture made by the player (base64). */
+{ kind: "gif"; data: string };
 
 /**  Export formats (H8). */
 export type ExportFormat = 

@@ -2,24 +2,37 @@
 import { toast } from "$lib/ui/toast.svelte";
 import "@xterm/xterm/css/xterm.css";
 import { Terminal } from "@xterm/xterm";
-import { Pause, Play, X } from "phosphor-svelte";
+import { DownloadSimple, MagnifyingGlass, Pause, Play, X } from "phosphor-svelte";
 import { prefs } from "$features/terminal/prefs.svelte";
 import { wrap } from "$features/vault/vault.svelte";
 import { appearance } from "$lib/design/appearance.svelte";
 import { terminalTheme } from "$lib/design/palettes";
 import { terminalColors } from "$lib/design/themes";
-import { commands } from "$lib/ipc";
+import { commands, type ExportAs } from "$lib/ipc";
 import { sink, springIn } from "$lib/motion";
+import IconButton from "$lib/ui/IconButton.svelte";
+import Menu from "$lib/ui/Menu.svelte";
 import { type Cast, type CastEvent, findText, outputUntil, parseCast, squeezeIdle } from "./cast";
+import { toGif } from "./gif";
 import { history } from "./history.svelte";
+import { type CommandMark, commandMarks } from "./marks";
+import Timeline from "./Timeline.svelte";
 
 let { name }: { name: string } = $props();
 
 const SPEEDS = [0.5, 1, 2, 4, 8];
 /** "Skip idle" caps pauses at this many seconds. */
 const MAX_IDLE = 1;
+/** Text stays readable in a theme other than the one it was recorded in. */
+const MIN_CONTRAST = 4.5;
+const FONT = { min: 7, max: 20 };
 
 let host: HTMLDivElement;
+let stage: HTMLDivElement;
+let marks = $state.raw<CommandMark[]>([]);
+let exportOpen = $state(false);
+/** How far making the picture is, while it is being made. */
+let making = $state<number | null>(null);
 let root: HTMLElement;
 let cast = $state.raw<Cast | null>(null);
 let error = $state<string | null>(null);
@@ -38,6 +51,11 @@ const events = $derived<CastEvent[]>(
   cast ? (skipIdle ? squeezeIdle(cast.events, MAX_IDLE) : cast.events) : [],
 );
 const duration = $derived(events.at(-1)?.[0] ?? 0);
+const ticks = $derived(
+  marks.map((m) => ({ at: events[m.event]?.[0] ?? 0, command: m.command, exit: m.exit })),
+);
+const theme = $derived(terminalTheme(terminalColors(appearance.spec)));
+const fontFamily = `"${prefs.current.fontFamily}", "Commit Mono", ui-monospace, monospace`;
 
 function clock(s: number): string {
   const t = Math.floor(s);
@@ -67,6 +85,27 @@ function writeUntil(t: number) {
     next++;
   }
   if (chunk) term.write(chunk);
+}
+
+/** The whole recorded screen fits, as large as it can be. */
+function fitFont() {
+  const screen = host?.querySelector<HTMLElement>(".xterm-screen");
+  if (!term || !screen?.clientWidth || !stage) return;
+  const room = Math.min(
+    (stage.clientWidth - 40) / screen.clientWidth,
+    (stage.clientHeight - 40) / screen.clientHeight,
+  );
+  const size = Math.floor((term.options.fontSize ?? 14) * room * 2) / 2;
+  const next = Math.min(FONT.max, Math.max(FONT.min, size));
+  if (next !== term.options.fontSize) term.options.fontSize = next;
+}
+
+/** To the next (1) or previous (-1) command. */
+function hop(dir: -1 | 1) {
+  // Just past a mark, "previous" means the one before it.
+  const to =
+    dir > 0 ? ticks.find((x) => x.at > pos + 0.01) : ticks.filter((x) => x.at < pos - 0.7).at(-1);
+  seek(to?.at ?? (dir > 0 ? duration : 0));
 }
 
 function seek(t: number) {
@@ -156,9 +195,44 @@ function plainText(): Promise<string> {
   });
 }
 
-async function exportAs(kind: "cast" | "text") {
-  const text = kind === "text" ? await plainText() : null;
-  const r = wrap(await commands.recordingExport(name, text));
+async function picture(): Promise<string | null> {
+  making = 0;
+  try {
+    const bytes = await toGif(events, {
+      size: size(),
+      theme,
+      fontFamily,
+      speed,
+      onprogress: (done) => {
+        if (making === null || !term) return false;
+        making = done;
+        return true;
+      },
+    });
+    if (!bytes) return null;
+    let binary = "";
+    for (let i = 0; i < bytes.length; i += 0x8000)
+      binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    return btoa(binary);
+  } finally {
+    making = null;
+  }
+}
+
+async function exportAs(kind: "cast" | "text" | "gif") {
+  exportOpen = false;
+  pause();
+  let content: ExportAs = { kind: "cast" };
+  if (kind === "text") content = { kind, data: await plainText() };
+  if (kind === "gif") {
+    const data = await picture().catch((e) => {
+      toast.error(e instanceof Error ? e.message : String(e));
+      return null;
+    });
+    if (!data) return;
+    content = { kind, data };
+  }
+  const r = wrap(await commands.recordingExport(name, content));
   if (!r.ok) toast.error(r.error.message);
   else if (r.data) toast.success(`Saved to ${r.data}`);
 }
@@ -169,17 +243,25 @@ function close() {
 }
 
 function onKey(e: KeyboardEvent) {
-  if ((e.target as HTMLElement).closest("input, select")) return;
+  if ((e.target as HTMLElement).closest("input:not([type=range]), select, [role=menu]")) return;
   // Escape is handled by the app (it closes the replay before any drawer).
   if (e.key === " ") {
+    if ((e.target as HTMLElement).closest("button")) return;
     e.preventDefault();
     toggle();
   } else if (e.key === "ArrowRight") seek(pos + 5);
   else if (e.key === "ArrowLeft") seek(pos - 5);
+  else if (e.key === "]") hop(1);
+  else if (e.key === "[") hop(-1);
+  else if (e.key === ">" || e.key === "<") {
+    const i = SPEEDS.indexOf(speed) + (e.key === ">" ? 1 : -1);
+    speed = SPEEDS[i] ?? speed;
+  }
 }
 
 $effect(() => {
   let disposed = false;
+  const fitting = new ResizeObserver(() => fitFont());
   (async () => {
     const r = wrap(await commands.recordingRead(name));
     if (disposed) return;
@@ -197,16 +279,22 @@ $effect(() => {
     term = new Terminal({
       cols: cast.header.width,
       rows: cast.header.height,
-      fontFamily: `"${p.fontFamily}", "Commit Mono", ui-monospace, monospace`,
+      fontFamily,
       fontSize: p.fontSize,
       lineHeight: p.lineHeight,
       scrollback: 10_000,
       disableStdin: true,
       cursorBlink: false,
       allowProposedApi: true,
-      theme: terminalTheme(terminalColors(appearance.spec)),
+      theme,
+      minimumContrastRatio: MIN_CONTRAST,
     });
     term.open(host);
+    fitFont();
+    fitting.observe(stage);
+    void commandMarks(cast).then((m) => {
+      if (!disposed) marks = m;
+    });
     // Take focus from the terminal underneath, so keys (Space, Esc) reach the player.
     root.focus();
     history.playerText = () => {
@@ -222,12 +310,18 @@ $effect(() => {
   })();
   return () => {
     disposed = true;
+    fitting.disconnect();
     cancelAnimationFrame(frame);
     term?.dispose();
     term = null;
     history.playerText = null;
     history.player = null;
   };
+});
+
+$effect(() => {
+  const colors = theme;
+  if (cast && term) term.options.theme = colors;
 });
 
 // Mirror the player for the dev E2E hooks.
@@ -246,42 +340,45 @@ $effect(() => {
   in:springIn={{ y: 18, scale: 0.96 }}
   out:sink={{ y: 10, scale: 0.97, duration: 160 }}
 >
-  <header class="flex items-center gap-2 border-b border-border px-4 py-2">
-    <h2 class="min-w-0 flex-1 truncate text-sm font-medium">
-      Replay · {cast?.header.title ?? name}
-    </h2>
-    <button type="button" class="btn-ghost" disabled={!cast} onclick={() => exportAs("cast")}>Export .cast</button>
-    <button type="button" class="btn-ghost" disabled={!cast} onclick={() => exportAs("text")}>Export text</button>
-    <button type="button" class="tool" aria-label="Close replay" onclick={close}><X size={15} /></button>
+  <header>
+    <h1>{cast?.header.title ?? name}</h1>
+    <form onsubmit={search}>
+      <MagnifyingGlass size={14} />
+      <input class="input" bind:value={query} placeholder="Find in recording" aria-label="Search recording" oninput={() => (notice = null)} />
+    </form>
+    <Menu label="Save a copy" open={exportOpen} onopenchange={(o) => (exportOpen = o)} width="250px" floating>
+      {#snippet trigger(props)}
+        <button type="button" class="btn-secondary" disabled={!cast || making !== null} {...props}><DownloadSimple size={14} /> Save as…</button>
+      {/snippet}
+      <button type="button" role="menuitem" class="menu-item" onclick={() => exportAs("gif")}>Animated picture (GIF)</button>
+      <button type="button" role="menuitem" class="menu-item" onclick={() => exportAs("text")}>Text</button>
+      <button type="button" role="menuitem" class="menu-item" onclick={() => exportAs("cast")}>Recording (asciicast)</button>
+    </Menu>
+    <IconButton label="Close replay" shortcut="Esc" tip="bottom-end" onclick={close}><X size={16} /></IconButton>
   </header>
-  {#if error}<p class="px-4 py-2 text-sm text-danger" role="alert">{error}</p>{/if}
-  <div class="screen"><div bind:this={host}></div></div>
-  <footer class="flex flex-wrap items-center gap-3 border-t border-border px-4 py-2">
-    <button type="button" class="tool" aria-label={playing ? "Pause" : "Play"} disabled={!cast} onclick={toggle}>
-      {#if playing}<Pause size={15} weight="fill" />{:else}<Play size={15} weight="fill" />{/if}
-    </button>
-    <span class="tabular w-24 text-xs text-muted" aria-label="Time">{clock(pos)} / {clock(duration)}</span>
-    <input
-      class="min-w-40 flex-1"
-      type="range"
-      min="0"
-      max={duration}
-      step="any"
-      value={pos}
-      oninput={scrub}
-      aria-label="Position"
-    />
-    <select class="input w-20" bind:value={speed} aria-label="Speed">
+  {#if error}<p class="note bad" role="alert">{error}</p>{/if}
+  {#if notice}<p class="note" role="status">{notice}</p>{/if}
+  <div class="stage" bind:this={stage}><div class="frame" class:ready={!!cast} bind:this={host}></div></div>
+  {#if making !== null}
+    <div class="making" role="status">
+      <span class="tabular">Making the picture… {Math.round(making * 100)}%</span>
+      <progress max="1" value={making}></progress>
+      <button type="button" class="btn-ghost" onclick={() => (making = null)}>Cancel</button>
+    </div>
+  {/if}
+  <footer>
+    <IconButton label={playing ? "Pause" : "Play"} shortcut="Space" size={36} tip="top" disabled={!cast} onclick={toggle}>
+      {#if playing}<Pause size={18} weight="fill" />{:else}<Play size={18} weight="fill" />{/if}
+    </IconButton>
+    <span class="tabular time" aria-label="Time">{clock(pos)} / {clock(duration)}</span>
+    <Timeline {pos} {duration} {ticks} onseek={seek} />
+    <select class="input speed" bind:value={speed} aria-label="Speed">
       {#each SPEEDS as s (s)}<option value={s}>{s}×</option>{/each}
     </select>
-    <label class="flex items-center gap-1 text-xs text-muted">
+    <label class="skip">
       <input type="checkbox" checked={skipIdle} onchange={(e) => setSkipIdle(e.currentTarget.checked)} />
-      Skip idle
+      Skip pauses
     </label>
-    <form class="flex items-center gap-1" onsubmit={search}>
-      <input class="input w-44" bind:value={query} placeholder="Find in recording" aria-label="Search recording" />
-    </form>
-    {#if notice}<span class="text-xs text-muted" role="status">{notice}</span>{/if}
   </footer>
 </section>
 
@@ -289,27 +386,97 @@ $effect(() => {
   .replay {
     position: absolute;
     inset: 0;
-    z-index: 16;
+    z-index: 26;
     display: flex;
     flex-direction: column;
-    background: var(--bg);
-  }
-  .screen {
-    min-height: 0;
-    flex: 1;
-    overflow: auto;
-    padding: 12px 16px;
-  }
-  .tool {
-    display: grid;
-    place-items: center;
-    width: 28px;
-    height: 28px;
+    font-size: 13px;
     color: var(--text-muted);
-    border-radius: 4px;
+    background: var(--bg);
+    outline: none;
   }
-  .tool:hover:not(:disabled) {
+  header,
+  footer {
+    display: flex;
+    flex-shrink: 0;
+    gap: 10px;
+    align-items: center;
+    padding: 10px 16px;
+    background: var(--surface-1);
+  }
+  header {
+    border-bottom: 1px solid var(--border);
+  }
+  footer {
+    flex-wrap: wrap;
+    border-top: 1px solid var(--border);
+  }
+  h1 {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    font-size: 15px;
+    font-weight: 600;
     color: var(--text);
-    background: var(--surface-3);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  form {
+    position: relative;
+    flex: 0 1 220px;
+  }
+  form :global(svg) {
+    position: absolute;
+    top: 50%;
+    left: 10px;
+    translate: 0 -50%;
+  }
+  form input {
+    width: 100%;
+    padding-left: 30px;
+  }
+  .stage {
+    display: grid;
+    flex: 1;
+    min-height: 0;
+    padding: 12px;
+    overflow: auto;
+    place-items: center;
+  }
+  .frame {
+    width: max-content;
+  }
+  .frame.ready {
+    padding: 8px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+  }
+  .note {
+    padding: 8px 16px;
+  }
+  .bad {
+    color: var(--danger);
+  }
+  .making {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    padding: 6px 16px;
+    border-top: 1px solid var(--border);
+  }
+  .making progress {
+    flex: 1;
+    accent-color: var(--accent);
+  }
+  .time {
+    min-width: 84px;
+  }
+  .speed {
+    width: 78px;
+  }
+  .skip {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    cursor: pointer;
   }
 </style>
