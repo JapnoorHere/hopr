@@ -78,3 +78,16 @@ describe("workspace snapshots", () => {
     expect(panes(out ?? pane(""))).toEqual(["a", "c"]);
   });
 });
+
+describe("what a workspace opens besides terminals", () => {
+  const with_ = (o: object) =>
+    parseWorkspace(JSON.stringify({ version: 1, tabs: [], active: 0, ...o }));
+  it("keeps tunnels and a folder", () => {
+    const folder = { hostId: "h", path: "/srv" };
+    expect(with_({ tunnels: ["a", 3], folder })).toMatchObject({ tunnels: ["a"], folder });
+  });
+  it("drops what is malformed", () => {
+    const ws = with_({ tunnels: "a", folder: { hostId: 1 } });
+    expect(ws).toEqual({ version: 1, tabs: [], active: 0 });
+  });
+});

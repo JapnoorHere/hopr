@@ -4,12 +4,14 @@
  */
 import { jumpTrail } from "$features/hosts/chain";
 import { library } from "$features/hosts/library.svelte";
+import { files } from "$features/sftp/files.svelte";
 import { sessions } from "$features/terminal/session.svelte";
 import type { TabTarget } from "$features/terminal/terminal-session.svelte";
+import { tunnels } from "$features/tunnels/tunnels.svelte";
 import { wrap } from "$features/vault/vault.svelte";
 import { commands, inTauri, type Workspace } from "$lib/ipc";
 import { dropText, keptText } from "./keeptext";
-import { parseWorkspace, type SavedWorkspace } from "./snapshot";
+import { type Extras, parseWorkspace, type SavedWorkspace } from "./snapshot";
 
 const AUTOSAVE_MS = 250;
 
@@ -73,6 +75,7 @@ class WorkspacesStore {
     const ws = parseWorkspace(w.layoutJson);
     if (!ws) return 0;
     this.#withdraw();
+    void this.#openExtras(ws);
     return sessions.restore(ws, resolveTarget);
   }
 
@@ -95,8 +98,28 @@ class WorkspacesStore {
     this.#withdraw();
   }
 
-  async save(name: string) {
-    const res = wrap(await commands.workspaceSave(name, JSON.stringify(sessions.snapshot())));
+  /** The tunnels that aren't running yet, and the folder. */
+  async #openExtras({ tunnels: ids = [], folder }: Extras) {
+    if (ids.length > 0) {
+      await tunnels.refresh();
+      for (const id of ids)
+        if (tunnels.list.some((t) => t.id === id) && !tunnels.running(id)) void tunnels.toggle(id);
+    }
+    if (folder && library.host(folder.hostId)) void files.open(folder.hostId, folder.path);
+  }
+
+  /** What could be saved along: the tunnels running now, and the folder open in Files. */
+  extras(): Extras {
+    const running = tunnels.list.filter((t) => tunnels.running(t.id)).map((t) => t.id);
+    return {
+      ...(running.length > 0 && { tunnels: running }),
+      ...(files.hostId && files.cwd && { folder: { hostId: files.hostId, path: files.cwd } }),
+    };
+  }
+
+  async save(name: string, extras: Extras = {}) {
+    const layout = { ...sessions.snapshot(), ...extras };
+    const res = wrap(await commands.workspaceSave(name, JSON.stringify(layout)));
     if (res.ok) await this.refresh();
     return res;
   }

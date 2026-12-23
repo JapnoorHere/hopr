@@ -17,7 +17,15 @@ export interface SavedTab {
   name?: string;
 }
 
-export interface SavedWorkspace {
+/** What a named workspace opens besides terminals. */
+export interface Extras {
+  /** Tunnels to start, by id. */
+  tunnels?: string[];
+  /** A folder on a server, for the Files page. */
+  folder?: { hostId: string; path: string };
+}
+
+export interface SavedWorkspace extends Extras {
   version: 1;
   tabs: SavedTab[];
   active: number;
@@ -94,6 +102,18 @@ function isLayout(l: unknown, n: number): l is Layout<number> {
   );
 }
 
+function extras(o: Partial<SavedWorkspace>): Extras {
+  const out: Extras = {};
+  if (Array.isArray(o.tunnels)) {
+    const ids = o.tunnels.filter((t) => typeof t === "string");
+    if (ids.length > 0) out.tunnels = ids;
+  }
+  const f = o.folder;
+  if (f && typeof f.hostId === "string" && typeof f.path === "string")
+    out.folder = { hostId: f.hostId, path: f.path };
+  return out;
+}
+
 /** Parse stored JSON, dropping anything malformed instead of failing. */
 export function parseWorkspace(json: string): SavedWorkspace | null {
   let data: unknown;
@@ -120,6 +140,7 @@ export function parseWorkspace(json: string): SavedWorkspace | null {
     version: 1,
     tabs,
     active: Math.min(Math.max(0, active), Math.max(0, tabs.length - 1)),
+    ...extras(o),
   };
 }
 

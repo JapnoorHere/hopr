@@ -1,8 +1,15 @@
 <script lang="ts">
 /** Saved layouts as small pictures: open one, or have it open when Hopr starts. */
 import { DotsThree, Trash } from "phosphor-svelte";
+import { library } from "$features/hosts/library.svelte";
 import { sessions } from "$features/terminal/session.svelte";
-import { paneCount, parseWorkspace } from "$features/workspace/snapshot";
+import { tunnels } from "$features/tunnels/tunnels.svelte";
+import {
+  type Extras,
+  paneCount,
+  parseWorkspace,
+  type SavedWorkspace,
+} from "$features/workspace/snapshot";
 import { workspaces } from "$features/workspace/workspaces.svelte";
 import type { Workspace } from "$lib/ipc";
 import { ago } from "$lib/time";
@@ -20,6 +27,14 @@ let name = $state("");
 let error = $state<string | null>(null);
 let menu = $state<string | null>(null);
 const open = $derived(sessions.sessionTabs.length);
+/** Things open now that can go along. */
+const along = $derived(workspaces.extras());
+let withTunnels = $state(true);
+let withFolder = $state(true);
+const chosen = $derived<Extras>({
+  ...(withTunnels && along.tunnels && { tunnels: along.tunnels }),
+  ...(withFolder && along.folder && { folder: along.folder }),
+});
 const all = $derived(
   workspaces.list
     .map((w) => ({ w, layout: parseWorkspace(w.layoutJson) }))
@@ -29,6 +44,7 @@ const all = $derived(
 
 $effect(() => {
   void workspaces.refresh();
+  void tunnels.refresh();
 });
 
 async function save(e: SubmitEvent) {
@@ -37,7 +53,7 @@ async function save(e: SubmitEvent) {
     error = "Give it a name, such as Deploy day";
     return;
   }
-  const r = await workspaces.save(name);
+  const r = await workspaces.save(name, chosen);
   if (!r.ok) {
     error = r.error.message;
     return;
@@ -46,9 +62,28 @@ async function save(e: SubmitEvent) {
   name = "";
 }
 
-function summary(w: Workspace, tabs: number, panes: number): string {
-  const what = `${tabs} tab${tabs === 1 ? "" : "s"}${panes > tabs ? `, ${panes} panes` : ""}`;
-  return `${what} · saved ${ago(w.updatedAt).toLowerCase()}`;
+/** Save what is open now under a name that exists. */
+async function replace(w: Workspace) {
+  const r = await workspaces.save(w.name, workspaces.extras());
+  if (r.ok) toast.success(`“${w.name}” now opens what is open here`);
+  else toast.error(r.error.message);
+}
+
+const plural = (n: number, what: string) => `${n} ${what}${n === 1 ? "" : "s"}`;
+const folderName = (f: NonNullable<Extras["folder"]>) =>
+  `${library.host(f.hostId)?.label ?? "a deleted host"}:${f.path}`;
+
+function summary(w: Workspace, ws: SavedWorkspace): string {
+  const tabs = ws.tabs.length;
+  const panes = paneCount(ws);
+  return [
+    tabs > 0 && plural(tabs, "tab") + (panes > tabs ? `, ${panes} panes` : ""),
+    ws.tunnels && plural(ws.tunnels.length, "tunnel"),
+    ws.folder && folderName(ws.folder),
+    `saved ${ago(w.updatedAt).toLowerCase()}`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 }
 </script>
 
@@ -59,6 +94,12 @@ function summary(w: Workspace, tabs: number, panes: number): string {
       <button type="submit" class="btn-secondary" disabled={!open}>Save {open ? `${open} tab${open === 1 ? "" : "s"}` : ""}</button>
     </form>
     <FieldError message={error} />
+    {#if along.tunnels || along.folder}
+      <div class="along">
+        {#if along.tunnels}<label class="check"><input type="checkbox" bind:checked={withTunnels} /> Start {plural(along.tunnels.length, "tunnel")}</label>{/if}
+        {#if along.folder}<label class="check"><input type="checkbox" bind:checked={withFolder} /> Open {folderName(along.folder)} in Files</label>{/if}
+      </div>
+    {/if}
   </Group>
 
   <Group title="Saved" plain>
@@ -71,7 +112,7 @@ function summary(w: Workspace, tabs: number, panes: number): string {
           </span>
           <span class="text">
             <span class="name">{w.autosave ? "Last time" : w.name}{#if w.startup}<em>Opens at start</em>{/if}</span>
-            <span>{layout ? summary(w, layout.tabs.length, paneCount(layout)) : "Can't be read"}</span>
+            <span>{layout ? summary(w, layout) : "Can't be read"}</span>
           </span>
           <button type="button" class="btn-secondary" onclick={() => workspaces.open(w)}>Open</button>
           {#if !w.autosave}
@@ -80,6 +121,7 @@ function summary(w: Workspace, tabs: number, panes: number): string {
                 <button type="button" class="more" aria-label="More for {w.name}" {...props}><DotsThree size={18} weight="bold" /></button>
               {/snippet}
               <ContextItem label={w.startup ? "Don't open at start" : "Open when Hopr starts"} onselect={() => workspaces.setStartup(w.startup ? null : w.id)} />
+              <ContextItem label="Replace with what is open now" disabled={!open} onselect={() => replace(w)} />
               <ContextItem label="Delete" icon={Trash} danger onselect={() => workspaces.remove(w.id)} />
             </Menu>
           {/if}
@@ -101,6 +143,14 @@ function summary(w: Workspace, tabs: number, panes: number): string {
   }
   form input {
     flex: 1;
+  }
+  .along {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+    margin-top: 8px;
+    font-size: 13px;
+    color: var(--text-muted);
   }
   ul {
     border: 1px solid var(--border);
