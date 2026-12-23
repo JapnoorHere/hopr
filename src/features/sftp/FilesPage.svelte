@@ -202,7 +202,8 @@ const summary = $derived(
       <EditsBar />
       <div class="panes" class:beside>
         {#if beside}
-          <section class="pane" aria-label="This computer">
+          <!-- The whole pane takes a drop, not only its list: the list gets shorter when the strip below appears. -->
+          <section class="pane" aria-label="This computer" data-drop={local.cwd ? `local:${local.cwd}` : undefined}>
             <div class="bar">
               <select class="input place" value="" aria-label="Places on this computer" onchange={(e) => { const to = e.currentTarget.value; e.currentTarget.value = ""; void local.go(to); }}>
                 <option value="" disabled>This computer</option>
@@ -225,7 +226,7 @@ const summary = $derived(
             <p class="foot tabular">{local.selected.length ? `${local.selected.length} of ` : ""}{local.shown.length.toLocaleString()} item{local.shown.length === 1 ? "" : "s"}{local.selected.length ? " selected" : ""}</p>
           </section>
         {/if}
-        <section class="pane" aria-label="Files on {files.host?.label ?? 'the server'}">
+        <section class="pane" aria-label="Files on {files.host?.label ?? 'the server'}" data-drop={files.cwd ? `remote:${files.cwd}` : undefined}>
           {#if files.selected.length > 0 && !files.naming}
             <div class="bar picked" role="toolbar" aria-label="Selected files">
               <IconButton label="Clear selection" size={28} tip="bottom-start" onclick={() => files.clearSelection()}><X size={14} /></IconButton>

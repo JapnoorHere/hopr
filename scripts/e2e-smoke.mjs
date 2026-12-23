@@ -1052,6 +1052,7 @@ check(
 );
 
 // Same file again: asked once; Skip queues nothing, Replace overwrites.
+await sleep(400); // the strip at the bottom is sliding in and moves the rows
 const countBefore = await countOf("drag.txt");
 await dragTo('[aria-label="Files on this computer"] [data-name="drag.txt"]', "Files");
 const clashAsked = await waitFor(`(__hopr.clash() ?? []).includes("drag.txt")`, 10000);
