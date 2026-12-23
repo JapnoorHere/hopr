@@ -19,6 +19,7 @@ import {
 } from "phosphor-svelte";
 import { type Component, tick } from "svelte";
 import { palette } from "$features/palette/palette-state.svelte";
+import { updates } from "$features/settings/updates.svelte";
 import { sessions } from "$features/terminal/session.svelte";
 import { tunnels } from "$features/tunnels/tunnels.svelte";
 import { vault } from "$features/vault/vault.svelte";
@@ -126,6 +127,7 @@ $effect(() => {
   active: boolean,
   onclick: () => void,
   count = 0,
+  news = "",
 )}
   <button
     type="button"
@@ -138,6 +140,7 @@ $effect(() => {
   >
     <Icon size={18} weight={active ? "fill" : "regular"} class="shrink-0" />
     <span class="name">{label}</span>
+    {#if news}<i class="news" title={news}></i>{/if}
     {#if count}<span class="count tabular" title="{count} running">{count}</span>{/if}
     <span class="tip" role="tooltip">
       {#if compact}{label}{/if}
@@ -183,7 +186,7 @@ $effect(() => {
   <div class="flex-1"></div>
   {@render item(t("rail.palette"), MagnifyingGlass, "Ctrl+Shift+P", palette.open, () => palette.show())}
   {#if vault.unlocked}{@render item(t("rail.lock"), LockSimple, "Ctrl+Shift+L", false, () => void vault.lock())}{/if}
-  {@render item(t("rail.settings"), GearSix, "Ctrl+,", shell.drawer === "settings", () => shell.toggle("settings"))}
+  {@render item(t("rail.settings"), GearSix, "Ctrl+,", shell.drawer === "settings", () => shell.toggle("settings"), 0, updates.available ? `Hopr ${updates.available.version} is out` : "")}
   {#if auto}
     {@render item(t("rail.keepShown"), PushPinSimple, undefined, false, () => layout.update({ railAutoHide: false }))}
   {:else if !narrow}
@@ -294,6 +297,17 @@ $effect(() => {
   }
   .compact .name {
     display: none;
+  }
+  .news {
+    width: 7px;
+    height: 7px;
+    background: var(--accent);
+    border-radius: 50%;
+  }
+  .compact .news {
+    position: absolute;
+    top: 7px;
+    right: 8px;
   }
   .count {
     min-width: 18px;

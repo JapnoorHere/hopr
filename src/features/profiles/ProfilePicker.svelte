@@ -109,7 +109,7 @@ $effect(() => {
 
     {#if confirming}
       <div class="mt-6 w-full max-w-[520px] text-left">
-        <SwitchAsk profile={confirming} onconfirm={() => confirming && pick(confirming)} oncancel={() => (confirming = null)} />
+        <SwitchAsk profile={confirming} onconfirm={() => confirming && pick(confirming)} ondone={() => (confirming = null)} />
       </div>
     {/if}
 

@@ -9,6 +9,7 @@ mod grouprun;
 mod hello;
 mod history;
 mod imports;
+mod instance;
 mod launch;
 mod library;
 mod platform;
@@ -52,6 +53,7 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             profiles::profiles_set_start,
             profiles::profile_delete,
             profiles::profile_switch,
+            profiles::profile_open_window,
             vault::vault_status,
             vault::vault_create,
             vault::vault_unlock,
@@ -127,6 +129,7 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             platform::desktop_prefs,
             platform::desktop_set_close_to_tray,
             platform::desktop_set_quick_hotkey,
+            platform::desktop_set_quick,
             platform::tray_set_recent,
             platform::quick_toggle,
             platform::main_show,
@@ -223,6 +226,7 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             platform::MainTabsClosedEvent,
             vault::VaultUnlockedEvent,
             platform::TrayConnectEvent,
+            platform::QuickSlideEvent,
             launch::LaunchEvent,
             sftp::Transfer,
             sftp::edit::EditEvent,
@@ -287,7 +291,11 @@ pub fn run() {
     let mut app_builder = tauri::Builder::default();
     // One Hopr at a time: launching it again (or the pinned quick terminal) hands over to the
     // running copy. Dev builds and HOPR_DATA_DIR runs (tests, portable) stay independent.
-    if cfg!(not(debug_assertions)) && std::env::var_os("HOPR_DATA_DIR").is_none() {
+    // So does a copy started for one profile.
+    if cfg!(not(debug_assertions))
+        && std::env::var_os("HOPR_DATA_DIR").is_none()
+        && instance::side().is_none()
+    {
         app_builder = app_builder.plugin(tauri_plugin_single_instance::init(|app, args, cwd| {
             launch::ask(app, &args, std::path::Path::new(&cwd));
             platform::on_second_instance(app, &args);
@@ -319,7 +327,9 @@ pub fn run() {
         .setup(move |app| {
             builder.mount_events(app);
             sftp::edit::clear_temp();
-            webview::clear_stale_caches(app.handle());
+            if instance::side().is_none() {
+                webview::clear_stale_caches(app.handle());
+            }
             // HOPR_DATA_DIR lets tests (and portable installs) keep data out of the user's profile.
             let custom = std::env::var_os("HOPR_DATA_DIR");
             let root = match &custom {
@@ -332,7 +342,11 @@ pub fn run() {
             // Window, hotkey and transfer settings belong to this computer, not a profile.
             let device = device::Device::open(root.clone());
             // Each profile is its own data folder; open the last used one.
-            let profiles = profiles::Profiles::open(root);
+            let profiles = profiles::Profiles::open(root, instance::side());
+            // Started twice for one profile: the copy that has it stays.
+            if instance::side().is_some() && !profiles.holds() {
+                std::process::exit(0);
+            }
             if quick_mode {
                 profiles.skip_ask();
             }
@@ -416,9 +430,13 @@ pub fn run() {
             app.manage(state);
             app.state::<sftp::Files>().apply(&transfer);
             app.state::<history::HistoryState>().set(history);
-            app.manage(platform::Platform::new(close_to_tray, hotkey));
-            platform::init_tray(app.handle())?;
-            platform::init_hotkey(app.handle());
+            // The tray icon and the hotkey belong to the first copy; closing a second one ends it.
+            let first = instance::side().is_none();
+            app.manage(platform::Platform::new(close_to_tray && first, hotkey));
+            if first {
+                platform::init_tray(app.handle())?;
+                platform::init_hotkey(app.handle());
+            }
             let args: Vec<String> = std::env::args().collect();
             launch::ask(
                 app.handle(),

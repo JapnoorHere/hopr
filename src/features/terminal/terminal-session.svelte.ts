@@ -6,6 +6,7 @@
 import { Channel } from "@tauri-apps/api/core";
 import { historyPrefs } from "$features/history/prefs.svelte";
 import {
+  type CommandRecord,
   type ConnectTarget,
   commands,
   type Environment,
@@ -16,6 +17,7 @@ import {
   type SessionState,
 } from "$lib/ipc";
 import { type Transcoder, transcoder } from "./encoding";
+import type { Fix } from "./fixes";
 import { hostOptions } from "./hostoptions";
 import { prefs } from "./prefs.svelte";
 import { shellOptions } from "./shelloptions.svelte";
@@ -347,14 +349,18 @@ export class TerminalSession {
   commandFinished(done: CommandDone, exact: boolean) {
     this.lastCommand = done;
     if (!this.id || !inTauri) return;
-    void commands.historyAdd({
-      sessionId: this.id,
-      command: done.command,
-      cwd: done.cwd,
-      exitCode: done.exit,
-      exact,
-      durationMs: exact ? Math.min(done.durationMs, 0xffffffff) : null,
-    });
+    void commands
+      .historyAdd({
+        sessionId: this.id,
+        command: done.command,
+        cwd: done.cwd,
+        exitCode: done.exit,
+        exact,
+        durationMs: exact ? Math.min(done.durationMs, 0xffffffff) : null,
+      })
+      .then((r) => {
+        if (r.status === "ok" && r.data) onSaved(r.data);
+      });
     const after = historyPrefs.current.notifyAfterSecs;
     const background = document.hidden || !document.hasFocus() || !inFront(this);
     if (exact && after > 0 && done.durationMs >= after * 1000 && background) {
@@ -385,6 +391,16 @@ export class TerminalSession {
 
   /** While scrolled back into a command's output, that command (pinned at the top). */
   sticky = $state<{ command: string; exit: number | null; line: number } | null>(null);
+  /** The command that may help after the last one failed. */
+  fix = $state<Fix | null>(null);
+
+  /** Put the fix on the line; running it is left to the person. */
+  useFix() {
+    const fix = this.fix;
+    this.fix = null;
+    if (fix) this.write(new TextEncoder().encode(fix.command));
+  }
+
   /** Reads the last finished command's output, when the shell reports commands. */
   lastOutput = $state.raw<(() => string) | null>(null);
   /** The open block menu, if any. */
@@ -618,6 +634,12 @@ export class TerminalSession {
     if (this.id) void commands.sessionAck(this.id, bytes);
     else this.#unackedBeforeId += bytes;
   }
+}
+
+/** A command went into the history. Set by the store, for the same reason as `inFront`. */
+let onSaved: (r: CommandRecord) => void = () => {};
+export function setOnSaved(run: (r: CommandRecord) => void) {
+  onSaved = run;
 }
 
 /** Whether a session is the one in front. The store sets this, so neither module imports the other. */

@@ -26,6 +26,7 @@ import Menu from "$lib/ui/Menu.svelte";
 import Toaster from "$lib/ui/Toaster.svelte";
 import { isTornOffWindow } from "$lib/window";
 import FullscreenHeader from "./FullscreenHeader.svelte";
+import { keepQuickTabs, restoreQuickTabs, slides } from "./quickdrop.svelte";
 import { shell } from "./shell.state.svelte";
 import WindowControls from "./WindowControls.svelte";
 
@@ -104,9 +105,15 @@ $effect(() => {
     if (inTauri) void getCurrentWindow().close();
     return;
   }
+  if (restoreQuickTabs()) return;
   void openLocalShell(quickShell()).then((ok) => {
     if (!ok) error = "No local shell found";
   });
+});
+
+// Its tabs come back the next time it opens.
+$effect(() => {
+  if (started) keepQuickTabs();
 });
 
 // A shell that exits closes its pane (and its tab with its last pane).
@@ -172,7 +179,7 @@ const terminalFullscreen = $derived(
   </div>
 {/snippet}
 
-<div class="flex h-full flex-col bg-bg text-fg">
+<div class="flex h-full flex-col bg-bg text-fg" {@attach isTornOffWindow ? undefined : slides}>
   <FullscreenHeader tucked={terminalFullscreen}>
     <header
       class="flex h-10 shrink-0 items-stretch border-b border-border bg-surface-1 text-xs text-faint"

@@ -1,6 +1,6 @@
 <script lang="ts">
 /** One profile, drawn in its own theme: who, how much is in it, when it was last open. */
-import { DotsThree, PencilSimple, PushPin, Trash } from "phosphor-svelte";
+import { AppWindow, DotsThree, PencilSimple, PushPin, Trash } from "phosphor-svelte";
 import { lookSpec, themeStyle } from "$lib/design/themes";
 import type { Profile } from "$lib/ipc";
 import { ago } from "$lib/time";
@@ -66,6 +66,7 @@ const facts = $derived(
       {#snippet trigger(props)}
         <button type="button" aria-label="Options for {profileName(p)}" {...props}><DotsThree size={16} weight="bold" /></button>
       {/snippet}
+      {#if !open}<ContextItem label="Open in a new window" icon={AppWindow} onselect={() => void profiles.openWindow(p.id)} />{/if}
       <ContextItem label="Edit…" icon={PencilSimple} onselect={onedit} />
       <ContextItem label={always ? "Don't always open this one" : "Always open this one"} icon={PushPin} onselect={() => profiles.setStart(always, always ? null : p.id)} />
       {#if !open}<ContextItem label="Delete…" icon={Trash} danger onselect={ondelete} />{/if}

@@ -66,8 +66,98 @@ impl Platform {
     }
 }
 
+/// Least and most of the screen the quick terminal covers, in percent.
+const QUICK_HEIGHT: std::ops::RangeInclusive<u32> = 20..=100;
+/// Time for its content to slide out before the window goes.
+const SLIDE_OUT: std::time::Duration = std::time::Duration::from_millis(110);
+
+/// The quick terminal comes or goes: its content slides (the window itself doesn't move).
+#[derive(Serialize, Deserialize, Clone, Type, Event)]
+pub struct QuickSlideEvent {
+    pub show: bool,
+}
+
+/// The first quick terminal of a desktop, not a tab torn off it.
+fn is_quick_home(label: &str) -> bool {
+    winmgr::is_quick(label) && !label.starts_with("quick-tab-")
+}
+
+fn drops_down(app: &AppHandle) -> bool {
+    app.state::<Device>().get().quick_drop.unwrap_or(true)
+}
+
+/// A maximized or full-screen window keeps its place.
+fn free_size(w: &WebviewWindow) -> bool {
+    !w.is_maximized().unwrap_or(false) && !w.is_fullscreen().unwrap_or(false)
+}
+
+/// Show the quick terminal: from the top edge of the screen the pointer is on, as wide as it.
 fn show_quick(w: &WebviewWindow) {
+    let app = w.app_handle();
+    let visible = w.is_visible().unwrap_or(false) && !w.is_minimized().unwrap_or(false);
+    if !visible && drops_down(app) && free_size(w) {
+        let at = app.cursor_position().unwrap_or_default();
+        if let Some(((x, y, width, height), _)) = winmgr::work_area_at(app, at.x, at.y) {
+            let percent = app.state::<Device>().get().quick_height.unwrap_or(50);
+            // Windows keeps an invisible border for resizing at each side: it goes off screen.
+            let border = match (w.outer_size(), w.inner_size()) {
+                (Ok(outer), Ok(inner)) => f64::from(outer.width.saturating_sub(inner.width)) / 2.0,
+                _ => 0.0,
+            };
+            let place = (x - border, y, width, height * f64::from(percent) / 100.0);
+            winmgr::put(w, place);
+            // On a screen with another scale the first call only moves it there.
+            winmgr::put(w, place);
+        }
+    }
+    if !visible {
+        let _ = QuickSlideEvent { show: true }.emit_to(app, w.label());
+    }
     winmgr::bring_up(w);
+}
+
+/// Hide the quick terminal, remembering how far down its edge was dragged.
+fn hide_quick(w: &WebviewWindow) {
+    let app = w.app_handle().clone();
+    if drops_down(&app)
+        && free_size(w)
+        && let (Ok(at), Ok(size)) = (w.outer_position(), w.inner_size())
+        && let Some((area, _)) =
+            winmgr::work_area_at(&app, f64::from(at.x) + 20.0, f64::from(at.y) + 1.0)
+    {
+        let share = (f64::from(size.height) / area.3 * 100.0).round();
+        let percent = (share as u32).clamp(*QUICK_HEIGHT.start(), *QUICK_HEIGHT.end());
+        let device = app.state::<Device>();
+        if device.get().quick_height.unwrap_or(50) != percent
+            && let Err(e) = device.update(|d| d.quick_height = Some(percent))
+        {
+            eprintln!("hopr: quick terminal height not saved: {}", e.message);
+        }
+    }
+    let _ = QuickSlideEvent { show: false }.emit_to(&app, w.label());
+    let w = w.clone();
+    tauri::async_runtime::spawn(async move {
+        tokio::time::sleep(SLIDE_OUT).await;
+        let _ = w.hide();
+    });
+}
+
+/// Another window was clicked: hide the quick terminal if that is wanted. A window of ours
+/// (a file picker, Hopr itself) doesn't count.
+fn quick_lost_focus(app: &AppHandle, label: &str) {
+    if !is_quick_home(label) || app.state::<Device>().get().quick_auto_hide != Some(true) {
+        return;
+    }
+    let (app, label) = (app.clone(), label.to_owned());
+    tauri::async_runtime::spawn(async move {
+        tokio::time::sleep(SLIDE_OUT).await;
+        if let Some(w) = app.get_webview_window(&label)
+            && w.is_visible().unwrap_or(false)
+            && !winmgr::hopr_in_front()
+        {
+            hide_quick(&w);
+        }
+    });
 }
 
 /// A host listed under "Recent hosts" in the tray.
@@ -96,6 +186,10 @@ pub struct DesktopPrefs {
     pub close_to_tray: bool,
     /// Global quick-terminal hotkey ("" = off).
     pub quick_hotkey: String,
+    /// The quick terminal drops down from the top of the screen.
+    pub quick_drop: bool,
+    /// It hides when another app is clicked.
+    pub quick_auto_hide: bool,
 }
 
 fn internal(e: impl std::fmt::Display) -> AppError {
@@ -139,16 +233,14 @@ pub fn on_shortcut(app: &AppHandle, state: ShortcutState) {
 }
 
 /// Bring the quick terminal to the front (opening it on first use), or hide it when it is
-/// already in front. It is an ordinary window: it stays open when another window is clicked.
+/// already in front.
 pub fn toggle_quick(app: &AppHandle) {
-    if let Some(w) = winmgr::window_here(app, |label| {
-        winmgr::is_quick(label) && !label.starts_with("quick-tab-")
-    }) {
+    if let Some(w) = winmgr::window_here(app, is_quick_home) {
         let in_front = w.is_visible().unwrap_or(false)
             && !w.is_minimized().unwrap_or(false)
             && w.is_focused().unwrap_or(false);
         if in_front {
-            let _ = w.hide();
+            hide_quick(&w);
             return;
         }
     }
@@ -158,9 +250,7 @@ pub fn toggle_quick(app: &AppHandle) {
 /// Bring the quick terminal to the front, opening it if it isn't open. With quick
 /// terminals open only on other virtual desktops, a new one opens on this desktop.
 pub fn open_quick(app: &AppHandle) {
-    if let Some(w) = winmgr::window_here(app, |label| {
-        winmgr::is_quick(label) && !label.starts_with("quick-tab-")
-    }) {
+    if let Some(w) = winmgr::window_here(app, is_quick_home) {
         show_quick(&w);
         return;
     }
@@ -501,6 +591,10 @@ pub fn on_window_event(window: &Window, event: &WindowEvent) {
         winmgr::moved(window.app_handle(), window.label());
         return;
     }
+    if matches!(event, WindowEvent::Focused(false)) {
+        quick_lost_focus(window.app_handle(), window.label());
+        return;
+    }
     if !matches!(event, WindowEvent::Destroyed) {
         return;
     }
@@ -532,14 +626,19 @@ pub fn on_window_event(window: &Window, event: &WindowEvent) {
 /// Desktop preferences.
 #[tauri::command]
 #[specta::specta]
-pub fn desktop_prefs(platform: State<'_, Platform>) -> DesktopPrefs {
+pub fn desktop_prefs(device: State<'_, Device>, platform: State<'_, Platform>) -> DesktopPrefs {
+    let saved = device.get();
     DesktopPrefs {
-        close_to_tray: platform.close_to_tray.load(Ordering::Relaxed),
+        close_to_tray: saved
+            .close_to_tray
+            .unwrap_or_else(|| platform.close_to_tray.load(Ordering::Relaxed)),
         quick_hotkey: platform
             .hotkey
             .lock()
             .map(|h| h.clone())
             .unwrap_or_default(),
+        quick_drop: saved.quick_drop.unwrap_or(true),
+        quick_auto_hide: saved.quick_auto_hide.unwrap_or(false),
     }
 }
 
@@ -552,7 +651,11 @@ pub async fn desktop_set_close_to_tray(
     enabled: bool,
 ) -> Result<(), AppError> {
     device.update(|d| d.close_to_tray = Some(enabled))?;
-    platform.close_to_tray.store(enabled, Ordering::Relaxed);
+    // A second copy has no tray icon to come back from.
+    platform.close_to_tray.store(
+        enabled && crate::instance::side().is_none(),
+        Ordering::Relaxed,
+    );
     Ok(())
 }
 
@@ -566,6 +669,11 @@ pub async fn desktop_set_quick_hotkey(
     platform: State<'_, Platform>,
     chord: String,
 ) -> Result<(), AppError> {
+    if crate::instance::side().is_some() {
+        return Err(AppError::invalid(
+            "Change this in the Hopr window you opened first: it owns the hotkey",
+        ));
+    }
     let chord = chord.trim().to_owned();
     let old = platform
         .hotkey
@@ -583,6 +691,33 @@ pub async fn desktop_set_quick_hotkey(
     device.update(|d| d.hotkey = Some(chord.clone()))?;
     if let Ok(mut h) = platform.hotkey.lock() {
         *h = chord;
+    }
+    Ok(())
+}
+
+/// How the quick terminal comes and goes: from the top of the screen or as its own window, and
+/// whether clicking elsewhere hides it.
+#[tauri::command]
+#[specta::specta]
+pub async fn desktop_set_quick(
+    app: AppHandle,
+    device: State<'_, Device>,
+    drop: bool,
+    auto_hide: bool,
+) -> Result<(), AppError> {
+    let was = device.get().quick_drop.unwrap_or(true);
+    device.update(|d| {
+        d.quick_drop = Some(drop);
+        d.quick_auto_hide = Some(auto_hide);
+    })?;
+    // From here on an ordinary window: give an open one an ordinary size.
+    if was && !drop {
+        for (label, w) in app.webview_windows() {
+            if is_quick_home(&label) && free_size(&w) {
+                let _ = w.set_size(tauri::LogicalSize::new(900.0, 520.0));
+                let _ = w.center();
+            }
+        }
     }
     Ok(())
 }

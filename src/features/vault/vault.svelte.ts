@@ -1,3 +1,4 @@
+import { memory } from "$features/history/memory.svelte";
 /**
  * Vault lifecycle on the UI side: onboarding → unlock → app, plus lock (manual, idle).
  * Activity pings keep the backend's auto-lock timer fresh while the user works.
@@ -73,6 +74,7 @@ class VaultStore {
     }
     await events.vaultLockedEvent.listen((e) => {
       this.#setUnlocked(false);
+      memory.forget();
       this.lockReason = e.payload.reason;
     });
     await events.vaultUnlockedEvent.listen(() => void this.refresh());

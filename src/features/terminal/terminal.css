@@ -132,3 +132,30 @@
 .hopr-exit[data-exit=""] {
   border-left-color: var(--text-faint);
 }
+
+/* A suggestion after the cursor (ghosttext.ts): there, but clearly not typed. */
+.ghost-text {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  height: var(--ch);
+  line-height: var(--ch);
+  white-space: pre;
+  opacity: 0.5;
+  pointer-events: none;
+}
+.ghost-text span {
+  display: block;
+  flex: none;
+  width: var(--cw);
+}
+.ghost-text kbd {
+  margin-left: calc(var(--cw) * 1.5);
+  padding: 0 6px;
+  font: 11px / 16px var(--font-sans, sans-serif);
+  border: 1px solid currentcolor;
+  border-radius: 4px;
+}

@@ -96,7 +96,10 @@ async function copyText(text: string, what: string) {
   session.blockMenu = null;
 }
 function rerun(command: string) {
-  session.write(new TextEncoder().encode(`${command}\r`));
+  // On production it is typed, and yours to run.
+  const prod = session.environment === "prod";
+  session.write(new TextEncoder().encode(prod ? command : `${command}\r`));
+  if (prod) toast.info("This is production: press Enter to run it");
   session.blockMenu = null;
 }
 function saveSnippet(command: string) {

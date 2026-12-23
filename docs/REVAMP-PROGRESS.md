@@ -54,9 +54,9 @@ What is built from [REVAMP-PLAN.md](REVAMP-PLAN.md) and [RELEASE-ISSUES.md](RELE
 - [x] First run in three steps, or "Just give me a terminal" with no vault until something is saved
 - [x] Unlock with Windows Hello, sessions still running, a local terminal while locked (the Hello prompt itself needs a person to try)
 - [x] Audit log in sentences under Security
-- [ ] Profiles: open in a new window
-- [ ] Quick terminal: slides, height, hides on focus loss, remembers tabs
-- [ ] Full screen edge delay and first-time hint, update dot and quiet toast
+- [x] Profiles open in a window of their own (a second copy of Hopr with a lock per profile)
+- [x] Quick terminal: drops down on the screen the pointer is on, keeps its height and tabs, can hide when another app is clicked
+- [x] Full screen edge delay and first-time hint, update dot and quiet toast
 
 ## Phase 8: stand out
 - [ ] Not started

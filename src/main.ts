@@ -6,11 +6,12 @@ import "./app.css";
 import { mount } from "svelte";
 import { appearance } from "$lib/design/appearance.svelte";
 import App from "./App.svelte";
+import { memory } from "./features/history/memory.svelte";
 import { profiles } from "./features/profiles/profiles.svelte";
 import { layout } from "./features/shell/layout.svelte";
 import QuickTerminal from "./features/shell/QuickTerminal.svelte";
 import { prefs } from "./features/terminal/prefs.svelte";
-import { initSessionEvents } from "./features/terminal/terminal-session.svelte";
+import { initSessionEvents, setOnSaved } from "./features/terminal/terminal-session.svelte";
 import { vault } from "./features/vault/vault.svelte";
 import { fullscreen } from "./lib/fullscreen.svelte";
 import { i18n } from "./lib/i18n/i18n.svelte";
@@ -36,6 +37,7 @@ await profiles.load().catch(() => undefined);
 // The quick terminal and the start-up profile picker show Hopr's own look.
 appearance.init(isQuickWindow || profiles.picking);
 void initSessionEvents();
+setOnSaved((r) => memory.add(r));
 // Another Hopr window (quick terminal, main, torn-off tabs) changed a setting: follow it here.
 window.addEventListener("storage", (e) => {
   if (e.key !== null && !e.key.startsWith("hopr.")) return;

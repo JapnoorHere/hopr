@@ -50,7 +50,7 @@ function setStart(v: string) {
   {/snippet}
   {#if asking}
     <div class="ask">
-      <SwitchAsk profile={asking} onconfirm={() => asking && open(asking, true)} oncancel={() => (asking = null)} />
+      <SwitchAsk profile={asking} onconfirm={() => asking && open(asking, true)} ondone={() => (asking = null)} />
     </div>
   {/if}
   <div class="tiles">

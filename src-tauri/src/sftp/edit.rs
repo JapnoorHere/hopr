@@ -51,6 +51,10 @@ fn temp_root() -> PathBuf {
         None if cfg!(debug_assertions) => "hopr-edit-dev".to_owned(),
         None => "hopr-edit".to_owned(),
     };
+    let own = match crate::instance::side() {
+        Some(profile) => format!("{own}-{profile}"),
+        None => own,
+    };
     std::env::temp_dir().join(own)
 }
 

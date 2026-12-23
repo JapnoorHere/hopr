@@ -20,6 +20,12 @@ export interface TerminalPrefs {
   copyOnSelect: boolean;
   /** `;;` on an empty line opens the snippet picker. */
   snippetKeys: boolean;
+  /** The rest of a command as dim text while you type it. */
+  suggest: boolean;
+  /** After a known error, offer the command that helps. */
+  quickFixes: boolean;
+  /** Ask before a command that is hard to take back runs on a production host. */
+  guardProduction: boolean;
   /** Ctrl+R searches Hopr's history instead of the shell's. */
   historySearch: boolean;
   /** Ctrl+C copies a selection (else interrupts) and Ctrl+V pastes, like Windows Terminal. */
@@ -63,6 +69,9 @@ export const DEFAULT_PREFS: TerminalPrefs = {
   scrollback: 10_000,
   copyOnSelect: false,
   snippetKeys: true,
+  suggest: true,
+  quickFixes: true,
+  guardProduction: true,
   historySearch: false,
   smartCopyPaste: true,
   rightClick: "menu",
@@ -105,6 +114,9 @@ export function parsePrefs(raw: unknown): TerminalPrefs {
     scrollback: Math.round(clamp(r.scrollback, SCROLLBACK.min, SCROLLBACK.max, d.scrollback)),
     copyOnSelect: bool(r.copyOnSelect, d.copyOnSelect),
     snippetKeys: bool(r.snippetKeys, d.snippetKeys),
+    suggest: bool(r.suggest, d.suggest),
+    quickFixes: bool(r.quickFixes, d.quickFixes),
+    guardProduction: bool(r.guardProduction, d.guardProduction),
     historySearch: bool(r.historySearch, d.historySearch),
     smartCopyPaste: bool(r.smartCopyPaste, d.smartCopyPaste),
     rightClick: oneOf(r.rightClick, ["menu", "paste"] as const, d.rightClick),

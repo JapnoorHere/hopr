@@ -781,11 +781,11 @@ pub fn show_when_painted(w: WebviewWindow) {
 const SIZE: (f64, f64) = (1000.0, 680.0);
 
 /// A rectangle: x, y, width, height (logical pixels).
-type Rect = (f64, f64, f64, f64);
+pub(crate) type Rect = (f64, f64, f64, f64);
 
 /// The usable area (screen minus taskbar) of the monitor showing a screen point, or the
 /// nearest monitor's when the point is on none (e.g. past the taskbar edge).
-fn work_area_at(app: &AppHandle, x: f64, y: f64) -> Option<(Rect, f64)> {
+pub(crate) fn work_area_at(app: &AppHandle, x: f64, y: f64) -> Option<(Rect, f64)> {
     let areas: Vec<(Rect, f64)> = app
         .available_monitors()
         .ok()?
@@ -856,8 +856,24 @@ pub async fn build_window(
     Ok(window)
 }
 
+/// Whether the window in front belongs to Hopr (a file picker of ours counts).
+#[cfg(windows)]
+#[allow(unsafe_code)] // Which program is in front has no safe API.
+pub fn hopr_in_front() -> bool {
+    use windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowThreadProcessId};
+    let mut pid = 0;
+    // SAFETY: a null or stale handle leaves `pid` at 0.
+    unsafe { GetWindowThreadProcessId(GetForegroundWindow(), Some(&raw mut pid)) };
+    pid == std::process::id()
+}
+
+#[cfg(not(windows))]
+pub fn hopr_in_front() -> bool {
+    false
+}
+
 /// Move and size a window (physical pixels).
-fn put(window: &WebviewWindow, rect: Rect) {
+pub(crate) fn put(window: &WebviewWindow, rect: Rect) {
     let (x, y, width, height) = round(rect);
     let _ = window.set_position(tauri::PhysicalPosition::new(x, y));
     let _ = window.set_size(tauri::PhysicalSize::new(

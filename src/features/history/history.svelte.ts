@@ -14,6 +14,7 @@ import {
   type Recording,
 } from "$lib/ipc";
 import { toast } from "$lib/ui/toast.svelte";
+import { memory } from "./memory.svelte";
 
 export type HistoryTab = "commands" | "connections" | "recordings";
 
@@ -125,8 +126,9 @@ class HistoryStore {
 
   async remove(rec: CommandRecord) {
     const r = wrap(await commands.historyDelete(rec.id));
-    if (r.ok) this.commands = this.commands.filter((c) => c.id !== rec.id);
-    else this.#fail(r.error.message);
+    if (!r.ok) return this.#fail(r.error.message);
+    this.commands = this.commands.filter((c) => c.id !== rec.id);
+    memory.forget();
   }
 
   async clear() {
@@ -137,6 +139,7 @@ class HistoryStore {
     }
     this.commands = [];
     this.connections = [];
+    memory.forget();
     this.#done(`Cleared ${r.data} command${r.data === 1 ? "" : "s"}`);
   }
 

@@ -421,7 +421,7 @@ function onkeydown(e: KeyboardEvent) {
 
 <div class="app-root flex h-full flex-col bg-bg text-fg">
   <FullscreenHeader tucked={terminalFullscreen} {protectedView} broadcasting={broadcast.active}>
-    <TitleBar showFocusedLabel={terminalFullscreen} acceptDrop={!protectedView} plain={onboarding} />
+    <TitleBar showFocusedLabel={terminalFullscreen} acceptDrop={!protectedView} plain={onboarding || profiles.picking} />
   </FullscreenHeader>
   <div class="relative flex min-h-0 flex-1">
     {#if profiles.picking}<ProfilePicker dismissible={profiles.fromMenu} />{/if}
@@ -475,10 +475,10 @@ function onkeydown(e: KeyboardEvent) {
       {/if}
     {/if}
   </div>
-  {#if !fullscreen.on && vault.open && !onboarding}<StatusBar />{/if}
+  {#if !fullscreen.on && vault.open && !onboarding && !profiles.picking}<StatusBar />{/if}
   {#if snippets.pending && vault.unlocked}{#key snippets.pending.snippet}<RunSnippet run={snippets.pending} />{/key}{/if}
   {#if palette.open && vault.open}<Palette />{/if}
-  {#if isMainWindow && updates.available && !updates.dismissed}<UpdateToast />{/if}
+  {#if isMainWindow && updates.available && !updates.dismissed && (updates.phase !== "idle" || !sessions.activeTab)}<UpdateToast />{/if}
   {#if vault.unlocked && !onboarding}<TransferPill />{/if}
   {#if files.clash && vault.unlocked}{#key files.clash}<ClashDialog question={files.clash} onanswer={(a) => files.answerClash(a)} />{/key}{/if}
   <Toaster />

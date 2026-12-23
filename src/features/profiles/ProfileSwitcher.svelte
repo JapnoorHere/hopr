@@ -3,16 +3,16 @@
  * The profile chip in the title bar (hidden while a terminal is in front): the open profile,
  * and a menu to switch, add one, open the picker or manage them in Settings.
  */
-import { CaretDown, Check, GearSix, Plus, SquaresFour } from "phosphor-svelte";
+import { AppWindow, CaretDown, Check, GearSix, Plus, SquaresFour } from "phosphor-svelte";
 import { shell } from "$features/shell/shell.state.svelte";
 import { sessions } from "$features/terminal/session.svelte";
 import type { Profile } from "$lib/ipc";
-import ConfirmBar from "$lib/ui/ConfirmBar.svelte";
 import Menu from "$lib/ui/Menu.svelte";
 import { toast } from "$lib/ui/toast.svelte";
 import ProfileAvatar from "./ProfileAvatar.svelte";
 import ProfileDialog from "./ProfileDialog.svelte";
 import { profileName, profiles } from "./profiles.svelte";
+import SwitchAsk from "./SwitchAsk.svelte";
 
 let open = $state(false);
 let creating = $state(false);
@@ -33,6 +33,10 @@ async function pick(p: Profile) {
   if (!r.ok) toast.error(r.error.message);
 }
 
+async function apart(p: Profile) {
+  if (await profiles.openWindow(p.id)) close();
+}
+
 function close() {
   open = false;
   confirming = null;
@@ -44,7 +48,7 @@ function close() {
     <Menu
       label="Profiles"
       align="start"
-      width="260px"
+      width="280px"
       closeOnSelect={false}
       {open}
       onopenchange={(o) => (o ? (open = true) : close())}
@@ -58,22 +62,21 @@ function close() {
       {/snippet}
       <p class="menu-head">Profiles</p>
       {#each profiles.list as p (p.id)}
-        <button type="button" role="menuitem" class="menu-item" onclick={() => pick(p)}>
-          <ProfileAvatar profile={p} size={22} />
-          <span class="min-w-0 flex-1 truncate">{profileName(p)}</span>
-          {#if p.id === profiles.current}<Check size={13} weight="bold" class="text-accent" />{/if}
-          {#if profiles.switching === p.id}<span class="text-xs text-faint">Opening…</span>{/if}
-        </button>
+        <div class="one">
+          <button type="button" role="menuitem" class="menu-item min-w-0 flex-1" onclick={() => pick(p)}>
+            <ProfileAvatar profile={p} size={22} />
+            <span class="min-w-0 flex-1 truncate">{profileName(p)}</span>
+            {#if p.id === profiles.current}<Check size={13} weight="bold" class="text-accent" />{/if}
+            {#if profiles.switching === p.id}<span class="text-xs text-faint">Opening…</span>{/if}
+          </button>
+          {#if p.id !== profiles.current}
+            <button type="button" role="menuitem" class="apart" aria-label="Open {profileName(p)} in a new window" title="Open in a new window" onclick={() => apart(p)}><AppWindow size={15} /></button>
+          {/if}
+        </div>
       {/each}
       {#if confirming}
         <div class="m-1">
-          <ConfirmBar
-            confirmLabel="Switch to {profileName(confirming)}"
-            onconfirm={() => confirming && pick(confirming)}
-            oncancel={() => (confirming = null)}
-          >
-            Switching closes {sessions.sessionTabs.length} open tab{sessions.sessionTabs.length === 1 ? "" : "s"}.
-          </ConfirmBar>
+          <SwitchAsk profile={confirming} onconfirm={() => confirming && pick(confirming)} ondone={close} />
         </div>
       {/if}
       <hr class="menu-sep" />
@@ -141,6 +144,23 @@ function close() {
     color: var(--text);
     background: var(--surface-3);
     border-color: var(--border);
+  }
+  .one {
+    display: flex;
+    gap: 2px;
+  }
+  .apart {
+    display: grid;
+    flex: none;
+    width: 32px;
+    color: var(--text-faint);
+    border-radius: var(--radius-sm);
+    place-items: center;
+  }
+  .apart:hover,
+  .apart:focus-visible {
+    color: var(--text);
+    background: var(--surface-3);
   }
   .ico {
     display: grid;

@@ -7,6 +7,7 @@ import { wrap } from "$features/vault/vault.svelte";
 import type { ThemeSpec } from "$lib/design/themes";
 import { commands, inTauri, type Profile } from "$lib/ipc";
 import { SWITCHED_KEY, safeSessionStorage, setStorageScope, writeText } from "$lib/storage";
+import { toast } from "$lib/ui/toast.svelte";
 import { isMainWindow } from "$lib/window";
 
 class ProfilesStore {
@@ -96,6 +97,13 @@ class ProfilesStore {
     writeText(SWITCHED_KEY, id, safeSessionStorage());
     location.reload();
     return r;
+  }
+
+  /** Open a profile in a window of its own; everything here keeps running. */
+  async openWindow(id: string): Promise<boolean> {
+    const r = wrap(await commands.profileOpenWindow(id));
+    if (!r.ok) toast.error(r.error.message);
+    return r.ok;
   }
 
   /** Keep the open profile's colours in the registry, so the picker can draw it. */

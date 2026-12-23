@@ -29,6 +29,8 @@ export const commands = {
 	 *  UI reloads itself once this returns.
 	 */
 	profileSwitch: (id: string) => typedError<null, AppError>(__TAURI_INVOKE("profile_switch", { id })),
+	/**  Open another profile in a window of its own; what runs here stays. */
+	profileOpenWindow: (id: string) => typedError<null, AppError>(__TAURI_INVOKE("profile_open_window", { id })),
 	/**  Current vault status. */
 	vaultStatus: () => typedError<VaultStatus, AppError>(__TAURI_INVOKE("vault_status")),
 	/**
@@ -234,6 +236,11 @@ export const commands = {
 	 *  registered, the old one is put back.
 	 */
 	desktopSetQuickHotkey: (chord: string) => typedError<null, AppError>(__TAURI_INVOKE("desktop_set_quick_hotkey", { chord })),
+	/**
+	 *  How the quick terminal comes and goes: from the top of the screen or as its own window, and
+	 *  whether clicking elsewhere hides it.
+	 */
+	desktopSetQuick: (drop: boolean, autoHide: boolean) => typedError<null, AppError>(__TAURI_INVOKE("desktop_set_quick", { drop, autoHide })),
 	/**  Replace the tray's "Recent hosts" list. */
 	traySetRecent: (hosts: TrayHost[]) => typedError<null, AppError>(__TAURI_INVOKE("tray_set_recent", { hosts })),
 	/**  Toggle the quick terminal (also bound to the global hotkey). */
@@ -469,6 +476,7 @@ export const events = {
 	groupRunEvent: makeEvent<GroupRunEvent>("group-run-event"),
 	launchEvent: makeEvent<LaunchEvent>("launch-event"),
 	mainTabsClosedEvent: makeEvent<MainTabsClosedEvent>("main-tabs-closed-event"),
+	quickSlideEvent: makeEvent<QuickSlideEvent>("quick-slide-event"),
 	sessionStateEvent: makeEvent<SessionStateEvent>("session-state-event"),
 	snapHoverEvent: makeEvent<SnapHoverEvent>("snap-hover-event"),
 	tabAttachPreviewEvent: makeEvent<TabAttachPreviewEvent>("tab-attach-preview-event"),
@@ -734,6 +742,10 @@ export type DesktopPrefs = {
 	closeToTray: boolean,
 	/**  Global quick-terminal hotkey ("" = off). */
 	quickHotkey: string,
+	/**  The quick terminal drops down from the top of the screen. */
+	quickDrop: boolean,
+	/**  It hides when another app is clicked. */
+	quickAutoHide: boolean,
 };
 
 /**  Upload or download. */
@@ -1375,6 +1387,11 @@ export type QueueResult = {
 	 *  is asked before the first byte moves.
 	 */
 	conflicts: Clash[],
+};
+
+/**  The quick terminal comes or goes: its content slides (the window itself doesn't move). */
+export type QuickSlideEvent = {
+	show: boolean,
 };
 
 /**  Terminal bytes. Sent to JS as a raw `ArrayBuffer`, not a JSON number array. */

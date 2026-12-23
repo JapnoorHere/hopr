@@ -18,6 +18,12 @@ pub struct DeviceSettings {
     /// The "still running in the tray" notice was shown.
     pub tray_notice: Option<bool>,
     pub hotkey: Option<String>,
+    /// The quick terminal drops down from the top of the screen (unset: yes).
+    pub quick_drop: Option<bool>,
+    /// It hides when another app is clicked (unset: no).
+    pub quick_auto_hide: Option<bool>,
+    /// How much of the screen it covers from the top, in percent (unset: half).
+    pub quick_height: Option<u32>,
     pub transfer_concurrency: Option<u32>,
     pub transfer_limit_kbps: Option<u32>,
     /// Where downloads land (unset: the Downloads folder).
@@ -34,7 +40,7 @@ pub struct Device {
 impl Device {
     /// Read `device.json` in the data root; missing or unreadable means all defaults.
     pub fn open(root: PathBuf) -> Self {
-        let settings = load(&root);
+        let settings = read(&root).unwrap_or_default();
         Self {
             root,
             settings: Mutex::new(settings),
@@ -52,6 +58,10 @@ impl Device {
                 .settings
                 .lock()
                 .map_err(|e| AppError::internal("Couldn't save this device's settings", e))?;
+            // Another copy of Hopr (a second profile) may have changed something since.
+            if let Some(saved) = read(&self.root) {
+                *s = saved;
+            }
             f(&mut s);
             s.clone()
         };
@@ -59,11 +69,9 @@ impl Device {
     }
 }
 
-fn load(root: &Path) -> DeviceSettings {
-    std::fs::read(root.join(FILE))
-        .ok()
-        .and_then(|b| serde_json::from_slice(&b).ok())
-        .unwrap_or_default()
+fn read(root: &Path) -> Option<DeviceSettings> {
+    let bytes = std::fs::read(root.join(FILE)).ok()?;
+    serde_json::from_slice(&bytes).ok()
 }
 
 /// Write atomically (temp file, then rename).

@@ -83,6 +83,13 @@ function restoreText(on: boolean) {
   </Row>
 </Group>
 
+<Group title="While you type">
+  <Switch label="Suggest the rest of a command" help="From your history, your snippets and folders you worked in. → takes it, Ctrl+→ takes one word. Needs a shell that reports its prompt." checked={p.suggest} onchange={(suggest) => set({ suggest })} />
+  <Switch label="Offer a fix after an error" help="A busy port, a branch the server doesn't know, a missing right. It is typed for you, never run." checked={p.quickFixes} onchange={(quickFixes) => set({ quickFixes })} />
+  <Switch label="Ask before dangerous commands on production" help="Such as rm -r, DROP TABLE or reboot. It catches slips; a script can still do anything." checked={p.guardProduction} onchange={(guardProduction) => set({ guardProduction })} />
+  <Switch label=";; opens the snippets" help="Typed on an empty line." checked={p.snippetKeys} onchange={(snippetKeys) => set({ snippetKeys })} />
+</Group>
+
 <Group title="Copy and paste">
   <Switch label="Ctrl+C copies, Ctrl+V pastes" help="Ctrl+C still interrupts when nothing is selected. Ctrl+Shift+C and V always work." checked={p.smartCopyPaste} onchange={(smartCopyPaste) => set({ smartCopyPaste })} />
   <Switch label="Copy as soon as text is selected" checked={p.copyOnSelect} onchange={(copyOnSelect) => set({ copyOnSelect })} />
@@ -93,7 +100,6 @@ function restoreText(on: boolean) {
 </Group>
 
 <Group title="More">
-  <Switch label=";; opens the snippets" help="Typed on an empty line." checked={p.snippetKeys} onchange={(snippetKeys) => set({ snippetKeys })} />
   <Switch label="Zoom with Ctrl and the mouse wheel" help="Or a pinch. Ctrl+= and Ctrl+- always work, Ctrl+0 goes back." checked={p.wheelZoom} onchange={(wheelZoom) => set({ wheelZoom })} />
   <Switch label="Show pictures" help="For programs that draw them (Sixel, iTerm2)." checked={p.images} onchange={(images) => set({ images })} />
   <Choice label="Bell" help="When a program asks for your attention." value={p.bell} options={[{ value: "visual", label: "Flash" }, { value: "sound", label: "Sound" }, { value: "none", label: "Nothing" }]} onchange={(bell) => set({ bell })} />

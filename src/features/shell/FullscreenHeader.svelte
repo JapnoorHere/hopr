@@ -6,6 +6,10 @@ import { sessions } from "$features/terminal/session.svelte";
 import { stripIndex, tabDrag } from "$features/terminal/tabdrag.svelte";
 import { fullscreen } from "$lib/fullscreen.svelte";
 import { events, inTauri } from "$lib/ipc";
+import { appear } from "$lib/motion";
+import { shortcuts } from "$lib/shortcuts";
+import { readText, writeText } from "$lib/storage";
+import Kbd from "$lib/ui/Kbd.svelte";
 
 let {
   tucked = false,
@@ -58,6 +62,24 @@ $effect(() => {
   };
 });
 
+/** The first time ever: how to get out again. */
+const HINT_KEY = "hopr.fullscreen.hint";
+let hint = $state(false);
+const exitKey = $derived.by(() => {
+  const command = shortcuts.get("view.fullscreen");
+  return command ? shortcuts.keysOf(command)[0] : "F11";
+});
+$effect(() => {
+  if (!fullscreen.on || !exitKey || readText(HINT_KEY)) return;
+  writeText(HINT_KEY, "1");
+  hint = true;
+  const timer = setTimeout(() => (hint = false), 3000);
+  return () => {
+    clearTimeout(timer);
+    hint = false;
+  };
+});
+
 const focusMode = $derived(fullscreen.on && tucked && !protectedView);
 const recording = $derived(focusMode && sessions.list.some((session) => session.recording));
 </script>
@@ -91,8 +113,28 @@ const recording = $derived(focusMode && sessions.list.some((session) => session.
     </div>
   {/if}
 </div>
+{#if hint && exitKey}
+  <p class="hint" role="status" transition:appear={{ y: -6 }}>Press <Kbd keys={exitKey} /> to exit full screen</p>
+{/if}
 
 <style>
+  .hint {
+    position: fixed;
+    top: 56px;
+    left: 50%;
+    z-index: 60;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    padding: 9px 16px;
+    font-size: 14px;
+    background: var(--surface-3);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-pop);
+    translate: -50% 0;
+    pointer-events: none;
+  }
   .header-frame {
     position: relative;
     display: flex;
@@ -157,6 +199,10 @@ const recording = $derived(focusMode && sessions.list.some((session) => session.
     inset: 0;
     pointer-events: none;
     box-shadow: inset 0 -2px 0 var(--accent);
+  }
+  /* Passing over the edge on the way to something else doesn't open the bar. */
+  .focus-mode:hover .header-content {
+    transition: visibility 0s linear 150ms;
   }
   .focus-mode.receiving .header-content,
   .focus-mode.dragging .header-content,

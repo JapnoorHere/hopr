@@ -6,6 +6,9 @@
 import type { IMarker, Terminal } from "@xterm/xterm";
 import { CommandBlocks, type Entry } from "./blocks";
 import type { Rows } from "./fast-search";
+import { findFix } from "./fixes";
+import type { Typing } from "./ghosttext";
+import { prefs } from "./prefs.svelte";
 import { CommandTracker, type Mark, parse133, parse633, parseOsc7, parseOsc9 } from "./shellint";
 import type { TerminalSession } from "./terminal-session.svelte";
 
@@ -18,6 +21,10 @@ export interface ShellIntegration {
   /** The rows of the command shown at the bottom of the view (or the last one). They follow
    *  the text as it scrolls. */
   commandRows(): (() => Rows | null) | null;
+  /** What is typed at the prompt so far; null when no prompt is waiting. */
+  typing(): Typing | null;
+  /** The whole line at the cursor. `exact`: without its prompt. */
+  line(): { text: string; exact: boolean };
   /** What the user typed, so commands can be read back when the shell sends no marks. */
   typed(s: string): void;
 }
@@ -51,6 +58,37 @@ export function attachShellIntegration(
       out += (i > s.marker.line && !line.isWrapped ? "\n" : "") + text;
     }
     return out.trim();
+  };
+  const typing = (at: Spot | null): Typing | null => {
+    const buf = t.buffer.active;
+    if (!at || at.marker.isDisposed || buf.type === "alternate") return null;
+    const from = at.marker.line;
+    const to = buf.baseY + buf.cursorY;
+    if (from < 0 || to < from || to - from > 20) return null;
+    let text = "";
+    for (let i = from; i <= to; i++) {
+      const line = buf.getLine(i);
+      // A second line of input (a loop, a quote left open): nothing to guess.
+      if (!line || (i > from && !line.isWrapped)) return null;
+      const start = i === from ? at.col : 0;
+      text += line.translateToString(false, start, i === to ? buf.cursorX : undefined);
+    }
+    const after = buf.getLine(to)?.translateToString(false, buf.cursorX) ?? "";
+    if (buf.getLine(to + 1)?.isWrapped) return null;
+    // Text further right (a prompt on the right side) leaves the room up to it. Text right
+    // here is the middle of the line, or the shell's own suggestion.
+    const free = after.length - after.trimStart().length;
+    return { text, room: free === after.length ? free : free - 1 };
+  };
+  /** The line the cursor is on, with the rows it wraps over. */
+  const screenLine = (): string => {
+    const buf = t.buffer.active;
+    let from = buf.baseY + buf.cursorY;
+    while (from > 0 && buf.getLine(from)?.isWrapped) from--;
+    let text = "";
+    for (let i = from; i === from || buf.getLine(i)?.isWrapped; i++)
+      text += buf.getLine(i)?.translateToString(!buf.getLine(i + 1)?.isWrapped) ?? "";
+    return text;
   };
   const blocks = new CommandBlocks(t, session, (rows) => {
     // The line being typed moved along with its prompt.
@@ -97,6 +135,7 @@ export function attachShellIntegration(
     session.integrated = tracker.integrated;
     if (m.kind === "exec") {
       session.running = tracker.command;
+      session.fix = null;
       inputAt = null;
       outAt = t.registerMarker(0) ?? null;
       if (current) {
@@ -107,6 +146,12 @@ export function attachShellIntegration(
     if (done || m.kind === "prompt") session.running = null;
     if (done) {
       if (current) blocks.finish(current, done);
+      if (done.exit && current && prefs.current.quickFixes) {
+        const windows =
+          session.target.kind === "local" && /^(pwsh|powershell|cmd)$/.test(session.target.shellId);
+        const output = session.lastOutput?.() ?? "";
+        session.fix = findFix({ command: done.command, output, windows });
+      }
       outAt = null;
       current = null;
       session.commandFinished(done, true);
@@ -169,6 +214,15 @@ export function attachShellIntegration(
           : { from: running.prompt.line, to: t.buffer.active.length - 1 };
     },
     hasPrompts: () => blocks.prompts.length > 0,
+    // Without shell integration: from the first key typed. A password shows nothing, so
+    // nothing is guessed for it.
+    typing: () => typing(tracker.integrated ? inputAt : typedAt),
+    line: () => {
+      const at = typing(inputAt);
+      return at && inputAt
+        ? { text: readFrom(inputAt), exact: true }
+        : { text: screenLine(), exact: false };
+    },
     typed: watchTyped,
   };
 }

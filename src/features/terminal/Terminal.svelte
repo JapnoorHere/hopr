@@ -27,9 +27,13 @@ import { shortcuts } from "$lib/shortcuts";
 import Kbd from "$lib/ui/Kbd.svelte";
 import { toast } from "$lib/ui/toast.svelte";
 import AskStrip from "./AskStrip.svelte";
+import { Assist } from "./assist.svelte";
 import { lastLines } from "./buffer";
 import { sessionSpec } from "./colors";
 import { watchWindowsConsole } from "./conpty";
+import DangerAsk from "./DangerAsk.svelte";
+import { danger } from "./danger";
+import FixBar from "./FixBar.svelte";
 import { FastSearch } from "./fast-search";
 import { attachGlideCursor, type GlideCursor } from "./glidecursor";
 import { attachShellIntegration, type ShellIntegration } from "./integration";
@@ -73,6 +77,7 @@ let lastQuery = "";
 /** Most matches highlighted at once (the count still covers the whole scrollback). */
 const HIGHLIGHT_LIMIT = 2000;
 let shellMarks: ShellIntegration | null = null;
+let assist = $state.raw<Assist | null>(null);
 let pendingPaste = $state<{ text: string; lines: number } | null>(null);
 let pendingClipboard = $state<string | null>(null);
 let flash = $state(false);
@@ -386,6 +391,22 @@ $effect(() => {
           return false;
         }
       }
+      if (assist?.key(e)) {
+        e.preventDefault();
+        return false;
+      }
+      if (
+        session.fix &&
+        e.type === "keydown" &&
+        e.ctrlKey &&
+        !e.shiftKey &&
+        !e.altKey &&
+        e.key === "."
+      ) {
+        e.preventDefault();
+        session.useFix();
+        return false;
+      }
       const smart = smartKey(e, prefs.current.smartCopyPaste, t.hasSelection());
       if (smart) {
         e.preventDefault();
@@ -437,6 +458,8 @@ $effect(() => {
 
     const shell = attachShellIntegration(t, host, session);
     shellMarks = shell;
+    const helper = new Assist(t, shell, session);
+    assist = helper;
     session.attach({
       write: (data, done) => t.write(data, done),
       snapshot: (maxLines) => lastLines(t, maxLines),
@@ -471,6 +494,7 @@ $effect(() => {
     });
 
     t.onData((s) => {
+      if (helper.holds(s)) return;
       // Typed at a prompt, `;;` picks a snippet; the second one is sent only if you don't.
       const asked = snippetKeys.typed(s);
       if (asked && prefs.current.snippetKeys && t.buffer.active.type === "normal") {
@@ -531,6 +555,8 @@ $effect(() => {
 
   return () => {
     disposed = true;
+    assist?.dispose();
+    assist = null;
     glide?.dispose();
     glide = null;
     observer?.disconnect();
@@ -555,6 +581,11 @@ $effect(() => {
   requestAnimationFrame(() => {
     if (host && host.clientWidth > 0) fit?.fit();
   });
+});
+
+$effect(() => {
+  void prefs.current.suggest;
+  assist?.refresh();
 });
 
 // Pictures (Sixel, iTerm2): the decoder is loaded apart, so it costs nothing at start.
@@ -656,9 +687,8 @@ function recalled(command: string | null, run = false) {
   picking = null;
   term?.focus();
   if (!command) return;
-  const bytes = new TextEncoder().encode(run ? `${command}\r` : command);
-  session.write(bytes);
-  broadcast.mirror(session, bytes);
+  term?.input(command);
+  if (run) setTimeout(() => term?.input("\r"), 60);
 }
 
 function saveSnippet(text: string) {
@@ -723,11 +753,17 @@ function closeSearch() {
       onclose={() => (menu = null)}
     />
   {/if}
+  {#if assist?.held}
+    <DangerAsk held={assist.held} onanswer={(run) => { assist?.answer(run); term?.focus(); }} />
+  {:else}
+    <FixBar {session} ondone={() => term?.focus()} />
+  {/if}
   {#if pendingPaste}
     <AskStrip label="Confirm paste" yes="Paste" no="Cancel" onanswer={confirmPaste}>
       Paste {pendingPaste.lines} line{pendingPaste.lines === 1 ? "" : "s"}{session.environment === "prod"
         ? " into a production host"
         : ""}? <span class="text-muted">Each line runs as a command.</span>
+      {#if session.environment === "prod" && danger(pendingPaste.text)}<span class="text-danger">One of them {danger(pendingPaste.text)}.</span>{/if}
       <pre class="lines">{preview(pendingPaste.text)}</pre>
     </AskStrip>
   {:else if pendingClipboard !== null}

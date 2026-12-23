@@ -1,37 +1,54 @@
 <script lang="ts">
+/** A new version, said once and quietly. Settings keeps a dot after this is closed. */
+import { X } from "phosphor-svelte";
+import { shell } from "$features/shell/shell.state.svelte";
+import { rise } from "$lib/motion";
+import IconButton from "$lib/ui/IconButton.svelte";
 import { updates } from "./updates.svelte";
 
 const busy = $derived(updates.phase === "downloading" || updates.phase === "installing");
+const version = $derived(updates.available?.version);
+
+function news() {
+  updates.dismissed = true;
+  shell.openSettings("about");
+}
 </script>
 
-<div class="toast" role="status" aria-label="Update available">
-  <span class="text-sm text-fg">
-    {#if updates.phase === "downloading"}Downloading Hopr {updates.available?.version}…
-    {:else if updates.phase === "installing"}Installing… Hopr will restart.
-    {:else}Hopr {updates.available?.version} is available{/if}
+<div class="update" role="status" aria-label="Update available" in:rise={{ y: 8 }}>
+  <span>
+    {#if updates.phase === "downloading"}Downloading Hopr {version}…
+    {:else if updates.phase === "installing"}Installing. Hopr restarts by itself.
+    {:else}Hopr {version} is out{/if}
   </span>
-  {#if updates.message}<span class="text-xs text-danger">{updates.message}</span>{/if}
-  <button type="button" class="btn-ghost" disabled={busy} onclick={() => (updates.dismissed = true)}>
-    Later
-  </button>
-  <button type="button" class="btn-primary" disabled={busy} onclick={() => updates.install()}>
-    Update and restart
-  </button>
+  {#if updates.message}<span class="wrong">{updates.message}</span>{/if}
+  {#if !busy}
+    <button type="button" class="btn-ghost" onclick={news}>What’s new</button>
+    <button type="button" class="btn-secondary" onclick={() => updates.install()}>Update and restart</button>
+    <IconButton label="Later" size={26} onclick={() => (updates.dismissed = true)}><X size={13} /></IconButton>
+  {/if}
 </div>
 
 <style>
-  .toast {
+  .update {
     position: fixed;
     right: 16px;
     bottom: 40px;
     z-index: 40;
     display: flex;
+    gap: 6px;
     align-items: center;
-    gap: 8px;
-    padding: 6px 6px 6px 14px;
+    max-width: calc(100vw - 32px);
+    min-height: 40px;
+    padding: 5px 6px 5px 14px;
+    font-size: 13px;
     background: var(--surface-3);
     border: 1px solid var(--border);
-    border-left: 2px solid var(--accent);
     border-radius: var(--radius);
+    box-shadow: var(--shadow-pop);
+  }
+  .wrong {
+    font-size: 12px;
+    color: var(--danger);
   }
 </style>

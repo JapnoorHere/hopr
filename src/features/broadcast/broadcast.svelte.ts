@@ -79,6 +79,13 @@ class Broadcast {
     this.pending = null;
   }
 
+  /** Every session that gets what is typed into `from`, itself first. */
+  reaches(from: TerminalSession): TerminalSession[] {
+    if (!this.includes(from.key)) return [from];
+    const others = this.targets.filter((k) => k !== from.key).map((k) => sessions.session(k));
+    return [from, ...others.filter((s) => s !== undefined)];
+  }
+
   /** Typed into `from`: type it into the other targets too. */
   mirror(from: TerminalSession, data: Uint8Array) {
     if (!this.includes(from.key)) return;

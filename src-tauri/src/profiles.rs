@@ -88,6 +88,8 @@ pub struct Profiles {
     current: Mutex<String>,
     ask_now: AtomicBool,
     registry: Mutex<Registry>,
+    /// Keeps other copies of Hopr out of the open profile's folder.
+    held: Mutex<Option<std::fs::File>>,
 }
 
 fn now() -> u64 {
@@ -114,7 +116,7 @@ fn original(created_at: u64) -> Profile {
 }
 
 /// A profile id is `default` or a v4 UUID: safe to use as a folder name.
-fn valid_id(id: &str) -> bool {
+pub(crate) fn valid_id(id: &str) -> bool {
     id == DEFAULT_ID || uuid::Uuid::parse_str(id).is_ok_and(|u| u.hyphenated().to_string() == id)
 }
 
@@ -255,10 +257,14 @@ impl Registry {
 
 /// Read the registry. Missing or unreadable: just the original data, so nothing is lost.
 pub fn load(root: &Path) -> Registry {
-    std::fs::read(root.join(REGISTRY))
+    read(root).unwrap_or_else(Registry::fresh)
+}
+
+fn read(root: &Path) -> Option<Registry> {
+    let bytes = std::fs::read(root.join(REGISTRY)).ok()?;
+    serde_json::from_slice::<Registry>(&bytes)
         .ok()
-        .and_then(|b| serde_json::from_slice::<Registry>(&b).ok())
-        .map_or_else(Registry::fresh, Registry::repaired)
+        .map(Registry::repaired)
 }
 
 /// Write the registry atomically (temp file, then rename).
@@ -300,11 +306,18 @@ fn delete_data(root: &Path, id: &str) -> Result<(), AppError> {
 }
 
 impl Profiles {
-    /// Pick the profile to open: the last used one. Consumes a pending "skip asking".
-    pub fn open(root: PathBuf) -> Self {
+    /// Pick the profile to open: `side` (the one this copy was started for), else the last used
+    /// one, which consumes a pending "skip asking".
+    pub fn open(root: PathBuf, side: Option<&str>) -> Self {
         let mut reg = load(&root);
+        if let Some(id) = side.filter(|id| reg.get(id).is_some()) {
+            let held = crate::instance::hold_soon(&dir(&root, id));
+            reg.used(id);
+            let _ = save(&root, &reg);
+            return Self::with(root, id.to_owned(), false, reg, held);
+        }
         // With a single profile there is nothing to choose.
-        let ask_now = reg.ask_at_start && !reg.skip_ask_once && reg.profiles.len() > 1;
+        let mut ask_now = reg.ask_at_start && !reg.skip_ask_once && reg.profiles.len() > 1;
         if reg.skip_ask_once {
             reg.skip_ask_once = false;
         } else if !reg.ask_at_start
@@ -312,14 +325,48 @@ impl Profiles {
         {
             reg.last = id;
         }
-        reg.used(&reg.last.clone());
-        let _ = save(&root, &reg);
-        Self {
-            current: Mutex::new(reg.last.clone()),
-            root,
-            ask_now: AtomicBool::new(ask_now),
-            registry: Mutex::new(reg),
+        let mut id = reg.last.clone();
+        let mut held = crate::instance::hold_soon(&dir(&root, &id));
+        if held.is_none() {
+            // It is still open in its own window: take one that isn't, and ask.
+            for p in &reg.profiles {
+                held = crate::instance::hold(&dir(&root, &p.id));
+                if held.is_some() {
+                    id = p.id.clone();
+                    ask_now = true;
+                    break;
+                }
+            }
         }
+        reg.used(&id);
+        let _ = save(&root, &reg);
+        Self::with(root, id, ask_now, reg, held)
+    }
+
+    fn with(
+        root: PathBuf,
+        current: String,
+        ask_now: bool,
+        registry: Registry,
+        held: Option<std::fs::File>,
+    ) -> Self {
+        Self {
+            root,
+            current: Mutex::new(current),
+            ask_now: AtomicBool::new(ask_now),
+            registry: Mutex::new(registry),
+            held: Mutex::new(held),
+        }
+    }
+
+    /// Whether another copy of Hopr has this profile open.
+    fn elsewhere(&self, id: &str) -> bool {
+        id != self.current() && crate::instance::hold(&dir(&self.root, id)).is_none()
+    }
+
+    /// Whether this copy has the open profile's folder to itself.
+    pub fn holds(&self) -> bool {
+        self.held.lock().is_ok_and(|h| h.is_some())
     }
 
     /// Don't show the profile picker this run (`hopr --quick` opens the last profile).
@@ -348,7 +395,8 @@ impl Profiles {
     /// Change the registry and save it; nothing is kept if saving fails.
     fn edit<T>(&self, f: impl FnOnce(&mut Registry) -> Result<T, AppError>) -> Result<T, AppError> {
         let mut reg = self.registry.lock().unwrap_or_else(|e| e.into_inner());
-        let mut next = reg.clone();
+        // Another copy of Hopr (a second profile) may have changed it since.
+        let mut next = read(&self.root).unwrap_or_else(|| reg.clone());
         let out = f(&mut next)?;
         save(&self.root, &next)?;
         *reg = next;
@@ -362,7 +410,10 @@ type S<'a> = State<'a, Profiles>;
 #[tauri::command]
 #[specta::specta]
 pub fn profiles_get(state: S<'_>) -> ProfilesView {
-    let reg = state.registry.lock().unwrap_or_else(|e| e.into_inner());
+    let mut reg = state.registry.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(saved) = read(&state.root) {
+        *reg = saved;
+    }
     state.view(&reg)
 }
 
@@ -438,9 +489,31 @@ pub fn profiles_set_start(state: S<'_>, ask: bool, always: Option<String>) -> Re
 #[specta::specta]
 pub fn profile_delete(state: S<'_>, id: String) -> Result<(), AppError> {
     let current = state.current();
+    if state.elsewhere(&id) {
+        return Err(AppError::invalid("Close that profile's window first"));
+    }
     state.edit(|r| r.remove(&id, &current))?;
     crate::state::keychain::forget_for(&id);
     delete_data(&state.root, &id)
+}
+
+/// Open another profile in a window of its own; what runs here stays.
+#[tauri::command]
+#[specta::specta]
+pub fn profile_open_window(state: S<'_>, id: String) -> Result<(), AppError> {
+    let known = read(&state.root).is_none_or(|r| r.get(&id).is_some());
+    if !valid_id(&id) || !known {
+        return Err(AppError::invalid("That profile no longer exists"));
+    }
+    if id == state.current() {
+        return Err(AppError::invalid("That profile is open in this window"));
+    }
+    if state.elsewhere(&id) {
+        return Err(AppError::invalid(
+            "That profile is already open in its own window",
+        ));
+    }
+    crate::instance::start(&id).map_err(io)
 }
 
 /// Open another profile in place, without restarting: what belongs to the open one closes
@@ -455,12 +528,27 @@ pub async fn profile_switch(
     id: String,
 ) -> Result<(), AppError> {
     use tauri::Manager;
+    if !valid_id(&id) {
+        return Err(AppError::invalid("That profile no longer exists"));
+    }
+    let held = if id == state.current() {
+        None
+    } else {
+        Some(
+            crate::instance::hold(&dir(&state.root, &id)).ok_or_else(|| {
+                AppError::invalid("That profile is already open in its own window")
+            })?,
+        )
+    };
     state.edit(|r| {
         if r.get(&id).is_none() {
             return Err(AppError::invalid("That profile no longer exists"));
         }
-        r.used(&r.last.clone());
-        r.last = id.clone();
+        r.used(&state.current());
+        // The next start opens what the first copy had, not what a second one switched to.
+        if crate::instance::side().is_none() {
+            r.last = id.clone();
+        }
         r.used(&id);
         Ok(())
     })?;
@@ -491,6 +579,12 @@ pub async fn profile_switch(
     hopr_store::backup::apply_pending_restore(&db)?;
     let store = &app_state.store;
     store.reopen(&db).await?;
+    // Only now is the old profile's data closed, and free for another copy.
+    if let Some(held) = held
+        && let Ok(mut h) = state.held.lock()
+    {
+        *h = Some(held);
+    }
     let _ = store.purge_deleted_hosts().await;
     let _ = store.prune_history().await;
     app_state.set_data_dir(data_dir);
@@ -608,10 +702,37 @@ mod tests {
         reg.last = p.id.clone();
         reg.skip_ask_once = true;
         save(&root, &reg).unwrap();
-        let opened = Profiles::open(root.clone());
+        let opened = Profiles::open(root.clone(), None);
         assert_eq!(opened.current(), p.id);
         assert!(!opened.ask_now.load(Ordering::Relaxed));
-        assert!(Profiles::open(root).ask_now.load(Ordering::Relaxed));
+        drop(opened);
+        assert!(Profiles::open(root, None).ask_now.load(Ordering::Relaxed));
+    }
+
+    #[test]
+    fn a_profile_open_in_its_own_window_is_left_alone() {
+        let root = temp();
+        let mut reg = Registry::fresh();
+        let p = reg.create("Work", "#112233").unwrap();
+        reg.last = p.id.clone();
+        reg.ask_at_start = false;
+        save(&root, &reg).unwrap();
+        let side = Profiles::open(root.clone(), Some(&p.id));
+        assert_eq!(side.current(), p.id);
+        // The next copy takes a free profile and asks, instead of sharing the data.
+        let first = Profiles::open(root.clone(), None);
+        assert_eq!(first.current(), DEFAULT_ID);
+        assert!(first.ask_now.load(Ordering::Relaxed));
+        assert!(first.elsewhere(&p.id));
+        // What one copy saves, the other keeps when it saves too.
+        side.edit(|r| r.update(&p.id, Some("Office"), None))
+            .unwrap();
+        first.edit(|r| r.create("Home lab", "#112233")).unwrap();
+        let saved = load(&root);
+        assert_eq!(saved.get(&p.id).unwrap().name, "Office");
+        assert_eq!(saved.profiles.len(), 3);
+        drop(side);
+        assert!(!first.elsewhere(&p.id));
     }
 
     #[test]
@@ -622,16 +743,17 @@ mod tests {
         reg.ask_at_start = false;
         reg.always = Some(p.id.clone());
         save(&root, &reg).unwrap();
-        let opened = Profiles::open(root.clone());
+        let opened = Profiles::open(root.clone(), None);
         assert_eq!(opened.current(), p.id);
         assert!(load(&root).get(&p.id).unwrap().last_used.is_some());
+        drop(opened);
         // A switch wins once: the person just asked for another one.
         let mut reg = load(&root);
         reg.last = DEFAULT_ID.to_owned();
         reg.skip_ask_once = true;
         save(&root, &reg).unwrap();
-        assert_eq!(Profiles::open(root.clone()).current(), DEFAULT_ID);
-        assert_eq!(Profiles::open(root).current(), p.id);
+        assert_eq!(Profiles::open(root.clone(), None).current(), DEFAULT_ID);
+        assert_eq!(Profiles::open(root, None).current(), p.id);
         // Deleting it goes back to asking.
         reg.remove(&p.id, DEFAULT_ID).unwrap();
         assert!(reg.always.is_none() && reg.ask_at_start);
@@ -641,7 +763,7 @@ mod tests {
     fn one_profile_opens_without_asking() {
         let root = temp();
         save(&root, &Registry::fresh()).unwrap();
-        assert!(!Profiles::open(root).ask_now.load(Ordering::Relaxed));
+        assert!(!Profiles::open(root, None).ask_now.load(Ordering::Relaxed));
     }
 
     #[test]
