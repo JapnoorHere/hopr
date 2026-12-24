@@ -4,48 +4,37 @@ import { untrack } from "svelte";
 import BroadcastBanner from "$features/broadcast/BroadcastBanner.svelte";
 import { broadcast } from "$features/broadcast/broadcast.svelte";
 import { grouprun } from "$features/grouprun/grouprun.svelte";
-import RunOnHosts from "$features/grouprun/RunOnHosts.svelte";
-import HistoryPage from "$features/history/HistoryPage.svelte";
 import { history } from "$features/history/history.svelte";
 import { historyPrefs } from "$features/history/prefs.svelte";
-import Replay from "$features/history/Replay.svelte";
 import HostDetails from "$features/hosts/HostDetails.svelte";
-import HostEditor from "$features/hosts/HostEditor.svelte";
 import HostsView from "$features/hosts/HostsView.svelte";
 import { hostlist } from "$features/hosts/hostlist.svelte";
-import ImportDialog from "$features/hosts/ImportDialog.svelte";
 import { library } from "$features/hosts/library.svelte";
-import InstallKey from "$features/keys/InstallKey.svelte";
-import KeysPage from "$features/keys/KeysPage.svelte";
 import Palette from "$features/palette/Palette.svelte";
 import { palette } from "$features/palette/palette-state.svelte";
 import ProfilePicker from "$features/profiles/ProfilePicker.svelte";
 import { profiles } from "$features/profiles/profiles.svelte";
 import SwitchCover from "$features/profiles/SwitchCover.svelte";
-import SettingsPage from "$features/settings/SettingsPage.svelte";
 import UpdateToast from "$features/settings/UpdateToast.svelte";
 import { updates } from "$features/settings/updates.svelte";
 import ClashDialog from "$features/sftp/ClashDialog.svelte";
-import FilesPage from "$features/sftp/FilesPage.svelte";
 import { files } from "$features/sftp/files.svelte";
 import TransferPill from "$features/sftp/TransferPill.svelte";
 import { transfers } from "$features/sftp/transfers.svelte";
 import FullscreenHeader from "$features/shell/FullscreenHeader.svelte";
+import { fetchPages, onboardingPage, pages } from "$features/shell/pages";
 import Rail from "$features/shell/Rail.svelte";
 import StatusBar from "$features/shell/StatusBar.svelte";
 import { shell } from "$features/shell/shell.state.svelte";
 import TitleBar from "$features/shell/TitleBar.svelte";
 import RunSnippet from "$features/snippets/RunSnippet.svelte";
-import SnippetsPage from "$features/snippets/SnippetsPage.svelte";
 import { snippets } from "$features/snippets/snippets.svelte";
 import { syncStore } from "$features/sync/sync.svelte";
 import CloseGuard from "$features/terminal/CloseGuard.svelte";
 import { closing } from "$features/terminal/closing.svelte";
 import { sessions } from "$features/terminal/session.svelte";
-import TunnelsPage from "$features/tunnels/TunnelsPage.svelte";
 import { tunnels } from "$features/tunnels/tunnels.svelte";
 import NeedVault from "$features/vault/NeedVault.svelte";
-import Onboarding from "$features/vault/Onboarding.svelte";
 import UnlockScreen from "$features/vault/UnlockScreen.svelte";
 import { vault } from "$features/vault/vault.svelte";
 import { openLocalShell, registerAppCommands } from "$features/workspace/commands";
@@ -103,6 +92,8 @@ const terminalFullscreen = $derived(
 );
 
 $effect(() => registerAppCommands());
+// Once the app is up, get the pages that weren't needed for it.
+$effect(() => void fetchPages());
 
 // Screen readers and hyphenation follow the chosen language.
 $effect(() => {
@@ -402,20 +393,9 @@ function onkeydown(e: KeyboardEvent) {
 <svelte:window {onkeydown} />
 
 {#snippet drawer()}
-  {#if shell.drawer === "settings"}
-    <SettingsPage />
-  {:else if shell.drawer === "keys"}
-    <KeysPage />
-  {:else if shell.drawer === "import"}
-    <ImportDialog />
-  {:else if shell.drawer === "files"}
-    <FilesPage />
-  {:else if shell.drawer === "history"}
-    <HistoryPage />
-  {:else if shell.drawer === "tunnels"}
-    <TunnelsPage />
-  {:else if shell.drawer === "snippets"}
-    <SnippetsPage />
+  {#if shell.drawer}
+    {@const Page = pages[shell.drawer].view}
+    <Page />
   {/if}
 {/snippet}
 
@@ -427,6 +407,7 @@ function onkeydown(e: KeyboardEvent) {
     {#if profiles.picking}<ProfilePicker dismissible={profiles.fromMenu} />{/if}
     {#if profiles.switching}<SwitchCover />{/if}
     {#if onboarding}
+      {@const Onboarding = onboardingPage.view}
       <Onboarding />
     {:else if vault.status}
       {#if vault.everUnlocked || vault.guest}
@@ -443,8 +424,8 @@ function onkeydown(e: KeyboardEvent) {
               {/each}
             </div>
             {#if shell.page && !needsVault}{@render drawer()}{/if}
-            {#if grouprun.open && !needsVault}<RunOnHosts />{/if}
-            {#if history.replaying}{#key history.replaying}<Replay name={history.replaying} />{/key}{/if}
+            {#if grouprun.open && !needsVault}{@const RunOnHosts = pages.runOnHosts.view}<RunOnHosts />{/if}
+            {#if history.replaying}{@const Replay = pages.replay.view}{#key history.replaying}<Replay name={history.replaying} />{/key}{/if}
             {#if sessions.selectedTab?.isHome && !needsVault}
               <div class="contents" inert={!!shell.page || grouprun.open}>
                 {#key sessions.selectedTab.key}
@@ -458,10 +439,12 @@ function onkeydown(e: KeyboardEvent) {
           {#if needsVault}
             <NeedVault oncancel={withoutVault} />
           {:else if library.editing !== null}
+            {@const HostEditor = pages.hostEditor.view}
             {#key library.editing}
               <HostEditor id={library.editing === "new" ? null : library.editing} />
             {/key}
           {:else if library.deploying}
+            {@const InstallKey = pages.installKey.view}
             <!-- Asked for another host while it is open: start over with that one. -->
             {#key library.deploying}<InstallKey hostId={library.deploying.hostId} keyId={library.deploying.keyId} />{/key}
           {:else if viewed && !shell.drawer}

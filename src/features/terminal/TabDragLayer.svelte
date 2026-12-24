@@ -35,7 +35,7 @@ const away = $derived(tabDrag.tab !== null && tabDrag.target.kind !== "strip");
       style:transform="translate({tabDrag.x + 14}px, {tabDrag.y + 10}px)"
       transition:fade={{ duration: motion(100) }}
     >
-      <TerminalWindow size={13} weight="light" />
+      <TerminalWindow size={13} />
       <span class="truncate">{tabDrag.label}</span>
       {#if tabDrag.target.kind === "pane"}<span class="hint">{sides[tabDrag.target.side]}</span>
       {:else if fresh || tabDrag.target.kind === "outside"}<span class="hint">New window</span>{/if}

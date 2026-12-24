@@ -5,11 +5,9 @@ import "@fontsource-variable/jetbrains-mono";
 import "./app.css";
 import { mount } from "svelte";
 import { appearance } from "$lib/design/appearance.svelte";
-import App from "./App.svelte";
 import { memory } from "./features/history/memory.svelte";
 import { profiles } from "./features/profiles/profiles.svelte";
 import { layout } from "./features/shell/layout.svelte";
-import QuickTerminal from "./features/shell/QuickTerminal.svelte";
 import { prefs } from "./features/terminal/prefs.svelte";
 import { initSessionEvents, setOnSaved } from "./features/terminal/terminal-session.svelte";
 import { vault } from "./features/vault/vault.svelte";
@@ -83,7 +81,10 @@ new MutationObserver(() => {
 });
 
 fullscreen.listen();
-mount(isQuickWindow ? QuickTerminal : App, { target });
+const { default: Root } = isQuickWindow
+  ? await import("./features/shell/QuickTerminal.svelte")
+  : await import("./App.svelte");
+mount(Root, { target });
 
 // App windows open hidden: show this one once its first frame is on screen, so it never
 // flashes black while starting. Once per window: a reload while it sits in the tray must

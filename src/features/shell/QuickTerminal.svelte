@@ -1,7 +1,6 @@
 <script lang="ts">
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { CaretDown, GearSix, LockSimple, Plus } from "phosphor-svelte";
-import SettingsPage from "$features/settings/SettingsPage.svelte";
 import CloseGuard from "$features/terminal/CloseGuard.svelte";
 import { closing } from "$features/terminal/closing.svelte";
 import { sessions } from "$features/terminal/session.svelte";
@@ -26,6 +25,7 @@ import Menu from "$lib/ui/Menu.svelte";
 import Toaster from "$lib/ui/Toaster.svelte";
 import { isTornOffWindow } from "$lib/window";
 import FullscreenHeader from "./FullscreenHeader.svelte";
+import { settingsPage } from "./pages";
 import { keepQuickTabs, restoreQuickTabs, slides } from "./quickdrop.svelte";
 import { shell } from "./shell.state.svelte";
 import WindowControls from "./WindowControls.svelte";
@@ -223,7 +223,7 @@ const terminalFullscreen = $derived(
         {/each}
       </div>
     {/if}
-    {#if shell.drawer === "settings"}<SettingsPage />{/if}
+    {#if shell.drawer === "settings"}{@const SettingsPage = settingsPage.view}<SettingsPage />{/if}
   </main>
 </div>
 

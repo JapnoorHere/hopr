@@ -95,8 +95,8 @@ function resetWidth() {
   class:resizing
   aria-label={title}
   style:width={stored ? `${stored}px` : width}
-  in:enter={{ x: 28 }}
-  out:leave={{ x: 20, duration: 140 }}
+  in:enter|global={{ x: 28 }}
+  out:leave|global={{ x: 20, duration: 140 }}
 >
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div class="grip" title="Drag to resize · double-click to reset" onpointerdown={startResize} ondblclick={resetWidth}></div>
