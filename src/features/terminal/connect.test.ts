@@ -70,3 +70,11 @@ describe("connecting card model", () => {
     expect(stepState(login, "login")).toBe("broken");
   });
 });
+
+it("asks for a touch while a security key signs", () => {
+  const at = run([
+    { kind: "connecting", hop: 1, total: 1 },
+    { kind: "authenticating", method: "security-key" },
+  ]);
+  expect(stageLabel(at, ["web-01"])).toBe("Touch your security key");
+});

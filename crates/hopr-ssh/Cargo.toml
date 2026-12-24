@@ -19,6 +19,14 @@ tokio = { workspace = true, features = ["process"] }
 tracing.workspace = true
 zeroize = "1"
 
+[target."cfg(windows)".dependencies]
+# Security keys (FIDO2) through Windows' own window.
+windows = { version = "0.62", features = [
+  "Win32_Foundation",
+  "Win32_Networking_WindowsWebServices",
+  "Win32_UI_WindowsAndMessaging",
+] }
+
 [dev-dependencies]
 tokio = { workspace = true, features = ["test-util"] }
 

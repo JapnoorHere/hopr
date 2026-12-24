@@ -13,6 +13,7 @@ mod command;
 mod connect;
 mod exec;
 pub mod forward;
+mod hardware;
 pub mod keys;
 pub mod known;
 mod proxy;
@@ -37,6 +38,8 @@ use secrecy::SecretString;
 use tokio::sync::{mpsc, watch};
 use tokio::task::JoinHandle;
 use tracing::{Instrument, info, warn};
+
+pub use hardware::on_device;
 
 use crate::connect::Connection;
 
@@ -74,6 +77,7 @@ impl Credential {
     fn name(&self) -> &'static str {
         match self {
             Self::Password(_) | Self::PromptPassword | Self::RetypePassword => "password",
+            Self::Key(k) if hardware::on_device(k) => "security-key",
             Self::Key(_) => "publickey",
             Self::Certificate { .. } => "certificate",
             Self::Agent(_) => "agent",

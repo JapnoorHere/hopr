@@ -109,6 +109,7 @@ export function stageLabel(p: Progress, names: string[]): string {
     case "verify":
       return `Checking ${here}'s identity`;
     case "login":
+      if (p.method === "security-key") return "Touch your security key";
       return p.method && METHODS[p.method] ? `Logging in with ${METHODS[p.method]}` : "Logging in";
     case "shell":
       return "Opening a shell";

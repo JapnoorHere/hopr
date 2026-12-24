@@ -151,8 +151,11 @@ pub(super) async fn host_hop(
                 let private = state.store.key_private(vault, &key_id).await?;
                 let key = hopr_ssh::keys::load(&private)?;
                 let mut c = Vec::with_capacity(2);
-                // A certificate for the key goes first; the bare key stays as a fallback.
-                if let Some(text) = state.store.key_certificate(&key_id).await? {
+                // A certificate for the key goes first; the bare key stays as a fallback. (A
+                // security key signs for itself only.)
+                if !hopr_ssh::on_device(&key)
+                    && let Some(text) = state.store.key_certificate(&key_id).await?
+                {
                     let public = key.public_key().to_openssh().unwrap_or_default();
                     match hopr_ssh::keys::parse_certificate(&text, &public) {
                         Ok((cert, _)) => c.push(Credential::Certificate {

@@ -75,6 +75,7 @@ function show(id: string) {
         · <span title={fullTime(k.createdAt)}>added {ago(k.createdAt).toLowerCase()}</span>
       </p>
       <code title={k.fingerprint}>{k.fingerprint}</code>
+      {#if k.algorithm.startsWith("sk-")}<p class="meta">Needs a touch on the security key at every login.</p>{/if}
       {#if k.certificateInfo}
         {@const c = k.certificateInfo}
         <p class="meta" class:bad={c.expired} data-cert={k.label}>

@@ -9,7 +9,7 @@ use secrecy::{ExposeSecret, SecretString};
 use tokio::sync::{mpsc, oneshot, watch};
 
 use crate::connect::{Client, Question};
-use crate::{Credential, Hop, agent, totp};
+use crate::{Credential, Hop, agent, hardware, totp};
 
 /// Ends authentication early.
 enum Abort {
@@ -114,6 +114,11 @@ impl Auth<'_> {
                 .authenticate_password(user, pw.expose_secret())
                 .await?
                 .success()),
+            Credential::Key(key) if hardware::on_device(key) => {
+                hardware::authenticate(self.handle, user, key.clone())
+                    .await
+                    .map_err(|e| Abort::Fatal(e.into()))
+            }
             Credential::Key(key) => {
                 let hash = if key.algorithm().is_rsa() {
                     self.handle.best_supported_rsa_hash().await?.flatten()

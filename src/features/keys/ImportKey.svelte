@@ -89,7 +89,7 @@ async function save(e: SubmitEvent) {
       <input class="input" bind:value={name} placeholder="id_ed25519" aria-invalid={!!errors.name} oninput={() => (errors.name = undefined)} />
       <FieldError message={errors.name} />
     </label>
-    <p>OpenSSH, PEM and PuTTY (.ppk) keys work. Your vault protects the key from now on, so its old passphrase isn't kept.</p>
+    <p>OpenSSH, PEM and PuTTY (.ppk) keys work, and so do security keys (id_ed25519_sk). Your vault protects the key from now on, so its old passphrase isn't kept.</p>
     <footer>
       <button type="button" class="btn-ghost" onclick={oncancel}>Cancel</button>
       <button type="submit" class="btn-primary" disabled={busy}>{busy ? "Importing…" : "Import key"}</button>
