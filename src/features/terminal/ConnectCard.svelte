@@ -47,7 +47,9 @@ onDestroy(() => clearInterval(tick));
 
   <div class="flex items-center gap-2">
     <span class="flex-1 text-xs text-faint">
-      {#if elapsed >= 8}
+      {#if progress.waking && !progress.failed}
+        <span class="tabular" in:appear>It didn't answer, so Hopr woke it. Starting can take a minute or two. {elapsed} s</span>
+      {:else if elapsed >= 8}
         <span in:appear>Still trying after {elapsed} s. The server may be busy, or a firewall may block it.</span>
       {:else if elapsed >= 3}
         <span class="tabular" in:appear>{elapsed} s</span>

@@ -61,3 +61,23 @@ describe("HostForm", () => {
     expect(fieldOf("The disk is full")).toBeNull();
   });
 });
+
+describe("before connecting", () => {
+  it("checks knocking ports and the wake address, and keeps them for direct hosts only", () => {
+    const f = new HostForm();
+    f.hostname = "nas";
+    f.username = "me";
+    f.knock = "7000, 8000/icmp";
+    f.wakeMac = "00:11:22";
+    let e = f.validate(true);
+    expect(e.knock).toContain("8000/icmp");
+    expect(e.wakeMac).toContain("00:11");
+    f.knock = "7000 8000/udp;9000:TCP";
+    f.wakeMac = "00-11-22-aa-bb-cc";
+    e = f.validate(true);
+    expect([e.knock, e.wakeMac]).toEqual([undefined, undefined]);
+    expect(f.toInput(null).options).toMatchObject({ knock: "7000 8000/udp;9000:TCP" });
+    f.jumpHostId = "bastion";
+    expect(f.toInput(null).options).toMatchObject({ knock: null, wakeMac: null });
+  });
+});

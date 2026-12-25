@@ -368,6 +368,7 @@ fn hop(s: &Server, credentials: Vec<Credential>) -> Hop {
         credentials,
         known_hosts: vec![s.known.clone()],
         on_save_password: None,
+        arrival: hopr_ssh::Arrival::default(),
     }
 }
 

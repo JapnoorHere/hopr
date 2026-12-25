@@ -136,6 +136,7 @@ async fn fixture() -> Fixture {
                 ))],
                 known_hosts: vec![known.clone()],
                 on_save_password: None,
+                arrival: hopr_ssh::Arrival::default(),
             }],
             agent_forwarding: false,
             agent_path: None,

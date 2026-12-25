@@ -30,7 +30,9 @@ export type Field =
   | "keepAlive"
   | "startCommand"
   | "startFolder"
-  | "agentPath";
+  | "agentPath"
+  | "knock"
+  | "wakeMac";
 
 export type SectionId = "route" | "security" | "look" | "advanced";
 
@@ -40,6 +42,8 @@ const SECTION_OF: Partial<Record<Field, SectionId>> = {
   proxyHost: "route",
   proxyPort: "route",
   proxyUser: "route",
+  knock: "route",
+  wakeMac: "route",
   agentPath: "security",
   newGroup: "look",
   notes: "look",
@@ -81,6 +85,9 @@ export class HostForm {
   proxyUser = $state("");
   proxyPassword = $state("");
   clearProxyPassword = $state(false);
+
+  knock = $state("");
+  wakeMac = $state("");
 
   totp = $state("");
   clearTotp = $state(false);
@@ -139,6 +146,8 @@ export class HostForm {
     this.notes = h.notes;
     const o = h.options;
     this.agentPath = o.agentPath ?? "";
+    this.knock = o.knock ?? "";
+    this.wakeMac = o.wakeMac ?? "";
     this.theme = o.theme ?? "";
     this.startCommand = o.startCommand ?? "";
     this.startFolder = o.startFolder ?? "";
@@ -228,6 +237,17 @@ export class HostForm {
     if (command && (this.proxyProtocol || this.jumpHostId))
       e.proxyCommand = "Use either a ProxyCommand or a jump host and proxy, not both";
     else if (command.length > 1000) e.proxyCommand = "Keep it under 1000 characters";
+    if (this.direct) {
+      const knocks = this.knock.split(/[\s,;]+/).filter(Boolean);
+      const wrong = knocks.find((k) => {
+        const [port = "", kind = "tcp", ...rest] = k.toLowerCase().split(/[/:]/);
+        return rest.length > 0 || !["tcp", "udp"].includes(kind) || parsePort(port) === null;
+      });
+      if (wrong) e.knock = `“${wrong}” isn't a port. Write them like 7000, 8000, 9000/udp`;
+      else if (knocks.length > 16) e.knock = "At most 16 ports";
+      const mac = this.wakeMac.replace(/[\s:.-]/g, "");
+      if (mac && !/^[0-9a-f]{12}$/i.test(mac)) e.wakeMac = "It looks like 00:11:22:33:44:55";
+    }
     if (this.proxyProtocol) {
       if (!this.proxyHost.trim()) e.proxyHost = "Enter the proxy's name or IP address";
       if (parsePort(this.proxyPort) === null)
@@ -245,6 +265,8 @@ export class HostForm {
       proxyHost: this.proxyHost,
       proxyPort: this.proxyPort,
       proxyCommand: this.proxyCommand,
+      knock: this.knock,
+      wakeMac: this.wakeMac,
     } as Partial<Record<Field, string>>;
     if (typed[field]?.trim()) this.errors[field] = this.validate(hasKeys)[field];
   }
@@ -264,6 +286,12 @@ export class HostForm {
     return out;
   }
 
+  /** Dialled from this computer, not through another one. */
+  get direct(): boolean {
+    const around = this.jumpHostId || this.proxyProtocol || this.proxyCommand.trim();
+    return this.protocol === "ssh" && !around;
+  }
+
   get #options(): HostOptions {
     const ssh = this.protocol === "ssh";
     return {
@@ -273,6 +301,8 @@ export class HostForm {
       keepAliveSecs: ssh && this.keepAlive !== "" ? Number(this.keepAlive) : null,
       encoding: this.encoding || null,
       agentPath: (ssh && this.agentPath.trim()) || null,
+      knock: (this.direct && this.knock.trim()) || null,
+      wakeMac: (this.direct && this.wakeMac.trim()) || null,
     };
   }
 
@@ -339,6 +369,8 @@ export function fieldOf(message: string): Field | null {
   if (m.includes("start folder")) return "startFolder";
   if (m.includes("keep-alive")) return "keepAlive";
   if (m.includes("agent path")) return "agentPath";
+  if (m.includes("knocking")) return "knock";
+  if (m.includes("wake address")) return "wakeMac";
   if (m.includes("serial port") || m.includes("hostname")) return "hostname";
   if (m.includes("baud") || m.includes("data bits") || m.includes("stop bits")) return "serial";
   if (m.includes("username")) return "username";

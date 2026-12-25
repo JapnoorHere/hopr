@@ -6,7 +6,9 @@ import type { HostForm } from "./hostform.svelte";
 
 let { form: f }: { form: HostForm } = $props();
 
-const TMUX = "tmux new -A -s hopr";
+/** Older servers have screen, but no tmux. */
+const TMUX = "tmux new -A -s hopr || screen -xRR hopr";
+const keeps = $derived(/^tmux new -A -s hopr\b/.test(f.startCommand.trim()));
 const PAUSES = [
   { id: "", label: "Every 15 seconds" },
   { id: "30", label: "Every 30 seconds" },
@@ -43,12 +45,12 @@ const PAUSES = [
     />
     <FieldError message={f.errors.startCommand} />
   </label>
-  {#if f.startCommand.trim() !== TMUX}
-    <button type="button" class="link" onclick={() => (f.startCommand = TMUX)}>Keep my work running with tmux</button>
+  {#if !keeps}
+    <button type="button" class="link" onclick={() => (f.startCommand = TMUX)}>Keep my work running when the connection drops</button>
   {/if}
   <span class="hint">
-    {f.startCommand.trim() === TMUX
-      ? "Programs keep running on the server when the connection drops, and you come back to the same screen. Needs tmux there."
+    {keeps
+      ? "Programs keep running on the server when the connection drops, and you come back to the same screen. Uses tmux, or screen where there is no tmux."
       : "Runs again after a reconnect."}
   </span>
 </div>

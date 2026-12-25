@@ -8,11 +8,13 @@ import {
   Info,
   Key,
   PencilSimple,
+  Power,
   Star,
   TerminalWindow,
   Trash,
 } from "phosphor-svelte";
-import type { Host } from "$lib/ipc";
+import { wrap } from "$features/vault/vault.svelte";
+import { commands, type Host } from "$lib/ipc";
 import ContextItem from "$lib/ui/ContextItem.svelte";
 import { toast } from "$lib/ui/toast.svelte";
 import { sshCommand } from "./chain";
@@ -29,6 +31,12 @@ async function copy(text: string, what: string) {
 async function duplicate() {
   const r = await library.duplicate(h);
   if (r.ok) library.flash(`Created “${r.data.label}”`);
+  else library.flash(r.error.message, "error");
+}
+
+async function wake() {
+  const r = wrap(await commands.hostWake(h.id));
+  if (r.ok) library.flash(`Sent ${h.label} a wake-up packet. Starting can take a minute or two.`);
   else library.flash(r.error.message, "error");
 }
 
@@ -64,6 +72,7 @@ async function remove() {
   <ContextItem label="Set up key login…" icon={Key} onselect={() => (library.deploying = { hostId: h.id, keyId: null })} />
 {/if}
 {#if h.protocol !== "serial"}
+  {#if h.options.wakeMac}<ContextItem label="Wake up" icon={Power} onselect={wake} />{/if}
   <ContextItem label="Check again" icon={ArrowsClockwise} onselect={() => library.ping([h.id])} />
 {/if}
 <hr class="menu-sep" />

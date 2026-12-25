@@ -18,6 +18,8 @@ export interface Progress {
   rtts: (number | null)[];
   /** The login method in use, as the backend names it. */
   method: string | null;
+  /** The first server is asleep and was told to start. */
+  waking: boolean;
   /** The connection failed at `hop` / `stage`. */
   failed: boolean;
 }
@@ -28,6 +30,7 @@ export const START: Progress = {
   stage: "reach",
   rtts: [null],
   method: null,
+  waking: false,
   failed: false,
 };
 
@@ -46,13 +49,24 @@ export function advance(p: Progress, state: SessionState): Progress {
         stage: "reach",
         rtts: sized(p.rtts, state.total),
         method: null,
+        waking: false,
         failed: false,
       };
     case "handshaking": {
       const rtts = sized(p.rtts, state.total);
       rtts[state.hop - 1] = state.rttMs ?? null;
-      return { ...p, hop: state.hop, total: state.total, stage: "secure", rtts, failed: false };
+      return {
+        ...p,
+        hop: state.hop,
+        total: state.total,
+        stage: "secure",
+        rtts,
+        waking: false,
+        failed: false,
+      };
     }
+    case "waking":
+      return { ...p, stage: "reach", waking: true };
     case "verifying_host_key":
       return { ...p, stage: "verify" };
     case "prompting":
@@ -103,6 +117,7 @@ export function stageLabel(p: Progress, names: string[]): string {
   if (p.failed) return `Couldn't finish connecting to ${here}`;
   switch (p.stage) {
     case "reach":
+      if (p.waking) return `Waking ${here}`;
       return via ? `Reaching ${here} through ${via}` : `Reaching ${here}`;
     case "secure":
       return `Securing the connection to ${here}`;

@@ -94,6 +94,8 @@ const says = $derived<Record<SectionId, string>>({
     f.jumpHostId && `via ${library.host(f.jumpHostId)?.label ?? "a jump host"}`,
     f.proxyProtocol && `${f.proxyProtocol === "http" ? "HTTP" : "SOCKS5"} proxy ${f.proxyHost}`,
     f.proxyCommand.trim() && "ProxyCommand",
+    f.direct && f.knock.trim() && "Port knocking",
+    f.direct && f.wakeMac.trim() && "Wake-on-LAN",
   ),
   security: list(
     ((existing?.hasTotp && !f.clearTotp) || f.totp) && "One-time codes",

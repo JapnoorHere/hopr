@@ -87,6 +87,8 @@ export const commands = {
 	 *  hop is reachable from here.
 	 */
 	hostsPing: (ids: string[]) => typedError<PingResult[], AppError>(__TAURI_INVOKE("hosts_ping", { ids })),
+	/**  Send a host its wake-up packet. */
+	hostWake: (id: string) => typedError<null, AppError>(__TAURI_INVOKE("host_wake", { id })),
 	/**  Try the settings in the host editor without saving them: connect, sign in, hang up. */
 	hostTest: (id: string | null, input: HostInput) => typedError<HostTest, AppError>(__TAURI_INVOKE("host_test", { id, input })),
 	/**
@@ -1148,6 +1150,10 @@ export type HostOptions = {
 	encoding?: string | null,
 	/**  SSH agent to use instead of the system one: a named pipe or socket path. */
 	agentPath?: string | null,
+	/**  Ports to knock on before connecting, in order: `7000, 8000/udp, 9000`. */
+	knock?: string | null,
+	/**  Hardware address (MAC) to wake the computer by when it doesn't answer. */
+	wakeMac?: string | null,
 };
 
 /**  A proxy in front of a host. Its password lives in the vault. */
@@ -1564,6 +1570,8 @@ export type SessionState =
 hop: number; 
 /**  Number of hops in the chain. */
 total: number } | 
+/**  The first server is asleep: it was sent a wake-up packet and is given time to start. */
+{ kind: "waking" } | 
 /**  The connection to hop `hop` is open; running the SSH handshake with it. */
 { kind: "handshaking"; 
 /**  Current hop, 1-based. */

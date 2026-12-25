@@ -273,6 +273,7 @@ pub(crate) async fn route(state: &Arc<AppState>, alias: &str) -> Result<ConfigRo
             credentials,
             known_hosts,
             on_save_password: None,
+            arrival: hopr_ssh::Arrival::default(),
         });
     }
     Ok(ConfigRoute {

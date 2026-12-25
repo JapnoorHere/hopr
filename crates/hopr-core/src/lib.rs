@@ -107,6 +107,8 @@ pub enum SessionState {
         /// Number of hops in the chain.
         total: u32,
     },
+    /// The first server is asleep: it was sent a wake-up packet and is given time to start.
+    Waking,
     /// The connection to hop `hop` is open; running the SSH handshake with it.
     Handshaking {
         /// Current hop, 1-based.

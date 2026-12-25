@@ -6,8 +6,8 @@ use std::time::Duration;
 use hopr_core::AppError;
 use hopr_core::model::{AuthKind, Host, HostInput, Protocol, ProxyProtocol, SecretChange};
 use hopr_ssh::{
-    ConnectParams, Credential, Hop, Proxy, ProxyKind, Reconnect, ReconnectFuture, SavePassword,
-    SessionHooks, TrustedKey,
+    Arrival, ConnectParams, Credential, Hop, Proxy, ProxyKind, Reconnect, ReconnectFuture,
+    SavePassword, SessionHooks, TrustedKey,
 };
 use hopr_store::{HostCredentials, TrustKey};
 use secrecy::{ExposeSecret, SecretString};
@@ -215,6 +215,10 @@ pub(super) async fn host_hop(
             .known_host_candidates(&h.hostname, h.port)
             .await?,
         on_save_password: Some(on_save_password),
+        arrival: Arrival {
+            knock: h.options.knocks(),
+            wake: h.options.wake_address(),
+        },
     })
 }
 
@@ -297,9 +301,18 @@ fn route_of(chain: &[Host], hops: Vec<Hop>, proxy: Option<Proxy>) -> HostRoute {
     }
 }
 
+/// Only someone asking for a server wakes it. Otherwise a tunnel or a dropped tab trying again
+/// would keep turning on a computer that was just put to sleep.
+fn keep_asleep(hops: &mut [Hop]) {
+    for hop in hops {
+        hop.arrival.wake = None;
+    }
+}
+
 impl HostRoute {
     /// Parameters for a connection nobody is watching: no agent forwarding, no reconnect.
-    pub(crate) fn quiet(self, hooks: SessionHooks) -> ConnectParams {
+    pub(crate) fn quiet(mut self, hooks: SessionHooks) -> ConnectParams {
+        keep_asleep(&mut self.hops);
         ConnectParams {
             hops: self.hops,
             agent_forwarding: false,
@@ -437,6 +450,7 @@ pub(super) fn build_params(
                     credentials: password_credentials(quick_password, None),
                     known_hosts: state.store.known_host_candidates(host, *port).await?,
                     on_save_password: None,
+                    arrival: Arrival::default(),
                 };
                 let app_state = state.clone();
                 hooks.on_ready = Some(Arc::new(move || {
@@ -486,7 +500,11 @@ pub(super) fn build_params(
             let plan = plan.clone();
             Arc::new(move || {
                 let (state, plan) = (state.clone(), plan.clone());
-                build_params(state, plan, None, cols, rows)
+                Box::pin(async move {
+                    let mut params = build_params(state, plan, None, cols, rows).await?;
+                    keep_asleep(&mut params.hops);
+                    Ok(params)
+                })
             })
         };
         Ok(ConnectParams {

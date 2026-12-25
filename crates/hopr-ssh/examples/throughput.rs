@@ -32,6 +32,7 @@ async fn main() {
                 credentials: vec![Credential::Password(password.clone().into())],
                 known_hosts: Vec::new(),
                 on_save_password: None,
+                arrival: hopr_ssh::Arrival::default(),
             }],
             agent_forwarding: false,
             agent_path: None,

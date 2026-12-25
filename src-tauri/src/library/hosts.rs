@@ -252,6 +252,7 @@ pub async fn hosts_ping(state: S<'_>, ids: Vec<String>) -> Result<Vec<PingResult
             let direct = h.jump_host_id.is_none()
                 && h.proxy.is_none()
                 && h.proxy_command.is_none()
+                && h.options.knock.is_none()
                 && h.protocol != Protocol::Serial;
             if !direct {
                 return PingResult {
@@ -287,6 +288,24 @@ pub async fn hosts_ping(state: S<'_>, ids: Vec<String>) -> Result<Vec<PingResult
         }
     }
     Ok(out)
+}
+
+/// Send a host its wake-up packet.
+#[tauri::command]
+#[specta::specta]
+pub async fn host_wake(state: S<'_>, id: String) -> Result<(), AppError> {
+    state.require_unlocked()?;
+    let h = state.store.get_host(&id).await?;
+    let mac = h.options.wake_address().ok_or_else(|| {
+        AppError::invalid(format!("{} has no wake address. Add it in Edit", h.label))
+    })?;
+    hopr_ssh::wake(&h.hostname, mac).await.map_err(|e| {
+        AppError::new(
+            ErrorCode::ConnectFailed,
+            format!("Couldn't send a wake-up packet to {}", h.label),
+        )
+        .with_detail(e.to_string())
+    })
 }
 
 /// Copy a host's saved password to the clipboard without it passing through the UI.

@@ -1,6 +1,7 @@
 <script lang="ts">
 /** How Hopr gets to a host: straight, through another host, a proxy or a command. */
 import type { Host } from "$lib/ipc";
+import { expand } from "$lib/motion";
 import FieldError from "$lib/ui/FieldError.svelte";
 import { jumpCandidates } from "./chain";
 import type { HostForm } from "./hostform.svelte";
@@ -48,6 +49,40 @@ const jumps = $derived(
   <FieldError message={f.errors.proxyCommand} />
   <span class="hint">A program on this computer that carries the connection. %h is the address, %p the port, %r the user.</span>
 </label>
+{#if f.direct}
+  <div class="grid gap-3" transition:expand={{ duration: 160 }}>
+    <label class="field">
+      <span class="label">Knock on ports first</span>
+      <input
+        class="input font-mono text-xs"
+        bind:value={f.knock}
+        placeholder="7000, 8000, 9000/udp"
+        spellcheck="false"
+        autocomplete="off"
+        aria-invalid={!!f.errors.knock}
+        oninput={f.fix("knock")}
+        onblur={() => f.leave("knock", true)}
+      />
+      <FieldError message={f.errors.knock} />
+      <span class="hint">For servers that open SSH only after these ports were tried in this order.</span>
+    </label>
+    <label class="field">
+      <span class="label">Wake address (MAC)</span>
+      <input
+        class="input font-mono text-xs"
+        bind:value={f.wakeMac}
+        placeholder="00:11:22:33:44:55"
+        spellcheck="false"
+        autocomplete="off"
+        aria-invalid={!!f.errors.wakeMac}
+        oninput={f.fix("wakeMac")}
+        onblur={() => f.leave("wakeMac", true)}
+      />
+      <FieldError message={f.errors.wakeMac} />
+      <span class="hint">Turns on a sleeping computer in your network when you connect. Wake-on-LAN has to be enabled there.</span>
+    </label>
+  </div>
+{/if}
 
 <style>
   .label {

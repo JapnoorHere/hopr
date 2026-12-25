@@ -14,6 +14,7 @@ use russh::keys::{HashAlg, PublicKeyBase64, PublicKeyOrCertificate};
 use tokio::sync::{mpsc, oneshot, watch};
 use tracing::warn;
 
+use crate::arrive;
 use crate::known::{self, HostKeyStatus};
 use crate::{ConnectParams, Hop, TrustedKey, agent, auth, command, proxy};
 
@@ -376,7 +377,13 @@ pub(crate) async fn dial_chain(
                 let dial = async {
                     match &params.proxy {
                         Some(p) => proxy::dial(p, &hop.host, hop.port).await,
-                        None => tokio::net::TcpStream::connect((hop.host.as_str(), hop.port)).await,
+                        None => {
+                            let waking = || {
+                                state.send_replace(SessionState::Waking);
+                            };
+                            let limit = params.connect_timeout;
+                            arrive::dial(&hop.host, hop.port, &hop.arrival, limit, waking).await
+                        }
                     }
                 };
                 let via = params
@@ -384,9 +391,26 @@ pub(crate) async fn dial_chain(
                     .as_ref()
                     .map(|p| format!(" through proxy {p}"))
                     .unwrap_or_default();
-                let stream = match tokio::time::timeout(params.connect_timeout, dial).await {
-                    Ok(Ok(s)) => s,
-                    Ok(Err(e)) => {
+                // Knocking and waking take time of their own; `arrive::dial` keeps the limits.
+                let dialled = match &params.proxy {
+                    Some(_) => tokio::time::timeout(params.connect_timeout, dial)
+                        .await
+                        .unwrap_or_else(|_| Err(std::io::ErrorKind::TimedOut.into())),
+                    None => dial.await,
+                };
+                let stream = match dialled {
+                    Ok(s) => s,
+                    Err(e) if e.kind() == std::io::ErrorKind::TimedOut => {
+                        return Err(failed(
+                            ErrorCode::Timeout,
+                            if params.proxy.is_none() && hop.arrival.wake.is_some() {
+                                format!("{} didn't wake up", target(hop))
+                            } else {
+                                format!("Timed out connecting to {}{via}", target(hop))
+                            },
+                        ));
+                    }
+                    Err(e) => {
                         return Err(SessionState::Failed {
                             error: AppError::new(
                                 ErrorCode::ConnectFailed,
@@ -399,12 +423,6 @@ pub(crate) async fn dial_chain(
                             )
                             .with_detail(e.to_string()),
                         });
-                    }
-                    Err(_) => {
-                        return Err(failed(
-                            ErrorCode::Timeout,
-                            format!("Timed out connecting to {}{via}", target(hop)),
-                        ));
                     }
                 };
                 let _ = stream.set_nodelay(true);

@@ -8,6 +8,7 @@
 #![warn(missing_docs)]
 
 mod agent;
+mod arrive;
 mod auth;
 mod command;
 mod connect;
@@ -39,6 +40,7 @@ use tokio::sync::{mpsc, watch};
 use tokio::task::JoinHandle;
 use tracing::{Instrument, info, warn};
 
+pub use arrive::{Arrival, wake};
 pub use hardware::on_device;
 
 use crate::connect::Connection;
@@ -127,6 +129,8 @@ pub struct Hop {
     pub known_hosts: Vec<KnownHost>,
     /// Remember a typed password for this hop.
     pub on_save_password: Option<SavePassword>,
+    /// What it takes before it can be dialled (only used for the first hop, without a proxy).
+    pub arrival: Arrival,
 }
 
 /// Callbacks into the app (persistence). They must not block.

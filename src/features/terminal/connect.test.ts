@@ -78,3 +78,10 @@ it("asks for a touch while a security key signs", () => {
   ]);
   expect(stageLabel(at, ["web-01"])).toBe("Touch your security key");
 });
+
+it("says when the server has to wake up first", () => {
+  let p = run([{ kind: "connecting", hop: 1, total: 1 }, { kind: "waking" }]);
+  expect(stageLabel(p, ["nas"])).toBe("Waking nas");
+  p = advance(p, { kind: "handshaking", hop: 1, total: 1, rttMs: 4 });
+  expect(stageLabel(p, ["nas"])).toBe("Securing the connection to nas");
+});

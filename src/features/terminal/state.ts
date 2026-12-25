@@ -16,6 +16,8 @@ export function describeState(state: SessionState): { label: string; tone: Tone 
         label: state.total > 1 ? `Connecting (hop ${state.hop} of ${state.total})…` : "Connecting…",
         tone: "busy",
       };
+    case "waking":
+      return { label: "Waking the server…", tone: "busy" };
     case "handshaking":
       return { label: "Securing the connection…", tone: "busy" };
     case "opening_shell":
@@ -63,6 +65,7 @@ export function nextStep(code: ErrorCode): string {
 export function isBusy(state: SessionState): boolean {
   return (
     state.kind === "connecting" ||
+    state.kind === "waking" ||
     state.kind === "handshaking" ||
     state.kind === "authenticating" ||
     state.kind === "opening_shell"
