@@ -3,6 +3,7 @@
 //! answer from saved values fails with a clear error instead.
 
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 use hopr_core::{AppError, ErrorCode, HostKeyDecision, SessionState};
 use russh::client::{Handle, Msg};
@@ -96,6 +97,53 @@ impl Connection {
         if let Ok(h) = self.target() {
             let _ = h.cancel_tcpip_forward(addr, port).await;
         }
+    }
+
+    /// Run `command` over this connection, feed it `stdin`, and collect its output.
+    pub async fn run(
+        &self,
+        command: &str,
+        stdin: &[u8],
+        limit: Duration,
+    ) -> Result<ExecOutput, AppError> {
+        let fail = |e: russh::Error| AppError::internal("The server refused to run the command", e);
+        let mut channel = self.target()?.channel_open_session().await.map_err(fail)?;
+        channel.exec(true, command).await.map_err(fail)?;
+        if !stdin.is_empty() {
+            channel.data(stdin).await.map_err(fail)?;
+        }
+        channel.eof().await.map_err(fail)?;
+
+        let mut out = ExecOutput {
+            exit_status: None,
+            stdout: String::new(),
+            stderr: String::new(),
+        };
+        let (mut stdout, mut stderr) = (Vec::new(), Vec::new());
+        let collect = async {
+            while let Some(msg) = channel.wait().await {
+                match msg {
+                    ChannelMsg::Data { data } if stdout.len() < MAX_OUTPUT => {
+                        stdout.extend_from_slice(&data);
+                    }
+                    ChannelMsg::ExtendedData { data, .. } if stderr.len() < MAX_OUTPUT => {
+                        stderr.extend_from_slice(&data);
+                    }
+                    ChannelMsg::ExitStatus { exit_status } => out.exit_status = Some(exit_status),
+                    ChannelMsg::Close => break,
+                    _ => {}
+                }
+            }
+        };
+        if tokio::time::timeout(limit, collect).await.is_err() {
+            return Err(AppError::new(
+                ErrorCode::Timeout,
+                "The command didn't finish in time",
+            ));
+        }
+        out.stdout = String::from_utf8_lossy(&stdout).into_owned();
+        out.stderr = String::from_utf8_lossy(&stderr).into_owned();
+        Ok(out)
     }
 
     fn target(&self) -> Result<&Handle<Client>, AppError> {
@@ -193,60 +241,9 @@ pub async fn exec(
     stdin: &[u8],
 ) -> Result<ExecOutput, AppError> {
     let connection = connect_quiet(&params).await?;
-    let result = run(&params, &connection, command, stdin).await;
+    let result = connection
+        .run(command, stdin, params.connect_timeout * 3)
+        .await;
     connection.disconnect().await;
     result
-}
-
-async fn run(
-    params: &ConnectParams,
-    connection: &Connection,
-    command: &str,
-    stdin: &[u8],
-) -> Result<ExecOutput, AppError> {
-    let fail = |e: russh::Error| AppError::internal("The server refused to run the command", e);
-    let mut channel = connection
-        .target()?
-        .channel_open_session()
-        .await
-        .map_err(fail)?;
-    channel.exec(true, command).await.map_err(fail)?;
-    if !stdin.is_empty() {
-        channel.data(stdin).await.map_err(fail)?;
-    }
-    channel.eof().await.map_err(fail)?;
-
-    let mut out = ExecOutput {
-        exit_status: None,
-        stdout: String::new(),
-        stderr: String::new(),
-    };
-    let (mut stdout, mut stderr) = (Vec::new(), Vec::new());
-    let collect = async {
-        while let Some(msg) = channel.wait().await {
-            match msg {
-                ChannelMsg::Data { data } if stdout.len() < MAX_OUTPUT => {
-                    stdout.extend_from_slice(&data);
-                }
-                ChannelMsg::ExtendedData { data, .. } if stderr.len() < MAX_OUTPUT => {
-                    stderr.extend_from_slice(&data);
-                }
-                ChannelMsg::ExitStatus { exit_status } => out.exit_status = Some(exit_status),
-                ChannelMsg::Close => break,
-                _ => {}
-            }
-        }
-    };
-    if tokio::time::timeout(params.connect_timeout * 3, collect)
-        .await
-        .is_err()
-    {
-        return Err(AppError::new(
-            ErrorCode::Timeout,
-            "The command didn't finish in time",
-        ));
-    }
-    out.stdout = String::from_utf8_lossy(&stdout).into_owned();
-    out.stderr = String::from_utf8_lossy(&stderr).into_owned();
-    Ok(out)
 }

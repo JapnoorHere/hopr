@@ -5,6 +5,7 @@ mod clipboard;
 mod commands;
 mod device;
 mod fonts;
+mod glance;
 mod grouprun;
 mod hello;
 mod history;
@@ -99,6 +100,8 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             imports::import_preview,
             imports::import_apply,
             sshconfig::ssh_config_hosts,
+            glance::host_glance,
+            glance::host_glance_end,
             sessions::commands::session_open,
             sessions::commands::session_write,
             fonts::fonts_list,
@@ -313,6 +316,7 @@ pub fn run() {
         .manage(history::HistoryState::default())
         .manage(tunnels::TunnelManager::default())
         .manage(grouprun::GroupRuns::default())
+        .manage(glance::Glances::default())
         .manage(sync::SyncLock::default())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_process::init())

@@ -157,6 +157,10 @@ export const commands = {
 	importApply: (source: ForeignSource, path: string | null, picks: ImportPick[]) => typedError<ImportSummary, AppError>(__TAURI_INVOKE("import_apply", { source, path, picks })),
 	/**  The hosts in `~/.ssh/config`, as it is now. Empty without one. */
 	sshConfigHosts: () => typedError<ConfigHost[], AppError>(__TAURI_INVOKE("ssh_config_hosts")),
+	/**  Look at a host now. The first look connects (asking nothing); later ones reuse it. */
+	hostGlance: (hostId: string) => typedError<Glance, AppError>(__TAURI_INVOKE("host_glance", { hostId })),
+	/**  The panel closed: let the connection go. */
+	hostGlanceEnd: (hostId: string) => typedError<null, AppError>(__TAURI_INVOKE("host_glance_end", { hostId })),
 	/**
 	 *  Open a session. Returns its id at once; progress arrives as `SessionStateEvent`s
 	 *  and output on `output`.
@@ -779,6 +783,16 @@ export type Direction =
 /**  Remote → local. */
 "download";
 
+/**  How full one file system is. */
+export type Disk = {
+	/**  Where it is mounted. */
+	mount: string,
+	/**  Size in bytes. */
+	total: number | null,
+	/**  Used bytes. */
+	used: number | null,
+};
+
 export type DragBar = {
 	top: number | null,
 	height: number | null,
@@ -917,6 +931,26 @@ export type FoundSource = {
 	source: ForeignSource,
 	/**  How many sessions can be imported. */
 	count: number,
+};
+
+/**  A server at this moment. Parts it doesn't tell are left out. */
+export type Glance = {
+	/**  "Ubuntu 24.04 LTS". */
+	os: string | null,
+	/**  Seconds since it started. */
+	uptime: number | null,
+	/**  Processor cores. */
+	cores: number | null,
+	/**  Load average of the last minute. */
+	load: number | null,
+	/**  How busy the processors are, 0 to 100. */
+	cpu: number | null,
+	/**  Memory in bytes. */
+	memory: number | null,
+	/**  Memory in use, without what the system would give back. */
+	memoryUsed: number | null,
+	/**  Real file systems, fullest first. */
+	disks: Disk[],
 };
 
 /**  A host group (folder). */

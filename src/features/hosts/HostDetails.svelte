@@ -26,6 +26,7 @@ import { jumpTrail } from "./chain";
 import { address, latency, signIn } from "./describe";
 import EnvTag from "./EnvTag.svelte";
 import HostActions from "./HostActions.svelte";
+import HostGlance from "./HostGlance.svelte";
 import HostStatus from "./HostStatus.svelte";
 import { hostlist } from "./hostlist.svelte";
 import { library } from "./library.svelte";
@@ -153,6 +154,7 @@ function allSessions() {
   {/if}
 
   {#if h.protocol === "ssh"}
+    <HostGlance host={h} />
     <div class="sub">
       <h3>Tunnels</h3>
       <button type="button" class="link" onclick={addTunnel}><Plus size={12} />Add</button>
@@ -165,7 +167,7 @@ function allSessions() {
           <span class="block truncate text-fg">{t.label || describe(t, tunnels.statusOf(t.id).boundPort)}</span>
           {#if t.label}<span class="block truncate text-xs text-muted">{describe(t, tunnels.statusOf(t.id).boundPort)}</span>{/if}
         </span>
-        <IconButton label="{on ? 'Stop' : 'Start'} {t.label || 'this tunnel'}" size={28} tip="top" onclick={() => void tunnels.toggle(t.id)}>
+        <IconButton label="{on ? 'Stop' : 'Start'} {t.label || 'this tunnel'}" size={28} tip="left" onclick={() => void tunnels.toggle(t.id)}>
           {#if on}<Stop size={13} weight="fill" />{:else}<Play size={13} weight="fill" />{/if}
         </IconButton>
       </div>
