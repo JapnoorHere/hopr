@@ -1,4 +1,5 @@
 /** Open what was asked for from outside: `hopr ssh web-01`, a folder in Explorer. */
+import { configs } from "$features/hosts/configs.svelte";
 import { library } from "$features/hosts/library.svelte";
 import { shell } from "$features/shell/shell.state.svelte";
 import { sessions } from "$features/terminal/session.svelte";
@@ -24,6 +25,12 @@ async function connect(target: string) {
     library.hosts.find((h) => h.hostname.toLowerCase() === name);
   if (host) {
     library.connect(host);
+    return;
+  }
+  await configs.refresh();
+  const config = configs.find(target);
+  if (config) {
+    configs.connect(config);
     return;
   }
   const quick = parseTarget(target);

@@ -155,6 +155,8 @@ export const commands = {
 	 *  are stored as keys; passwords are never imported.
 	 */
 	importApply: (source: ForeignSource, path: string | null, picks: ImportPick[]) => typedError<ImportSummary, AppError>(__TAURI_INVOKE("import_apply", { source, path, picks })),
+	/**  The hosts in `~/.ssh/config`, as it is now. Empty without one. */
+	sshConfigHosts: () => typedError<ConfigHost[], AppError>(__TAURI_INVOKE("ssh_config_hosts")),
 	/**
 	 *  Open a session. Returns its id at once; progress arrives as `SessionStateEvent`s
 	 *  and output on `output`.
@@ -672,6 +674,24 @@ export type CommandRecord = {
 	durationMs: number | null,
 };
 
+/**  One host of the config, as the Hosts page lists it. */
+export type ConfigHost = {
+	/**  Its name in the file. */
+	alias: string,
+	/**  Address. */
+	hostname: string,
+	/**  Port. */
+	port: number,
+	/**  Remote user (yours, when the file names none). */
+	username: string,
+	/**  First key file, for saving it as a host. */
+	identity: string | null,
+	/**  `ProxyJump`, as written. */
+	jump: string | null,
+	/**  `ProxyCommand`. */
+	proxyCommand: string | null,
+};
+
 /**  What to do with one transfer whose target already exists. */
 export type ConflictPolicy = 
 /**  Replace the existing file (folders merge). */
@@ -697,6 +717,10 @@ port: number;
 username: string; 
 /**  Password, if typed up front; otherwise the server will be asked how to log in. */
 password: string | null } | 
+/**  A host of `~/.ssh/config`, as the file is now. */
+{ kind: "config"; 
+/**  Its name there. */
+alias: string } | 
 /**  A local shell. */
 { kind: "local"; 
 /**  Shell profile id from `shells_list`. */

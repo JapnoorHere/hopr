@@ -37,7 +37,8 @@ if (!existing) {
     const missing = f.fill(draft, library.hosts, library.keys);
     if (missing.length || draft.jump || draft.identity) notes = missing;
   }
-  if (!f.keyId) f.keyId = library.keys[0]?.id ?? "";
+  // A key was named that isn't here: leave the choice open rather than show another one.
+  if (!f.keyId && !draft?.identity) f.keyId = library.keys[0]?.id ?? "";
 }
 
 let form = $state<HTMLFormElement>();
@@ -63,7 +64,7 @@ $effect(() => {
   return () => (library.guard = null);
 });
 
-// A key added from here (New key, Import key) gets chosen; else the first, once there is one.
+// A key added from here (New key, Import key) gets chosen; one that was deleted is replaced.
 $effect(() => {
   const added = library.addedKeyId;
   const first = library.keys[0]?.id;
@@ -72,7 +73,7 @@ $effect(() => {
       f.keyId = added;
       library.addedKeyId = null;
       f.errors.key = undefined;
-    } else if (first && !library.keys.some((k) => k.id === f.keyId)) f.keyId = first;
+    } else if (first && f.keyId && !library.keys.some((k) => k.id === f.keyId)) f.keyId = first;
   });
 });
 

@@ -2,6 +2,7 @@
 /** The part of the host editor that is always open: address, user, name, sign-in. */
 
 import { CheckCircle, Info } from "phosphor-svelte";
+import { keyType } from "$features/keys/format";
 import { shell } from "$features/shell/shell.state.svelte";
 import { parseTarget } from "$features/terminal/target";
 import { takeFocus } from "$lib/focus";
@@ -113,7 +114,7 @@ function leaveAddress() {
     <FieldError message={f.errors.port} />
     {#if notes}
       <div class="filled" role="status" transition:expand={{ duration: 160 }}>
-        <p><CheckCircle size={14} weight="fill" class="text-success" />Filled in from the command.</p>
+        <p><CheckCircle size={14} weight="fill" class="text-success" />Filled in.</p>
         {#each notes as n (n)}<p><Info size={14} />{n}</p>{/each}
       </div>
     {/if}
@@ -179,7 +180,8 @@ function leaveAddress() {
       <div class="field" in:appear={{ y: 4, duration: 160 }}>
         {#if hasKeys}
           <select class="input" bind:value={f.keyId} aria-label="Key" aria-invalid={!!f.errors.key} onchange={f.fix("key")}>
-            {#each library.keys as k (k.id)}<option value={k.id}>{k.label} ({k.algorithm})</option>{/each}
+            {#if !f.keyId}<option value="" disabled>Choose a key</option>{/if}
+            {#each library.keys as k (k.id)}<option value={k.id}>{k.label} ({keyType(k.algorithm)})</option>{/each}
           </select>
         {:else}
           <p class="hint" data-invalid={!!f.errors.key}>
@@ -223,6 +225,8 @@ function leaveAddress() {
   .filled p {
     display: flex;
     gap: 6px;
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
   .filled :global(svg) {
     flex-shrink: 0;

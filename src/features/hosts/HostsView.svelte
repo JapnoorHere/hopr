@@ -25,6 +25,8 @@ import InlineRename from "$lib/ui/InlineRename.svelte";
 import Kbd from "$lib/ui/Kbd.svelte";
 import Menu from "$lib/ui/Menu.svelte";
 import BulkBar from "./BulkBar.svelte";
+import ConfigHosts from "./ConfigHosts.svelte";
+import { configMatches, configs } from "./configs.svelte";
 import { matchesQuery, passes, sectionHosts, sortHosts } from "./filter";
 import HostActions from "./HostActions.svelte";
 import HostFilters from "./HostFilters.svelte";
@@ -56,6 +58,9 @@ const visible = $derived(
 const sections = $derived(
   sectionHosts(visible, library.groups, tab.query, layout.current.showRecentHosts, narrowed),
 );
+const outside = $derived(
+  hostlist.filters.size ? [] : configs.list.filter((c) => configMatches(c, tab.query)),
+);
 const empty = $derived(library.loaded && !library.hosts.length && !library.groups.length);
 /** Hosts in the order they are listed. */
 const order = $derived([
@@ -72,6 +77,7 @@ const checked = $derived(
 );
 
 $effect(() => void library.refresh());
+$effect(() => void configs.refresh());
 
 // The highlight on the open host is one shape that glides from row to row.
 let glide = $state<{ y: number; h: number } | null>(null);
@@ -198,6 +204,7 @@ function onkeydown(e: KeyboardEvent) {
 function connectFirst() {
   const h = sections[0]?.hosts[0];
   if (h) library.connect(h);
+  else if (outside[0]) configs.connect(outside[0]);
 }
 
 async function newGroup() {
@@ -217,6 +224,9 @@ async function exportHosts(format: ExportFormat, ids: string[]) {
   library.flash(`Exported ${n} host${n === 1 ? "" : "s"}`);
 }
 </script>
+
+<!-- The file may have been edited in the meantime. -->
+<svelte:window onfocus={() => void configs.refresh()} />
 
 <div class="page">
   <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -278,7 +288,7 @@ async function exportHosts(format: ExportFormat, ids: string[]) {
         </div>
       {:else if empty}
         <HostsEmpty {tab} kind="none" />
-      {:else if !sections.length}
+      {:else if !sections.length && !outside.length}
         <HostsEmpty {tab} kind="nomatch" />
       {:else}
         <div class="hosts" bind:this={block} class:grid-view={hostlist.view === "grid"} class:selecting={selected.size > 0}>
@@ -347,6 +357,7 @@ async function exportHosts(format: ExportFormat, ids: string[]) {
           {/each}
         </div>
       {/if}
+      {#if library.loaded && outside.length}<ConfigHosts hosts={outside} query={tab.query} />{/if}
     </div>
   </div>
 

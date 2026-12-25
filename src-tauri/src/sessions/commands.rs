@@ -133,6 +133,12 @@ pub async fn session_open(
             let params = build_params(state.inner().clone(), plan, password, cols, rows).await?;
             hopr_ssh::spawn_session(id.clone(), params, tx, flow.clone())
         }
+        ConnectTarget::Config { alias } => {
+            let plan = SshPlan::Config { alias };
+            audit_target = Some(plan.audit_target(&state).await);
+            let params = build_params(state.inner().clone(), plan, None, cols, rows).await?;
+            hopr_ssh::spawn_session(id.clone(), params, tx, flow.clone())
+        }
     };
     let who = match (&audit_target, local_name) {
         (Some(t), _) => Who {

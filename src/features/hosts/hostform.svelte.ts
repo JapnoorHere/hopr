@@ -176,6 +176,7 @@ export class HostForm {
     const missing: string[] = [];
     this.setProtocol("ssh");
     this.hostname = line.host;
+    if (line.label) this.label = line.label;
     if (line.port) this.port = String(line.port);
     if (line.username) this.username = line.username;
     if (line.proxyCommand) this.proxyCommand = line.proxyCommand;

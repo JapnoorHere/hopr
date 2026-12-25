@@ -27,6 +27,8 @@ import { runStart } from "./startsteps";
 export type TabTarget =
   | { kind: "host"; hostId: string; label: string; environment: Environment; trail: string[] }
   | { kind: "quick"; host: string; port: number; username: string }
+  /** A host of `~/.ssh/config`, by its name there. */
+  | { kind: "config"; alias: string }
   | { kind: "local"; shellId: string; label: string /** Folder to start in. */; cwd?: string };
 
 /** Prefill for the quick-connect form. */
@@ -188,7 +190,8 @@ export class TerminalSession {
   }
 
   get label(): string {
-    return this.target.kind === "quick" ? this.target.host : this.target.label;
+    const t = this.target;
+    return t.kind === "quick" ? t.host : t.kind === "config" ? t.alias : t.label;
   }
 
   /** This target again, in the folder the shell is in now (a split, a duplicate). */
@@ -229,6 +232,8 @@ export class TerminalSession {
     switch (t.kind) {
       case "host":
         return { kind: "host", hostId: t.hostId };
+      case "config":
+        return { kind: "config", alias: t.alias };
       case "local":
         return {
           kind: "local",

@@ -80,6 +80,8 @@ function isTarget(t: unknown): t is TabTarget {
       return (
         typeof o.host === "string" && typeof o.port === "number" && typeof o.username === "string"
       );
+    case "config":
+      return typeof o.alias === "string";
     case "local":
       return typeof o.shellId === "string" && typeof o.label === "string";
     default:

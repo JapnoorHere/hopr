@@ -6,6 +6,7 @@
 
 import { broadcast } from "$features/broadcast/broadcast.svelte";
 import { grouprun } from "$features/grouprun/grouprun.svelte";
+import { configs } from "$features/hosts/configs.svelte";
 import { library } from "$features/hosts/library.svelte";
 import { shell } from "$features/shell/shell.state.svelte";
 import { sessions } from "$features/terminal/session.svelte";
@@ -45,6 +46,10 @@ export function builtinsFor(s: TerminalSession, clipboard: string): Builtins {
   if (t.kind === "host") {
     const h = library.host(t.hostId);
     return { host: h?.hostname ?? t.label, user: h?.username ?? "", date: today(), clipboard };
+  }
+  if (t.kind === "config") {
+    const c = configs.find(t.alias);
+    return { host: c?.hostname ?? t.alias, user: c?.username ?? "", date: today(), clipboard };
   }
   return { host: "localhost", user: "", date: today(), clipboard };
 }

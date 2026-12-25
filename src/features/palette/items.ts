@@ -3,6 +3,7 @@ import {
   ArrowRight,
   ClockCounterClockwise,
   Copy,
+  FileText,
   FolderOpen,
   HardDrives,
   Key,
@@ -13,12 +14,13 @@ import {
 } from "phosphor-svelte";
 import { history } from "$features/history/history.svelte";
 import { sshCommand } from "$features/hosts/chain";
+import { configAddress, configs } from "$features/hosts/configs.svelte";
 import { hostAddress } from "$features/hosts/describe";
 import { library } from "$features/hosts/library.svelte";
 import { offerFor } from "$features/hosts/offer";
 import { shell } from "$features/shell/shell.state.svelte";
 import { sessions } from "$features/terminal/session.svelte";
-import type { Host } from "$lib/ipc";
+import type { ConfigHost, Host } from "$lib/ipc";
 import { type Command, shortcuts } from "$lib/shortcuts";
 import { commandIcon } from "./icons";
 import type { Rankable, Section } from "./rank";
@@ -116,7 +118,19 @@ export const commandItems = () =>
     .filter((c) => !HIDDEN.test(c.id))
     .map((c) => commandItem(c));
 
-export const hostItems = () => library.hosts.map((h) => hostItem(h));
+const configItem = (c: ConfigHost): Item => ({
+  id: `config:${c.alias}`,
+  section: "Hosts",
+  title: c.alias,
+  detail: `${configAddress(c)} · SSH config`,
+  icon: FileText,
+  run: () => configs.connect(c),
+});
+
+export const hostItems = () => [
+  ...library.hosts.map((h) => hostItem(h)),
+  ...configs.list.map(configItem),
+];
 
 export const everything = () => [...tabItems(false), ...hostItems(), ...commandItems()];
 

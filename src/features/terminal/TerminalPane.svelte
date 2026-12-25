@@ -3,6 +3,7 @@ import { WarningCircle } from "phosphor-svelte";
 import { untrack } from "svelte";
 import { fade } from "svelte/transition";
 import { broadcast } from "$features/broadcast/broadcast.svelte";
+import { configs } from "$features/hosts/configs.svelte";
 import { library } from "$features/hosts/library.svelte";
 import { shell } from "$features/shell/shell.state.svelte";
 import { snippets } from "$features/snippets/snippets.svelte";
@@ -134,6 +135,7 @@ function shaken(node: HTMLElement) {
 function editConnection() {
   const t = session.target;
   if (t.kind === "host") library.editing = t.hostId;
+  else if (t.kind === "config") configs.saveNamed(t.alias);
   else if (t.kind === "quick")
     sessions.showHome({ host: t.host, port: t.port, username: t.username });
 }

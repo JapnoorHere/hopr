@@ -49,6 +49,13 @@ pub enum Credential {
     Password(SecretString),
     /// A private key.
     Key(Arc<PrivateKey>),
+    /// A key file with a passphrase, asked for when its turn comes.
+    LockedKey {
+        /// File name, for the question.
+        name: String,
+        /// Contents of the file.
+        text: SecretString,
+    },
     /// A private key with an OpenSSH certificate signed for it (CA-based login).
     Certificate {
         /// The key the certificate was issued for.
@@ -78,7 +85,7 @@ impl Credential {
         match self {
             Self::Password(_) | Self::PromptPassword | Self::RetypePassword => "password",
             Self::Key(k) if hardware::on_device(k) => "security-key",
-            Self::Key(_) => "publickey",
+            Self::Key(_) | Self::LockedKey { .. } => "publickey",
             Self::Certificate { .. } => "certificate",
             Self::Agent(_) => "agent",
             Self::KeyboardInteractive { .. } => "keyboard-interactive",

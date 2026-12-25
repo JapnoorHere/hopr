@@ -10,6 +10,8 @@ export interface LayoutPrefs {
   /** Icons only. (A narrow window shows icons only whatever this says.) */
   railCompact: boolean;
   showRecentHosts: boolean;
+  /** List the hosts of ~/.ssh/config too. */
+  showConfigHosts: boolean;
   /** One click on a host connects. Off: a click selects it and shows its details. */
   connectOnClick: boolean;
 }
@@ -20,6 +22,7 @@ const DEFAULTS: LayoutPrefs = {
   railAutoHide: false,
   railCompact: false,
   showRecentHosts: false,
+  showConfigHosts: true,
   connectOnClick: false,
 };
 
@@ -32,6 +35,7 @@ export function parseLayout(raw: unknown): LayoutPrefs {
     railAutoHide: typeof r.railAutoHide === "boolean" ? r.railAutoHide : DEFAULTS.railAutoHide,
     railCompact: r.railCompact === true,
     showRecentHosts: r.showRecentHosts === true,
+    showConfigHosts: r.showConfigHosts !== false,
     connectOnClick: r.connectOnClick === true,
   };
 }

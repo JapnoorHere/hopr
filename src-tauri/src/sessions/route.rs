@@ -106,6 +106,10 @@ pub(super) enum SshPlan {
         port: u16,
         username: String,
     },
+    /// A host of `~/.ssh/config`; the file is read again on every reconnect.
+    Config {
+        alias: String,
+    },
 }
 
 impl SshPlan {
@@ -127,6 +131,10 @@ impl SshPlan {
             } => AuditTarget {
                 host_id: None,
                 label: format!("{username}@{host}:{port}"),
+            },
+            Self::Config { alias } => AuditTarget {
+                host_id: None,
+                label: alias.clone(),
             },
         }
     }
@@ -441,6 +449,23 @@ pub(super) fn build_params(
                     Some(hopr_ssh::KEEP_ALIVE),
                     None,
                     None,
+                )
+            }
+            SshPlan::Config { alias } => {
+                state.require_unlocked()?;
+                let route = crate::sshconfig::route(state, alias).await?;
+                let app_state = state.clone();
+                let detail = format!("{} from the SSH config", route.trail);
+                hooks.on_ready = Some(Arc::new(move || {
+                    target.record(&app_state, "session.connect", detail.clone());
+                }));
+                (
+                    route.hops,
+                    false,
+                    None,
+                    Some(hopr_ssh::KEEP_ALIVE),
+                    None,
+                    route.proxy_command,
                 )
             }
         };

@@ -95,6 +95,7 @@ function record(e: KeyboardEvent) {
 <Group title="Hosts">
   <Switch label="One click connects" help="Otherwise one click shows a host's details and two connect." checked={layout.current.connectOnClick} onchange={(on) => layout.update({ connectOnClick: on })} />
   <Switch label={t("settings.showRecentHosts")} checked={layout.current.showRecentHosts} onchange={(on) => layout.update({ showRecentHosts: on })} />
+  <Switch label="Show the hosts of my SSH config" help="Those in ~/.ssh/config that you haven't saved here." checked={layout.current.showConfigHosts} onchange={(on) => layout.update({ showConfigHosts: on })} />
 </Group>
 
 {#if inTauri}

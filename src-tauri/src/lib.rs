@@ -22,6 +22,7 @@ mod sftp;
 mod snap;
 mod snippets;
 mod spare;
+mod sshconfig;
 mod state;
 mod sync;
 mod tunnels;
@@ -97,6 +98,7 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             imports::import_found,
             imports::import_preview,
             imports::import_apply,
+            sshconfig::ssh_config_hosts,
             sessions::commands::session_open,
             sessions::commands::session_write,
             fonts::fonts_list,

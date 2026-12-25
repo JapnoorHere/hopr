@@ -5,6 +5,8 @@
 import { parseTarget } from "$features/terminal/target";
 
 export interface SshLine {
+  /** Name to save it under. */
+  label?: string;
   host: string;
   username?: string;
   port?: number;

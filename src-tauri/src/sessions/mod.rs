@@ -206,6 +206,11 @@ pub enum ConnectTarget {
         /// Password, if typed up front; otherwise the server will be asked how to log in.
         password: Option<String>,
     },
+    /// A host of `~/.ssh/config`, as the file is now.
+    Config {
+        /// Its name there.
+        alias: String,
+    },
     /// A local shell.
     #[serde(rename_all = "camelCase")]
     Local {

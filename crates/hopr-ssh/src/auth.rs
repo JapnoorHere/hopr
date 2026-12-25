@@ -1,15 +1,17 @@
 //! Authentication for one hop: tries each credential in order, asking the user (through the
 //! session state) only for what it doesn't know.
 
+use std::sync::Arc;
+
 use hopr_core::session::PromptAnswer;
 use hopr_core::{AppError, AuthPrompt, CloseReason, ErrorCode, PromptField, SessionState};
 use russh::client::{AuthResult, Handle, KeyboardInteractiveAuthResponse};
-use russh::keys::PrivateKeyWithHashAlg;
+use russh::keys::{PrivateKey, PrivateKeyWithHashAlg};
 use secrecy::{ExposeSecret, SecretString};
 use tokio::sync::{mpsc, oneshot, watch};
 
 use crate::connect::{Client, Question};
-use crate::{Credential, Hop, agent, hardware, totp};
+use crate::{Credential, Hop, agent, hardware, keys, totp};
 
 /// Ends authentication early.
 enum Abort {
@@ -114,23 +116,11 @@ impl Auth<'_> {
                 .authenticate_password(user, pw.expose_secret())
                 .await?
                 .success()),
-            Credential::Key(key) if hardware::on_device(key) => {
-                hardware::authenticate(self.handle, user, key.clone())
-                    .await
-                    .map_err(|e| Abort::Fatal(e.into()))
-            }
-            Credential::Key(key) => {
-                let hash = if key.algorithm().is_rsa() {
-                    self.handle.best_supported_rsa_hash().await?.flatten()
-                } else {
-                    None
-                };
-                Ok(self
-                    .handle
-                    .authenticate_publickey(user, PrivateKeyWithHashAlg::new(key.clone(), hash))
-                    .await?
-                    .success())
-            }
+            Credential::Key(key) => self.key(user, key.clone()).await,
+            Credential::LockedKey { name, text } => match self.unlock(name, text).await? {
+                Some(key) => self.key(user, key).await,
+                None => Ok(false),
+            },
             Credential::Certificate { key, cert } => Ok(self
                 .handle
                 .authenticate_openssh_cert(user, key.clone(), (**cert).clone())
@@ -149,6 +139,59 @@ impl Auth<'_> {
                     .await
             }
         }
+    }
+
+    async fn key(&mut self, user: String, key: Arc<PrivateKey>) -> Result<bool, Abort> {
+        if hardware::on_device(&key) {
+            return hardware::authenticate(self.handle, user, key)
+                .await
+                .map_err(|e| Abort::Fatal(e.into()));
+        }
+        let hash = if key.algorithm().is_rsa() {
+            self.handle.best_supported_rsa_hash().await?.flatten()
+        } else {
+            None
+        };
+        Ok(self
+            .handle
+            .authenticate_publickey(user, PrivateKeyWithHashAlg::new(key, hash))
+            .await?
+            .success())
+    }
+
+    /// Ask for a key file's passphrase. `None`: left empty, so go on without this key.
+    async fn unlock(
+        &mut self,
+        name: &str,
+        text: &SecretString,
+    ) -> Result<Option<Arc<PrivateKey>>, Abort> {
+        let mut instructions = "Leave it empty to sign in another way.";
+        for _ in 0..3 {
+            let answer = self
+                .ask(AuthPrompt {
+                    title: format!("Passphrase for {name}"),
+                    instructions: instructions.into(),
+                    fields: vec![PromptField {
+                        label: "Passphrase".into(),
+                        echo: false,
+                    }],
+                    can_remember: false,
+                })
+                .await?;
+            let Some(phrase) = answer
+                .responses
+                .into_iter()
+                .next()
+                .filter(|p| !p.expose_secret().is_empty())
+            else {
+                return Ok(None);
+            };
+            if let Ok(Some(key)) = keys::open_file(text, Some(&phrase)) {
+                return Ok(Some(key));
+            }
+            instructions = "That passphrase didn't work. Try again, or leave it empty.";
+        }
+        Ok(None)
     }
 
     async fn ask(&self, prompt: AuthPrompt) -> Result<PromptAnswer, Abort> {

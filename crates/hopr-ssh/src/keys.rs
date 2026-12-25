@@ -200,6 +200,21 @@ pub fn load(private_openssh: &SecretString) -> Result<Arc<PrivateKey>, AppError>
         .map_err(|e| AppError::internal("A stored key could not be read", e))
 }
 
+/// A key file as it lies on disk. `Ok(None)`: it needs a passphrase.
+pub fn open_file(
+    text: &SecretString,
+    passphrase: Option<&SecretString>,
+) -> Result<Option<Arc<PrivateKey>>, AppError> {
+    let passphrase = passphrase.map(ExposeSecret::expose_secret);
+    match decode_secret_key(text.expose_secret(), passphrase) {
+        Ok(key) => Ok(Some(Arc::new(key))),
+        Err(russh::keys::Error::KeyIsEncrypted) => Ok(None),
+        Err(e) => {
+            Err(AppError::invalid("That key file could not be read").with_detail(e.to_string()))
+        }
+    }
+}
+
 /// What deploying a public key changed.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DeployResult {
