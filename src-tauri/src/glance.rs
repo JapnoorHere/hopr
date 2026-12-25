@@ -73,8 +73,7 @@ fn is_real(device: &str, mount: &str) -> bool {
     let virtual_device = [
         "tmpfs", "devtmpfs", "udev", "overlay", "shm", "none", "efivarfs", "devfs", "map",
     ]
-    .iter()
-    .any(|v| device == *v);
+    .contains(&device);
     let system = [
         "/dev",
         "/run",

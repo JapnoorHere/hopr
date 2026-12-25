@@ -291,6 +291,14 @@ impl russh_sftp::server::Handler for LocalFs {
         if let Some(mode) = attrs.permissions {
             self.set_mode(&real, mode)?;
         }
+        if let Some(secs) = attrs.mtime {
+            let at = std::time::UNIX_EPOCH + std::time::Duration::from_secs(secs.into());
+            fs::OpenOptions::new()
+                .write(true)
+                .open(&real)
+                .and_then(|f| f.set_modified(at))
+                .map_err(io_status)?;
+        }
         Ok(ok(id))
     }
 

@@ -7,6 +7,7 @@ import { CaretDown, CaretUp, FolderOpen, PencilSimple, WarningCircle } from "pho
 import type { Snippet } from "svelte";
 import { fileDrop } from "$lib/filedrop.svelte";
 import { appear } from "$lib/motion";
+import type { Mark } from "./compare";
 import { type DropTarget, dropAt, filedrag } from "./filedrag.svelte";
 import { files } from "./files.svelte";
 import { access, fileTime, formatSize, modeString, octal, type SortKey } from "./format";
@@ -31,6 +32,8 @@ interface Props {
   /** Files from the system may be dropped here. */
   takesFiles?: boolean;
   onsystemdrop?: (paths: string[], dir: string) => void;
+  /** How files differ from the other pane, by path. */
+  marks?: ReadonlyMap<string, Mark> | null;
   /** Extra under an error, such as "Try again". */
   failed?: Snippet;
 }
@@ -45,10 +48,17 @@ let {
   empty,
   takesFiles = false,
   onsystemdrop,
+  marks = null,
   failed,
 }: Props = $props();
 
 const ROW = 32;
+const MARKS: Record<Mark, string> = {
+  only: "Only here",
+  newer: "Newer",
+  older: "Older",
+  differs: "Differs",
+};
 const uid = $props.id();
 const remote = $derived(pane.side === "remote");
 let area = $state<HTMLElement>();
@@ -200,6 +210,7 @@ const sorted = (key: SortKey) =>
             {@const i = first + n}
             {@const Icon = fileIcon(r)}
             {@const edit = remote ? files.editOf(r.path) : undefined}
+            {@const mark = marks?.get(r.path)}
             {@const renaming = pane.naming?.kind === "rename" && pane.naming.path === r.path}
             <!-- svelte-ignore a11y_click_events_have_key_events -->
             <div
@@ -207,6 +218,7 @@ const sorted = (key: SortKey) =>
               class="row"
               class:chosen={chosen.has(r.path)}
               class:cursor={r.path === pane.cursor}
+              class:same={marks && !mark}
               class:sending={sending?.has(r.path)}
               class:lit={r.kind === "dir" && target?.side === pane.side && target.dir === r.path}
               class:hidden-file={r.name.startsWith(".")}
@@ -230,6 +242,7 @@ const sorted = (key: SortKey) =>
                   <NameField value={r.name} label="New name for {r.name}" onsave={(name) => files.saveName(name)} oncancel={() => (pane.naming = null)} />
                 {:else}
                   <span class="text" title={r.name}>{r.name}</span>
+                  {#if mark}<span class="mark" data-mark={mark}>{MARKS[mark]}</span>{/if}
                   {#if edit}
                     <span class="editing" class:clash={edit.conflict}>
                       {#if edit.conflict}Changed<span class="wide"> on the server too</span>{:else}Editing{#if edit.saved}<span class="wide">{` · saved ${edit.saved}`}</span>{/if}{/if}
@@ -382,6 +395,23 @@ const sorted = (key: SortKey) =>
     color: var(--accent);
     background: color-mix(in oklab, var(--accent) 14%, transparent);
     border-radius: 999px;
+  }
+  .row.same {
+    opacity: 0.55;
+  }
+  .mark {
+    flex-shrink: 0;
+    padding: 0 6px;
+    font-size: 12px;
+    line-height: 18px;
+    color: var(--text-muted);
+    background: var(--surface-3);
+    border-radius: var(--radius-sm);
+  }
+  .mark[data-mark="only"],
+  .mark[data-mark="newer"] {
+    color: var(--accent);
+    background: color-mix(in oklab, var(--accent) 14%, transparent);
   }
   .editing.clash {
     color: var(--warning);

@@ -3,8 +3,28 @@
 
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use super::*;
+
+/// Give a finished download the time of its original. Best effort: a file is worth having
+/// even where its time can't be set.
+async fn date_local(path: &Path, modified: u32) {
+    let path = path.to_owned();
+    let _ = tokio::task::spawn_blocking(move || {
+        let at = UNIX_EPOCH + Duration::from_secs(modified.into());
+        std::fs::OpenOptions::new()
+            .write(true)
+            .open(path)
+            .and_then(|f| f.set_modified(at))
+    })
+    .await;
+}
+
+fn unix_seconds(t: SystemTime) -> Option<u32> {
+    let d = t.duration_since(UNIX_EPOCH).ok()?;
+    u32::try_from(d.as_secs()).ok()
+}
 
 impl Sftp {
     /// Download `remote` to `local`. With `resume`, a `local.part` left by an earlier
@@ -17,13 +37,12 @@ impl Sftp {
         cancel: &AtomicBool,
         mut progress: impl FnMut(u64, u64) + Send,
     ) -> Result<u64, AppError> {
-        let size = self
+        let original = self
             .session
             .metadata(remote)
             .await
-            .map_err(|e| sftp_err("read", remote, e))?
-            .size
-            .unwrap_or(0);
+            .map_err(|e| sftp_err("read", remote, e))?;
+        let size = original.size.unwrap_or(0);
         let part = part_path(local);
         let mut offset = 0;
         if resume
@@ -83,6 +102,9 @@ impl Sftp {
         tokio::fs::rename(&part, local)
             .await
             .map_err(|e| io_err("save", local, e))?;
+        if let Some(modified) = original.mtime {
+            date_local(local, modified).await;
+        }
         Ok(done)
     }
 
@@ -96,10 +118,10 @@ impl Sftp {
         cancel: &AtomicBool,
         mut progress: impl FnMut(u64, u64) + Send,
     ) -> Result<u64, AppError> {
-        let size = tokio::fs::metadata(local)
+        let original = tokio::fs::metadata(local)
             .await
-            .map_err(|e| io_err("read", local, e))?
-            .len();
+            .map_err(|e| io_err("read", local, e))?;
+        let size = original.len();
         let mut offset = 0;
         if resume
             && let Ok(m) = self.session.metadata(remote).await
@@ -152,6 +174,14 @@ impl Sftp {
         dst.shutdown()
             .await
             .map_err(|e| sftp_err("write", remote, SftpError::from(e)))?;
+        // The copy keeps the time of its original, so the two can be compared later. Servers
+        // may refuse; the file is there all the same.
+        if let Some(modified) = original.modified().ok().and_then(unix_seconds) {
+            let mut times = FileAttributes::empty();
+            times.atime = Some(modified);
+            times.mtime = Some(modified);
+            let _ = self.session.set_metadata(remote, times).await;
+        }
         Ok(done)
     }
 }

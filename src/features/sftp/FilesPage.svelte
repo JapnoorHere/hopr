@@ -16,6 +16,7 @@ import {
   FolderSimple,
   MagnifyingGlass,
   Plus,
+  Scales,
   SlidersHorizontal,
   Star,
   Trash,
@@ -34,6 +35,8 @@ import ContextMenu from "$lib/ui/ContextMenu.svelte";
 import IconButton from "$lib/ui/IconButton.svelte";
 import Menu from "$lib/ui/Menu.svelte";
 import Segmented from "$lib/ui/Segmented.svelte";
+import CompareBar from "./CompareBar.svelte";
+import { comparing } from "./comparing.svelte";
 import DeleteDialog from "./DeleteDialog.svelte";
 import EditsBar from "./EditsBar.svelte";
 import FileList from "./FileList.svelte";
@@ -89,6 +92,16 @@ $effect(() => {
 
 $effect(() => {
   if (beside) untrack(() => void local.start());
+});
+
+// Comparing belongs to the two panes side by side.
+$effect(() => {
+  if (!beside) comparing.on = false;
+});
+$effect(() => {
+  const only = comparing.onlyDifferent ? comparing.result : null;
+  local.only = only ? new Set(only.local.keys()) : null;
+  files.only = only ? new Set(only.remote.keys()) : null;
 });
 
 // Files that arrive show up without asking.
@@ -188,6 +201,9 @@ const summary = $derived(
   {#snippet actions()}
     {@render hostPicker()}
     {#if shell.wide}
+      {#if beside && files.cwd && local.cwd}
+        <button type="button" class={comparing.on ? "btn-secondary" : "btn-ghost"} aria-pressed={comparing.on} onclick={() => (comparing.on = !comparing.on)}><Scales size={15} weight={comparing.on ? "fill" : "regular"} class={comparing.on ? "text-accent" : ""} /> Compare</button>
+      {/if}
       <Segmented label="View" compact options={VIEWS} value={files.view} onchange={(v) => files.setView(v)} />
     {/if}
     {#if !beside}
@@ -200,6 +216,7 @@ const summary = $derived(
       <HostChoice />
     {:else}
       <EditsBar />
+      {#if beside && comparing.result}<CompareBar result={comparing.result} />{/if}
       <div class="panes" class:beside>
         {#if beside}
           <!-- The whole pane takes a drop, not only its list: the list gets shorter when the strip below appears. -->
@@ -218,6 +235,7 @@ const summary = $derived(
             <FileList
               pane={local}
               label="Files on this computer"
+              marks={beside ? comparing.result?.local : null}
               onopen={openLocal}
               ondropfiles={dropped}
               oncontext={(x, y, row) => (context = { x, y, row, side: "local" })}
@@ -276,6 +294,7 @@ const summary = $derived(
           <FileList
             pane={files}
             label="Files"
+            marks={beside ? comparing.result?.remote : null}
             onopen={(r) => files.activate(r)}
             ondropfiles={dropped}
             oncontext={(x, y, row) => (context = { x, y, row, side: "remote" })}
@@ -287,7 +306,7 @@ const summary = $derived(
             {#snippet failed()}
               {#if files.asks && !files.cwd && files.host}
                 {@const host = files.host}
-                <button type="button" class="btn-primary" onclick={() => (library.connect(host), shell.close())}>Open a terminal to sign in</button>
+                <button type="button" class="btn-primary" onclick={() => (library.connect(host), shell.close())}>Open a terminal to {files.asks === "key" ? "check the key" : "sign in"}</button>
               {/if}
               <button type="button" class={files.asks ? "btn-ghost" : "btn-primary"} onclick={() => (files.cwd ? files.refresh() : files.open(files.hostId ?? ""))}>Try again</button>
             {/snippet}

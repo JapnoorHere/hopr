@@ -229,6 +229,14 @@ async fn upload_download_roundtrip_and_preview() {
     let local = fx.root.join("up.bin");
     let body = data(3 * 1024 * 1024 + 123);
     std::fs::write(&local, &body).unwrap();
+    let made = std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_700_000_000);
+    let file = std::fs::OpenOptions::new()
+        .write(true)
+        .open(&local)
+        .unwrap();
+    file.set_modified(made).unwrap();
+    drop(file);
+    let modified = |p: &std::path::Path| std::fs::metadata(p).unwrap().modified().unwrap();
     let never = AtomicBool::new(false);
     let mut ticks = 0;
     let sent = sftp
@@ -248,6 +256,9 @@ async fn upload_download_roundtrip_and_preview() {
         !hopr_sftp::part_path(&back).exists(),
         "the .part file is renamed when done"
     );
+    // Copies keep the time of their original, both ways.
+    assert_eq!(modified(&fx.root.join("home/up.bin")), made);
+    assert_eq!(modified(&back), made);
 
     assert_eq!(
         sftp.read_head("/home/up.bin", 10).await.unwrap(),

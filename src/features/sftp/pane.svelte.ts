@@ -36,8 +36,17 @@ export abstract class Pane {
   /** Another folder is being opened. */
   #going = false;
 
+  /** Show just these (what differs from the other pane). */
+  only = $state.raw<ReadonlySet<string> | null>(null);
+
   readonly shown = $derived(
-    sortEntries(filterEntries(this.rows, this.showHidden, this.filter), this.sortKey, this.sortAsc),
+    sortEntries(
+      filterEntries(this.rows, this.showHidden, this.filter).filter(
+        (r) => !this.only || this.only.has(r.path),
+      ),
+      this.sortKey,
+      this.sortAsc,
+    ),
   );
   readonly chosen = $derived(this.shown.filter((r) => this.selected.includes(r.path)));
 

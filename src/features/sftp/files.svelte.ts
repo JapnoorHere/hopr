@@ -60,7 +60,7 @@ const ASKS: string[] = ["host_key_mismatch", "needs_person", "auth_failed", "pas
 
 class RemoteFiles extends Pane {
   /** Connecting needs an answer that only a terminal asks for. */
-  asks = $state(false);
+  asks = $state<"key" | "login" | null>(null);
   readonly side = "remote";
   hostId = $state<string | null>(null);
   /** Logging in to the host. */
@@ -152,7 +152,7 @@ class RemoteFiles extends Pane {
     this.reset();
     this.preview = null;
     this.error = null;
-    this.asks = false;
+    this.asks = null;
     this.connecting = true;
     const res = wrap(await commands.sftpOpen(hostId));
     // Another host was picked while this one was answering.
@@ -160,7 +160,8 @@ class RemoteFiles extends Pane {
     this.connecting = false;
     if (!res.ok) {
       this.error = res.error.message;
-      this.asks = ASKS.includes(res.error.code);
+      const { code } = res.error;
+      this.asks = code === "host_key_mismatch" ? "key" : ASKS.includes(code) ? "login" : null;
       return;
     }
     if (!at || !(await this.go(at))) await this.go(res.data);
