@@ -355,6 +355,11 @@ export const commands = {
 	sftpEditStop: (editId: string) => __TAURI_INVOKE<void>("sftp_edit_stop", { editId }),
 	/**  Local path of an edit (tests write to it to simulate saving in an editor). */
 	sftpEditPath: (editId: string) => __TAURI_INVOKE<string | null>("sftp_edit_path", { editId }),
+	/**
+	 *  Hand a drag that left the window over to Windows. Returns once it is dropped or given up;
+	 *  the files themselves are copied after that.
+	 */
+	sftpDragOut: (hostId: string, paths: string[]) => typedError<boolean, AppError>(__TAURI_INVOKE("sftp_drag_out", { hostId, paths })),
 	/**  Queue uploads of local files and folders into `remote_dir` (folders recursively). */
 	transfersUpload: (hostId: string, localPaths: string[], remoteDir: string, answers: { [key in string]: ConflictPolicy }) => typedError<QueueResult, AppError>(__TAURI_INVOKE("transfers_upload", { hostId, localPaths, remoteDir, answers })),
 	/**  Queue downloads of remote files and folders into `local_dir` (default: Downloads). */

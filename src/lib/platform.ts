@@ -25,3 +25,5 @@ export function motionLevel(): "full" | "reduced" | "off" {
 export function motion(ms: number): number {
   return motionLevel() === "full" ? ms : 0;
 }
+
+export const isWindows = typeof navigator !== "undefined" && /Windows/.test(navigator.userAgent);

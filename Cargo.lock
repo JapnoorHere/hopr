@@ -2430,6 +2430,7 @@ dependencies = [
  "tokio",
  "uuid",
  "windows",
+ "windows-core",
  "windows-future",
  "winreg 0.55.0",
  "zeroize",

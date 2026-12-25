@@ -15,6 +15,7 @@ use crate::sessions;
 use crate::state::AppState;
 
 pub mod browse;
+pub mod dragout;
 pub mod edit;
 pub mod enqueue;
 pub mod local;

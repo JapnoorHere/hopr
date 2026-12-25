@@ -7,6 +7,7 @@ import { CaretDown, CaretUp, FolderOpen, PencilSimple, WarningCircle } from "pho
 import type { Snippet } from "svelte";
 import { fileDrop } from "$lib/filedrop.svelte";
 import { appear } from "$lib/motion";
+import { isWindows } from "$lib/platform";
 import type { Mark } from "./compare";
 import { type DropTarget, dropAt, filedrag } from "./filedrag.svelte";
 import { files } from "./files.svelte";
@@ -124,6 +125,7 @@ function press(e: PointerEvent, row: FileRow) {
       return [...pane.selected];
     },
     (t) => ondropfiles(t, [...filedrag.paths]),
+    remote && isWindows ? (paths) => void files.dragOut(paths) : undefined,
   );
 }
 

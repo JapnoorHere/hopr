@@ -173,6 +173,7 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             sftp::edit::sftp_edit_versions,
             sftp::edit::sftp_edit_stop,
             sftp::edit::sftp_edit_path,
+            sftp::dragout::sftp_drag_out,
             sftp::enqueue::transfers_upload,
             sftp::enqueue::transfers_download,
             sftp::transfers::transfers_list,

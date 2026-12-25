@@ -279,6 +279,14 @@ class RemoteFiles extends Pane {
     );
   }
 
+  /** A drag left the window: Windows carries it on, to Explorer or another program. */
+  async dragOut(paths: string[]) {
+    const host = this.hostId;
+    if (!host || paths.length === 0) return;
+    const res = wrap(await commands.sftpDragOut(host, paths));
+    if (!res.ok) this.flash(res.error.message, "error");
+  }
+
   async upload(localPaths: string[], remoteDir: string = this.cwd) {
     const host = this.hostId;
     if (!host || localPaths.length === 0) return;

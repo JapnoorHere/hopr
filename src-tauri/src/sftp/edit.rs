@@ -45,7 +45,7 @@ pub struct EditEvent {
 /// Where local copies of remote files live while they are edited. Copies of Hopr that can run
 /// side by side (dev builds, custom data folders) each get their own: starting one must never
 /// delete the files another has open.
-fn temp_root() -> PathBuf {
+pub(super) fn temp_root() -> PathBuf {
     let own = match crate::state::keychain::scope() {
         Some(scope) => format!("hopr-edit-{scope}"),
         None if cfg!(debug_assertions) => "hopr-edit-dev".to_owned(),

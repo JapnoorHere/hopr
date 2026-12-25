@@ -21,6 +21,9 @@ export function dropAt(x: number, y: number): DropTarget | null {
   return { side: raw.slice(0, i) as Side, dir: raw.slice(i + 1) };
 }
 
+const outside = (x: number, y: number) =>
+  x < 0 || y < 0 || x >= window.innerWidth || y >= window.innerHeight;
+
 class FileDrag {
   paths = $state.raw<string[]>([]);
   from = $state<Side>("remote");
@@ -42,8 +45,17 @@ class FileDrag {
     return this.paths.every((p) => p !== t.dir && here(p) !== t.dir && !t.dir.startsWith(`${p}/`));
   }
 
-  /** Watch a press on a row; it becomes a drag once the pointer has moved. */
-  watch(e: PointerEvent, from: Side, paths: () => string[], drop: (t: DropTarget) => void) {
+  /**
+   * Watch a press on a row; it becomes a drag once the pointer has moved. When it leaves the
+   * window, `leave` takes it over (Windows' own drag, which Explorer understands).
+   */
+  watch(
+    e: PointerEvent,
+    from: Side,
+    paths: () => string[],
+    drop: (t: DropTarget) => void,
+    leave?: (paths: string[]) => void,
+  ) {
     if (e.button !== 0 || e.pointerType === "touch") return;
     const start = { x: e.clientX, y: e.clientY };
     const move = (m: PointerEvent) => {
@@ -54,6 +66,12 @@ class FileDrag {
         document.documentElement.style.cursor = "grabbing";
       }
       m.preventDefault();
+      if (leave && outside(m.clientX, m.clientY)) {
+        const taken = this.paths;
+        stop(false);
+        leave(taken);
+        return;
+      }
       this.x = m.clientX;
       this.y = m.clientY;
       const t = dropAt(m.clientX, m.clientY);
