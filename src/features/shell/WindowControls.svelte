@@ -5,6 +5,7 @@ import { fullscreen } from "$lib/fullscreen.svelte";
 import { CopySimple, Minus, Square, X } from "$lib/icons";
 import { commands, events, inTauri } from "$lib/ipc";
 import { follow } from "$lib/ipc/listen";
+import { isMac } from "$lib/platform";
 
 const win = inTauri ? getCurrentWindow() : null;
 let maximized = $state(false);
@@ -52,7 +53,8 @@ $effect(() => {
 });
 </script>
 
-{#if win && !fullscreen.on}
+<!-- A Mac draws its own, at the top left. -->
+{#if win && !fullscreen.on && !isMac}
   <div class="controls" class:maximized>
     <button type="button" class="wc" aria-label="Minimize" onclick={() => win.minimize()}>
       <Minus size={20} />

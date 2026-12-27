@@ -1,10 +1,17 @@
 <script lang="ts">
-import { formatShortcut } from "$lib/platform";
+import { formatShortcut, ownKeys } from "$lib/platform";
 
-let { keys }: { keys: string } = $props();
+interface Props {
+  /** A built-in shortcut in its Windows form; shown the way this system has it. */
+  keys: string;
+  /** `keys` is what is really set (someone may have chosen it): only spell it. */
+  exact?: boolean;
+}
+
+let { keys, exact = false }: Props = $props();
 </script>
 
-<kbd>{formatShortcut(keys)}</kbd>
+<kbd>{formatShortcut(exact ? keys : ownKeys(keys))}</kbd>
 
 <style>
   kbd {

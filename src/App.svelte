@@ -431,7 +431,7 @@ function onkeydown(e: KeyboardEvent) {
 {/snippet}
 
 <!-- One quiet frame: the side menu on it, and everything else on the sheet beside it. -->
-<div class="app-root" class:rail-right={layout.current.railSide === "right"} class:rail-hides={layout.current.railAutoHide || (fullscreen.on && terminalFullscreen)} class:bare={fullscreen.on || onTop}>
+<div class="app-root" class:rail-right={layout.current.railSide === "right"} class:rail-hides={layout.current.railAutoHide || (fullscreen.on && terminalFullscreen)} class:bare={fullscreen.on || onTop} class:full={fullscreen.on}>
   {#if profiles.picking}<ProfilePicker dismissible={profiles.fromMenu} />{/if}
   {#if protectedView}<div class="grab" data-tauri-drag-region></div>{/if}
   {#if fullscreen.on && protectedView}<FullscreenHeader protectedView><span></span></FullscreenHeader>{/if}
@@ -574,6 +574,17 @@ function onkeydown(e: KeyboardEvent) {
     & .controls :global(.close) {
       margin-left: 22px;
     }
+  }
+  /* A Mac has its buttons at the left: over the menu, or over what is there instead of it. */
+  :global([data-system="mac"]) :is(.sheet, .beside main) {
+    --wc: 0px !important;
+  }
+  :global([data-system="mac"]) .app-root:is(.rail-right, .rail-hides) .stage {
+    --wl: 76px;
+  }
+  :global([data-system="mac"]) .app-root.bare .sheet,
+  :global([data-system="mac"]) .app-root.full .stage {
+    --wl: 0px;
   }
   .rail-hides .sheet {
     margin-inline: 8px;

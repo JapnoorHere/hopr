@@ -210,7 +210,7 @@ const terminalFullscreen = $derived(
         <TabStrip {newTab} />
         <div class="min-w-0 flex-1" data-tauri-drag-region={fullscreen.on ? undefined : ""}></div>
         {#if !fullscreen.on}<span class="hide-hint flex shrink-0 items-center gap-2 px-3" data-tauri-drag-region>
-          <Kbd keys={hotkey} /> to hide
+          <Kbd exact keys={hotkey} /> to hide
         </span>{/if}
         <button
           type="button"
@@ -282,7 +282,7 @@ const terminalFullscreen = $derived(
     align-items: center;
     gap: 12px;
     height: var(--head);
-    padding: 0 calc(var(--wc) + 10px) 0 18px;
+    padding: 0 calc(var(--wc) + 10px) 0 calc(var(--wl, 0px) + 18px);
   }
   h1 {
     flex: 1;
@@ -337,6 +337,16 @@ const terminalFullscreen = $derived(
     & .controls :global(.close) {
       margin-left: 22px;
     }
+  }
+  :global([data-system="mac"]) .sheet {
+    --wc: 0px !important;
+  }
+  :global([data-system="mac"]) .quick.right:not(.top) .sheet {
+    --wl: 76px;
+  }
+  :global([data-system="mac"]) .bar {
+    height: 60px;
+    padding: 16px 10px 0 76px;
   }
   .top .sheet {
     --wc: 0px;

@@ -190,7 +190,7 @@ const hostText = $derived(acting ? "" : text);
               {#if item.detail}<span class="detail">{item.detail}</span>{/if}
               <span class="end">
                 {#if item.host?.environment === "prod"}<EnvTag env="prod" />{/if}
-                {#if item.keys}<Kbd keys={item.keys} />{/if}
+                {#if item.keys}<Kbd exact keys={item.keys} />{/if}
                 {#if item.host}
                   <button
                     type="button"

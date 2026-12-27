@@ -222,6 +222,7 @@ onDestroy(() => finder.clear());
     align-items: center;
     gap: 6px;
     height: var(--head);
+    padding-left: var(--wl, 0px);
     margin: 0 0 -10px -4px;
   }
   h1 {
@@ -337,12 +338,13 @@ onDestroy(() => finder.clear());
     nav {
       flex-direction: row;
       align-items: center;
-      padding: 8px calc(var(--wc, 0px) + 12px) 8px 18px;
+      padding: 8px calc(var(--wc, 0px) + 12px) 8px calc(var(--wl, 0px) + 18px);
       overflow: visible;
       border-right: 0;
     }
     .name {
       height: auto;
+      padding-left: 0;
       margin: 0 0 0 -6px;
     }
     .search {

@@ -4,6 +4,7 @@ import "@fontsource-variable/jetbrains-mono";
 import "./app.css";
 import { mount } from "svelte";
 import { appearance } from "$lib/design/appearance.svelte";
+import { system } from "$lib/platform";
 import { memory } from "./features/history/memory.svelte";
 import { profiles } from "./features/profiles/profiles.svelte";
 import { layout } from "./features/shell/layout.svelte";
@@ -22,6 +23,8 @@ import { isQuickWindow } from "./lib/window";
 const SHOWN_KEY = "hopsh.shown";
 
 watchProblems();
+// Styles that differ per system (a Mac has its window buttons at the top left).
+document.documentElement.dataset.system = system;
 
 // Which profile is open decides whose saved layout loads, so it comes first.
 await profiles.load().catch(() => undefined);
@@ -57,7 +60,7 @@ const fillRange = (el: Element) => {
 window.addEventListener(
   "wheel",
   (e) => {
-    if (e.ctrlKey) e.preventDefault();
+    if (e.ctrlKey || e.metaKey) e.preventDefault();
   },
   { passive: false },
 );

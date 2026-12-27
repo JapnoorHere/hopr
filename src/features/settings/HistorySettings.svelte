@@ -6,6 +6,7 @@ import { prefs } from "$features/terminal/prefs.svelte";
 import { sessions } from "$features/terminal/session.svelte";
 import { SHELL_NAMES, type ShellKind, SNIPPETS, STARTUP_FILES } from "$features/terminal/shellint";
 import type { HistorySettings } from "$lib/ipc";
+import { shortcutText } from "$lib/platform";
 import ConfirmBar from "$lib/ui/ConfirmBar.svelte";
 import FieldError from "$lib/ui/FieldError.svelte";
 import { toast } from "$lib/ui/toast.svelte";
@@ -83,7 +84,7 @@ async function clear() {
 </Group>
 
 <Group title="Using it">
-  <Switch label="Ctrl+R searches every server" help="Instead of the shell's own search. Press Ctrl+R again for the shell's." checked={prefs.current.historySearch} onchange={(historySearch) => prefs.update({ historySearch })} />
+  <Switch label="{shortcutText('Ctrl+R')} searches every server" help="Instead of the shell's own search. Press {shortcutText('Ctrl+R')} again for the shell's." checked={prefs.current.historySearch} onchange={(historySearch) => prefs.update({ historySearch })} />
   <Choice label="Tell me when a long command is done" help="If you are looking at something else by then." name="Notify after" value={h.notifyAfterSecs} options={NOTIFY} onchange={(notifyAfterSecs) => save({ notifyAfterSecs })} />
 </Group>
 

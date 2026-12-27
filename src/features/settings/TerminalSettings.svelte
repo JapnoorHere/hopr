@@ -10,6 +10,7 @@ import {
 import { prefs } from "$features/terminal/prefs.svelte";
 import { dropText } from "$features/workspace/keeptext";
 import { commands, inTauri } from "$lib/ipc";
+import { isMac, shortcutText } from "$lib/platform";
 import ShellsSettings from "./ShellsSettings.svelte";
 import TerminalSample from "./TerminalSample.svelte";
 import Choice from "./ui/Choice.svelte";
@@ -85,14 +86,18 @@ function restoreText(on: boolean) {
 </Group>
 
 <Group title="While you type">
-  <Switch label="Suggest the rest of a command" help="From your history, your saved commands and folders you worked in. → takes it, Ctrl+→ takes one word, Ctrl+Space lists more. Needs a shell that reports its prompt." checked={p.suggest} onchange={(suggest) => set({ suggest })} />
+  <Switch label="Suggest the rest of a command" help="From your history, your saved commands and folders you worked in. → takes it, {shortcutText('Ctrl+ArrowRight')} takes one word, {shortcutText('Ctrl+Space')} lists more. Needs a shell that reports its prompt." checked={p.suggest} onchange={(suggest) => set({ suggest })} />
   <Switch label="Offer a fix after an error" help="A busy port, a branch the server doesn't know, a missing right. It is typed for you, never run." checked={p.quickFixes} onchange={(quickFixes) => set({ quickFixes })} />
   <Switch label="Ask before dangerous commands on production" help="Such as rm -r, DROP TABLE or reboot. It catches slips; a script can still do anything." checked={p.guardProduction} onchange={(guardProduction) => set({ guardProduction })} />
   <Switch label=";; opens the saved commands" help="Typed on an empty line." checked={p.snippetKeys} onchange={(snippetKeys) => set({ snippetKeys })} />
 </Group>
 
 <Group title="Copy and paste">
+  {#if isMac}
+    <Switch label="The Option key acts as Alt" help="For programs like Emacs. Off: it types characters such as | and @, as in other apps." checked={p.optionIsAlt} onchange={(optionIsAlt) => set({ optionIsAlt })} />
+  {:else}
   <Switch label="Ctrl+C copies, Ctrl+V pastes" help="Ctrl+C still interrupts when nothing is selected. Ctrl+Shift+C and V always work." checked={p.smartCopyPaste} onchange={(smartCopyPaste) => set({ smartCopyPaste })} />
+  {/if}
   <Switch label="Copy as soon as text is selected" checked={p.copyOnSelect} onchange={(copyOnSelect) => set({ copyOnSelect })} />
   <Choice label="Right-click" value={p.rightClick} options={[{ value: "menu", label: "Opens a menu" }, { value: "paste", label: "Copies, or pastes" }]} onchange={(rightClick) => set({ rightClick })} />
   <Switch label="Ask before pasting several lines" help="A pasted line break runs the command. Programs that can tell pasted text apart (vim, Claude Code) aren't asked about." checked={p.confirmPaste} onchange={(confirmPaste) => set({ confirmPaste })} />
@@ -101,8 +106,9 @@ function restoreText(on: boolean) {
 </Group>
 
 <Group title="More">
-  <Switch label="Zoom with Ctrl and the mouse wheel" help="Or a pinch. Ctrl+= and Ctrl+- always work, Ctrl+0 goes back." checked={p.wheelZoom} onchange={(wheelZoom) => set({ wheelZoom })} />
+  <Switch label="Zoom with {isMac ? '⌘' : 'Ctrl'} and the mouse wheel" help="{isMac ? '' : 'Or a pinch. '}{shortcutText('Ctrl+=')} and {shortcutText('Ctrl+-')} always work, {shortcutText('Ctrl+0')} goes back." checked={p.wheelZoom} onchange={(wheelZoom) => set({ wheelZoom })} />
   <Switch label="Show pictures" help="For programs that draw them (Sixel, iTerm2)." checked={p.images} onchange={(images) => set({ images })} />
+  <Choice label="Draw with the graphics card" help="Much faster on most computers. Turn it off if text flickers or is missing." value={p.gpu} options={[{ value: "auto", label: "When there is one" }, { value: "on", label: "Always" }, { value: "off", label: "Never" }]} onchange={(gpu) => set({ gpu })} />
   <Choice label="Bell" help="When a program asks for your attention." value={p.bell} options={[{ value: "visual", label: "Flash" }, { value: "sound", label: "Sound" }, { value: "none", label: "Nothing" }]} onchange={(bell) => set({ bell })} />
   <Switch label="Screen reader" help="Reads the terminal aloud. Slower with a lot of output." checked={p.screenReader} onchange={(screenReader) => set({ screenReader })} />
 </Group>

@@ -5,7 +5,7 @@
  * combos like Ctrl+W, Ctrl+K and Ctrl+L.
  */
 
-import { isMac } from "./platform";
+import { isMac, ownKeys } from "./platform";
 import { readJson, safeStorage, writeJson } from "./storage";
 
 export interface Command {
@@ -13,7 +13,7 @@ export interface Command {
   title: string;
   /** Palette section, e.g. "Tabs". */
   group: string;
-  /** Canonical "Ctrl+Shift+P" form; Ctrl means Cmd on macOS. */
+  /** Canonical "Ctrl+Shift+P" form, as on Windows; `platform.ts` has what differs elsewhere. */
   keys?: string[];
   run: () => void;
   /** Hidden from the palette and inactive when false. */
@@ -21,7 +21,10 @@ export interface Command {
 }
 
 interface Chord {
+  /** ⌘ on a Mac. */
   ctrl: boolean;
+  /** A Mac's own ⌃ key. Elsewhere it is Ctrl. */
+  control: boolean;
   shift: boolean;
   alt: boolean;
   key: string;
@@ -34,14 +37,15 @@ const KEY_ALIASES: Record<string, string> = {
   "`": "backquote",
 };
 
-export function parseChord(spec: string): Chord {
+export function parseChord(spec: string, mac = isMac): Chord {
   const parts = spec.split("+");
   // "Ctrl++" specs: an empty last part means the key is "+".
   const last = parts.pop() || "+";
   const mods = new Set(parts.map((p) => p.toLowerCase()));
   const key = last.toLowerCase();
   return {
-    ctrl: mods.has("ctrl") || mods.has("cmd"),
+    ctrl: mods.has("ctrl") || mods.has("cmd") || (!mac && mods.has("control")),
+    control: mac && mods.has("control"),
     shift: mods.has("shift"),
     alt: mods.has("alt"),
     key: KEY_ALIASES[key] ?? key,
@@ -60,8 +64,9 @@ function eventKey(e: KeyboardEvent): string {
 }
 
 export function matches(e: KeyboardEvent, spec: string, mac = isMac): boolean {
-  const c = parseChord(spec);
+  const c = parseChord(spec, mac);
   const ctrl = mac ? e.metaKey : e.ctrlKey;
+  if (mac && e.ctrlKey !== c.control) return false;
   return ctrl === c.ctrl && e.shiftKey === c.shift && e.altKey === c.alt && eventKey(e) === c.key;
 }
 
@@ -78,7 +83,7 @@ export class Registry {
 
   /** Effective keys: the user's binding if set, else the default. */
   keysOf(c: Command): string[] {
-    return this.#overrides[c.id] ?? c.keys ?? [];
+    return this.#overrides[c.id] ?? c.keys?.map((k) => ownKeys(k)) ?? [];
   }
 
   /** Read the saved bindings again (another window changed them). */
@@ -131,7 +136,8 @@ export class Registry {
   }
 
   /** The active command bound to this key event, if any. */
-  find(e: KeyboardEvent): Command | undefined {
+  find(e: KeyboardEvent, mac = isMac): Command | undefined {
+    if (mac && forText(e)) return undefined;
     const clear = this.#commands.get("term.clearBuffer");
     if (clear && (clear.when?.() ?? true) && this.keysOf(clear).some((k) => matches(e, k))) {
       return clear;
@@ -164,13 +170,27 @@ function parseOverrides(raw: unknown): Record<string, string[]> {
   return out;
 }
 
+/** ⌘C, ⌘V and ⌘A outside a terminal: they copy and paste in the page itself. */
+function forText(e: KeyboardEvent): boolean {
+  if (!e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || !/^[acv]$/i.test(e.key)) return false;
+  return !(e.target instanceof Element && e.target.closest(".xterm"));
+}
+
 /** Canonical "Ctrl+Shift+K" text for a key event (for recording a new binding). */
 export function chordOf(e: KeyboardEvent, mac = isMac): string | null {
   if (["Control", "Shift", "Alt", "Meta"].includes(e.key)) return null;
   const key = eventKey(e);
   const name = key.length === 1 ? key.toUpperCase() : key === "backquote" ? "`" : e.key;
   const ctrl = mac ? e.metaKey : e.ctrlKey;
-  return [ctrl && "Ctrl", e.altKey && "Alt", e.shiftKey && "Shift", name].filter(Boolean).join("+");
+  return [
+    mac && e.ctrlKey && "Control",
+    ctrl && "Ctrl",
+    e.altKey && "Alt",
+    e.shiftKey && "Shift",
+    name,
+  ]
+    .filter(Boolean)
+    .join("+");
 }
 
 export const shortcuts = new Registry(safeStorage());

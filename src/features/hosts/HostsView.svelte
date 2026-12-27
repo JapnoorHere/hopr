@@ -12,7 +12,7 @@ import { saveText } from "$lib/download";
 import { CaretRight, DotsThree, DownloadSimple, Export, FolderPlus, Plus, Trash } from "$lib/icons";
 import type { ExportFormat, Host } from "$lib/ipc";
 import { expand, sink } from "$lib/motion";
-import { motion } from "$lib/platform";
+import { motion, shortcutText } from "$lib/platform";
 import ContextMenu from "$lib/ui/ContextMenu.svelte";
 import InlineRename from "$lib/ui/InlineRename.svelte";
 import Menu from "$lib/ui/Menu.svelte";
@@ -246,7 +246,7 @@ async function exportHosts(format: ExportFormat, ids: string[]) {
             You had {workspaces.offer.tabs.length} terminal{workspaces.offer.tabs.length === 1 ? "" : "s"} open last time.
           </span>
           <button type="button" class="btn-ghost btn-sm" onclick={() => workspaces.dismissOffer()}>Not now</button>
-          <button type="button" class="btn-secondary btn-sm" title="Ctrl+Shift+R" onclick={() => workspaces.restoreLast()}>Open {workspaces.offer.tabs.length === 1 ? "it" : "them"} again</button>
+          <button type="button" class="btn-secondary btn-sm" title={shortcutText("Ctrl+Shift+R")} onclick={() => workspaces.restoreLast()}>Open {workspaces.offer.tabs.length === 1 ? "it" : "them"} again</button>
         </div>
       {/if}
 
@@ -403,7 +403,7 @@ async function exportHosts(format: ExportFormat, ids: string[]) {
   .frame {
     width: min(924px, calc(100% - 68px));
     margin-inline: auto;
-    padding: clamp(8px, calc(13vh - 48px), 80px) 2px 96px;
+    padding: calc(clamp(8px, calc(13vh - 48px), 80px) + var(--wl, 0px) / 2) 2px 96px;
   }
   .frame :global(h1) {
     margin-bottom: 26px;
@@ -561,7 +561,7 @@ async function exportHosts(format: ExportFormat, ids: string[]) {
   }
   @media (max-height: 600px) {
     .frame {
-      padding-top: 8px;
+      padding-top: calc(8px + var(--wl, 0px) / 2);
     }
     .frame :global(h1) {
       margin-bottom: 16px;

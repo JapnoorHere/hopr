@@ -2,7 +2,7 @@
 /** One line of a ContextMenu: icon, words, shortcut. */
 import type { Component } from "svelte";
 import type { IconProps } from "$lib/icons";
-import { formatShortcut } from "$lib/platform";
+import { shortcutText } from "$lib/platform";
 
 interface Props {
   label: string;
@@ -20,7 +20,7 @@ let { label, icon: Icon, keys = "", danger = false, disabled = false, onselect }
 <button type="button" role="menuitem" class="menu-item" class:danger {disabled} onclick={() => void onselect()}>
   <span class="icon">{#if Icon}<Icon size={20} />{/if}</span>
   <span class="min-w-0 flex-1 truncate">{label}</span>
-  {#if keys}<span class="shrink-0 text-sm text-muted">{formatShortcut(keys)}</span>{/if}
+  {#if keys}<span class="shrink-0 text-sm text-muted">{shortcutText(keys)}</span>{/if}
 </button>
 
 <style>

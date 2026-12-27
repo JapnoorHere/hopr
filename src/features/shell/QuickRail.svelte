@@ -7,6 +7,7 @@ import { t } from "$lib/i18n/i18n.svelte";
 import { CaretDown, GearSix, House, LockSimple, Plus, SidebarSimple } from "$lib/icons";
 import HopshMark from "$lib/icons/HopshMark.svelte";
 import { commands, type ShellProfile } from "$lib/ipc";
+import { shortcutText } from "$lib/platform";
 import { readText, writeText } from "$lib/storage";
 import Kbd from "$lib/ui/Kbd.svelte";
 import Menu from "$lib/ui/Menu.svelte";
@@ -75,9 +76,9 @@ function fold() {
     </button>
     <!-- Some settings need the vault: Settings is there while Hopsh is unlocked. -->
     {#if vault.unlocked}
-      <button type="button" class="item" class:active={shell.drawer === "settings"} aria-label={t("rail.settings")} title={`${t("rail.settings")} (Ctrl+,)`} onclick={() => shell.toggle("settings")}><GearSix size={20} /><span class="name">{t("rail.settings")}</span></button>
+      <button type="button" class="item" class:active={shell.drawer === "settings"} aria-label={t("rail.settings")} title={`${t("rail.settings")} (${shortcutText("Ctrl+,")})`} onclick={() => shell.toggle("settings")}><GearSix size={20} /><span class="name">{t("rail.settings")}</span></button>
     {/if}
-    {#if !folded && hotkey}<p class="hint"><Kbd keys={hotkey} /> to hide</p>{/if}
+    {#if !folded && hotkey}<p class="hint"><Kbd exact keys={hotkey} /> to hide</p>{/if}
   </div>
 </nav>
 
@@ -111,6 +112,21 @@ function fold() {
   .right .top {
     height: calc(var(--head) + 46px);
     padding-top: 46px;
+  }
+  /* A Mac's own buttons are at the top left: instead of the picture, or over it all when folded. */
+  :global([data-system="mac"]) .rail .top {
+    height: calc(var(--head) + 8px);
+    padding: 8px 0 0 12px;
+  }
+  :global([data-system="mac"]) .rail:not(.right, .folded) .top {
+    padding-left: 76px;
+  }
+  :global([data-system="mac"]) .rail:not(.right, .folded) .logo > :global(svg) {
+    display: none;
+  }
+  :global([data-system="mac"]) .rail.folded:not(.right) .top {
+    height: calc(var(--head) + 44px);
+    padding: 52px 0 0;
   }
   .folded .top {
     justify-content: center;

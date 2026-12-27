@@ -5,8 +5,20 @@ const key = (init: KeyboardEventInit) => new KeyboardEvent("keydown", init);
 
 describe("shortcuts", () => {
   it("parses chords", () => {
-    expect(parseChord("Ctrl+Shift+P")).toEqual({ ctrl: true, shift: true, alt: false, key: "p" });
-    expect(parseChord("Ctrl++")).toEqual({ ctrl: true, shift: false, alt: false, key: "+" });
+    expect(parseChord("Ctrl+Shift+P")).toEqual({
+      ctrl: true,
+      control: false,
+      shift: true,
+      alt: false,
+      key: "p",
+    });
+    expect(parseChord("Ctrl++")).toEqual({
+      ctrl: true,
+      control: false,
+      shift: false,
+      alt: false,
+      key: "+",
+    });
     expect(parseChord("Ctrl+Shift+`").key).toBe("backquote");
   });
 
@@ -18,6 +30,17 @@ describe("shortcuts", () => {
     expect(matches(p, "Ctrl+Shift+P", false)).toBe(true);
     const mac = key({ key: "p", code: "KeyP", metaKey: true, shiftKey: true });
     expect(matches(mac, "Ctrl+Shift+P", true)).toBe(true);
+  });
+
+  it("tells ⌘ and ⌃ apart on a Mac", () => {
+    const tab = key({ key: "Tab", code: "Tab", ctrlKey: true });
+    expect(matches(tab, "Control+Tab", true)).toBe(true);
+    expect(matches(tab, "Ctrl+Tab", true)).toBe(false);
+    expect(matches(tab, "Control+Tab", false)).toBe(true);
+    const full = key({ key: "f", code: "KeyF", ctrlKey: true, metaKey: true });
+    expect(matches(full, "Control+Ctrl+F", true)).toBe(true);
+    expect(matches(full, "Ctrl+F", true)).toBe(false);
+    expect(chordOf(full, true)).toBe("Control+Ctrl+F");
   });
 
   it("dispatches, hides inactive commands and reports conflicts", () => {

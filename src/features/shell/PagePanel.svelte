@@ -83,10 +83,10 @@ let { title, about, wide = false, actions, children }: Props = $props();
     align-items: center;
     gap: 8px;
     height: var(--head);
-    padding: 0 calc(var(--wc, 0px) + 12px) 0 28px;
+    padding: 0 calc(var(--wc, 0px) + 12px) 0 calc(var(--wl, 0px) + 28px);
   }
   header.back {
-    padding-left: 16px;
+    padding-left: calc(var(--wl, 0px) + 16px);
   }
   h1 {
     min-width: 0;

@@ -8,6 +8,7 @@ import { terminalChoice } from "$lib/design/themes";
 import { CheckCircle, Info, PlugsConnected, WarningCircle } from "$lib/icons";
 import { commands, type HostTest, inTauri } from "$lib/ipc";
 import { expand } from "$lib/motion";
+import { shortcutText } from "$lib/platform";
 import ConfirmBar from "$lib/ui/ConfirmBar.svelte";
 import Drawer from "$lib/ui/Drawer.svelte";
 import { focusFirstInvalid, hasErrors } from "$lib/ui/form";
@@ -244,7 +245,7 @@ function onkeydown(e: KeyboardEvent) {
         </button>
         <span class="flex-1"></span>
         <button type="submit" form="host-form" class="btn-secondary" disabled={busy}>Save</button>
-        <button type="button" class="btn-primary" disabled={busy} title="Ctrl+Enter" onclick={() => save(true)}>Save and connect</button>
+        <button type="button" class="btn-primary" disabled={busy} title={shortcutText("Ctrl+Enter")} onclick={() => save(true)}>Save and connect</button>
       </div>
     {/if}
   {/snippet}

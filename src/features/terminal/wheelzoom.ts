@@ -1,5 +1,7 @@
+import { isMac } from "$lib/platform";
+
 /**
- * Ctrl + wheel, and a touchpad pinch (which arrives as Ctrl + wheel), zoom the text. A wheel
+ * Ctrl + wheel (⌘ on a Mac), and a touchpad pinch (which arrives as Ctrl + wheel), zoom the text. A wheel
  * notch is one font step. A pinch sends many small deltas: they add up, one step per this much
  * travel, so a pinch moves a few steps, not dozens.
  */
@@ -11,7 +13,7 @@ export function wheelZoom(enabled: () => boolean, zoom: (step: 1 | -1) => void) 
   let gathered = 0;
   let last = 0;
   return (e: WheelEvent) => {
-    if (!e.ctrlKey || !enabled()) return;
+    if (!(e.ctrlKey || (isMac && e.metaKey)) || !enabled()) return;
     e.preventDefault();
     e.stopPropagation();
     // A pause starts a fresh gesture: leftovers from the last one don't carry over.

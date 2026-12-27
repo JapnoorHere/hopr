@@ -1,5 +1,6 @@
 /** The audit log as people read it: sentences, filters and a CSV export (X7). */
 import type { AuditEvent } from "$lib/ipc";
+import { words } from "$lib/platform";
 
 type Say = (host: string, e: AuditEvent) => string;
 
@@ -35,7 +36,7 @@ const SENTENCES: Record<string, Say> = {
   "sync.disable": () => "Turned sync off",
   "settings.auto_lock": () => "Changed when Hopsh locks",
   "settings.hello": (_, e) =>
-    /off$/.test(e.detail) ? "Turned Windows Hello off" : "Turned Windows Hello on",
+    /off$/.test(e.detail) ? `Turned ${words.hello} off` : `Turned ${words.hello} on`,
   "settings.clipboard_clear": () => "Changed when copied passwords are cleared",
   import: () => "Imported servers",
 };

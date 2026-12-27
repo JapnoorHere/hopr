@@ -5,6 +5,8 @@
 import type { Terminal } from "@xterm/xterm";
 import { broadcast } from "$features/broadcast/broadcast.svelte";
 import { memory } from "$features/history/memory.svelte";
+import { ownKeys } from "$lib/platform";
+import { matches } from "$lib/shortcuts";
 import { readText, writeText } from "$lib/storage";
 import { afterPrompt, danger } from "./danger";
 import { firstWord, ghost } from "./ghost";
@@ -55,13 +57,13 @@ export class Assist {
     this.#ghost.update();
   }
 
-  /** → or End takes the suggestion, Ctrl+→ its next word. At the end of a line these keys do
+  /** → or End takes the suggestion, Ctrl+→ (⌥→ on a Mac) its next word. At the end of a line these keys do
    *  nothing in a shell, so nothing is lost. True: the key is used up. */
   key(e: KeyboardEvent): boolean {
-    if (!this.#ghost.rest || e.type !== "keydown" || e.shiftKey || e.altKey || e.metaKey)
+    if (!this.#ghost.rest || e.type !== "keydown" || e.shiftKey || e.metaKey) return false;
+    const word = matches(e, ownKeys("Ctrl+ArrowRight"));
+    if (!word && (e.ctrlKey || e.altKey || (e.key !== "ArrowRight" && e.key !== "End")))
       return false;
-    const word = e.ctrlKey && e.key === "ArrowRight";
-    if (!word && (e.ctrlKey || (e.key !== "ArrowRight" && e.key !== "End"))) return false;
     const text = word ? firstWord(this.#ghost.rest) : this.#ghost.rest;
     this.#ghost.hide();
     if (this.#taken < LEARNED) writeText(TAKEN_KEY, String(++this.#taken));

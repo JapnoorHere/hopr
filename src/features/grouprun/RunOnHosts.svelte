@@ -48,7 +48,7 @@ function confirm() {
 }
 
 function onkeydown(e: KeyboardEvent) {
-  if (e.key !== "Enter" || !e.ctrlKey) return;
+  if (e.key !== "Enter" || !(e.ctrlKey || e.metaKey)) return;
   e.preventDefault();
   if (asking) confirm();
   else start();
@@ -129,7 +129,7 @@ const some = (names: string[]) =>
     align-items: center;
     gap: 10px;
     min-height: calc(var(--head) + 4px);
-    padding: 10px calc(var(--wc, 0px) + 12px) 12px 16px;
+    padding: 10px calc(var(--wc, 0px) + 12px) 12px calc(var(--wl, 0px) + 16px);
   }
   .body {
     display: grid;

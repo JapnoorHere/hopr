@@ -156,6 +156,7 @@ function options(p: TerminalPrefs): ITerminalOptions {
     // Room beside the text for marks: search matches and failed commands.
     overviewRuler: { width: 12 },
     screenReaderMode: p.screenReader,
+    macOptionIsMeta: p.optionIsAlt,
   };
 }
 
@@ -206,7 +207,12 @@ $effect(() => {
   const t = term;
   if (!t) return;
   if (shown) {
-    untrack(() => gpu?.use());
+    const off = prefs.current.gpu === "off";
+    untrack(() => {
+      if (off) gpu?.drop();
+      else gpu?.use();
+      redrawSoon();
+    });
     return;
   }
   const timer = setTimeout(() => gpu?.drop(), GPU_RELEASE_MS);
@@ -247,7 +253,6 @@ $effect(() => {
       ...options(p),
       linkHandler: links,
       allowProposedApi: true,
-      macOptionIsMeta: true,
       theme: xtermTheme(prefs.current),
     });
     instance = t;

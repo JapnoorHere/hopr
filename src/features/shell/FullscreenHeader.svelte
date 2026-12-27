@@ -74,7 +74,7 @@ const recording = $derived(focusMode && sessions.list.some((session) => session.
   {/if}
 </div>
 {#if hint && exitKey}
-  <p class="hint" role="status" transition:appear={{ y: -6 }}>Press <Kbd keys={exitKey} /> to exit full screen</p>
+  <p class="hint" role="status" transition:appear={{ y: -6 }}>Press <Kbd exact keys={exitKey} /> to exit full screen</p>
 {/if}
 
 <style>

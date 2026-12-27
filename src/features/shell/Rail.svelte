@@ -38,7 +38,7 @@ import {
   SidebarSimple,
 } from "$lib/icons";
 import HopshMark from "$lib/icons/HopshMark.svelte";
-import { formatShortcut } from "$lib/platform";
+import { shortcutText } from "$lib/platform";
 import Kbd from "$lib/ui/Kbd.svelte";
 import Menu, { type MenuTriggerProps } from "$lib/ui/Menu.svelte";
 import { isTornOffWindow } from "$lib/window";
@@ -267,7 +267,7 @@ const news = $derived(updates.available ? `Hopsh ${updates.available.version} is
             <s.icon size={20} />
             <span class="flex-1">{t(s.label)}</span>
             {#if s.id === "tunnels" && live}<span class="count tabular">{live}</span>{/if}
-            {#if s.keys}<span class="text-sm text-muted">{formatShortcut(s.keys)}</span>{/if}
+            {#if s.keys}<span class="text-sm text-muted">{shortcutText(s.keys)}</span>{/if}
           </button>
         {/each}
       </Menu>
@@ -334,6 +334,19 @@ const news = $derived(updates.available ? `Hopsh ${updates.available.version} is
   .ontop:not(.right) .top {
     height: 52px;
     padding-top: 0;
+  }
+  /* A Mac's own buttons are at the top left: beside the name, or over it when folded. */
+  :global([data-system="mac"]) .rail:not(.right) .top {
+    height: calc(var(--head) + 8px);
+    padding: 8px 2px 0 74px;
+  }
+  :global([data-system="mac"]) .rail.right .top {
+    height: calc(var(--head) + 8px);
+    padding-top: 8px;
+  }
+  :global([data-system="mac"]) .rail.folded:not(.right) .top {
+    height: calc(var(--head) + 44px);
+    padding: 52px 0 0;
   }
   .folded .top {
     justify-content: center;

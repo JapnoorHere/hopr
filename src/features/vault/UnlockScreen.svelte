@@ -8,6 +8,7 @@ import { LockSimple, LockSimpleOpen, ScanSmiley, TerminalWindow } from "$lib/ico
 import HopshMark from "$lib/icons/HopshMark.svelte";
 import { commands } from "$lib/ipc";
 import { appear, pop } from "$lib/motion";
+import { words } from "$lib/platform";
 import FieldError from "$lib/ui/FieldError.svelte";
 import { type FieldErrors, focusFirstInvalid } from "$lib/ui/form";
 import Glow from "$lib/ui/Glow.svelte";
@@ -166,7 +167,7 @@ function switchMode(m: typeof mode) {
         </button>
         {#if hello}
           <button type="button" class="btn-secondary" disabled={vault.asking} onclick={askHello}>
-            <ScanSmiley size={18} /> {vault.asking ? "Waiting for Windows Hello…" : "Use Windows Hello"}
+            <ScanSmiley size={18} /> {vault.asking ? `Waiting for ${words.hello}…` : `Use ${words.hello}`}
           </button>
         {/if}
         <div class="flex flex-wrap justify-between gap-2">

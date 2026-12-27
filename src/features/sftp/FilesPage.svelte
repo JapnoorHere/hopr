@@ -32,6 +32,7 @@ import {
   X,
 } from "$lib/icons";
 import { expand } from "$lib/motion";
+import { words } from "$lib/platform";
 import ContextItem from "$lib/ui/ContextItem.svelte";
 import ContextMenu from "$lib/ui/ContextMenu.svelte";
 import IconButton from "$lib/ui/IconButton.svelte";
@@ -333,7 +334,7 @@ const summary = $derived(
       {@const at = c.row?.path ?? local.cwd}
       {#if c.row?.kind === "dir"}<ContextItem label="Open" icon={FolderOpen} keys="Enter" onselect={() => local.go(at)} />{/if}
       {#if c.row}<ContextItem label="Upload" icon={UploadSimple} disabled={!files.cwd} onselect={() => files.upload(local.selected)} />{/if}
-      <ContextItem label="Show in Explorer" onselect={() => revealItemInDir(at)} />
+      <ContextItem label="Show in {words.files}" onselect={() => revealItemInDir(at)} />
       <ContextItem label="Copy path" icon={Copy} onselect={() => navigator.clipboard.writeText(at).then(() => files.flash("Path copied"))} />
       {#if !c.row}<ContextItem label="Refresh" icon={ArrowClockwise} keys="F5" onselect={() => local.refresh()} />{/if}
     {/if}

@@ -83,7 +83,7 @@ function discard() {
 }
 
 function onkeydown(e: KeyboardEvent) {
-  if (e.ctrlKey && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "s") {
+  if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "s") {
     e.preventDefault();
     e.stopPropagation();
     void save();

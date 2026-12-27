@@ -18,6 +18,7 @@ import {
   Record,
   Stop,
 } from "$lib/icons";
+import { shortcutText } from "$lib/platform";
 import ContextItem from "$lib/ui/ContextItem.svelte";
 import IconButton from "$lib/ui/IconButton.svelte";
 import Menu from "$lib/ui/Menu.svelte";
@@ -81,7 +82,7 @@ async function record() {
   <span class="flex-1 self-stretch" data-tauri-drag-region></span>
   <div class="tools">
     {#if host?.protocol === "ssh"}
-      <button type="button" class="btn-secondary files" aria-pressed={shell.drawer === "files"} title="Files on this server (Ctrl+Shift+O)" onclick={browse}><FolderSimple size={20} /><span>Files</span></button>
+      <button type="button" class="btn-secondary files" aria-pressed={shell.drawer === "files"} title="Files on this server ({shortcutText('Ctrl+Shift+O')})" onclick={browse}><FolderSimple size={20} /><span>Files</span></button>
     {/if}
     <SplitMenu />
     <IconButton label="About this connection" tip="bottom" pressed={shell.details && !shell.drawer} onclick={() => (shell.drawer ? ((shell.drawer = null), (shell.details = true)) : (shell.details = !shell.details))}><Info size={19} /></IconButton>
@@ -112,7 +113,7 @@ async function record() {
     align-items: center;
     gap: 12px;
     height: var(--head);
-    padding: 0 calc(var(--wc, 0px) + 10px) 0 18px;
+    padding: 0 calc(var(--wc, 0px) + 10px) 0 calc(var(--wl, 0px) + 18px);
     container: session-head / inline-size;
   }
   h1 {

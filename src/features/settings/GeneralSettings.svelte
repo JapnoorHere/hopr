@@ -6,6 +6,7 @@ import { wrap } from "$features/vault/vault.svelte";
 import { takeFocus } from "$lib/focus";
 import { i18n, LOCALES, type LocalePref, t } from "$lib/i18n/i18n.svelte";
 import { commands, inTauri, type Outside } from "$lib/ipc";
+import { isWindows, words } from "$lib/platform";
 import { chordOf } from "$lib/shortcuts";
 import Kbd from "$lib/ui/Kbd.svelte";
 import Segmented from "$lib/ui/Segmented.svelte";
@@ -106,12 +107,12 @@ function record(e: KeyboardEvent) {
 
 {#if inTauri}
   <Group title="This computer" help="The same in every profile.">
-    <Switch label="Keep running when the window closes" help="Sessions, tunnels and transfers go on. Hopsh waits in the tray." checked={closeToTray} onchange={setTray} />
+    <Switch label="Keep running when the window closes" help="Sessions, tunnels and transfers go on. Hopsh waits in {words.tray}." checked={closeToTray} onchange={setTray} />
     <Row label="Quick terminal" help="This shortcut opens a terminal from any app, and hides it again.">
       {#if recording}
         <button type="button" class="btn-secondary" {@attach takeFocus} data-shortcut-recorder onkeydown={record} onblur={() => (recording = false)}>Press the keys, Esc to cancel</button>
       {:else}
-        {#if hotkey}<Kbd keys={hotkey} />{:else}<span class="off">Off</span>{/if}
+        {#if hotkey}<Kbd exact keys={hotkey} />{:else}<span class="off">Off</span>{/if}
         <button type="button" class="btn-ghost" aria-label="Change the quick terminal shortcut" onclick={() => (recording = true)}>Change</button>
         {#if hotkey}<button type="button" class="btn-ghost" onclick={() => setHotkey("")}>Turn off</button>{/if}
       {/if}
@@ -119,7 +120,7 @@ function record(e: KeyboardEvent) {
     <Switch sub label="Drops down from the top of the screen" help="As wide as the screen. Off: a small window in the middle, in the size you last gave it." checked={quickDrop} onchange={(on) => setQuick(on, quickAutoHide)} />
     <Switch sub label="Hides when you click another app" checked={quickAutoHide} onchange={(on) => setQuick(quickDrop, on)} />
     {#if outside?.supported}
-      <Switch label="“Open in Hopsh” in Explorer" help="Right-click a folder. On Windows 11 it is under “Show more options”." checked={outside.explorer} onchange={(on) => setOutside("explorer", on)} />
+      <Switch label="“Open in Hopsh” in {words.files}" help="Right-click a folder.{isWindows ? ' On Windows 11 it is under “Show more options”.' : ''}" checked={outside.explorer} onchange={(on) => setOutside("explorer", on)} />
       <Switch label="The hopsh command" help="In any terminal: “hopsh .” opens this folder, “hopsh ssh web-01” connects to a saved server." checked={outside.command} onchange={(on) => setOutside("command", on)} />
     {/if}
   </Group>

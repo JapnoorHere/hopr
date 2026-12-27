@@ -22,7 +22,7 @@ import {
 } from "$lib/icons";
 import { commands, inTauri, type WindowEntry } from "$lib/ipc";
 import { appear, sink } from "$lib/motion";
-import { formatShortcut } from "$lib/platform";
+import { shortcutText } from "$lib/platform";
 import { shortcuts } from "$lib/shortcuts";
 import { isQuickWindow } from "$lib/window";
 import { closing } from "./closing.svelte";
@@ -134,7 +134,7 @@ function title(w: WindowEntry): string {
   <button type="button" role="menuitem" class="menu-item" class:danger onclick={() => run(action)}>
     <span class="icon">{#if icon}{@const Icon = icon}<Icon size={18} />{/if}</span>
     <span class="flex-1">{label}</span>
-    {#if keys}<span class="keys">{formatShortcut(keys)}</span>{/if}
+    {#if keys}<span class="keys">{shortcutText(keys)}</span>{/if}
   </button>
 {/snippet}
 

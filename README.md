@@ -1,6 +1,6 @@
 # Hopsh
 
-A fast SSH client for Windows, built with Tauri 2, Rust and Svelte 5. Servers, terminals, files and tunnels in one quiet window.
+A fast SSH client, built with Tauri 2, Rust and Svelte 5. Servers, terminals, files and tunnels in one quiet window.
 
 ![Home](docs/screenshots/02-hosts.png)
 

@@ -58,6 +58,7 @@ export class MarkMode {
     e.preventDefault();
     const { cols, rows } = this.#t;
     const b = this.#t.buffer.active;
+    const mod = e.ctrlKey || e.metaKey;
     let { x, y } = this.#at;
     switch (e.key) {
       case "Escape":
@@ -68,12 +69,12 @@ export class MarkMode {
         this.stop();
         return;
       case "ArrowLeft":
-        if (e.ctrlKey) ({ x, y } = this.#word(this.#at, -1));
+        if (mod || e.altKey) ({ x, y } = this.#word(this.#at, -1));
         else if (x > 0) x--;
         else if (y > 0) [x, y] = [cols - 1, y - 1];
         break;
       case "ArrowRight":
-        if (e.ctrlKey) ({ x, y } = this.#word(this.#at, 1));
+        if (mod || e.altKey) ({ x, y } = this.#word(this.#at, 1));
         else if (x < cols - 1) x++;
         else if (y < b.length - 1) [x, y] = [0, y + 1];
         break;
@@ -91,17 +92,17 @@ export class MarkMode {
         break;
       case "Home":
         x = 0;
-        if (e.ctrlKey) y = 0;
+        if (mod) y = 0;
         break;
       case "End":
         x = Math.max(0, (b.getLine(y)?.translateToString(true).length ?? 1) - 1);
-        if (e.ctrlKey) y = b.baseY + b.cursorY;
+        if (mod) y = b.baseY + b.cursorY;
         break;
       default:
-        if (e.ctrlKey && e.key.toLowerCase() === "c") {
+        if (mod && e.key.toLowerCase() === "c") {
           this.#copy();
           this.stop();
-        } else if (e.ctrlKey && e.key.toLowerCase() === "a") {
+        } else if (mod && e.key.toLowerCase() === "a") {
           this.#from = { x: 0, y: 0 };
           this.#at = { x: cols - 1, y: b.baseY + b.cursorY };
           this.#show();

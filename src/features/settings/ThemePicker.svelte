@@ -4,6 +4,7 @@ import { appearance } from "$lib/design/appearance.svelte";
 import { FAMILIES, type FamilyId, MODES, type Mode } from "$lib/design/theme";
 import { customSpec, family, familySpec, isDark, TERMINAL_SETS } from "$lib/design/themes";
 import { Desktop, Moon, PaintBrush, Sun } from "$lib/icons";
+import { isWindows } from "$lib/platform";
 import Segmented from "$lib/ui/Segmented.svelte";
 import ThemeCard from "./ThemeCard.svelte";
 import ThemeMaker from "./ThemeMaker.svelte";
@@ -21,7 +22,7 @@ const shade = $derived({ dark, black, safe });
 const previews = $derived(FAMILIES.map((f) => ({ ...f, spec: familySpec(f, shade) })));
 
 const MODE_NAMES: Record<Mode, { label: string; icon: typeof Sun }> = {
-  system: { label: "Same as Windows", icon: Desktop },
+  system: { label: isWindows ? "Same as Windows" : "Same as the system", icon: Desktop },
   light: { label: "Light", icon: Sun },
   dark: { label: "Dark", icon: Moon },
 };

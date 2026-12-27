@@ -123,7 +123,7 @@ function resetAll() {
           <button type="button" class="keys rec" data-shortcut-recorder {@attach takeFocus} onkeydown={(e) => record(e, c.id)} onblur={() => (recording = null)}>Press the keys…</button>
         {:else}
           <button type="button" class="keys" class:bad={others?.length} title="Change. Backspace removes, Esc keeps it." aria-label="Change shortcut for {c.title}" onclick={() => (recording = c.id)}>
-            {#if keys[0]}<Kbd keys={keys[0]} />{:else}<span>None</span>{/if}
+            {#if keys[0]}<Kbd exact keys={keys[0]} />{:else}<span>None</span>{/if}
           </button>
         {/if}
       </Row>

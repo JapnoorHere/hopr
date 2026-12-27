@@ -1,6 +1,7 @@
 /** Which keys Hopsh takes in a terminal, and which go to the program. */
 import type { Terminal } from "@xterm/xterm";
-import { shortcuts } from "$lib/shortcuts";
+import { isMac, ownKeys } from "$lib/platform";
+import { matches, shortcuts } from "$lib/shortcuts";
 import type { Assist } from "./assist.svelte";
 import { attachKittyKeys, encodeKey } from "./kittykeys";
 import type { MarkMode } from "./markmode.svelte";
@@ -25,15 +26,21 @@ interface Deps {
 const ctrl = (e: KeyboardEvent, ...keys: string[]) =>
   e.ctrlKey && !e.shiftKey && !e.altKey && keys.includes(e.key);
 
+/** ⌃ with an arrow or Space belongs to macOS: there it is ⌘ with another key. */
+const jumps = (e: KeyboardEvent) =>
+  isMac
+    ? e.metaKey && !e.shiftKey && !e.altKey && !e.ctrlKey
+    : e.ctrlKey && !e.shiftKey && !e.altKey;
+
 export function attachKeys(t: Terminal, d: Deps) {
   const kitty = attachKittyKeys(t);
 
   /** Hopsh's own keys. True when one was used. */
   const ours = (e: KeyboardEvent): boolean => {
-    if (ctrl(e, " ") && !e.repeat && d.suggesting.toggle()) return true;
+    if (matches(e, ownKeys("Ctrl+Space")) && !e.repeat && d.suggesting.toggle()) return true;
     if (d.suggesting.key(e)) return true;
     // Jump between commands (with shell integration).
-    if (ctrl(e, "ArrowUp", "ArrowDown") && d.session.hasPrompts) {
+    if (jumps(e) && /^Arrow(Up|Down)$/.test(e.key) && d.session.hasPrompts) {
       d.session.jumpPrompt(e.key === "ArrowUp" ? -1 : 1);
       return true;
     }
@@ -49,6 +56,8 @@ export function attachKeys(t: Terminal, d: Deps) {
       d.session.useFix();
       return true;
     }
+    // On a Mac ⌘C and ⌘V do that, and Ctrl+C always stops the program.
+    if (isMac) return false;
     const smart = smartKey(e, prefs.current.smartCopyPaste, t.hasSelection());
     if (smart === "copy") d.copy();
     else if (smart) d.paste();
@@ -81,7 +90,10 @@ export function attachKeys(t: Terminal, d: Deps) {
     // App shortcuts (registry) go to the app, not the shell.
     if (shortcuts.find(e)) return false;
     // AltGr is Ctrl+Alt to Windows, but it types a character.
-    const code = kitty.on && !e.isComposing && !e.getModifierState("AltGraph") && encodeKey(e);
+    // So does a Mac's Option key, unless it is set to be Alt.
+    const types = isMac && e.altKey && !e.ctrlKey && !prefs.current.optionIsAlt;
+    const code =
+      kitty.on && !types && !e.isComposing && !e.getModifierState("AltGraph") && encodeKey(e);
     if (!code) return true;
     e.preventDefault();
     t.input(code);

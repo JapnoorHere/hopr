@@ -427,7 +427,7 @@ $effect(() => {
   }
   header {
     min-height: calc(var(--head) + 4px);
-    padding: 0 calc(var(--wc, 0px) + 12px) 0 16px;
+    padding: 0 calc(var(--wc, 0px) + 12px) 0 calc(var(--wl, 0px) + 16px);
   }
   /* The player's own bar floats under the picture. */
   footer {

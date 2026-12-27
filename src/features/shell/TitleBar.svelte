@@ -25,7 +25,12 @@ const drag = $derived(fullscreen.on ? undefined : "");
     flex-shrink: 0;
     align-items: stretch;
     height: 52px;
-    padding: 4px 10px 0 4px;
+    padding: 4px 10px 0 calc(4px + var(--wl, 0px));
     background: var(--surface-1);
+  }
+  /* In line with the window's own buttons. */
+  :global([data-system="mac"]) header {
+    height: 60px;
+    padding-top: 16px;
   }
 </style>

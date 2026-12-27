@@ -37,6 +37,10 @@ export interface TerminalPrefs {
   historySearch: boolean;
   /** Ctrl+C copies a selection (else interrupts) and Ctrl+V pastes, like Windows Terminal. */
   smartCopyPaste: boolean;
+  /** A Mac's Option key acts as Alt in the terminal. Off: it types characters like | and @. */
+  optionIsAlt: boolean;
+  /** Draw with the graphics card. "auto" leaves it where there is no real one. */
+  gpu: "auto" | "on" | "off";
   /** Right-click opens a menu, or copies the selection and else pastes. */
   rightClick: "menu" | "paste";
   /** Copy, Find and Save next to text just selected. */
@@ -83,6 +87,8 @@ export const DEFAULT_PREFS: TerminalPrefs = {
   guardProduction: true,
   historySearch: false,
   smartCopyPaste: true,
+  optionIsAlt: false,
+  gpu: "auto",
   rightClick: "menu",
   selectionBar: false,
   images: true,
@@ -128,6 +134,8 @@ export function parsePrefs(raw: unknown): TerminalPrefs {
     quickFixes: bool(r.quickFixes, d.quickFixes),
     guardProduction: bool(r.guardProduction, d.guardProduction),
     historySearch: bool(r.historySearch, d.historySearch),
+    optionIsAlt: bool(r.optionIsAlt, d.optionIsAlt),
+    gpu: oneOf(r.gpu, ["auto", "on", "off"] as const, d.gpu),
     smartCopyPaste: bool(r.smartCopyPaste, d.smartCopyPaste),
     rightClick: oneOf(r.rightClick, ["menu", "paste"] as const, d.rightClick),
     selectionBar: bool(r.selectionBar, d.selectionBar),
