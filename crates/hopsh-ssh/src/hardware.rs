@@ -19,6 +19,7 @@ const ED25519: &str = "sk-ssh-ed25519@openssh.com";
 const ECDSA: &str = "sk-ecdsa-sha2-nistp256@openssh.com";
 
 /// Which credential on the device a key file points at.
+#[cfg_attr(not(windows), allow(dead_code))] // Only Windows can ask the key so far.
 struct Credential {
     algorithm: &'static str,
     /// Relying party, `ssh:` unless chosen otherwise.

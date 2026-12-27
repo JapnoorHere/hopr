@@ -13,6 +13,7 @@ use tauri_specta::Event;
 
 /// Where the Maximize button is in the page (logical pixels).
 #[derive(Clone, Copy, Deserialize, Type)]
+#[cfg_attr(not(windows), allow(dead_code))] // Only Windows has snap layouts.
 pub struct ButtonBox {
     x: f64,
     y: f64,

@@ -3,7 +3,8 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, mac-linux]
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -23,7 +24,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libdbus-1-dev libxdo-dev pkg-config
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libdbus-1-dev libxdo-dev pkg-config
 
       - uses: dtolnay/rust-toolchain@stable
         with:
@@ -38,26 +39,32 @@ jobs:
       - run: pnpm install --frozen-lockfile
 
       # One command per step: on Windows a step of several reports only the last one's result.
+      # Each runs even if one before it failed, so a run shows everything there is to fix.
       - name: Rust format
         run: cargo fmt --all --check
 
       - name: Clippy
+        if: ${{ !cancelled() }}
         run: cargo clippy --workspace --all-targets -- -D warnings
 
       - name: Bindings are up to date
+        if: ${{ !cancelled() }}
         shell: bash
         run: |
           cargo run -q -p hopsh -- --export-bindings
           git diff --exit-code src/lib/ipc/bindings.ts
 
       - name: Rust tests
+        if: ${{ !cancelled() }}
         run: cargo test --workspace
 
       # The app crate turns its tests off by default (webview DLLs), so they run with --lib.
       - name: Rust tests (app)
+        if: ${{ !cancelled() }}
         run: cargo test -p hopsh --lib
 
       - name: Frontend lint, typecheck, tests, build
+        if: ${{ !cancelled() }}
         shell: bash
         run: |
           pnpm lint

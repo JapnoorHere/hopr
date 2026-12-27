@@ -14,6 +14,7 @@ const MAX_ITEMS: usize = 2000;
 const MAX_PATH: usize = 259;
 
 /// One file or folder being dragged.
+#[cfg_attr(not(windows), allow(dead_code))] // Dragging out is for Windows only so far.
 struct Item {
     remote: String,
     /// Where it goes below the drop folder, with backslashes.
