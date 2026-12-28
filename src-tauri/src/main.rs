@@ -3,5 +3,6 @@
 #![windows_subsystem = "windows"]
 
 fn main() {
+    hopsh_lib::before_start();
     hopsh_lib::run();
 }

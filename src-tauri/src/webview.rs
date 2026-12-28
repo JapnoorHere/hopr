@@ -11,7 +11,7 @@ use tauri::{AppHandle, Manager, Runtime, WebviewWindowBuilder};
 const LIGHT: Color = Color(0xf3, 0xf3, 0xf0, 0xff);
 const DARK: Color = Color(0x08, 0x0a, 0x08, 0xff);
 
-/// Whether Windows is set to light for apps.
+/// Whether the system is set to light for apps.
 #[cfg(windows)]
 fn system_light() -> bool {
     use winreg::RegKey;
@@ -23,7 +23,7 @@ fn system_light() -> bool {
 }
 #[cfg(not(windows))]
 fn system_light() -> bool {
-    false
+    crate::system::light().unwrap_or(false)
 }
 
 /// WebView2's own defaults (no mini menu, no SmartScreen on local pages), plus a 32 MiB
@@ -58,10 +58,47 @@ pub fn apply<'a, R: Runtime, M: Manager<R>>(
     let b = b
         .additional_browser_args(BROWSER_ARGS)
         .background_color(if system_light() { LIGHT } else { DARK });
+    let b = frame(b);
+    // A Mac knows stores, not folders: test copies and dev builds get their own.
+    #[cfg(target_os = "macos")]
+    let b = match store() {
+        Some(id) => b.data_store_identifier(id),
+        None => b,
+    };
     match data_dir(app) {
         Some(dir) => b.data_directory(dir),
         None => b,
     }
+}
+
+/// Hopsh draws the top of its windows itself.
+#[cfg(not(target_os = "macos"))]
+fn frame<'a, R: Runtime, M: Manager<R>>(
+    b: WebviewWindowBuilder<'a, R, M>,
+) -> WebviewWindowBuilder<'a, R, M> {
+    b.decorations(false)
+}
+
+/// A Mac keeps its own round buttons (the page leaves room for them: `--wl` in the styles), its
+/// rounded corners and its full screen.
+#[cfg(target_os = "macos")]
+fn frame<'a, R: Runtime, M: Manager<R>>(
+    b: WebviewWindowBuilder<'a, R, M>,
+) -> WebviewWindowBuilder<'a, R, M> {
+    b.decorations(true)
+        .title_bar_style(tauri::TitleBarStyle::Overlay)
+        .hidden_title(true)
+        .traffic_light_position(tauri::LogicalPosition::new(14.0, 38.0))
+}
+
+/// The store of this copy; the installed Hopsh has the usual one.
+#[cfg(target_os = "macos")]
+fn store() -> Option<[u8; 16]> {
+    // The scope is a fingerprint of 16 letters.
+    if let Some(scope) = crate::state::keychain::scope() {
+        return scope.as_bytes().try_into().ok();
+    }
+    cfg!(debug_assertions).then_some(*b"hopsh-dev-build!")
 }
 
 /// At start-up, before any window: a new app version drops the old version's caches.

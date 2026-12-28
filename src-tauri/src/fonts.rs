@@ -3,10 +3,16 @@
 /// Family names, sorted, each once.
 #[tauri::command]
 #[specta::specta]
-pub async fn fonts_list() -> Vec<String> {
-    let mut names = tokio::task::spawn_blocking(installed)
-        .await
-        .unwrap_or_default();
+pub async fn fonts_list(app: tauri::AppHandle) -> Vec<String> {
+    #[cfg(target_os = "macos")]
+    let mut names = on_main(&app).await;
+    #[cfg(not(target_os = "macos"))]
+    let mut names = {
+        let _ = app;
+        tokio::task::spawn_blocking(installed)
+            .await
+            .unwrap_or_default()
+    };
     // "@…" families are for vertical text.
     names.retain(|n| !n.is_empty() && !n.starts_with(['@', '.']));
     names.sort_by_key(|n| n.to_lowercase());
@@ -65,8 +71,51 @@ fn installed() -> Vec<String> {
     out
 }
 
-/// fontconfig knows them on Linux (and on a Mac that has it); without it there are none to list.
-#[cfg(not(windows))]
+/// The Mac's font list may only be asked on the main thread.
+#[cfg(target_os = "macos")]
+async fn on_main(app: &tauri::AppHandle) -> Vec<String> {
+    let (tx, rx) = tokio::sync::oneshot::channel();
+    let asked = app.run_on_main_thread(move || {
+        let _ = tx.send(installed());
+    });
+    if asked.is_err() {
+        return Vec::new();
+    }
+    rx.await.unwrap_or_default()
+}
+
+#[cfg(target_os = "macos")]
+fn installed() -> Vec<String> {
+    use objc2::MainThreadMarker;
+    use objc2_app_kit::{NSFontManager, NSFontTraitMask};
+    use objc2_foundation::NSNumber;
+
+    let Some(main) = MainThreadMarker::new() else {
+        return Vec::new();
+    };
+    let fonts = NSFontManager::sharedFontManager(main);
+    let fixed = |family: &objc2_foundation::NSString| {
+        let Some(members) = fonts.availableMembersOfFontFamily(family) else {
+            return false;
+        };
+        // Each is: name, style, weight, traits.
+        members.iter().any(|m| {
+            (m.count() > 3)
+                .then(|| m.objectAtIndex(3).downcast::<NSNumber>().ok())
+                .flatten()
+                .is_some_and(|t| t.as_usize() & NSFontTraitMask::FixedPitchFontMask.0 != 0)
+        })
+    };
+    fonts
+        .availableFontFamilies()
+        .iter()
+        .filter(|f| fixed(f))
+        .map(|f| f.to_string())
+        .collect()
+}
+
+/// fontconfig knows them on Linux; without it there are none to list.
+#[cfg(not(any(windows, target_os = "macos")))]
 fn installed() -> Vec<String> {
     std::process::Command::new("fc-list")
         .args([":spacing=mono", "--format", "%{family[0]}\n"])

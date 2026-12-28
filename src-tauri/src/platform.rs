@@ -27,8 +27,12 @@ use crate::winmgr;
 pub const CLOSE_TO_TRAY_KEY: &str = "app.close_to_tray";
 /// Settings key: global quick-terminal hotkey ("" = off).
 pub const HOTKEY_KEY: &str = "app.quick_hotkey";
-/// Default quick-terminal hotkey (HOPSH_PLAN §11).
-pub const HOTKEY_DEFAULT: &str = "Ctrl+`";
+/// Default quick-terminal hotkey (HOPSH_PLAN §11). A Mac has ⌘` for the next window; ⌃ is there.
+pub const HOTKEY_DEFAULT: &str = if cfg!(target_os = "macos") {
+    "Control+`"
+} else {
+    "Ctrl+`"
+};
 
 const QUICK: &str = "quick";
 /// `hopsh --quick` opens only the quick terminal; Hopsh itself opens from its "Open Hopsh" button.
@@ -47,6 +51,10 @@ const TRAY_ID: &str = "hopsh";
 pub struct Platform {
     close_to_tray: AtomicBool,
     hotkey: Mutex<String>,
+    /// Why the hotkey doesn't work, if it doesn't.
+    hotkey_trouble: Mutex<Option<String>>,
+    /// There is a tray icon to come back from.
+    tray: AtomicBool,
     opening_main: Mutex<Option<String>>,
     pending_tray: Mutex<HashMap<String, Vec<String>>>,
     opening_quick: AtomicBool,
@@ -58,11 +66,18 @@ impl Platform {
         Self {
             close_to_tray: AtomicBool::new(close_to_tray),
             hotkey: Mutex::new(hotkey),
+            hotkey_trouble: Mutex::new(None),
+            tray: AtomicBool::new(false),
             opening_main: Mutex::new(None),
             pending_tray: Mutex::new(HashMap::new()),
             opening_quick: AtomicBool::new(false),
             main_closed: AtomicBool::new(false),
         }
+    }
+
+    /// Closing the window only hides it: wanted, and there is a way back.
+    fn hides(&self) -> bool {
+        self.close_to_tray.load(Ordering::Relaxed) && self.tray.load(Ordering::Relaxed)
     }
 }
 
@@ -223,7 +238,7 @@ fn quick_lost_focus(app: &AppHandle, label: &str) {
         tokio::time::sleep(SLIDE_OUT).await;
         if let Some(w) = app.get_webview_window(&label)
             && w.is_visible().unwrap_or(false)
-            && !winmgr::hopsh_in_front()
+            && !winmgr::hopsh_in_front(&app)
         {
             hide_quick(&w);
         }
@@ -260,6 +275,12 @@ pub struct DesktopPrefs {
     pub quick_drop: bool,
     /// It hides when another app is clicked.
     pub quick_auto_hide: bool,
+    /// Why the hotkey doesn't work, if it doesn't.
+    pub hotkey_trouble: Option<String>,
+    /// What opens the quick terminal from the system's own shortcut settings.
+    pub quick_command: String,
+    /// This desktop shows a tray icon.
+    pub tray: bool,
 }
 
 fn internal(e: impl std::fmt::Display) -> AppError {
@@ -269,6 +290,12 @@ fn internal(e: impl std::fmt::Display) -> AppError {
 fn register_hotkey(app: &AppHandle, chord: &str) -> Result<(), AppError> {
     if chord.is_empty() {
         return Ok(());
+    }
+    // It would seem to work, but only while a window of an old kind is in front.
+    if crate::system::wayland_desktop() {
+        return Err(AppError::invalid(
+            "This desktop (Wayland) doesn't let apps have shortcuts of their own",
+        ));
     }
     let accel = to_accelerator(chord)
         .ok_or_else(|| AppError::invalid("Use a modifier plus a key, like Ctrl+`"))?;
@@ -292,6 +319,13 @@ pub fn init_hotkey(app: &AppHandle) {
             "hopsh: quick-terminal hotkey {chord} not registered: {}",
             e.message
         );
+        set_hotkey_trouble(app, Some(e.message));
+    }
+}
+
+fn set_hotkey_trouble(app: &AppHandle, trouble: Option<String>) {
+    if let Ok(mut t) = app.state::<Platform>().hotkey_trouble.lock() {
+        *t = trouble;
     }
 }
 
@@ -349,7 +383,6 @@ pub fn open_quick(app: &AppHandle) {
             .inner_size(f64::from(QUICK_SIZE.0), f64::from(QUICK_SIZE.1))
             .min_inner_size(f64::from(QUICK_LEAST.0), f64::from(QUICK_LEAST.1))
             .center()
-            .decorations(false)
             .visible(false)
             .build();
         app.state::<Platform>()
@@ -523,14 +556,19 @@ pub fn tray_hosts_take(window: WebviewWindow, platform: State<'_, Platform>) -> 
 /// Hopsh was launched again while running: bring up what that launch asked for, here.
 pub fn on_second_instance(app: &AppHandle, args: &[String]) {
     if args.iter().any(|a| a == QUICK_ARG) {
-        open_quick(app);
+        // On Linux this is often a shortcut of the desktop, which hides it again too.
+        if cfg!(target_os = "linux") {
+            toggle_quick(app);
+        } else {
+            open_quick(app);
+        }
     } else {
         show_main(app);
     }
 }
 
 fn build_menu(app: &AppHandle, recent: &[TrayHost]) -> tauri::Result<Menu<Wry>> {
-    let show = MenuItem::with_id(app, "show", "Show Hopsh", true, None::<&str>)?;
+    let show = MenuItem::with_id(app, "show", "Open Hopsh", true, None::<&str>)?;
     let new = MenuItem::with_id(app, "new", "New Hopsh window", true, None::<&str>)?;
     let quick = MenuItem::with_id(app, "quick", "Quick terminal", true, None::<&str>)?;
     let sep1 = PredefinedMenuItem::separator(app)?;
@@ -587,15 +625,22 @@ fn on_menu(app: &AppHandle, id: &str) {
     }
 }
 
-/// Create the tray icon.
+/// Create the tray icon, where there is a tray.
 pub fn init_tray(app: &AppHandle) -> tauri::Result<()> {
+    if !crate::system::has_tray() {
+        return Ok(());
+    }
     let menu = build_menu(app, &[])?;
     let mut builder = TrayIconBuilder::with_id(TRAY_ID)
         .tooltip("Hopsh")
         .menu(&menu)
-        .show_menu_on_left_click(false)
+        // In a Mac's menu bar a click opens the menu. (Linux always does, and says nothing of it.)
+        .show_menu_on_left_click(cfg!(target_os = "macos"))
         .on_menu_event(|app, e| on_menu(app, e.id.as_ref()))
         .on_tray_icon_event(|tray, e| {
+            if cfg!(target_os = "macos") {
+                return;
+            }
             if let TrayIconEvent::Click {
                 button: MouseButton::Left,
                 button_state: MouseButtonState::Up,
@@ -609,6 +654,7 @@ pub fn init_tray(app: &AppHandle) -> tauri::Result<()> {
         builder = builder.icon(icon.clone());
     }
     builder.build(app)?;
+    app.state::<Platform>().tray.store(true, Ordering::Relaxed);
     Ok(())
 }
 
@@ -623,7 +669,7 @@ pub async fn window_close(window: WebviewWindow) -> Result<(), AppError> {
     let app = window.app_handle();
     let platform = app.state::<Platform>();
     if window.label() == "main" {
-        if platform.close_to_tray.load(Ordering::Relaxed) {
+        if platform.hides() {
             window.hide().map_err(internal)?;
             tray_notice(app);
             return Ok(());
@@ -651,8 +697,14 @@ fn tray_notice(app: &AppHandle) {
     let _ = crate::history::notify(
         app.clone(),
         "Hopsh is still running".into(),
-        "Your sessions stay open. Find Hopsh in the tray, or turn this off in Settings → App."
-            .into(),
+        format!(
+            "Your sessions stay open. Find Hopsh in {}, or turn this off in Settings → App.",
+            if cfg!(target_os = "macos") {
+                "the Dock"
+            } else {
+                "the tray"
+            }
+        ),
     );
 }
 
@@ -685,7 +737,7 @@ pub fn on_window_event(window: &Window, event: &WindowEvent) {
             pending.remove(&label);
         }
         if platform.main_closed.load(Ordering::Relaxed)
-            && !platform.close_to_tray.load(Ordering::Relaxed)
+            && !platform.hides()
             && !crate::spare::others_open(&app)
         {
             app.exit(0);
@@ -709,6 +761,9 @@ pub fn desktop_prefs(device: State<'_, Device>, platform: State<'_, Platform>) -
             .unwrap_or_default(),
         quick_drop: saved.quick_drop.unwrap_or(false),
         quick_auto_hide: saved.quick_auto_hide.unwrap_or(false),
+        hotkey_trouble: platform.hotkey_trouble.lock().ok().and_then(|t| t.clone()),
+        quick_command: crate::system::quick_command(),
+        tray: platform.tray.load(Ordering::Relaxed),
     }
 }
 
@@ -758,6 +813,7 @@ pub async fn desktop_set_quick_hotkey(
         let _ = register_hotkey(&app, &old);
         return Err(e);
     }
+    set_hotkey_trouble(&app, None);
     device.update(|d| d.hotkey = Some(chord.clone()))?;
     if let Ok(mut h) = platform.hotkey.lock() {
         *h = chord;

@@ -19,6 +19,7 @@ pub mod dragout;
 pub mod edit;
 pub mod enqueue;
 pub mod local;
+mod names;
 pub mod transfers;
 
 use edit::Edit;

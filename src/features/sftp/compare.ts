@@ -21,15 +21,17 @@ const SLACK = 2;
  */
 export function compare(here: FileRow[], there: FileRow[]): Comparison {
   const out: Comparison = { local: new Map(), remote: new Map(), upload: [], download: [] };
-  const others = new Map(there.map((r) => [r.name, r]));
+  // An accent can be one letter or two: a Mac often has the second kind, servers the first.
+  const key = (r: FileRow) => r.name.normalize("NFC");
+  const others = new Map(there.map((r) => [key(r), r]));
   for (const a of here) {
-    const b = others.get(a.name);
+    const b = others.get(key(a));
     if (!b) {
       out.local.set(a.path, "only");
       out.upload.push(a.path);
       continue;
     }
-    others.delete(a.name);
+    others.delete(key(a));
     if (a.kind === "dir" && b.kind === "dir") continue;
     const apart = (a.modified ?? 0) - (b.modified ?? 0);
     const timed = a.modified !== null && b.modified !== null && Math.abs(apart) > SLACK;

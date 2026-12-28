@@ -190,12 +190,12 @@ pub async fn vault_unlock_remembered(
         .ok_or_else(|| AppError::invalid("This device doesn't remember the vault key"))?;
     let guarded = hello_on(&state).await;
     if guarded {
-        hello::verify(&window, "Unlock Hopsh").await?;
+        hello::verify(&window, hello::WHY).await?;
     }
     match hopsh_vault::unlock_with_dek(&header, &dek) {
         Ok(v) => {
             let how = if guarded {
-                "Windows Hello"
+                hello::NAME
             } else {
                 "Remembered device key"
             };
@@ -306,10 +306,10 @@ pub async fn vault_set_hello(
 ) -> Result<(), AppError> {
     let vault = state.vault()?;
     if on {
-        hello::verify(&window, "Use Windows Hello to unlock Hopsh").await?;
+        hello::verify(&window, hello::WHY_FIRST).await?;
         if !keychain::store(&vault.export_dek()) {
             return Err(AppError::invalid(
-                "This computer's credential store didn't take the key",
+                "This computer's password store didn't take the key",
             ));
         }
     } else {
@@ -317,7 +317,7 @@ pub async fn vault_set_hello(
     }
     state.store.set_setting(hello::KEY, &on).await?;
     let what = if on { "turned on" } else { "turned off" };
-    state.audit("settings.hello", None, format!("Windows Hello {what}"));
+    state.audit("settings.hello", None, format!("{} {what}", hello::NAME));
     Ok(())
 }
 

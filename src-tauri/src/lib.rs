@@ -14,11 +14,13 @@ mod imports;
 mod instance;
 mod launch;
 mod library;
+mod menubar;
 mod moved;
 mod platform;
 mod procs;
 mod profiles;
 mod recording;
+mod savefile;
 mod scrollback;
 mod sessions;
 mod sftp;
@@ -28,12 +30,15 @@ mod spare;
 mod sshconfig;
 mod state;
 mod sync;
+mod system;
 mod tunnels;
 mod updates;
 mod vault;
 mod webview;
 mod winmgr;
 mod workspaces;
+
+pub use system::before_start;
 
 use std::sync::Arc;
 
@@ -69,6 +74,7 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             vault::vault_activity,
             vault::vault_set_auto_lock,
             clipboard::clipboard_read_text,
+            clipboard::clipboard_write_text,
             vault::vault_set_clipboard_clear,
             library::library_get,
             library::hosts::host_create,
@@ -158,6 +164,7 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             winmgr::window_new,
             winmgr::window_list,
             winmgr::window_tab_send,
+            savefile::save_text,
             updates::update_check,
             updates::update_download,
             updates::update_install,
@@ -241,7 +248,8 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             sftp::Transfer,
             sftp::edit::EditEvent,
             tunnels::TunnelStatsEvent,
-            grouprun::GroupRunEvent
+            grouprun::GroupRunEvent,
+            menubar::MenuCommandEvent
         ])
 }
 
@@ -366,6 +374,7 @@ pub fn run() {
             }
             let data_dir = profiles.data_dir();
             std::fs::create_dir_all(&data_dir)?;
+            system::keep_private(&data_dir)?;
             state::keychain::set_profile(&profiles.current());
             app.manage(profiles);
             let db_path = data_dir.join("hopsh.db");
@@ -448,9 +457,14 @@ pub fn run() {
             let first = instance::side().is_none();
             app.manage(platform::Platform::new(close_to_tray && first, hotkey));
             if first {
-                platform::init_tray(app.handle())?;
+                // Without one Hopsh still works: closing its window then ends it.
+                if let Err(e) = platform::init_tray(app.handle()) {
+                    eprintln!("hopsh: no tray icon: {e}");
+                }
                 platform::init_hotkey(app.handle());
             }
+            #[cfg(target_os = "macos")]
+            menubar::init(app.handle())?;
             let args: Vec<String> = std::env::args().collect();
             launch::ask(
                 app.handle(),
@@ -468,10 +482,15 @@ pub fn run() {
         .build(tauri::generate_context!());
 
     match result {
-        Ok(app) => app.run(|_, event| {
-            if let tauri::RunEvent::Exit = event {
-                sftp::edit::clear_temp();
-            }
+        Ok(app) => app.run(|_app, event| match event {
+            tauri::RunEvent::Exit => sftp::edit::clear_temp(),
+            // Clicked in the Dock with every window closed.
+            #[cfg(target_os = "macos")]
+            tauri::RunEvent::Reopen {
+                has_visible_windows: false,
+                ..
+            } => platform::show_main(_app),
+            _ => {}
         }),
         Err(e) => {
             eprintln!("error while running Hopsh: {e}");

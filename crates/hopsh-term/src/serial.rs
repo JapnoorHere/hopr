@@ -27,7 +27,14 @@ fn open_error(path: &str, e: &serialport::Error) -> AppError {
     let message = match e.kind() {
         serialport::ErrorKind::NoDevice => format!("{path} isn't connected"),
         serialport::ErrorKind::Io(std::io::ErrorKind::PermissionDenied) => {
-            format!("{path} is in use by another program, or access was denied")
+            if cfg!(target_os = "linux") {
+                // Debian and Fedora say "dialout", Arch "uucp".
+                format!(
+                    "You aren't allowed to use {path}. Add yourself to its group, then log out and in again: sudo usermod -aG $(stat -c %G {path}) $USER"
+                )
+            } else {
+                format!("{path} is in use by another program, or access was denied")
+            }
         }
         _ => format!("Couldn't open {path}"),
     };

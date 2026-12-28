@@ -266,8 +266,14 @@ mod device {
     use super::{Assertion, Credential};
 
     pub(super) fn sign(cred: &Credential, _data: &mut [u8]) -> Result<Assertion, AppError> {
+        // Apple leaves security keys out of its own OpenSSH.
+        let own = if cfg!(target_os = "macos") {
+            " The agent that comes with macOS can't use security keys: the one of Homebrew's openssh can."
+        } else {
+            ""
+        };
         Err(AppError::invalid(format!(
-            "Add this security key to your SSH agent (ssh-add), then choose Agent. ({})",
+            "Add this security key to your SSH agent (ssh-add), then choose Agent.{own} ({})",
             cred.application
         )))
     }

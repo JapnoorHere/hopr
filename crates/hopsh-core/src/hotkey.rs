@@ -4,6 +4,11 @@
 /// Convert a chord, or `None` if it can't be a global hotkey. A bare key is refused:
 /// registered system-wide it would swallow normal typing.
 pub fn to_accelerator(chord: &str) -> Option<String> {
+    accelerator(chord, cfg!(target_os = "macos"))
+}
+
+/// On a Mac the app writes ⌘ as "Ctrl" (it stands where Ctrl does elsewhere) and ⌃ as "Control".
+fn accelerator(chord: &str, mac: bool) -> Option<String> {
     let tokens: Vec<&str> = chord.split('+').map(str::trim).collect();
     let (key, mods) = tokens.split_last()?;
     if mods.is_empty() {
@@ -13,6 +18,7 @@ pub fn to_accelerator(chord: &str) -> Option<String> {
     for m in mods {
         parts.push(
             match m.to_ascii_lowercase().as_str() {
+                "ctrl" if mac => "Super",
                 "ctrl" | "control" => "Control",
                 "alt" | "option" => "Alt",
                 "shift" => "Shift",
@@ -40,7 +46,23 @@ pub fn to_accelerator(chord: &str) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::to_accelerator;
+    use super::accelerator;
+
+    fn to_accelerator(chord: &str) -> Option<String> {
+        accelerator(chord, false)
+    }
+
+    #[test]
+    fn ctrl_is_command_on_a_mac() {
+        assert_eq!(
+            accelerator("Ctrl+Shift+t", true).as_deref(),
+            Some("Super+Shift+KeyT")
+        );
+        assert_eq!(
+            accelerator("Control+`", true).as_deref(),
+            Some("Control+Backquote")
+        );
+    }
 
     #[test]
     fn chords_map_to_accelerators() {

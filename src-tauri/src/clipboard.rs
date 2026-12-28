@@ -34,6 +34,35 @@ fn set_secret(clip: &mut arboard::Clipboard, text: &str) -> Result<(), arboard::
     }
 }
 
+/// On Linux what is copied lives in the program it came from: without this it would be gone as
+/// soon as the copying is done.
+fn keep(clip: arboard::Clipboard) {
+    #[cfg(target_os = "linux")]
+    {
+        static KEPT: std::sync::Mutex<Option<arboard::Clipboard>> = std::sync::Mutex::new(None);
+        if let Ok(mut kept) = KEPT.lock() {
+            *kept = Some(clip);
+        }
+    }
+    #[cfg(not(target_os = "linux"))]
+    drop(clip);
+}
+
+/// Copy text the page has (not a secret). The web views of macOS and Linux only allow it right
+/// after a click, not when a program in the terminal asks for it.
+#[tauri::command]
+#[specta::specta]
+pub async fn clipboard_write_text(text: String) -> Result<(), AppError> {
+    tokio::task::spawn_blocking(move || {
+        let mut clip = arboard::Clipboard::new().map_err(clip_err)?;
+        clip.set_text(text).map_err(clip_err)?;
+        keep(clip);
+        Ok(())
+    })
+    .await
+    .map_err(|e| AppError::internal("Background task failed", e))?
+}
+
 /// Copy `text`, then clear it after `clear_after_secs` (0 = leave it).
 pub async fn copy_secret(text: String, clear_after_secs: u32) -> Result<(), AppError> {
     // Only a keyed hash of the secret is kept for the later comparison.
@@ -41,7 +70,9 @@ pub async fn copy_secret(text: String, clear_after_secs: u32) -> Result<(), AppE
     let digest = hasher.hash_one(&text);
     tokio::task::spawn_blocking(move || {
         let mut clip = arboard::Clipboard::new().map_err(clip_err)?;
-        set_secret(&mut clip, &text).map_err(clip_err)
+        set_secret(&mut clip, &text).map_err(clip_err)?;
+        keep(clip);
+        Ok::<_, AppError>(())
     })
     .await
     .map_err(|e| AppError::internal("Background task failed", e))??;

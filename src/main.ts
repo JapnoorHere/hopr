@@ -2,6 +2,7 @@ import "@fontsource-variable/geist-mono";
 import "@fontsource/commit-mono";
 import "@fontsource-variable/jetbrains-mono";
 import "./app.css";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import { mount } from "svelte";
 import { appearance } from "$lib/design/appearance.svelte";
 import { system } from "$lib/platform";
@@ -11,9 +12,11 @@ import { layout } from "./features/shell/layout.svelte";
 import { prefs } from "./features/terminal/prefs.svelte";
 import { initSessionEvents, setOnSaved } from "./features/terminal/terminal-session.svelte";
 import { vault } from "./features/vault/vault.svelte";
+import { letAppWriteClipboard } from "./lib/clipboard";
 import { fullscreen } from "./lib/fullscreen.svelte";
 import { i18n } from "./lib/i18n/i18n.svelte";
-import { commands, inTauri } from "./lib/ipc";
+import { commands, events, inTauri } from "./lib/ipc";
+import { follow } from "./lib/ipc/listen";
 import { watchProblems } from "./lib/problems";
 import { shortcuts } from "./lib/shortcuts";
 import { readText, safeSessionStorage, writeText } from "./lib/storage";
@@ -23,6 +26,7 @@ import { isQuickWindow } from "./lib/window";
 const SHOWN_KEY = "hopsh.shown";
 
 watchProblems();
+letAppWriteClipboard();
 // Styles that differ per system (a Mac has its window buttons at the top left).
 document.documentElement.dataset.system = system;
 
@@ -76,6 +80,15 @@ new MutationObserver(() => {
 });
 
 fullscreen.listen();
+// Something was picked in a Mac's menu bar.
+if (inTauri) {
+  follow(events.menuCommandEvent(getCurrentWindow()), ({ id }) => {
+    const cmd = vault.open || isQuickWindow ? shortcuts.get(id) : undefined;
+    if (cmd && (cmd.when?.() ?? true)) cmd.run();
+    // Nothing left to close in it: the window itself.
+    else if (id === "tab.close") void getCurrentWindow().close();
+  });
+}
 const { default: Root } = isQuickWindow
   ? await import("./features/shell/QuickTerminal.svelte")
   : await import("./App.svelte");

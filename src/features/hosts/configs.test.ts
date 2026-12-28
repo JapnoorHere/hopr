@@ -8,6 +8,7 @@ const config = (alias: string, over: Partial<ConfigHost> = {}): ConfigHost => ({
   port: 22,
   username: "ann",
   identity: null,
+  keyExposed: false,
   jump: null,
   proxyCommand: null,
   ...over,

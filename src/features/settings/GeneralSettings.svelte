@@ -22,17 +22,33 @@ let quickDrop = $state(false);
 let quickAutoHide = $state(false);
 let recording = $state(false);
 let outside = $state<Outside | null>(null);
+/** This desktop has a tray to wait in. */
+let tray = $state(true);
+/** Why the hotkey doesn't work here, and what to bind in the system's settings instead. */
+let trouble = $state<string | null>(null);
+let quickCommand = $state("");
 
 $effect(() => {
   if (!inTauri) return;
-  void commands.desktopPrefs().then((r) => {
-    closeToTray = r.closeToTray;
-    hotkey = r.quickHotkey;
-    quickDrop = r.quickDrop;
-    quickAutoHide = r.quickAutoHide;
-  });
+  void readPrefs();
   void readOutside();
 });
+
+async function readPrefs() {
+  const r = await commands.desktopPrefs();
+  closeToTray = r.closeToTray;
+  hotkey = r.quickHotkey;
+  quickDrop = r.quickDrop;
+  quickAutoHide = r.quickAutoHide;
+  tray = r.tray;
+  trouble = r.hotkeyTrouble;
+  quickCommand = r.quickCommand;
+}
+
+async function copyCommand() {
+  await navigator.clipboard.writeText(quickCommand);
+  toast.success("Copied");
+}
 
 const languages = $derived<{ value: LocalePref; label: string }[]>([
   {
@@ -65,8 +81,8 @@ async function setTray(on: boolean) {
 async function setHotkey(chord: string) {
   recording = false;
   const r = wrap(await commands.desktopSetQuickHotkey(chord));
-  if (r.ok) hotkey = chord;
-  else toast.error(r.error.message);
+  if (!r.ok) toast.error(r.error.message);
+  await readPrefs();
 }
 
 async function setQuick(drop: boolean, autoHide: boolean) {
@@ -107,7 +123,11 @@ function record(e: KeyboardEvent) {
 
 {#if inTauri}
   <Group title="This computer" help="The same in every profile.">
-    <Switch label="Keep running when the window closes" help="Sessions, tunnels and transfers go on. Hopsh waits in {words.tray}." checked={closeToTray} onchange={setTray} />
+    {#if tray}
+      <Switch label="Keep running when the window closes" help="Sessions, tunnels and transfers go on. Hopsh waits in {words.tray}." checked={closeToTray} onchange={setTray} />
+    {:else}
+      <Row label="Keep running when the window closes" help="This desktop shows no tray to wait in, so closing the window ends Hopsh. On GNOME the extension “AppIndicator Support” adds one."><span class="off">Off</span></Row>
+    {/if}
     <Row label="Quick terminal" help="This shortcut opens a terminal from any app, and hides it again.">
       {#if recording}
         <button type="button" class="btn-secondary" {@attach takeFocus} data-shortcut-recorder onkeydown={record} onblur={() => (recording = false)}>Press the keys, Esc to cancel</button>
@@ -117,6 +137,11 @@ function record(e: KeyboardEvent) {
         {#if hotkey}<button type="button" class="btn-ghost" onclick={() => setHotkey("")}>Turn off</button>{/if}
       {/if}
     </Row>
+    {#if trouble}
+      <Row sub label="The shortcut doesn't work here" help="{trouble}. You can add one in your system's keyboard settings that runs: {quickCommand}">
+        <button type="button" class="btn-secondary" onclick={copyCommand}>Copy the command</button>
+      </Row>
+    {/if}
     <Switch sub label="Drops down from the top of the screen" help="As wide as the screen. Off: a small window in the middle, in the size you last gave it." checked={quickDrop} onchange={(on) => setQuick(on, quickAutoHide)} />
     <Switch sub label="Hides when you click another app" checked={quickAutoHide} onchange={(on) => setQuick(quickDrop, on)} />
     {#if outside?.supported}

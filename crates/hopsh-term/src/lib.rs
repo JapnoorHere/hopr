@@ -92,6 +92,17 @@ fn hidden(program: &Path) -> std::process::Command {
     cmd
 }
 
+/// Listed in `/etc/shells` for other reasons.
+const NOT_SHELLS: [&str; 7] = [
+    "nologin",
+    "false",
+    "git-shell",
+    "tmux",
+    "screen",
+    "rbash",
+    "systemd-home-fallback-shell",
+];
+
 fn find_shells() -> Vec<ShellProfile> {
     let mut out = Vec::new();
     if cfg!(windows) {
@@ -134,6 +145,10 @@ fn find_shells() -> Vec<ShellProfile> {
         if let Ok(sh) = std::env::var("SHELL") {
             seen.push(sh);
         }
+        // Its own shell comes first where nothing says which one is yours.
+        if cfg!(target_os = "macos") {
+            seen.push("/bin/zsh".to_owned());
+        }
         if let Ok(list) = std::fs::read_to_string("/etc/shells") {
             seen.extend(
                 list.lines()
@@ -142,15 +157,33 @@ fn find_shells() -> Vec<ShellProfile> {
                     .map(str::to_owned),
             );
         }
+        // Installed, but not named in that list.
+        seen.extend(
+            ["zsh", "fish", "nu", "pwsh"]
+                .iter()
+                .filter_map(|name| find_in_path(name))
+                .map(|p| p.to_string_lossy().into_owned()),
+        );
         for path in seen {
-            if !Path::new(&path).is_file() || out.iter().any(|p: &ShellProfile| p.program == path) {
-                continue;
-            }
             let name = Path::new(&path)
                 .file_name()
                 .map(|n| n.to_string_lossy().into_owned())
                 .unwrap_or_default();
-            out.push(profile(&name, &name, &path, &["-l"]));
+            // The same one is often listed twice (/bin and /usr/bin), and some aren't for people.
+            if !Path::new(&path).is_file()
+                || NOT_SHELLS.contains(&name.as_str())
+                || out.iter().any(|p: &ShellProfile| p.id == name)
+            {
+                continue;
+            }
+            // As the terminal of each system does it: a Mac sets the PATH in the login files.
+            let args: &[&str] = match name.as_str() {
+                "pwsh" => &["-NoLogo"],
+                "nu" => &[],
+                _ if cfg!(target_os = "macos") => &["-l"],
+                _ => &[],
+            };
+            out.push(profile(&name, &name, &path, args));
         }
     }
     out
@@ -215,6 +248,12 @@ pub fn spawn_local(
         .map_err(pty_error)?;
     let mut cmd = CommandBuilder::new(&shell.program);
     cmd.args(&shell.args);
+    for (key, value) in hopsh_core::env::changes() {
+        match value {
+            Some(v) => cmd.env(key, v),
+            None => cmd.env_remove(key),
+        }
+    }
     cmd.env("TERM", "xterm-256color");
     cmd.env("COLORTERM", "truecolor");
     // Windows' console layer answers no question about the background colour, so it is said here:

@@ -162,7 +162,12 @@ pub async fn sftp_edit(
         return Err(AppError::invalid("Only files can be edited"));
     }
     let edit_id = uuid::Uuid::new_v4().to_string();
-    let local = temp_root().join(&edit_id[..8]).join(&entry.name);
+    // On Linux everybody shares the folder for temporary files.
+    let root = temp_root();
+    std::fs::create_dir_all(&root)
+        .and_then(|()| crate::system::keep_private(&root))
+        .map_err(|e| AppError::internal("Couldn't make a place for the file", e))?;
+    let local = root.join(&edit_id[..8]).join(&entry.name);
     s.download(&path, &local, false, &AtomicBool::new(false), |_, _| {})
         .await?;
     let stop = Arc::new(AtomicBool::new(false));

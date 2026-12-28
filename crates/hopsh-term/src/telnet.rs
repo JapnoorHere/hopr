@@ -214,9 +214,15 @@ fn clamp16(n: u32) -> u16 {
 }
 
 fn connect_error(host: &str, port: u16, e: &std::io::Error) -> AppError {
+    // macOS answers this at once for a computer nearby until people allow it.
+    let hint = if cfg!(target_os = "macos") && e.kind() == std::io::ErrorKind::HostUnreachable {
+        ". If it is on your own network, allow Hopsh in System Settings → Privacy & Security → Local Network"
+    } else {
+        ""
+    };
     AppError::new(
         ErrorCode::ConnectFailed,
-        format!("Couldn't reach {host}:{port}"),
+        format!("Couldn't reach {host}:{port}{hint}"),
     )
     .with_detail(e.to_string())
 }

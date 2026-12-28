@@ -145,7 +145,15 @@ pub(super) fn bind_error(addr: &str, port: u16, e: &std::io::Error) -> AppError 
     let message = if e.kind() == std::io::ErrorKind::AddrInUse {
         format!("Port {port} on {addr} is already in use; pick another, or 0 for any free port")
     } else if e.kind() == std::io::ErrorKind::PermissionDenied {
-        format!("Not allowed to listen on {addr}:{port}")
+        // Only an administrator may, below 1024: always on Linux, on some addresses on a Mac.
+        if cfg!(not(windows)) && (1..1024).contains(&port) {
+            format!(
+                "Ports below 1024 are for the system. Pick another, like {}",
+                port + 8000
+            )
+        } else {
+            format!("Not allowed to listen on {addr}:{port}")
+        }
     } else {
         format!("Couldn't listen on {addr}:{port}")
     };

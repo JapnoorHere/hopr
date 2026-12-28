@@ -61,13 +61,13 @@ async function copy() {
   toast.success("Recovery key copied");
 }
 
-function save() {
+async function save() {
   if (!key) return;
-  saveText(
+  const saved = await saveText(
     "hopsh-recovery-key.txt",
     `Hopsh recovery key\n\n${key}\n\nIt opens your vault if you forget the master password. Keep it somewhere safe,\nnot only on this computer.\n`,
   );
-  kept = "saved";
+  if (saved) kept = "saved";
 }
 
 function done() {

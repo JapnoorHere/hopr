@@ -39,6 +39,7 @@ tauri = { version = "2", features = ["tray-icon", "image-png"] }
 tauri-specta = { version = "=2.0.0-rc.25", features = ["derive", "typescript"] }
 specta-typescript = "=0.0.12"
 tauri-plugin-opener = "2"
+unicode-normalization = "0.1"
 arboard = { version = "3", default-features = false }
 tauri-plugin-global-shortcut = "2"
 tauri-plugin-updater = "2"
@@ -73,6 +74,39 @@ windows = { version = "0.62", features = [
   "Win32_UI_Shell",
   "Win32_UI_Shell_PropertiesSystem",
   "Win32_UI_WindowsAndMessaging",
+] }
+
+[target."cfg(target_os = \"linux\")".dependencies]
+# Asks the desktop whether it has a tray, and whether it is light or dark.
+zbus = "5"
+arboard = { version = "3", default-features = false, features = ["wayland-data-control"] }
+
+[target."cfg(target_os = \"macos\")".dependencies]
+block2 = "0.6"
+objc2 = "0.6"
+objc2-app-kit = { version = "0.3", default-features = false, features = [
+  "std",
+  "NSEvent",
+  "NSFont",
+  "NSFontManager",
+  "NSResponder",
+  "NSRunningApplication",
+] }
+objc2-foundation = { version = "0.3", default-features = false, features = [
+  "std",
+  "NSArray",
+  "NSError",
+  "NSLocale",
+  "NSString",
+  "NSUserDefaults",
+  "NSValue",
+] }
+# Touch ID.
+objc2-local-authentication = { version = "0.3", default-features = false, features = [
+  "std",
+  "block2",
+  "LAContext",
+  "LAError",
 ] }
 
 [lints]

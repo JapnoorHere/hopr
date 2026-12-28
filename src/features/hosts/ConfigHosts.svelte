@@ -33,6 +33,7 @@ const folded = $derived(hostlist.folded.has(ID) && !query.trim());
             <Avatar name={c.alias} size={34} />
             <span class="name">{@render marked(c.alias)}</span>
             <span class="address">{@render marked(configAddress(c))}</span>
+            {#if c.keyExposed}<span class="exposed" title="Others on this computer can read this key: chmod 600 {c.identity}">Key not private</span>{/if}
           </button>
           <div class="actions">
             <IconButton label="Save in Hopsh" size={36} tip="top" onclick={() => configs.save(c)}><Plus size={18} /></IconButton>
@@ -45,6 +46,11 @@ const folded = $derived(hostlist.folded.has(ID) && !query.trim());
 </section>
 
 <style>
+  .exposed {
+    flex-shrink: 0;
+    font-size: 14px;
+    color: var(--warning);
+  }
   section {
     margin-top: 24px;
   }

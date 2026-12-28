@@ -148,7 +148,7 @@ pub async fn transfers_upload(
     for p in &local_paths {
         let name = Path::new(p)
             .file_name()
-            .map(|n| n.to_string_lossy().into_owned())
+            .map(|n| names::sent(&n.to_string_lossy()))
             .unwrap_or_default();
         if answers.contains_key(&name) {
             continue;
@@ -175,7 +175,7 @@ pub async fn transfers_upload(
     while let Some((local, dir, top)) = stack.pop() {
         let name = local
             .file_name()
-            .map(|n| n.to_string_lossy().into_owned())
+            .map(|n| names::sent(&n.to_string_lossy()))
             .ok_or_else(|| AppError::invalid("Invalid file"))?;
         let mut remote = hopsh_sftp::join(&dir, &name);
         let meta = std::fs::metadata(&local)
@@ -263,6 +263,7 @@ pub async fn transfers_download(
     }
     let label = label_of(&app, &host_id).await;
     let mut queued = 0;
+    let mut made = names::Made::default();
     let mut stack: Vec<(String, PathBuf, bool)> = remote_paths
         .into_iter()
         .map(|p| (p, base.clone(), true))
@@ -285,6 +286,7 @@ pub async fn transfers_download(
                 stack.push((child.path, target.clone(), false));
             }
         } else {
+            let target = made.claim(target);
             #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
             let size = entry.size as u64;
             enqueue(

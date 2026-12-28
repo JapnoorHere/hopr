@@ -44,8 +44,9 @@ function exportSettings() {
     terminal: prefs.current,
     keybindings: shortcuts.overrides(),
   };
-  saveText("hopsh-settings.json", JSON.stringify(data, null, 2), "application/json");
-  toast.success("Saved hopsh-settings.json");
+  void saveText("hopsh-settings.json", JSON.stringify(data, null, 2), "application/json").then(
+    (saved) => saved && toast.success("Saved hopsh-settings.json"),
+  );
 }
 
 async function importSettings(e: Event) {

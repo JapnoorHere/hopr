@@ -3,6 +3,7 @@
 #![warn(missing_docs)]
 
 pub mod cast;
+pub mod env;
 pub mod hotkey;
 pub mod model;
 pub mod session;

@@ -58,6 +58,12 @@ pub fn spawn(command: &str) -> io::Result<CommandStream> {
         c.arg("-c").arg(command);
         c
     };
+    for (key, value) in hopsh_core::env::changes() {
+        match value {
+            Some(v) => cmd.env(key, v),
+            None => cmd.env_remove(key),
+        };
+    }
     cmd.stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())

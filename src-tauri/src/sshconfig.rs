@@ -40,6 +40,8 @@ pub struct ConfigHost {
     pub username: String,
     /// First key file, for saving it as a host.
     pub identity: Option<String>,
+    /// Others on this computer can read a key file it uses.
+    pub key_exposed: bool,
     /// `ProxyJump`, as written.
     pub jump: Option<String>,
     /// `ProxyCommand`.
@@ -79,6 +81,10 @@ fn me() -> String {
 
 fn listed(h: ImportedHost) -> ConfigHost {
     ConfigHost {
+        key_exposed: h
+            .identity_files
+            .iter()
+            .any(|f| crate::system::others_can_read(Path::new(f))),
         username: h.user.unwrap_or_else(me),
         alias: h.alias,
         hostname: h.hostname,

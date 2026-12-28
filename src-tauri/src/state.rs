@@ -221,7 +221,13 @@ pub mod keychain {
     }
 
     pub fn set_data_scope(root: &std::path::Path) {
-        let _ = SCOPE.set(fingerprint(&root.to_string_lossy().to_lowercase()));
+        let path = root.to_string_lossy();
+        // Elsewhere, "Test" and "test" are two folders.
+        let _ = SCOPE.set(if cfg!(windows) {
+            fingerprint(&path.to_lowercase())
+        } else {
+            fingerprint(&path)
+        });
     }
 
     /// A custom data folder's short name, for other per-copy folders. None for the install.

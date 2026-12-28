@@ -285,6 +285,11 @@ fn why(e: &std::io::Error, port: u16) -> Option<String> {
         ErrorKind::ConnectionRefused => Some(format!(
             "nothing is listening on port {port}. Is the SSH server running there?"
         )),
+        // macOS answers this at once for a computer nearby until people allow it.
+        ErrorKind::HostUnreachable if cfg!(target_os = "macos") => Some(
+            "the network can't reach it. For a server on your own network, allow Hopsh in System Settings → Privacy & Security → Local Network. Otherwise, are you online, or on the right VPN?"
+                .into(),
+        ),
         ErrorKind::NetworkUnreachable | ErrorKind::HostUnreachable => {
             Some("the network can't reach it. Are you online, or on the right VPN?".into())
         }

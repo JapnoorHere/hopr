@@ -60,3 +60,10 @@ it("goes by size where a side has no time, and marks a file that is a folder the
   expect(c.local.get("l/x")).toBe("differs");
   expect(c.upload).toEqual([]);
 });
+
+it("knows an accent written either way, and keeps two spellings of a name apart", () => {
+  expect(compare([row("l", "cafe\u0301")], [row("r", "caf\u00e9")]).local.size).toBe(0);
+  const c = compare([row("l", "Readme")], [row("r", "README")]);
+  expect(c.upload).toEqual(["l/Readme"]);
+  expect(c.download).toEqual(["r/README"]);
+});

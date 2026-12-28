@@ -224,6 +224,10 @@ fn window_order() -> Vec<isize> {
 }
 
 fn bar_at(app: &AppHandle, from: &str, point: (f64, f64), unlocked: bool) -> Option<Hit> {
+    // Every window says it is in the corner there: the wrong one would take the tab.
+    if crate::system::wayland_windows() {
+        return None;
+    }
     let bars = app.state::<TabDrags>().bars.lock().ok()?.clone();
     #[cfg(windows)]
     let order = window_order();
@@ -431,7 +435,12 @@ fn button_down() -> bool {
     }
 }
 
-#[cfg(not(windows))]
+#[cfg(target_os = "macos")]
+fn button_down() -> bool {
+    objc2_app_kit::NSEvent::pressedMouseButtons() & 1 != 0
+}
+
+#[cfg(not(any(windows, target_os = "macos")))]
 fn button_down() -> bool {
     false
 }
@@ -873,7 +882,7 @@ pub async fn build_window(
 /// Whether the window in front belongs to Hopsh (a file picker of ours counts).
 #[cfg(windows)]
 #[allow(unsafe_code)] // Which program is in front has no safe API.
-pub fn hopsh_in_front() -> bool {
+pub fn hopsh_in_front(_: &AppHandle) -> bool {
     use windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowThreadProcessId};
     let mut pid = 0;
     // SAFETY: a null or stale handle leaves `pid` at 0.
@@ -881,9 +890,16 @@ pub fn hopsh_in_front() -> bool {
     pid == std::process::id()
 }
 
-#[cfg(not(windows))]
-pub fn hopsh_in_front() -> bool {
-    false
+#[cfg(target_os = "macos")]
+pub fn hopsh_in_front(_: &AppHandle) -> bool {
+    objc2_app_kit::NSRunningApplication::currentApplication().isActive()
+}
+
+#[cfg(not(any(windows, target_os = "macos")))]
+pub fn hopsh_in_front(app: &AppHandle) -> bool {
+    app.webview_windows()
+        .values()
+        .any(|w| w.is_focused().unwrap_or(false))
 }
 
 /// Move and size a window (physical pixels).
@@ -913,7 +929,6 @@ pub(crate) async fn build_hidden(app: &AppHandle, label: &str) -> Result<Webview
             if quick { 280.0 } else { 460.0 },
         )
         .center()
-        .decorations(false)
         .visible(false)
         // Opening must not take the mouse from the page a tab is being dragged from.
         .focused(false)

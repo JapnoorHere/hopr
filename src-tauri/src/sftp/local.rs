@@ -36,7 +36,8 @@ pub(super) fn list_local(path: &str) -> Result<Vec<LocalEntry>, AppError> {
     let mut out: Vec<LocalEntry> = rd
         .flatten()
         .filter_map(|e| {
-            let m = e.metadata().ok()?;
+            // A link counts as what it leads to; one that leads nowhere still shows.
+            let m = std::fs::metadata(e.path()).or_else(|_| e.metadata()).ok()?;
             #[allow(clippy::cast_precision_loss)]
             Some(LocalEntry {
                 name: e.file_name().to_string_lossy().into_owned(),
@@ -71,7 +72,7 @@ pub fn local_home(app: AppHandle) -> String {
     app.path()
         .home_dir()
         .map(|p| p.to_string_lossy().into_owned())
-        .unwrap_or_else(|_| "C:\\".into())
+        .unwrap_or_else(|_| if cfg!(windows) { "C:\\" } else { "/" }.into())
 }
 
 /// A folder worth a shortcut: a drive, or one of the user's own.

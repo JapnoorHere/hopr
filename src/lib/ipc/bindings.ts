@@ -62,6 +62,11 @@ export const commands = {
 	 *  Empty when the clipboard holds no text.
 	 */
 	clipboardReadText: () => typedError<string, AppError>(__TAURI_INVOKE("clipboard_read_text")),
+	/**
+	 *  Copy text the page has (not a secret). The web views of macOS and Linux only allow it right
+	 *  after a click, not when a program in the terminal asks for it.
+	 */
+	clipboardWriteText: (text: string) => typedError<null, AppError>(__TAURI_INVOKE("clipboard_write_text", { text })),
 	/**  Set how long a copied secret stays on the clipboard (0 = until replaced). */
 	vaultSetClipboardClear: (seconds: number) => typedError<null, AppError>(__TAURI_INVOKE("vault_set_clipboard_clear", { seconds })),
 	/**  Hosts, groups and keys in one call. */
@@ -308,6 +313,8 @@ export const commands = {
 	windowList: () => __TAURI_INVOKE<WindowEntry[]>("window_list"),
 	/**  Move tabs (a handoff, as for a tear-off) into another open window, and bring it up. */
 	windowTabSend: (handoff: string, to: string) => typedError<null, AppError>(__TAURI_INVOKE("window_tab_send", { handoff, to })),
+	/**  Ask where, and write. False: cancelled. */
+	saveText: (name: string, text: string) => typedError<boolean, AppError>(__TAURI_INVOKE("save_text", { name, text })),
 	/**  Look for a newer version. `None` = up to date. */
 	updateCheck: () => typedError<{
 	/**  New version. */
@@ -492,6 +499,7 @@ export const events = {
 	groupRunEvent: makeEvent<GroupRunEvent>("group-run-event"),
 	launchEvent: makeEvent<LaunchEvent>("launch-event"),
 	mainTabsClosedEvent: makeEvent<MainTabsClosedEvent>("main-tabs-closed-event"),
+	menuCommandEvent: makeEvent<MenuCommandEvent>("menu-command-event"),
 	quickSlideEvent: makeEvent<QuickSlideEvent>("quick-slide-event"),
 	sessionStateEvent: makeEvent<SessionStateEvent>("session-state-event"),
 	snapHoverEvent: makeEvent<SnapHoverEvent>("snap-hover-event"),
@@ -700,6 +708,8 @@ export type ConfigHost = {
 	username: string,
 	/**  First key file, for saving it as a host. */
 	identity: string | null,
+	/**  Others on this computer can read a key file it uses. */
+	keyExposed: boolean,
 	/**  `ProxyJump`, as written. */
 	jump: string | null,
 	/**  `ProxyCommand`. */
@@ -788,6 +798,12 @@ export type DesktopPrefs = {
 	quickDrop: boolean,
 	/**  It hides when another app is clicked. */
 	quickAutoHide: boolean,
+	/**  Why the hotkey doesn't work, if it doesn't. */
+	hotkeyTrouble: string | null,
+	/**  What opens the quick terminal from the system's own shortcut settings. */
+	quickCommand: string,
+	/**  This desktop shows a tray icon. */
+	tray: boolean,
 };
 
 /**  Upload or download. */
@@ -1339,6 +1355,12 @@ export type LocalPlace = {
 
 /**  The primary window owns app-level tasks. Keep its webview alive while other windows use them. */
 export type MainTabsClosedEvent = null;
+
+/**  A command of the app (its id in `commands.ts`) was picked in the menu bar. */
+export type MenuCommandEvent = {
+	/**  Command id. */
+	id: string,
+};
 
 /**  How Hopsh can be opened from outside. */
 export type Outside = {

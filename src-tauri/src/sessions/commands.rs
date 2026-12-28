@@ -59,7 +59,9 @@ pub async fn session_open(
             let shell = shells
                 .iter()
                 .find(|s| s.id == shell_id)
-                .ok_or_else(|| AppError::invalid("That shell is no longer available"))?;
+                // Gone, or from a backup made on another system: the usual one instead.
+                .or_else(|| shells.first())
+                .ok_or_else(|| AppError::invalid("No shell was found on this computer"))?;
             local_name = Some(shell.name.clone());
             let start = hopsh_term::LocalStart {
                 cwd,

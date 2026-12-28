@@ -4,7 +4,9 @@ import { memory } from "$features/history/memory.svelte";
  * Activity pings keep the backend's auto-lock timer fresh while the user works.
  */
 import { type AppError, commands, events, inTauri, type VaultStatus } from "$lib/ipc";
+import { system } from "$lib/platform";
 import { readText, removeKey, writeText } from "$lib/storage";
+import { toast } from "$lib/ui/toast.svelte";
 import { isMainWindow, isQuickWindow } from "$lib/window";
 
 export type Result<T> = { ok: true; data: T } | { ok: false; error: AppError };
@@ -110,6 +112,17 @@ class VaultStore {
     }
   }
 
+  /** The key was to be kept, but the system may have no place for it (small Linux desktops). */
+  async #checkRemembered() {
+    await this.refresh();
+    if (this.status?.remembered) return;
+    toast.error(
+      system === "linux"
+        ? "This computer can't remember it: no password store is running, such as GNOME Keyring or KWallet. Your master password always works."
+        : "This computer's password store didn't take the key. Your master password always works.",
+    );
+  }
+
   /** Create the vault; with `remember`, this device unlocks without the password next time. */
   async create(password: string, remember = false): Promise<Result<string>> {
     const res = wrap(await commands.vaultCreate(password, remember));
@@ -117,6 +130,7 @@ class VaultStore {
       this.showRecovery = true;
       if (this.status) this.status = { ...this.status, exists: true, remembered: remember };
       this.#setUnlocked(true);
+      if (remember) void this.#checkRemembered();
     }
     return res;
   }
@@ -126,6 +140,7 @@ class VaultStore {
     if (res.ok) {
       if (this.status) this.status = { ...this.status, remembered: remember || this.status.hello };
       this.#setUnlocked(true);
+      if (remember) void this.#checkRemembered();
     }
     return res;
   }
