@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<!-- Why macOS asks for each permission. What a program in the terminal wants counts as Hopsh's
+     own wish: without its line here the system refuses without asking. Tauri adds the rest. -->
+<dict>
+  <key>NSLocalNetworkUsageDescription</key>
+  <string>Hopsh connects to the servers on your own network.</string>
+  <key>NSDocumentsFolderUsageDescription</key>
+  <string>To copy files to and from your servers, and for programs you run in a Hopsh terminal.</string>
+  <key>NSDesktopFolderUsageDescription</key>
+  <string>To copy files to and from your servers, and for programs you run in a Hopsh terminal.</string>
+  <key>NSDownloadsFolderUsageDescription</key>
+  <string>Files from your servers are saved there.</string>
+  <key>NSRemovableVolumesUsageDescription</key>
+  <string>To copy files to and from your servers, and for programs you run in a Hopsh terminal.</string>
+  <key>NSNetworkVolumesUsageDescription</key>
+  <string>To copy files to and from your servers, and for programs you run in a Hopsh terminal.</string>
+  <key>NSCameraUsageDescription</key>
+  <string>A program running in a Hopsh terminal wants to use the camera. Hopsh itself doesn't.</string>
+  <key>NSMicrophoneUsageDescription</key>
+  <string>A program running in a Hopsh terminal wants to use the microphone. Hopsh itself doesn't.</string>
+  <key>NSContactsUsageDescription</key>
+  <string>A program running in a Hopsh terminal wants to use your contacts. Hopsh itself doesn't.</string>
+  <key>NSCalendarsUsageDescription</key>
+  <string>A program running in a Hopsh terminal wants to use your calendar. Hopsh itself doesn't.</string>
+  <key>NSRemindersUsageDescription</key>
+  <string>A program running in a Hopsh terminal wants to use your reminders. Hopsh itself doesn't.</string>
+  <key>NSPhotoLibraryUsageDescription</key>
+  <string>A program running in a Hopsh terminal wants to use your photos. Hopsh itself doesn't.</string>
+  <key>NSLocationUsageDescription</key>
+  <string>A program running in a Hopsh terminal wants to use your location. Hopsh itself doesn't.</string>
+  <key>NSBluetoothAlwaysUsageDescription</key>
+  <string>A program running in a Hopsh terminal wants to use Bluetooth. Hopsh itself doesn't.</string>
+  <key>NSAppleEventsUsageDescription</key>
+  <string>A program running in a Hopsh terminal wants to use other apps. Hopsh itself doesn't.</string>
+  <key>NSSystemAdministrationUsageDescription</key>
+  <string>A program running in a Hopsh terminal wants to use system settings. Hopsh itself doesn't.</string>
+</dict>
+</plist>

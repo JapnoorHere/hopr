@@ -41,7 +41,23 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ],
-    "createUpdaterArtifacts": true
+    "createUpdaterArtifacts": true,
+    "macOS": {
+      "minimumSystemVersion": "13.3",
+      "entitlements": "./entitlements.plist"
+    },
+    "linux": {
+      "deb": {
+        "section": "net",
+        "recommends": [
+          "gnome-keyring | kwalletmanager"
+        ]
+      },
+      "appimage": {
+        "bundleMediaFramework": false
+      }
+    },
+    "longDescription": "Servers, terminals, files and tunnels in one window. Passwords and keys stay on this computer, locked with your master password."
   },
   "plugins": {
     "updater": {
