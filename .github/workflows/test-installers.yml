@@ -6,7 +6,7 @@ name: Test installers
 on:
   workflow_dispatch:
   push:
-    branches: [mac-linux]
+    branches: [main]
 
 concurrency:
   group: installers-${{ github.ref }}
