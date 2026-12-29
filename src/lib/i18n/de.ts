@@ -36,7 +36,7 @@ export const de: Messages = {
   "settings.showRecentHosts": "Zuletzt verwendete Server anzeigen",
   "settings.connectOnClick": "Ein Klick auf einen Server verbindet (sonst zeigt er die Details)",
   "settings.motionHint":
-    "System folgt der Windows-Einstellung für Animationen. Reduziert behält kurze Überblendungen und stoppt Bewegung.",
+    "System folgt der Einstellung des Computers für Animationen. Reduziert behält kurze Überblendungen und stoppt Bewegung.",
   "motion.system": "System",
   "motion.full": "Voll",
   "motion.reduced": "Reduziert",

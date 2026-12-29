@@ -36,7 +36,7 @@ export const en = {
   "settings.showRecentHosts": "Show recent servers",
   "settings.connectOnClick": "One click on a server connects (otherwise it shows its details)",
   "settings.motionHint":
-    "System follows Windows' animation setting. Reduced keeps short fades and stops movement.",
+    "System follows your computer's animation setting. Reduced keeps short fades and stops movement.",
   "motion.system": "System",
   "motion.full": "Full",
   "motion.reduced": "Reduced",

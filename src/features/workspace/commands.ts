@@ -595,9 +595,11 @@ export function registerAppCommands(): () => void {
     })),
     ...MODES.map((mode) => ({
       id: `theme.mode.${mode}`,
-      title: { system: "Follow Windows' light or dark", light: "Light mode", dark: "Dark mode" }[
-        mode
-      ],
+      title: {
+        system: "Follow the system's light or dark",
+        light: "Light mode",
+        dark: "Dark mode",
+      }[mode],
       group: "Appearance",
       run: () => appearance.update({ mode }),
     })),

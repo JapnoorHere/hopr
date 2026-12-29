@@ -3,6 +3,7 @@
 import { open as pickFolder } from "@tauri-apps/plugin-dialog";
 import { syncStore } from "$features/sync/sync.svelte";
 import { ArrowsClockwise, CheckCircle, Desktop, Laptop, WarningCircle } from "$lib/icons";
+import { isMac, isWindows } from "$lib/platform";
 import { ago, fullTime } from "$lib/time";
 import ConfirmBar from "$lib/ui/ConfirmBar.svelte";
 import FieldError from "$lib/ui/FieldError.svelte";
@@ -110,7 +111,7 @@ async function turnOff() {
         <li>
           <h3>Choose a shared folder</h3>
           <div class="together">
-            <input class="input font-mono" bind:value={folder} placeholder={"C:\\Users\\you\\OneDrive\\Hopsh"} aria-label="Sync folder" spellcheck="false" aria-invalid={!!errors.folder} oninput={() => (errors.folder = undefined)} />
+            <input class="input font-mono" bind:value={folder} placeholder={isWindows ? "C:\\Users\\you\\OneDrive\\Hopsh" : isMac ? "/Users/you/Dropbox/Hopsh" : "/home/you/Dropbox/Hopsh"} aria-label="Sync folder" spellcheck="false" aria-invalid={!!errors.folder} oninput={() => (errors.folder = undefined)} />
             <button type="button" class="btn-secondary" onclick={choose}>Choose…</button>
           </div>
           <FieldError message={errors.folder} />

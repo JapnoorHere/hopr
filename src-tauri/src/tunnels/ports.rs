@@ -87,10 +87,25 @@ async fn owner(port: u16) -> Option<String> {
         "lsof",
         &["-nP", &format!("-iTCP:{port}"), "-sTCP:LISTEN", "-Fc"],
     )
-    .await?;
-    out.lines()
-        .find_map(|l| l.strip_prefix('c'))
-        .map(str::to_owned)
+    .await;
+    let found = out.as_deref().and_then(|o| {
+        o.lines()
+            .find_map(|l| l.strip_prefix('c'))
+            .map(str::to_owned)
+    });
+    if found.is_some() || cfg!(target_os = "macos") {
+        return found;
+    }
+    // Many a Linux has no `lsof`, but every one has `ss`.
+    let filter = format!("sport = :{port}");
+    ss_program(&output("ss", &["-Hltnp", &filter]).await?)
+}
+
+/// The program in a line of `ss -p`: `users:(("postgres",pid=812,fd=6))`.
+#[cfg(any(not(windows), test))]
+fn ss_program(ss: &str) -> Option<String> {
+    let (_, rest) = ss.split_once("users:((\"")?;
+    rest.split('"').next().map(str::to_owned)
 }
 
 /// The process listening on `port` in `netstat -ano`. The state column is translated on a
@@ -137,6 +152,14 @@ mod tests {
             Some("postgres.exe")
         );
         assert_eq!(image_name("INFO: No tasks are running"), None);
+    }
+
+    #[test]
+    fn reads_the_program_of_ss() {
+        let line = "LISTEN 0 244 127.0.0.1:5432 0.0.0.0:* users:((\"postgres\",pid=812,fd=6))";
+        assert_eq!(ss_program(line).as_deref(), Some("postgres"));
+        // Another user's program: ss doesn't say which.
+        assert_eq!(ss_program("LISTEN 0 244 0.0.0.0:80 0.0.0.0:*"), None);
     }
 
     #[tokio::test]

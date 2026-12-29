@@ -1,5 +1,5 @@
-# Installers to try on a real computer, without a release: nothing is signed or published, they
-# are only attached to the run. An unsigned Mac app opens through System Settings → Privacy &
+# Installers to try on a real computer, without a release: nothing is published, they are only
+# attached to the run. Apple hasn't checked the Mac app: it opens through System Settings → Privacy &
 # Security → Open Anyway.
 name: Test installers
 
@@ -45,6 +45,10 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+
+      # A Mac with Apple's chips refuses to start an app without any signature.
+      - if: runner.os == 'macOS'
+        run: echo "APPLE_SIGNING_IDENTITY=-" >> "$GITHUB_ENV"
 
       # The update files need the signing key, which only releases have.
       - name: Build
