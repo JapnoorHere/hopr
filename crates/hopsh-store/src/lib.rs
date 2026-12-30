@@ -181,6 +181,68 @@ impl Store {
         Ok(())
     }
 
+    /// Put another lock on the vault, leaving nothing of the old one in the database's files.
+    pub async fn replace_lock(&self, header: &VaultHeader) -> Result<()> {
+        let mut conn = self.pool().acquire().await?;
+        sqlx::query("PRAGMA secure_delete = ON")
+            .execute(&mut *conn)
+            .await?;
+        sqlx::query(
+            "INSERT INTO vault_meta (id, header_json, created_at, updated_at) VALUES (1, ?1, ?2, ?2)
+             ON CONFLICT(id) DO UPDATE SET header_json = excluded.header_json, updated_at = excluded.updated_at",
+        )
+        .bind(serde_json::to_string(header)?)
+        .bind(now())
+        .execute(&mut *conn)
+        .await?;
+        // Off the write-ahead log too. Busy readers can hold it up; the next one gets it.
+        sqlx::query("PRAGMA wal_checkpoint(TRUNCATE)")
+            .fetch_all(&mut *conn)
+            .await?;
+        Ok(())
+    }
+
+    /// Look at the vault header and one setting of a database that isn't open here. Nothing is
+    /// made, migrated or changed. None: no such file, or no vault in it.
+    pub async fn peek<T: DeserializeOwned>(
+        path: &Path,
+        setting: &str,
+    ) -> Result<Option<(VaultHeader, Option<T>)>> {
+        if !path.is_file() {
+            return Ok(None);
+        }
+        let opts = SqliteConnectOptions::new().filename(path).read_only(true);
+        let pool = SqlitePoolOptions::new()
+            .max_connections(1)
+            .connect_with(opts)
+            .await?;
+        let store = Self {
+            pool: Arc::new(RwLock::new(pool)),
+        };
+        let found = async {
+            // An empty file: made, but never opened to the end.
+            let made: Option<(i64,)> = sqlx::query_as(
+                "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'vault_meta'",
+            )
+            .fetch_optional(&store.pool())
+            .await?;
+            if made.is_none() {
+                return Ok(None);
+            }
+            let header = store.vault_header().await?;
+            let value = store.setting(setting).await?;
+            Ok(header.map(|h| (h, value)))
+        }
+        .await;
+        store.close().await;
+        found
+    }
+
+    /// Close the database.
+    pub async fn close(&self) {
+        self.pool().close().await;
+    }
+
     /// Read a non-secret setting.
     pub async fn setting<T: DeserializeOwned>(&self, key: &str) -> Result<Option<T>> {
         let row: Option<(String,)> =

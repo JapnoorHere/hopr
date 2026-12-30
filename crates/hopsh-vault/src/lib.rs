@@ -8,6 +8,10 @@
 
 #![warn(missing_docs)]
 
+mod master;
+
+pub use master::{MasterHeader, Shared, create_in, join, leave, new_master, open_with_master};
+
 use argon2::{Algorithm, Argon2, Params, Version};
 use chacha20poly1305::aead::{Aead, KeyInit, Payload};
 use chacha20poly1305::{XChaCha20Poly1305, XNonce};
@@ -97,8 +101,12 @@ pub struct VaultHeader {
     pub recovery_salt: Vec<u8>,
     /// DEK encrypted under the recovery KEK.
     pub recovery_wrapped: Vec<u8>,
-    /// Known plaintext encrypted under the DEK, to verify a DEK from the OS keychain.
+    /// Known plaintext encrypted under the DEK, to verify a DEK from the OS keychain. It stays
+    /// the same for the vault's whole life, whatever its lock, so it also tells vaults apart.
     pub check: Vec<u8>,
+    /// Opened by a master password: then there is no password or recovery key of its own above.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub shared: Option<Shared>,
 }
 
 /// An unlocked vault. Dropping it (lock) zeroizes the DEK.
@@ -210,6 +218,16 @@ fn parse_recovery(text: &str) -> Result<Zeroizing<Vec<u8>>, VaultError> {
 /// Create a new vault protected by `password`.
 pub fn create(password: &SecretString, kdf: KdfParams) -> Result<NewVault, VaultError> {
     let dek = Zeroizing::new(random::<KEY_LEN>()?);
+    lock_up(&dek, None, password, kdf)
+}
+
+/// A password lock, with a new recovery key, around `dek`.
+fn lock_up(
+    dek: &[u8; KEY_LEN],
+    check: Option<Vec<u8>>,
+    password: &SecretString,
+    kdf: KdfParams,
+) -> Result<NewVault, VaultError> {
     let salt: [u8; SALT_LEN] = random()?;
     let kek = derive_kek(password, &salt, kdf)?;
 
@@ -221,20 +239,27 @@ pub fn create(password: &SecretString, kdf: KdfParams) -> Result<NewVault, Vault
         version: 1,
         kdf,
         salt: salt.to_vec(),
-        dek_wrapped: seal(&kek, AAD_DEK, dek.as_ref())?,
+        dek_wrapped: seal(&kek, AAD_DEK, dek)?,
         recovery_salt: recovery_salt.to_vec(),
-        recovery_wrapped: seal(&rkek, AAD_DEK_RECOVERY, dek.as_ref())?,
-        check: seal(&dek, AAD_CHECK, CHECK_PLAINTEXT)?,
+        recovery_wrapped: seal(&rkek, AAD_DEK_RECOVERY, dek)?,
+        check: match check {
+            Some(c) => c,
+            None => seal(dek, AAD_CHECK, CHECK_PLAINTEXT)?,
+        },
+        shared: None,
     };
     Ok(NewVault {
         header,
-        vault: dek_from(dek.as_ref())?,
+        vault: dek_from(dek)?,
         recovery_key: SecretString::from(format_recovery(recovery.as_ref())),
     })
 }
 
-/// Unlock with the master password.
+/// Unlock with the password: the vault's own, or the master password it was last used with.
 pub fn unlock(header: &VaultHeader, password: &SecretString) -> Result<UnlockedVault, VaultError> {
+    if let Some(s) = &header.shared {
+        return open_with_master(header, &unlock(&s.master.lock, password)?);
+    }
     let kek = derive_kek(password, &header.salt, header.kdf)?;
     let dek = open(&kek, AAD_DEK, &header.dek_wrapped)
         .or_else(|_| open(&kek, old::AAD_DEK, &header.dek_wrapped))
@@ -247,6 +272,9 @@ pub fn unlock_with_recovery(
     header: &VaultHeader,
     recovery_key: &SecretString,
 ) -> Result<UnlockedVault, VaultError> {
+    if let Some(s) = &header.shared {
+        return open_with_master(header, &unlock_with_recovery(&s.master.lock, recovery_key)?);
+    }
     let recovery = parse_recovery(recovery_key.expose_secret())?;
     let with = |info: &[u8], aad: &[u8]| {
         let rkek = recovery_kek(&recovery, &header.recovery_salt, info);
@@ -287,7 +315,8 @@ impl UnlockedVault {
         Ok(SecretString::from(s.to_owned()))
     }
 
-    /// Re-wrap the DEK under a new master password. Data is not re-encrypted.
+    /// Re-wrap the DEK under a new password. Data is not re-encrypted. Not for a vault with a
+    /// master password: see [`MasterHeader::with_password`].
     pub fn rewrap(
         &self,
         header: &VaultHeader,
@@ -338,6 +367,7 @@ mod tests {
             recovery_salt: b"salt".to_vec(),
             recovery_wrapped: seal(&rkek, old::AAD_DEK_RECOVERY, &dek).unwrap(),
             check: seal(&dek, old::AAD_CHECK, b"hopr-vault-ok").unwrap(),
+            shared: None,
         };
         let v = unlock(&header, &pw("a")).unwrap();
         assert_eq!(&*v.export_dek(), &dek);

@@ -20,3 +20,6 @@ zeroize = "1"
 
 [lints]
 workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true

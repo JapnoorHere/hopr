@@ -14,6 +14,7 @@ mod imports;
 mod instance;
 mod launch;
 mod library;
+mod master;
 mod menubar;
 mod moved;
 mod platform;
