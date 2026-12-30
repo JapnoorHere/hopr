@@ -30,6 +30,17 @@ pub struct VaultLockedEvent {
 pub struct AppState {
     pub store: Store,
     vault: RwLock<Option<Arc<UnlockedVault>>>,
+    /// The unlocked master key, when one password opens all profiles. It stays when another
+    /// profile is opened, and goes with a lock.
+    master: RwLock<Option<Arc<UnlockedVault>>>,
+    /// When it was last unlocked here. A lock in another window only counts after that.
+    unlocked_at: Mutex<Option<SystemTime>>,
+    /// Minutes without use before the master key goes (0 = never).
+    master_lock_minutes: AtomicU32,
+    /// The folder all profiles are in.
+    pub root: PathBuf,
+    /// New locks for profiles, made but not applied: their recovery keys are being saved.
+    pub(crate) change: tokio::sync::Mutex<Option<crate::passwords::Change>>,
     pub(crate) vault_creation: tokio::sync::Mutex<()>,
     last_activity: AtomicU64,
     auto_lock_minutes: AtomicU32,
@@ -56,6 +67,7 @@ fn now_secs() -> u64 {
 impl AppState {
     pub fn new(
         store: Store,
+        root: PathBuf,
         data_dir: PathBuf,
         auto_lock_minutes: u32,
         clipboard_clear_secs: u32,
@@ -63,6 +75,11 @@ impl AppState {
         Self {
             store,
             vault: RwLock::new(None),
+            master: RwLock::new(None),
+            unlocked_at: Mutex::new(None),
+            master_lock_minutes: AtomicU32::new(0),
+            root,
+            change: tokio::sync::Mutex::new(None),
             vault_creation: tokio::sync::Mutex::new(()),
             last_activity: AtomicU64::new(now_secs()),
             auto_lock_minutes: AtomicU32::new(auto_lock_minutes),
@@ -147,18 +164,54 @@ impl AppState {
         if let Ok(mut g) = self.vault.write() {
             *g = Some(Arc::new(vault));
         }
+        if let Ok(mut t) = self.unlocked_at.lock() {
+            *t = Some(SystemTime::now());
+        }
         self.touch();
     }
 
-    /// Lock: drop our reference so the DEK is zeroized once in-flight users finish.
+    /// Lock: drop our references so the keys are zeroized once in-flight users finish.
     pub fn lock(&self) {
+        self.lock_profile();
+        self.set_master(None);
+        // Locks being prepared hold keys too.
+        if let Ok(mut c) = self.change.try_lock() {
+            *c = None;
+        }
+    }
+
+    /// Lock the open profile only: another one is about to open.
+    pub fn lock_profile(&self) {
         if let Ok(mut g) = self.vault.write() {
             *g = None;
         }
     }
 
+    /// The unlocked master key, if there is one.
+    pub fn master(&self) -> Option<Arc<UnlockedVault>> {
+        self.master.read().ok().and_then(|g| g.clone())
+    }
+
+    pub fn set_master(&self, key: Option<UnlockedVault>) {
+        if let Ok(mut g) = self.master.write() {
+            *g = key.map(Arc::new);
+        }
+        self.touch();
+    }
+
+    pub fn keep_master(&self, key: Arc<UnlockedVault>) {
+        if let Ok(mut g) = self.master.write() {
+            *g = Some(key);
+        }
+    }
+
     pub fn touch(&self) {
-        self.last_activity.store(now_secs(), Ordering::Relaxed);
+        let now = now_secs();
+        let before = self.last_activity.swap(now, Ordering::Relaxed);
+        // Another window of Hopsh with the master key counts this as use too.
+        if now >= before + USED_EVERY && self.master().is_some() {
+            together::used(&self.root);
+        }
     }
 
     pub fn auto_lock_minutes(&self) -> u32 {
@@ -169,27 +222,104 @@ impl AppState {
         self.auto_lock_minutes.store(minutes, Ordering::Relaxed);
     }
 
+    pub fn set_master_lock_minutes(&self, minutes: u32) {
+        self.master_lock_minutes.store(minutes, Ordering::Relaxed);
+    }
+
     fn idle_expired(&self) -> bool {
-        let minutes = self.auto_lock_minutes();
-        minutes > 0
-            && now_secs().saturating_sub(self.last_activity.load(Ordering::Relaxed))
-                >= u64::from(minutes) * 60
+        let master = self.master().is_some();
+        let over = |minutes: u32, last: u64| {
+            minutes > 0 && now_secs().saturating_sub(last) >= u64::from(minutes) * 60
+        };
+        let last = self.last_activity.load(Ordering::Relaxed);
+        let own = self.auto_lock_minutes();
+        let shared = self.master_lock_minutes.load(Ordering::Relaxed);
+        let expired = |last| self.is_unlocked() && over(own, last) || master && over(shared, last);
+        // Look at the other windows only when it matters.
+        expired(last) && !(master && !expired(last.max(together::last_used(&self.root))))
     }
 }
 
-/// Lock the vault after the configured idle time.
+/// How often, at most, use here is told to other windows (seconds).
+const USED_EVERY: u64 = 20;
+
+/// What copies of Hopsh with the same master password tell each other, through the times of two
+/// files: that somebody uses one, and that one was locked.
+mod together {
+    use std::path::Path;
+    use std::time::{SystemTime, UNIX_EPOCH};
+
+    const USED: &str = "master.used";
+    const LOCKED: &str = "master.locked";
+
+    pub fn used(root: &Path) {
+        stamp(root, USED);
+    }
+
+    pub fn last_used(root: &Path) -> u64 {
+        changed(root, USED)
+            .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
+            .map_or(0, |d| d.as_secs())
+    }
+
+    pub fn lock(root: &Path) {
+        stamp(root, LOCKED);
+    }
+
+    pub fn last_lock(root: &Path) -> Option<SystemTime> {
+        changed(root, LOCKED)
+    }
+
+    fn stamp(root: &Path, file: &str) {
+        let _ = std::fs::write(root.join(file), format!("{:?}", SystemTime::now()));
+    }
+
+    fn changed(root: &Path, file: &str) -> Option<SystemTime> {
+        std::fs::metadata(root.join(file)).ok()?.modified().ok()
+    }
+}
+
+/// Lock because somebody asked for it. With one password for all profiles, every window locks.
+pub fn lock_now(app: &AppHandle, state: &AppState, why: &'static str) {
+    if state.is_unlocked() {
+        state.audit("vault.lock", None, why);
+    }
+    if crate::master::load(&state.root).is_some() {
+        together::lock(&state.root);
+    }
+    locked(app, state, "manual");
+}
+
+fn locked(app: &AppHandle, state: &AppState, reason: &str) {
+    state.lock();
+    let _ = VaultLockedEvent {
+        reason: reason.into(),
+    }
+    .emit(app);
+}
+
+/// Lock after the configured time without use, or when another window with the same master
+/// password was locked.
 pub fn spawn_auto_lock(app: AppHandle, state: Arc<AppState>) {
     tauri::async_runtime::spawn(async move {
-        let mut tick = tokio::time::interval(Duration::from_secs(15));
+        let mut tick = tokio::time::interval(Duration::from_secs(2));
+        let mut seen = together::last_lock(&state.root);
         loop {
             tick.tick().await;
-            if state.is_unlocked() && state.idle_expired() {
-                state.lock();
-                state.audit("vault.lock", None, "Locked after inactivity");
-                let _ = VaultLockedEvent {
-                    reason: "idle".into(),
+            let now = together::last_lock(&state.root);
+            let since = state.unlocked_at.lock().ok().and_then(|t| *t);
+            let elsewhere = now != seen && now > since;
+            seen = now;
+            if !state.is_unlocked() && state.master().is_none() {
+                continue;
+            }
+            if elsewhere {
+                locked(&app, &state, "manual");
+            } else if state.idle_expired() {
+                if state.is_unlocked() {
+                    state.audit("vault.lock", None, "Locked after inactivity");
                 }
-                .emit(&app);
+                locked(&app, &state, "idle");
             }
         }
     });
@@ -271,6 +401,27 @@ pub mod keychain {
             id.as_str()
         };
         keyring::Entry::new(service, &user_for(id)).ok()
+    }
+
+    /// The master key's place, beside those of the profiles (whose ids are never "master").
+    fn master_entry() -> Option<keyring::Entry> {
+        keyring::Entry::new(SERVICE, &user_for("master")).ok()
+    }
+
+    pub fn store_master(key: &[u8]) -> bool {
+        let encoded = Zeroizing::new(BASE64.encode(key));
+        master_entry().is_some_and(|e| e.set_password(&encoded).is_ok())
+    }
+
+    pub fn load_master() -> Option<Zeroizing<Vec<u8>>> {
+        let text = Zeroizing::new(master_entry()?.get_password().ok()?);
+        BASE64.decode(text.as_bytes()).ok().map(Zeroizing::new)
+    }
+
+    pub fn forget_master() {
+        if let Some(e) = master_entry() {
+            let _ = e.delete_credential();
+        }
     }
 
     /// The remembered key, taken over from its old place the first time.

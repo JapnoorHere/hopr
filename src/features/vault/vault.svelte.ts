@@ -72,6 +72,10 @@ class VaultStore {
         hello: false,
         autoLockMinutes: 0,
         clipboardClearSecs: 30,
+        one: false,
+        shared: false,
+        masterOpen: false,
+        offerJoin: false,
       };
       this.everUnlocked = true;
       this.settled = true;
@@ -118,19 +122,33 @@ class VaultStore {
     if (this.status?.remembered) return;
     toast.error(
       system === "linux"
-        ? "This computer can't remember it: no password store is running, such as GNOME Keyring or KWallet. Your master password always works."
-        : "This computer's password store didn't take the key. Your master password always works.",
+        ? "This computer can't remember it: no password store is running, such as GNOME Keyring or KWallet. Your password always works."
+        : "This computer's password store didn't take the key. Your password always works.",
     );
   }
 
-  /** Create the vault; with `remember`, this device unlocks without the password next time. */
-  async create(password: string, remember = false): Promise<Result<string>> {
-    const res = wrap(await commands.vaultCreate(password, remember));
+  /** Create the vault; with `remember`, this device unlocks without the password next time.
+   *  `one`: the password opens all profiles made later too. */
+  async create(password: string, remember = false, one = false): Promise<Result<string>> {
+    const res = wrap(await commands.vaultCreate(password, remember, one));
     if (res.ok) {
       this.showRecovery = true;
-      if (this.status) this.status = { ...this.status, exists: true, remembered: remember };
+      if (this.status)
+        this.status = { ...this.status, exists: true, remembered: remember, one, shared: one };
       this.#setUnlocked(true);
       if (remember) void this.#checkRemembered();
+      else void this.refresh();
+    }
+    return res;
+  }
+
+  /** One more profile that the master password opens; it is only needed after a lock. */
+  async createShared(password: string | null): Promise<Result<null>> {
+    const res = wrap(await commands.vaultCreateShared(password));
+    if (res.ok) {
+      this.showRecovery = true;
+      await this.refresh();
+      this.#setUnlocked(true);
     }
     return res;
   }
@@ -178,6 +196,12 @@ class VaultStore {
     const res = wrap(await commands.vaultSetClipboardClear(seconds));
     if (res.ok && this.status) this.status = { ...this.status, clipboardClearSecs: seconds };
     return res;
+  }
+
+  /** This profile keeps its own password; it isn't asked again. */
+  async noJoin() {
+    if (this.status) this.status = { ...this.status, offerJoin: false };
+    await commands.vaultNoJoin();
   }
 
   /** Unlock with Windows Hello from now on (it asks once to be sure), or stop. */

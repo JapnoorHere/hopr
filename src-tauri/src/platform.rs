@@ -20,7 +20,7 @@ use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
 use tauri_specta::Event;
 
 use crate::device::Device;
-use crate::state::{AppState, VaultLockedEvent};
+use crate::state::AppState;
 use crate::winmgr;
 
 /// Settings key: closing the main window keeps Hopsh in the tray.
@@ -607,14 +607,7 @@ fn on_menu(app: &AppHandle, id: &str) {
         "quick" => toggle_quick(app),
         "lock" => {
             let state = app.state::<Arc<AppState>>();
-            if state.is_unlocked() {
-                state.lock();
-                state.audit("vault.lock", None, "Locked from the tray");
-                let _ = VaultLockedEvent {
-                    reason: "manual".into(),
-                }
-                .emit(app);
-            }
+            crate::state::lock_now(app, &state, "Locked from the tray");
         }
         "quit" => app.exit(0),
         other => {

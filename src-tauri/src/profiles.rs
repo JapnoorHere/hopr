@@ -342,7 +342,7 @@ impl Profiles {
     }
 
     /// Whether another copy of Hopsh has this profile open.
-    fn elsewhere(&self, id: &str) -> bool {
+    pub fn elsewhere(&self, id: &str) -> bool {
         id != self.current() && crate::instance::hold(&dir(&self.root, id)).is_none()
     }
 
@@ -354,6 +354,10 @@ impl Profiles {
     /// Don't show the profile picker this run (`hopsh --quick` opens the last profile).
     pub fn skip_ask(&self) {
         self.ask_now.store(false, Ordering::Relaxed);
+    }
+
+    pub fn root(&self) -> &Path {
+        &self.root
     }
 
     pub fn current(&self) -> String {
@@ -445,20 +449,37 @@ pub fn profiles_set_start(state: S<'_>, ask: bool, always: Option<String>) -> Re
 /// Delete a profile and all its data (hosts, keys, history, backups). Not the open one.
 #[tauri::command]
 #[specta::specta]
-pub fn profile_delete(state: S<'_>, id: String) -> Result<(), AppError> {
+pub async fn profile_delete(
+    state: S<'_>,
+    vaults: State<'_, std::sync::Arc<crate::state::AppState>>,
+    id: String,
+) -> Result<(), AppError> {
     let current = state.current();
     if state.elsewhere(&id) {
         return Err(AppError::invalid("Close that profile's window first"));
     }
     state.edit(|r| r.remove(&id, &current))?;
     crate::state::keychain::forget_for(&id);
-    delete_data(&state.root, &id)
+    delete_data(&state.root, &id)?;
+    // The last profile that used the master password: nothing is left for it to open.
+    if crate::master::drop_if_unused(&state.root)
+        .await
+        .unwrap_or(false)
+    {
+        crate::state::keychain::forget_master();
+        vaults.set_master(None);
+    }
+    Ok(())
 }
 
 /// Open another profile in a window of its own; what runs here stays.
 #[tauri::command]
 #[specta::specta]
-pub fn profile_open_window(state: S<'_>, id: String) -> Result<(), AppError> {
+pub async fn profile_open_window(
+    state: S<'_>,
+    vaults: State<'_, std::sync::Arc<crate::state::AppState>>,
+    id: String,
+) -> Result<(), AppError> {
     let known = read(&state.root).is_none_or(|r| r.get(&id).is_some());
     if !valid_id(&id) || !known {
         return Err(AppError::invalid("That profile no longer exists"));
@@ -471,7 +492,13 @@ pub fn profile_open_window(state: S<'_>, id: String) -> Result<(), AppError> {
             "That profile is already open in its own window",
         ));
     }
-    crate::instance::start(&id).map_err(io)
+    // Unlocked here with the master password: it opens unlocked, if that is its password too.
+    let key = if crate::passwords::lock(&state.root, &id).await == crate::master::Lock::Master {
+        vaults.master().map(|m| m.export_dek())
+    } else {
+        None
+    };
+    crate::instance::start(&id, key.as_ref().map(|k| k.as_slice())).map_err(io)
 }
 
 /// Open another profile in place, without restarting: what belongs to the open one closes
@@ -522,7 +549,9 @@ pub async fn profile_switch(
         .state::<std::sync::Arc<crate::state::AppState>>()
         .inner()
         .clone();
-    app_state.lock();
+    // The master key stays: with one password for all, the next profile opens without asking.
+    app_state.lock_profile();
+    *app_state.change.lock().await = None;
     app_state.workspace_windows.lock().await.clear();
     if let Ok(mut handoffs) = app_state.handoffs.lock() {
         handoffs.clear();
@@ -543,15 +572,16 @@ pub async fn profile_switch(
     {
         *h = Some(held);
     }
+    if let Err(e) = crate::master::settle(&state.root, Some((&id, store))).await {
+        eprintln!(
+            "hopsh: a profile's new password lock is still waiting: {}",
+            e.message
+        );
+    }
     let _ = store.purge_deleted_hosts().await;
     let _ = store.prune_history().await;
     app_state.set_data_dir(data_dir);
-    app_state.set_auto_lock_minutes(
-        store
-            .setting::<u32>(crate::state::AUTO_LOCK_KEY)
-            .await?
-            .unwrap_or(crate::state::AUTO_LOCK_DEFAULT),
-    );
+    crate::vault::open_shared(&app_state).await;
     app_state.set_clipboard_clear_secs(
         store
             .setting::<u32>(crate::clipboard::CLEAR_KEY)

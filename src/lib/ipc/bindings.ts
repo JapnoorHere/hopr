@@ -34,15 +34,24 @@ export const commands = {
 	/**
 	 *  Create the vault. Returns the recovery key, shown to the user exactly once. With `remember`,
 	 *  this device keeps the key (as an unlock with "remember" would) without deriving it again.
+	 *  `one`: the password opens every profile made from now on too.
 	 */
-	vaultCreate: (password: string, remember: boolean) => typedError<string, AppError>(__TAURI_INVOKE("vault_create", { password, remember })),
-	/**  Unlock with the master password, optionally remembering this device. */
+	vaultCreate: (password: string, remember: boolean, one: boolean) => typedError<string, AppError>(__TAURI_INVOKE("vault_create", { password, remember, one })),
+	/**
+	 *  Create the vault of one more profile, opened by the master password. That is asked for only
+	 *  if it wasn't typed since the last lock.
+	 */
+	vaultCreateShared: (password: string | null) => typedError<null, AppError>(__TAURI_INVOKE("vault_create_shared", { password })),
+	/**  Unlock with the password this profile opens with, optionally remembering this device. */
 	vaultUnlock: (password: string, remember: boolean) => typedError<null, AppError>(__TAURI_INVOKE("vault_unlock", { password, remember })),
 	/**  Unlock with the key remembered in the OS keychain, after Windows Hello if that is on. */
 	vaultUnlockRemembered: () => typedError<null, AppError>(__TAURI_INVOKE("vault_unlock_remembered")),
 	/**  Reset the master password with the recovery key. */
 	vaultRecover: (recoveryKey: string, newPassword: string) => typedError<null, AppError>(__TAURI_INVOKE("vault_recover", { recoveryKey, newPassword })),
-	/**  Change the master password (data is not re-encrypted). */
+	/**
+	 *  Change the password this profile opens with (data is not re-encrypted). With one password
+	 *  for all, that is the master password.
+	 */
 	vaultChangePassword: (current: string, newPassword: string) => typedError<null, AppError>(__TAURI_INVOKE("vault_change_password", { current, newPassword })),
 	/**  Lock now (Ctrl+Shift+L). Sessions keep running behind the lock screen. */
 	vaultLock: () => __TAURI_INVOKE<void>("vault_lock"),
@@ -69,6 +78,29 @@ export const commands = {
 	clipboardWriteText: (text: string) => typedError<null, AppError>(__TAURI_INVOKE("clipboard_write_text", { text })),
 	/**  Set how long a copied secret stays on the clipboard (0 = until replaced). */
 	vaultSetClipboardClear: (seconds: number) => typedError<null, AppError>(__TAURI_INVOKE("vault_set_clipboard_clear", { seconds })),
+	/**  This profile keeps its own password: don't offer the master password again. */
+	vaultNoJoin: () => typedError<null, AppError>(__TAURI_INVOKE("vault_no_join")),
+	passwordsGet: () => typedError<PasswordsView, AppError>(__TAURI_INVOKE("passwords_get")),
+	/**
+	 *  Start giving all profiles one password: `current` is what opens this profile, and becomes the
+	 *  master password unless a new one is given. Returns the recovery key. Nothing is changed yet.
+	 */
+	masterBegin: (current: string, newPassword: string | null) => typedError<string, AppError>(__TAURI_INVOKE("master_begin", { current, newPassword })),
+	/**  Type the master password, to let another profile use it. */
+	masterOpen: (password: string) => typedError<null, AppError>(__TAURI_INVOKE("master_open", { password })),
+	/**  Let one more profile open with the master password, given its own password or recovery key. */
+	masterAdd: (id: string, password: string) => typedError<null, AppError>(__TAURI_INVOKE("master_add", { id, password })),
+	/**  Take a profile out of the change again. */
+	masterDrop: (id: string) => typedError<null, AppError>(__TAURI_INVOKE("master_drop", { id })),
+	/**
+	 *  Start giving profiles their own passwords. Returns a recovery key for each. Nothing is
+	 *  changed yet. With every profile that uses it, the master password goes.
+	 */
+	masterLeave: (password: string, picks: OwnPassword[]) => typedError<OwnRecovery[], AppError>(__TAURI_INVOKE("master_leave", { password, picks })),
+	/**  The recovery keys are safe: put the new locks on. Returns the profiles that have them. */
+	masterApply: () => typedError<string[], AppError>(__TAURI_INVOKE("master_apply")),
+	/**  Forget a change that wasn't applied. */
+	masterCancel: () => typedError<null, AppError>(__TAURI_INVOKE("master_cancel")),
 	/**  Hosts, groups and keys in one call. */
 	libraryGet: () => typedError<Library, AppError>(__TAURI_INVOKE("library_get")),
 	/**  Create a host. */
@@ -1353,6 +1385,10 @@ export type LocalPlace = {
 	path: string,
 };
 
+export type LockKind = 
+/**  Not set up yet. */
+"none" | "master" | "own";
+
 /**  The primary window owns app-level tasks. Keep its webview alive while other windows use them. */
 export type MainTabsClosedEvent = null;
 
@@ -1372,6 +1408,18 @@ export type Outside = {
 	command: boolean,
 };
 
+/**  A profile that gets its own password. */
+export type OwnPassword = {
+	id: string,
+	/**  None: the same as the master password for now. */
+	password: string | null,
+};
+
+export type OwnRecovery = {
+	id: string,
+	recoveryKey: string,
+};
+
 /**  Serial parity. */
 export type Parity = 
 /**  None. */
@@ -1380,6 +1428,15 @@ export type Parity =
 "odd" | 
 /**  Even. */
 "even";
+
+/**  One way or the other, and how each profile opens. */
+export type PasswordsView = {
+	/**  One password for all profiles, except those with their own. */
+	one: boolean,
+	/**  The master password was typed since the last lock. */
+	masterOpen: boolean,
+	profiles: ProfileLock[],
+};
 
 /**  Reachability of one host. */
 export type PingResult = {
@@ -1426,6 +1483,13 @@ export type Profile = {
 	lastUsed?: number | null,
 	/**  Hosts saved in it, counted while it was open. */
 	hosts?: number | null,
+};
+
+export type ProfileLock = {
+	id: string,
+	lock: LockKind,
+	/**  Open in a window of its own: its password can't be changed from here. */
+	busy: boolean,
 };
 
 /**  What the UI sees. */
@@ -1988,6 +2052,14 @@ export type VaultStatus = {
 	autoLockMinutes: number,
 	/**  Seconds before a copied secret is cleared from the clipboard (0 = never). */
 	clipboardClearSecs: number,
+	/**  One password opens all profiles, except those that keep their own. */
+	one: boolean,
+	/**  This profile opens with it. */
+	shared: boolean,
+	/**  The master password was typed: opening another profile won't ask. */
+	masterOpen: boolean,
+	/**  This profile kept its own password when the others got one: ask, once, if it joins. */
+	offerJoin: boolean,
 };
 
 export type VaultUnlockedEvent = null;

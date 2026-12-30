@@ -17,6 +17,7 @@ mod library;
 mod master;
 mod menubar;
 mod moved;
+mod passwords;
 mod platform;
 mod procs;
 mod profiles;
@@ -65,6 +66,7 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             profiles::profile_open_window,
             vault::vault_status,
             vault::vault_create,
+            vault::vault_create_shared,
             vault::vault_unlock,
             vault::vault_unlock_remembered,
             vault::vault_recover,
@@ -77,6 +79,15 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             clipboard::clipboard_read_text,
             clipboard::clipboard_write_text,
             vault::vault_set_clipboard_clear,
+            vault::vault_no_join,
+            passwords::passwords_get,
+            passwords::master_begin,
+            passwords::master_open,
+            passwords::master_add,
+            passwords::master_drop,
+            passwords::master_leave,
+            passwords::master_apply,
+            passwords::master_cancel,
             library::library_get,
             library::hosts::host_create,
             library::hosts::host_update,
@@ -377,6 +388,7 @@ pub fn run() {
             std::fs::create_dir_all(&data_dir)?;
             system::keep_private(&data_dir)?;
             state::keychain::set_profile(&profiles.current());
+            let (current, root) = (profiles.current(), profiles.root().to_path_buf());
             app.manage(profiles);
             let db_path = data_dir.join("hopsh.db");
             // A restore staged before the last restart replaces the database now.
@@ -386,6 +398,14 @@ pub fn run() {
             let (state, close_to_tray, hotkey, transfer, history) =
                 tauri::async_runtime::block_on(async {
                     let store = hopsh_store::Store::open(&db_path).await?;
+                    // New password locks that a change of all profiles didn't get to.
+                    if let Err(e) = master::settle(&root, Some((&current, &store))).await {
+                        eprintln!("hopsh: a new password lock is still waiting: {}", e.message);
+                    }
+                    // Cut off while making the first vault: the master password opens nothing.
+                    if store.vault_header().await?.is_none() {
+                        let _ = master::drop_if_unused(&root).await;
+                    }
                     let _ = store.purge_deleted_hosts().await;
                     let _ = store.prune_history().await;
                     let history = store
@@ -418,7 +438,8 @@ pub fn run() {
                             .await?
                             .unwrap_or_else(|| platform::HOTKEY_DEFAULT.to_owned()),
                     };
-                    let state = Arc::new(state::AppState::new(store, data_dir, minutes, clear));
+                    let state =
+                        Arc::new(state::AppState::new(store, root, data_dir, minutes, clear));
                     let transfer = sftp::TransferSettings {
                         download_dir: saved.download_dir.clone(),
                         editor: saved.editor.clone(),
@@ -450,6 +471,11 @@ pub fn run() {
                 d.transfer_limit_kbps = Some(transfer.limit_kbps);
             })?;
             app.manage(device);
+            if let Some(key) = instance::handed_key() {
+                tauri::async_runtime::block_on(vault::open_handed(&state, &key));
+            } else {
+                tauri::async_runtime::block_on(vault::open_shared(&state));
+            }
             state::spawn_auto_lock(app.handle().clone(), state.clone());
             app.manage(state);
             app.state::<sftp::Files>().apply(&transfer);
