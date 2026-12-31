@@ -1,5 +1,7 @@
 <script lang="ts">
 /** When Hopsh locks, how it unlocks, the master password, and the log of what happened. */
+
+import HowProfilesOpen from "$features/passwords/HowProfilesOpen.svelte";
 import AuditLog from "$features/settings/AuditLog.svelte";
 import Choice from "$features/settings/ui/Choice.svelte";
 import Group from "$features/settings/ui/Group.svelte";
@@ -11,6 +13,7 @@ import FieldError from "$lib/ui/FieldError.svelte";
 import { type FieldErrors, focusFirstInvalid, hasErrors } from "$lib/ui/form";
 import PasswordInput from "$lib/ui/PasswordInput.svelte";
 import { toast } from "$lib/ui/toast.svelte";
+import { passwords } from "./passwords.svelte";
 import { isMasterPasswordTooShort, MIN_MASTER_PASSWORD, strengthMeter } from "./strength";
 import { type Result, vault } from "./vault.svelte";
 
@@ -61,7 +64,9 @@ async function change(e: SubmitEvent) {
     return focusFirstInvalid(form);
   }
   close();
-  toast.success("Master password changed. Your recovery key still works.");
+  toast.success(
+    `${s?.shared ? "Master password" : "Password"} changed. Your recovery key still works.`,
+  );
 }
 
 function close() {
@@ -75,7 +80,7 @@ function close() {
   <Group title="Locking">
     <Choice label="Lock when nobody is using Hopsh" help="Sessions keep running behind the lock." name="Lock after inactivity" value={s?.autoLockMinutes ?? 15} options={AUTO_LOCK} onchange={(m) => save(vault.setAutoLock(m))} />
     {#if s?.helloReady}
-      <Switch label="Unlock with {words.hello}" help="{isMac ? 'Your fingerprint' : 'Your face, fingerprint or PIN'} instead of the master password. The password always works too." checked={s.hello} disabled={vault.asking} onchange={(on) => save(vault.setHello(on))} />
+      <Switch label="Unlock with {words.hello}" help="{isMac ? 'Your fingerprint' : 'Your face, fingerprint or PIN'} instead of the password. The password always works too." checked={s.hello} disabled={vault.asking} onchange={(on) => save(vault.setHello(on))} />
     {/if}
     {#if s?.remembered && !s.hello}
       <Row label="This computer opens Hopsh without the password" help="You ticked “Remember on this device” when you unlocked.">
@@ -87,7 +92,8 @@ function close() {
 
   <Group title="Passwords">
     <Choice label="Clear copied passwords from the clipboard" value={s?.clipboardClearSecs ?? 30} options={CLIPBOARD} onchange={(sec) => save(vault.setClipboardClear(sec))} />
-    <Row label="Master password" help="Only you know it: Hopsh can't show or reset it.">
+    {#if s?.exists}<HowProfilesOpen />{/if}
+    <Row label={passwords.label} help="Only you know it: Hopsh can't show or reset it.">
       {#if !changing}<button type="button" class="btn-secondary" onclick={() => (changing = true)}>Change…</button>{/if}
     </Row>
     {#if changing}

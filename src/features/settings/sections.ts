@@ -87,7 +87,8 @@ export const SECTIONS = [
     label: "Security",
     about: "When Hopsh locks, your password, and what happened.",
     icon: ShieldCheck,
-    keywords: "vault lock password clipboard remember device audit log",
+    keywords:
+      "vault lock master password profiles recovery key clipboard remember device audit log",
   },
   {
     id: "backups",

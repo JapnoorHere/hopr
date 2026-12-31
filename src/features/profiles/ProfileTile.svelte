@@ -2,6 +2,7 @@
 /** One profile: who, how much is in it, when it was last open. */
 
 import { passwords } from "$features/vault/passwords.svelte";
+import { vault } from "$features/vault/vault.svelte";
 import { AppWindow, DotsThree, LockSimple, PencilSimple, PushPin, Trash } from "$lib/icons";
 import type { Profile } from "$lib/ipc";
 import { ago } from "$lib/time";
@@ -73,6 +74,10 @@ const facts = $derived(
       {#if !open}<ContextItem label="Open in a new window" icon={AppWindow} onselect={() => void profiles.openWindow(p.id)} />{/if}
       <ContextItem label="Edit…" icon={PencilSimple} onselect={onedit} />
       <ContextItem label={always ? "Don't always open this one" : "Always open this one"} icon={PushPin} onselect={() => profiles.setStart(always, always ? null : p.id)} />
+      {#if vault.unlocked && passwords.one && !passwords.busy(p.id)}
+        {#if passwords.lockOf(p.id) === "master"}<ContextItem label="Give it its own password…" icon={LockSimple} onselect={() => (passwords.changing = { to: "own", id: p.id })} />
+        {:else if passwords.lockOf(p.id) === "own"}<ContextItem label="Use the master password…" icon={LockSimple} onselect={() => (passwords.changing = { to: "join", id: p.id })} />{/if}
+      {/if}
       {#if !open}<ContextItem label="Delete…" icon={Trash} danger onselect={ondelete} />{/if}
     </Menu>
   </div>

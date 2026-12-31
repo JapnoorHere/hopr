@@ -3,7 +3,10 @@
 
 import Choice from "$features/settings/ui/Choice.svelte";
 import Group from "$features/settings/ui/Group.svelte";
+import Row from "$features/settings/ui/Row.svelte";
+import { shell } from "$features/shell/shell.state.svelte";
 import { sessions } from "$features/terminal/session.svelte";
+import { passwords } from "$features/vault/passwords.svelte";
 import { Plus } from "$lib/icons";
 import { commands, type Profile } from "$lib/ipc";
 import { toast } from "$lib/ui/toast.svelte";
@@ -34,6 +37,8 @@ async function open(p: Profile, sure = false) {
   if (!r.ok) toast.error(r.error.message);
 }
 
+$effect(() => void passwords.load());
+
 const start = $derived(profiles.askAtStart ? "ask" : (profiles.always ?? "last"));
 const starts = $derived([
   { value: "ask", label: "Ask me" },
@@ -45,7 +50,7 @@ function setStart(v: string) {
 }
 </script>
 
-<Group title="Your profiles" help="Each has its own servers, keys, history and master password." plain>
+<Group title="Your profiles" help="Each has its own servers, keys and history." plain>
   {#snippet tools()}
     <button type="button" class="btn-secondary" onclick={() => (editing = "new")}><Plus size={18} /> New profile</button>
   {/snippet}
@@ -69,6 +74,9 @@ function setStart(v: string) {
 </Group>
 
 <Group>
+  <Row label="How profiles open" help={passwords.one ? "One password for all" : "One password for each"}>
+    <button type="button" class="btn-secondary" onclick={() => shell.openSettings("security")}>Change…</button>
+  </Row>
   <Choice label="When Hopsh starts, open" help={profiles.list.length < 2 ? "With one profile there is nothing to ask." : undefined} name="Profile at start" value={start} options={starts} onchange={setStart} />
 </Group>
 

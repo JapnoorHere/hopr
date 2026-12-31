@@ -3,7 +3,15 @@ import { profileName, profiles } from "$features/profiles/profiles.svelte";
 import { commands, inTauri, type LockKind, type PasswordsView, type Profile } from "$lib/ipc";
 import { vault, wrap } from "./vault.svelte";
 
+/** A dialog that changes how profiles open. */
+export type Changing =
+  | { to: "one" }
+  /** One profile, or (null) all of them. */
+  | { to: "own"; id: string | null }
+  | { to: "join"; id: string };
+
 class PasswordsStore {
+  changing = $state<Changing | null>(null);
   view = $state<PasswordsView | null>(null);
 
   get one(): boolean {

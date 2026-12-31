@@ -100,7 +100,7 @@ async function restore(e: SubmitEvent) {
   const r = restoring;
   if (!r) return;
   if (!password) {
-    error = "Enter the master password it was made with";
+    error = "Enter the password it was made with";
     return;
   }
   busy = true;
@@ -133,9 +133,9 @@ function size(bytes: number): string {
     <form class="ask" onsubmit={restore} novalidate>
       <p>
         <b>Go back to {restoring.label}?</b> Servers, keys, saved commands, tunnels, history and this profile's settings are
-        replaced when Hopsh restarts. What you have now is kept as a copy beside them.
+        replaced when Hopsh restarts. What you have now is kept as a copy beside them. From then on Hopsh opens with the password of that time.
       </p>
-      <PasswordInput bind:value={password} placeholder="Master password it was made with" aria-label="Backup master password" autofocus aria-invalid={!!error} oninput={() => (error = null)} />
+      <PasswordInput bind:value={password} placeholder="Password it was made with" aria-label="Backup password" autofocus aria-invalid={!!error} oninput={() => (error = null)} />
       <FieldError message={error} />
       <div>
         <button type="button" class="btn-ghost" onclick={() => (restoring = null)}>Cancel</button>
@@ -152,7 +152,7 @@ function size(bytes: number): string {
       <button type="button" class="btn-primary" onclick={() => commands.appRestart("restore a backup")}>Restart now</button>
     </div>
   {/if}
-  <Group title="Your vault" help="Encrypted with your master password. Hopsh makes a copy every day and keeps the last 7.">
+  <Group title="Your vault" help="Encrypted with your password. Hopsh makes a copy every day and keeps the last 7.">
     {#snippet tools()}
       <button type="button" class="btn-secondary" disabled={busy} onclick={backupNow}>Back up now</button>
     {/snippet}

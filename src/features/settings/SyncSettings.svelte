@@ -123,7 +123,7 @@ async function turnOff() {
         </li>
         <li>
           <h3>Set the passphrase</h3>
-          <p>The same one on every computer. It isn't your master password, and nobody can recover it.</p>
+          <p>The same one on every computer. It isn't the password that opens Hopsh, and nobody can recover it.</p>
           <PasswordInput icon="key" bind:value={passphrase} placeholder="Sync passphrase" aria-label="Sync passphrase" aria-invalid={!!errors.passphrase} oninput={() => (errors.passphrase = undefined)} />
           <FieldError message={errors.passphrase} />
           <PasswordInput icon="key" bind:value={repeat} placeholder="Again, on the first computer" aria-label="Repeat sync passphrase" aria-invalid={!!errors.repeat} oninput={() => (errors.repeat = undefined)} matches={repeat === passphrase} />

@@ -11,6 +11,7 @@ import HostsView from "$features/hosts/HostsView.svelte";
 import { hostlist } from "$features/hosts/hostlist.svelte";
 import { library } from "$features/hosts/library.svelte";
 import { palette } from "$features/palette/palette-state.svelte";
+import PasswordDialogs from "$features/passwords/PasswordDialogs.svelte";
 import ProfilePicker from "$features/profiles/ProfilePicker.svelte";
 import { profiles } from "$features/profiles/profiles.svelte";
 import UpdateToast from "$features/settings/UpdateToast.svelte";
@@ -496,6 +497,7 @@ function onkeydown(e: KeyboardEvent) {
     {#if !vault.open}<UnlockScreen />{/if}
   {/if}
   {#if !fullscreen.on && (protectedView || !onTop)}<div class="controls"><WindowControls /></div>{/if}
+  <PasswordDialogs />
   {#if snippets.pending && vault.unlocked}{@const RunSnippet = pages.runSnippet.view}{#key snippets.pending.snippet}<RunSnippet run={snippets.pending} />{/key}{/if}
   {#if palette.open && vault.open}{@const Palette = pages.palette.view}<Palette />{/if}
   {#if isMainWindow && updates.available && !updates.dismissed && (updates.phase !== "idle" || !sessions.activeTab)}<UpdateToast />{/if}
