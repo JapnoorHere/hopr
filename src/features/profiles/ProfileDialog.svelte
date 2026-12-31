@@ -4,6 +4,7 @@
  * separate (ProfileDeleteDialog), so Enter here only ever saves.
  */
 
+import { vault } from "$features/vault/vault.svelte";
 import { takeFocus } from "$lib/focus";
 import { X } from "$lib/icons";
 import type { Profile } from "$lib/ipc";
@@ -74,7 +75,7 @@ async function submit(open: boolean) {
       <div class="min-w-0 flex-1">
         <h2 class="text-[22px] leading-tight text-fg">{profile ? "Edit profile" : "New profile"}</h2>
         <p class="text-sm text-muted">
-          {profile ? "Change its name." : "Its own servers, keys, history and password."}
+          {profile ? "Change its name." : `Its own servers, keys and history. ${vault.status?.one ? "Your master password opens it, unless you give it its own." : "You choose its password when it opens."}`}
         </p>
       </div>
       <button type="button" class="close" aria-label="Close" onclick={onclose}><X size={18} /></button>

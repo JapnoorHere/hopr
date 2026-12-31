@@ -74,7 +74,7 @@ function addOne() {
             <span class="mark"><HopshMark size={52} animated /></span>
           {/if}
           <Title text={extra ? `Set up ${profileName(extra)}` : "Welcome to Hopsh"} />
-          <p>Your servers, passwords and keys live in a vault on this computer. One password opens it, and only you know it.</p>
+          <p>{extra && vault.status?.one ? "It gets its own servers, keys and history, kept apart from your other profiles." : "Your servers, passwords and keys live in a vault on this computer. Only you know what opens it."}</p>
           <div class="form">
             <VaultForm ondone={() => (at = 1)} other={{ label: "Just give me a terminal", run: () => vault.startGuest() }} />
           </div>

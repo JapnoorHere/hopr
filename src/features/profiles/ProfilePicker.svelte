@@ -6,6 +6,7 @@
 
 import { fade } from "svelte/transition";
 import { sessions } from "$features/terminal/session.svelte";
+import { passwords } from "$features/vault/passwords.svelte";
 import { ArrowLeft, Plus } from "$lib/icons";
 import HopshMark from "$lib/icons/HopshMark.svelte";
 import type { Profile } from "$lib/ipc";
@@ -67,6 +68,8 @@ function onkey(e: KeyboardEvent) {
   }
 }
 
+$effect(() => void passwords.load());
+
 $effect(() => {
   // Start on the profile used last.
   grid?.querySelector<HTMLElement>(`[data-id="${profiles.current}"]`)?.focus();
@@ -85,7 +88,7 @@ $effect(() => {
     <span class="text-accent" in:appear={{ y: 6 }}><HopshMark size={44} animated /></span>
     <div class="mt-5"><Title text="Choose a profile" /></div>
     <p class="mt-2 text-base text-muted" in:appear={{ y: 8, delay: 200, duration: 420 }}>
-      Each profile keeps its own servers, keys, history and password.
+      Each profile keeps its own servers, keys and history.
     </p>
 
     <div class="tiles" bind:this={grid} role="listbox" aria-label="Profiles">

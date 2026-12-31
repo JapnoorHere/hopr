@@ -15,6 +15,7 @@ import Glow from "$lib/ui/Glow.svelte";
 import PasswordInput from "$lib/ui/PasswordInput.svelte";
 import Title from "$lib/ui/Title.svelte";
 import { isMainWindow } from "$lib/window";
+import { nameList, passwords } from "./passwords.svelte";
 import { isMasterPasswordTooShort, MIN_MASTER_PASSWORD, strengthMeter } from "./strength";
 import { vault } from "./vault.svelte";
 
@@ -32,8 +33,13 @@ let form = $state<HTMLFormElement>();
 
 /** Windows Hello is on and this computer has the key it guards. */
 const hello = $derived(!!vault.status?.hello && vault.status.remembered);
-/** With several profiles: the one this password is for. */
-const whose = $derived(isMainWindow && profiles.list.length > 1 ? profiles.active : null);
+/** The master password: it opens the others too. */
+const shared = $derived(!!vault.status?.shared);
+const several = $derived(isMainWindow && profiles.list.length > 1);
+/** The one profile this password is for. */
+const whose = $derived(several && !shared ? profiles.active : null);
+const opens = $derived(shared && several ? passwords.with("master") : []);
+$effect(() => void untrack(() => passwords.load()));
 const running = $derived(sessions.list.filter((s) => s.state.kind === "ready").length);
 
 async function askHello() {
@@ -60,7 +66,7 @@ async function unlock(e: SubmitEvent) {
   e.preventDefault();
   errors = {};
   if (!password) {
-    errors.password = "Enter your master password";
+    errors.password = shared ? "Enter your master password" : "Enter the password";
     return focusFirstInvalid(form);
   }
   busy = true;
@@ -68,7 +74,12 @@ async function unlock(e: SubmitEvent) {
   busy = false;
   if (res.ok) password = "";
   else {
-    errors = { password: res.error.message };
+    // The likely mistake where most profiles share a password and this one doesn't.
+    const own =
+      vault.status?.one && !shared && /incorrect/i.test(res.error.message)
+        ? `. ${profileName(profiles.active)} has its own password, not the master password.`
+        : "";
+    errors = { password: res.error.message + own };
     void focusFirstInvalid(form);
   }
 }
@@ -80,7 +91,7 @@ async function recover(e: SubmitEvent) {
   if (isMasterPasswordTooShort(newPassword))
     errors.newPassword = newPassword
       ? `Use at least ${MIN_MASTER_PASSWORD} characters`
-      : "Choose a new master password";
+      : "Choose a new password";
   else if (newPassword !== confirm)
     errors.confirm = confirm
       ? "The passwords don't match"
@@ -144,16 +155,17 @@ function switchMode(m: typeof mode) {
           {/if}
         </div>
         <label class="field">
-          <span class="font-normal text-fg">Master password</span>
+          <span class="font-normal text-fg">{passwords.label}</span>
           <PasswordInput
             bind:value={password}
-            aria-label="Master password"
+            aria-label={passwords.label}
             autocomplete="current-password"
             autofocus
             aria-invalid={!!errors.password}
             oninput={() => (errors.password = undefined)}
           />
           <FieldError message={errors.password} />
+          {#if opens.length > 1 && !errors.password}<span class="text-sm text-muted">Opens {nameList(opens)}.</span>{/if}
         </label>
         {#if !vault.status?.hello}
           <label class="check">
@@ -172,6 +184,7 @@ function switchMode(m: typeof mode) {
         {/if}
         <div class="flex flex-wrap justify-between gap-2">
           <button type="button" class="btn-ghost" onclick={() => switchMode("recover")}>Forgot your password?</button>
+          {#if several && shared}<button type="button" class="btn-ghost" onclick={() => profiles.pick()}>Switch profile</button>{/if}
           <button type="button" class="btn-ghost" title="Opens the quick terminal. Your servers stay locked." onclick={() => void commands.quickToggle()}>
             <TerminalWindow size={18} /> Local terminal
           </button>
@@ -181,7 +194,7 @@ function switchMode(m: typeof mode) {
       <form class="flex flex-col gap-5" onsubmit={recover} novalidate bind:this={form}>
         <div>
           <Title text="Use your recovery key" />
-          <p class="mt-2 text-base text-muted">Enter the recovery key you saved, then choose a new password.</p>
+          <p class="mt-2 text-base text-muted">Enter the recovery key you saved, then choose a new password{opens.length > 1 ? ` for ${nameList(opens)}` : ""}.</p>
         </div>
         <label class="field">
           <span class="font-normal text-fg">Recovery key</span>
@@ -198,10 +211,10 @@ function switchMode(m: typeof mode) {
           <FieldError message={errors.recoveryKey} />
         </label>
         <label class="field">
-          <span class="font-normal text-fg">New master password</span>
+          <span class="font-normal text-fg">New {shared ? "master password" : "password"}</span>
           <PasswordInput
             bind:value={newPassword}
-            aria-label="New master password"
+            aria-label="New password"
             autocomplete="new-password"
             aria-invalid={!!errors.newPassword}
             oninput={() => (errors.newPassword = undefined)}
@@ -213,7 +226,7 @@ function switchMode(m: typeof mode) {
           <span class="font-normal text-fg">Confirm</span>
           <PasswordInput
             bind:value={confirm}
-            aria-label="Confirm new master password"
+            aria-label="Confirm new password"
             autocomplete="new-password"
             aria-invalid={!!errors.confirm}
             oninput={() => (errors.confirm = undefined)}

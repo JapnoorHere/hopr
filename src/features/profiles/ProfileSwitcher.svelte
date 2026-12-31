@@ -6,7 +6,8 @@
 
 import { shell } from "$features/shell/shell.state.svelte";
 import { sessions } from "$features/terminal/session.svelte";
-import { AppWindow, CaretUpDown, Check, GearSix, Plus, SquaresFour } from "$lib/icons";
+import { passwords } from "$features/vault/passwords.svelte";
+import { AppWindow, CaretUpDown, Check, GearSix, LockSimple, Plus, SquaresFour } from "$lib/icons";
 import type { Profile } from "$lib/ipc";
 import Menu from "$lib/ui/Menu.svelte";
 import { toast } from "$lib/ui/toast.svelte";
@@ -57,7 +58,11 @@ function close() {
       floating
       closeOnSelect={false}
       {open}
-      onopenchange={(o) => (o ? (open = true) : close())}
+      onopenchange={(o) => {
+        if (!o) return close();
+        open = true;
+        void passwords.load();
+      }}
     >
       {#snippet trigger(props)}
         <button type="button" class="chip" class:folded aria-label="Profile: {profileName(active)}" title="Profile: {profileName(active)}" {...props}>
@@ -72,6 +77,7 @@ function close() {
             <ProfileAvatar profile={p} size={26} />
             <span class="min-w-0 flex-1 truncate">{profileName(p)}</span>
             {#if p.id === profiles.current}<Check size={20} class="text-accent" />{/if}
+            {#if passwords.one && passwords.asks(p)}<span class="text-muted" title="Asks for its password"><LockSimple size={18} /></span>{/if}
             {#if profiles.switching === p.id}<span class="text-sm text-faint">Opening…</span>{/if}
           </button>
           {#if p.id !== profiles.current}

@@ -1,7 +1,8 @@
 <script lang="ts">
 /** One profile: who, how much is in it, when it was last open. */
 
-import { AppWindow, DotsThree, PencilSimple, PushPin, Trash } from "$lib/icons";
+import { passwords } from "$features/vault/passwords.svelte";
+import { AppWindow, DotsThree, LockSimple, PencilSimple, PushPin, Trash } from "$lib/icons";
 import type { Profile } from "$lib/ipc";
 import { ago } from "$lib/time";
 import ContextItem from "$lib/ui/ContextItem.svelte";
@@ -59,6 +60,7 @@ const facts = $derived(
   >
     <ProfileAvatar profile={p} size={56} />
     <span class="name" title={profileName(p)}>{profileName(p)}</span>
+    {#if passwords.one && passwords.asks(p)}<span class="asks" title="Asks for its password"><LockSimple size={16} /><span class="sr-only">Asks for its password</span></span>{/if}
     {#if profiles.switching === p.id}<span class="meta">Opening…</span>
     {:else}{#each facts.length ? facts : ["New"] as fact (fact)}<span class="meta" class:now={fact === "Open now"}>{fact}</span>{/each}{/if}
     {#if always}<span class="always"><PushPin size={16} weight="fill" /> Always opens</span>{/if}
@@ -77,6 +79,12 @@ const facts = $derived(
 </div>
 
 <style>
+  .asks {
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    color: var(--text-muted);
+  }
   .wrap {
     position: relative;
   }
