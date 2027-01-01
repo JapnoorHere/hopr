@@ -73,7 +73,7 @@ Things that were broken, half-wired, or didn't behave the way the UI or config s
 - **Fixed:** `vault_create` takes `remember` and stores the key in the keychain as the vault is created, so the password goes through Argon2 once.
 
 ### 8. Website download link has no release behind it ❓
-- **What:** the site's download button points to `github.com/JapnoorHere/hopr/releases/latest`, and no release is published yet.
+- **What:** the site's download button points to `github.com/JapnoorHere/hopsh/releases/latest`, and no release is published yet.
 - **Decision needed:** `.github/workflows/release.yml` already builds and publishes on a `v*` tag, so the fix is a first tag. That needs the signing key secrets in the repo and a version number, which is your call. Until then, the button could point at the Open source section ("Build from source").
 
 ### 9. No license ✅

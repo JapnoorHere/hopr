@@ -13,7 +13,7 @@ import Group from "./ui/Group.svelte";
 import Row from "./ui/Row.svelte";
 import { updates } from "./updates.svelte";
 
-const REPO = "https://github.com/JapnoorHere/hopr";
+const REPO = "https://github.com/JapnoorHere/hopsh";
 
 let info = $state<AppInfo | null>(null);
 let report = $state<string | null>(null);
