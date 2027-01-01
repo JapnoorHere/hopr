@@ -135,7 +135,10 @@ function switchMode(m: typeof mode) {
         <button type="button" class="btn-secondary btn-sm" onclick={() => profiles.pick()}>Switch profile</button>
       </div>
     {:else}
-      <span class="text-accent"><HopshMark size={52} animated /></span>
+      <div class="flex items-center justify-between">
+        <span class="text-accent"><HopshMark size={52} animated /></span>
+        {#if several}<button type="button" class="btn-secondary btn-sm" onclick={() => profiles.pick()}>Switch profile</button>{/if}
+      </div>
     {/if}
 
     {#if mode === "password"}
@@ -184,7 +187,6 @@ function switchMode(m: typeof mode) {
         {/if}
         <div class="flex flex-wrap justify-between gap-2">
           <button type="button" class="btn-ghost" onclick={() => switchMode("recover")}>Forgot your password?</button>
-          {#if several && shared}<button type="button" class="btn-ghost" onclick={() => profiles.pick()}>Switch profile</button>{/if}
           <button type="button" class="btn-ghost" title="Opens the quick terminal. Your servers stay locked." onclick={() => void commands.quickToggle()}>
             <TerminalWindow size={18} /> Local terminal
           </button>

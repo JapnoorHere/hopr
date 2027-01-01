@@ -17,7 +17,7 @@ function close() {
   <div class="dialog" in:springIn={{ y: 10, scale: 0.97 }} out:sink={{ y: 6, scale: 0.98, duration: 120 }}>
     {#if !vault.unlocked}
       <h2>This needs a vault</h2>
-      <p>Servers, keys and history are kept encrypted. Choose the password that opens them; your terminals stay as they are.</p>
+      <p>Servers, keys and history are kept encrypted in it. Your terminals stay as they are.</p>
     {/if}
     <VaultForm ondone={() => vault.endGuest()} other={{ label: "Not now", run: oncancel }} />
   </div>

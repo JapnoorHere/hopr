@@ -140,7 +140,7 @@ function done() {
     {#if asks}
       <div>
         <h3>How do you want to open your profiles?</h3>
-        <p>Profiles keep servers apart, such as work and personal.</p>
+        <p>Profiles keep servers apart, such as work and personal. You can change this later in Settings.</p>
       </div>
       <PasswordChoice value={way} invalid={!!errors.way} onpick={(w) => ((way = w), (errors = {}))} />
       <FieldError message={errors.way} />
@@ -166,7 +166,6 @@ function done() {
       <button type="button" class="btn-ghost" disabled={busy} onclick={other.run}>{other.label}</button>
       <button type="submit" class="btn-primary" disabled={busy}>{busy ? "Making your vault…" : "Create vault"}</button>
     </div>
-    {#if asks}<p class="later">You can change this later in Settings, under Security.</p>{/if}
   </form>
 {/if}
 
@@ -174,7 +173,7 @@ function done() {
   .stack {
     display: flex;
     flex-direction: column;
-    gap: 18px;
+    gap: 16px;
   }
   .field span {
     font-size: 14px;
@@ -202,10 +201,6 @@ function done() {
     color: var(--text);
     background: var(--surface-2);
     border-radius: var(--radius-lg);
-  }
-  .later {
-    margin: 0;
-    text-align: right;
   }
   .link {
     align-self: flex-start;

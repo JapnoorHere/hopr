@@ -144,7 +144,7 @@ const go = { password: prepare, keys: apply, done: close };
       </ul>
     {/if}
   {:else if step === "keys"}
-    <p>{keys.length > 1 ? "Each profile has its own key now. The old one stops working." : "It is the only way back in if you forget this password."}</p>
+    <p>{keys.length > 1 ? "Each profile gets a key of its own. The old one stops working for them." : "It is the only way back in if you forget this password."}</p>
     <RecoveryKeys {keys} note={keys.length > 1 ? "Each opens its profile if you forget its password." : `It opens ${keys[0]?.name} if you forget its password.`} bind:safe />
     <FieldError message={wrong.form} />
   {:else}

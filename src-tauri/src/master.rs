@@ -22,7 +22,8 @@ use crate::state::AUTO_LOCK_KEY;
 
 const FILE: &str = "master.json";
 const LOCK: &str = "master.lock";
-/// Setting of a profile with its own password: it isn't to be asked about joining (again).
+/// Setting of a profile with its own password: the id of the master password it isn't to join.
+/// A later one may ask again.
 pub const JOIN_ASKED: &str = "vault.join_asked";
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -139,9 +140,13 @@ fn fits(old: Option<&VaultHeader>, new: &VaultHeader) -> bool {
 }
 
 async fn put_in(store: &Store, new: &VaultHeader) -> Result<(), AppError> {
-    if fits(store.vault_header().await?.as_ref(), new) {
+    let old = store.vault_header().await?;
+    if fits(old.as_ref(), new) {
         store.set_setting(crate::hello::KEY, &false).await?;
-        store.set_setting(JOIN_ASKED, &new.shared.is_none()).await?;
+        // Leaving a master password is an answer about that one.
+        if let (None, Some(s)) = (&new.shared, old.and_then(|h| h.shared)) {
+            store.set_setting(JOIN_ASKED, &s.master.id).await?;
+        }
         store.replace_lock(new).await?;
     }
     Ok(())

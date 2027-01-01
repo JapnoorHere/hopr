@@ -109,7 +109,9 @@ class VaultStore {
   }
 
   #setUnlocked(unlocked: boolean) {
-    if (this.status) this.status = { ...this.status, unlocked };
+    // A lock takes the master key too.
+    if (this.status)
+      this.status = { ...this.status, unlocked, masterOpen: unlocked && this.status.masterOpen };
     if (unlocked) {
       this.everUnlocked = true;
       this.lockReason = null;

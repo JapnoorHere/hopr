@@ -15,7 +15,7 @@ const WAYS = [
   {
     id: "each",
     name: "One for each profile",
-    text: "Each asks for its own. Good for keeping work apart.",
+    text: "Each asks for its own.",
   },
 ] as const;
 
@@ -50,7 +50,7 @@ function arrows(e: KeyboardEvent) {
     display: flex;
     flex-direction: column;
     gap: 4px;
-    padding: 16px 44px 16px 18px;
+    padding: 14px 40px 14px 16px;
     text-align: left;
     background: var(--surface-2);
     border-radius: var(--radius-lg);
@@ -83,8 +83,8 @@ function arrows(e: KeyboardEvent) {
   }
   .dot {
     position: absolute;
-    top: 16px;
-    right: 16px;
+    top: 14px;
+    right: 14px;
     display: grid;
     place-items: center;
     width: 20px;

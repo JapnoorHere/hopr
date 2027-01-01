@@ -91,8 +91,8 @@ function close() {
   </Group>
 
   <Group title="Passwords">
-    <Choice label="Clear copied passwords from the clipboard" value={s?.clipboardClearSecs ?? 30} options={CLIPBOARD} onchange={(sec) => save(vault.setClipboardClear(sec))} />
     {#if s?.exists}<HowProfilesOpen />{/if}
+    <Choice label="Clear copied passwords from the clipboard" value={s?.clipboardClearSecs ?? 30} options={CLIPBOARD} onchange={(sec) => save(vault.setClipboardClear(sec))} />
     <Row label={passwords.label} help="Only you know it: Hopsh can't show or reset it.">
       {#if !changing}<button type="button" class="btn-secondary" onclick={() => (changing = true)}>Change…</button>{/if}
     </Row>

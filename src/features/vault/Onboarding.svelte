@@ -61,6 +61,7 @@ function addOne() {
 
 <div class="stage">
   <Glow />
+  <div class="scroll">
   <div class="column" class:wide={step === "look"}>
     {#key step}
       <div class="step" in:appear={{ y: 10, duration: 260 }}>
@@ -115,17 +116,23 @@ function addOne() {
       {#each steps as s, i (s)}<li class:on={i === at} aria-current={i === at ? "step" : undefined}><span class="sr-only">Step {i + 1} of {steps.length}</span></li>{/each}
     </ol>
   </div>
+  </div>
 </div>
 
 <style>
   .stage {
     position: relative;
     isolation: isolate;
-    display: grid;
     width: 100%;
     height: 100%;
-    padding: 56px 24px 32px;
     background: var(--bg);
+  }
+  /* The glow behind stays where it is. */
+  .scroll {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    padding: 40px 24px 20px;
     overflow: auto;
     place-items: center;
   }
@@ -140,7 +147,7 @@ function addOne() {
     flex-direction: column;
   }
   .mark {
-    margin-bottom: 24px;
+    margin-bottom: 16px;
     color: var(--accent);
   }
   .whose {
@@ -157,7 +164,7 @@ function addOne() {
     color: var(--text-muted);
   }
   .form {
-    margin-top: 28px;
+    margin-top: 20px;
   }
   .themes {
     display: grid;
@@ -205,7 +212,7 @@ function addOne() {
     display: flex;
     gap: 6px;
     justify-content: center;
-    margin-top: 40px;
+    margin-top: 24px;
   }
   ol li {
     width: 6px;

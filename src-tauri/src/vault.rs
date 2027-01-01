@@ -223,8 +223,14 @@ pub async fn vault_status(state: S<'_>) -> Result<VaultStatus, AppError> {
         None
     };
     let shared = matches!(door, Some(Door::Master(..)));
-    let one = shared || master::load(&state.root).is_some();
-    let asked = state.store.setting::<bool>(JOIN_ASKED).await?;
+    let file = master::load(&state.root);
+    let one = shared || file.is_some();
+    let asked = state
+        .store
+        .setting::<String>(JOIN_ASKED)
+        .await
+        .ok()
+        .flatten();
     Ok(VaultStatus {
         exists,
         unlocked: state.is_unlocked(),
@@ -236,7 +242,7 @@ pub async fn vault_status(state: S<'_>) -> Result<VaultStatus, AppError> {
         one,
         shared,
         master_open: state.master().is_some(),
-        offer_join: one && exists && !shared && asked != Some(true),
+        offer_join: exists && !shared && file.is_some_and(|m| asked != Some(m.master.id)),
     })
 }
 
@@ -288,7 +294,7 @@ pub async fn vault_create(
             .map_err(vault_err)?;
         state.store.save_vault_header(&nv.header).await?;
         // A choice, so nobody has to be asked about it later.
-        state.store.set_setting(JOIN_ASKED, &true).await?;
+        no_join(&state).await?;
         // The master key may be here from another profile: this one doesn't use it.
         if remember && !keychain::store(&nv.vault.export_dek()) {
             eprintln!("hopsh: could not store the vault key in the OS keychain");
@@ -364,7 +370,13 @@ pub(crate) async fn open_master(
 #[tauri::command]
 #[specta::specta]
 pub async fn vault_no_join(state: S<'_>) -> Result<(), AppError> {
-    state.store.set_setting(JOIN_ASKED, &true).await?;
+    no_join(&state).await
+}
+
+async fn no_join(state: &AppState) -> Result<(), AppError> {
+    if let Some(m) = master::load(&state.root) {
+        state.store.set_setting(JOIN_ASKED, &m.master.id).await?;
+    }
     Ok(())
 }
 

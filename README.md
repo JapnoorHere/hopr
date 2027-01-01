@@ -12,7 +12,7 @@ Runs on Windows 10 and 11. Versions for Mac (macOS 13.3 or later) and Linux (Ubu
 - **Terminal:** splits, tabs or a side list, results and buttons on every command, past and saved commands at the cursor (Ctrl+Space, ⌘; on a Mac), quiet colours for plain output, a question before dangerous commands on production, recordings you can replay.
 - **Files:** browse, edit in place, move between this computer and a server, compare two folders.
 - **Tunnels, saved commands, run on many servers at once.**
-- **Vault:** passwords and keys are encrypted on this computer with your master password.
+- **Vault:** passwords and keys are encrypted on this computer. One password opens all your profiles, or each profile has its own; you choose, and can change it later.
 - **Quick terminal:** Ctrl+` (⌃` on a Mac) opens a small one in the middle of the screen from any app, and hides it again.
 - **Looks:** fifteen themes, each light and dark (Rosé Pine, Catppuccin, Tokyo Night, Gruvbox and more), or make your own from one colour.
 
