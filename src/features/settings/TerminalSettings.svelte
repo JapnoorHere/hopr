@@ -78,6 +78,7 @@ function restoreText(on: boolean) {
 <Group title="Sessions">
   <Switch label="Know the folder and commands of local shells" help="New splits open in the same folder and commands show their result. Your shell's own files aren't changed." checked={p.shellIntegration} onchange={(shellIntegration) => set({ shellIntegration })} />
   <Choice label="Around commands" help="How each one ended, buttons to copy or run it again, and the command you scrolled into." value={p.blocks} options={[{ value: "full", label: "Results and buttons" }, { value: "separators", label: "Only lines" }, { value: "off", label: "Nothing" }]} onchange={(blocks) => set({ blocks })} />
+  <Choice label="{shortcutText('Ctrl+Tab')} goes to" help="Hold {isMac ? '⌃' : 'Ctrl'} to see them all and pick one. A short press goes straight to the next." value={p.tabOrder} options={[{ value: "recent", label: "The one used last" }, { value: "list", label: "The next in the list" }]} onchange={(tabOrder) => set({ tabOrder })} />
   <Switch label="Ask before closing a terminal that is busy" checked={p.confirmClose} onchange={(confirmClose) => set({ confirmClose })} />
   <Switch label="Bring terminals back with their text" help="After a restart. The last 1,000 lines are kept on this computer, encrypted with your vault." checked={p.restoreText} onchange={restoreText} />
   <Row label="Lines to scroll back" whole>

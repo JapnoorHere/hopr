@@ -57,8 +57,9 @@ const MAX_CLOSED = 10;
 
 class SessionsStore {
   tabs = $state<Tab[]>([]);
-  /** Active tab key; null shows the hosts screen. */
-  activeKey = $state<string | null>(null);
+  #activeKey = $state<string | null>(null);
+  /** Tabs that have been in front, the latest first. */
+  #recent: string[] = [];
   /** The tab whose name is being typed. */
   renaming = $state<string | null>(null);
   /** Where in the strip a tab dragged here from another window will land. */
@@ -70,6 +71,25 @@ class SessionsStore {
   #sessions = new SvelteMap<string, TerminalSession>();
   /** Recently closed tabs' targets, newest last (Reopen closed tab). */
   #closed: TabTarget[] = [];
+
+  /** Active tab key; null shows the hosts screen. */
+  get activeKey(): string | null {
+    return this.#activeKey;
+  }
+
+  set activeKey(key: string | null) {
+    this.#activeKey = key;
+    if (key) this.#recent = [key, ...this.#recent.filter((k) => k !== key)];
+  }
+
+  /** The open terminals, the one used last first; those not looked at yet come last. */
+  get byUse(): Tab[] {
+    const at = (tab: Tab) => {
+      const i = this.#recent.indexOf(tab.key);
+      return i === -1 ? this.#recent.length : i;
+    };
+    return [...this.sessionTabs].sort((a, b) => at(a) - at(b));
+  }
 
   get selectedTab(): Tab | null {
     return this.tabs.find((t) => t.key === this.activeKey) ?? null;
@@ -618,6 +638,7 @@ class SessionsStore {
     const i = this.tabs.indexOf(tab);
     if (i === -1) return;
     this.tabs.splice(i, 1);
+    this.#recent = this.#recent.filter((k) => k !== tab.key);
     if (target) {
       this.#closed.push(target);
       if (this.#closed.length > MAX_CLOSED) this.#closed.shift();

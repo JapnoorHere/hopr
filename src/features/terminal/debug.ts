@@ -27,6 +27,7 @@ import { toast } from "$lib/ui/toast.svelte";
 import { windowLabel } from "$lib/window";
 import { prefs } from "./prefs.svelte";
 import { sessions } from "./session.svelte";
+import { tabSwitch } from "./tabswitch.svelte";
 
 export function installDebugHooks() {
   Object.assign(window, {
@@ -34,6 +35,7 @@ export function installDebugHooks() {
       /** The stores the page itself uses. */
       stores: {
         sessions,
+        tabSwitch,
         library,
         hostlist,
         layout,

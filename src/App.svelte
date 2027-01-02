@@ -34,6 +34,7 @@ import { closing } from "$features/terminal/closing.svelte";
 import SessionDetails from "$features/terminal/SessionDetails.svelte";
 import SessionHeader from "$features/terminal/SessionHeader.svelte";
 import { sessions } from "$features/terminal/session.svelte";
+import TabSwitcher from "$features/terminal/TabSwitcher.svelte";
 import { tunnels } from "$features/tunnels/tunnels.svelte";
 import NeedVault from "$features/vault/NeedVault.svelte";
 import UnlockScreen from "$features/vault/UnlockScreen.svelte";
@@ -517,6 +518,7 @@ function onkeydown(e: KeyboardEvent) {
   {#if files.clash && vault.unlocked}{#key files.clash}<ClashDialog question={files.clash} onanswer={(a) => files.answerClash(a)} />{/key}{/if}
   <Toaster />
   <CloseGuard />
+  <TabSwitcher />
   <SelectMenu />
 </div>
 

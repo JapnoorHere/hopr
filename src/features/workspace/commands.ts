@@ -14,6 +14,7 @@ import { closing } from "$features/terminal/closing.svelte";
 import { prefs } from "$features/terminal/prefs.svelte";
 import { sessions } from "$features/terminal/session.svelte";
 import { SHELL_NAMES, type ShellKind, SNIPPETS } from "$features/terminal/shellint";
+import { tabSwitch } from "$features/terminal/tabswitch.svelte";
 import { vault } from "$features/vault/vault.svelte";
 import { appearance } from "$lib/design/appearance.svelte";
 import { FAMILIES, MODES } from "$lib/design/theme";
@@ -349,14 +350,14 @@ export function registerAppCommands(): () => void {
       title: "Next terminal",
       group: "Tabs",
       keys: ["Ctrl+Tab"],
-      run: () => sessions.cycle(1),
+      run: () => tabSwitch.step(1),
     },
     {
       id: "tab.prev",
       title: "Previous terminal",
       group: "Tabs",
       keys: ["Ctrl+Shift+Tab"],
-      run: () => sessions.cycle(-1),
+      run: () => tabSwitch.step(-1),
     },
     ...Array.from({ length: 9 }, (_, i) => ({
       id: `tab.goto.${i + 1}`,

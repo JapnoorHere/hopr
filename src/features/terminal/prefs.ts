@@ -62,6 +62,8 @@ export interface TerminalPrefs {
   shellIntegration: boolean;
   /** Terminals come back with their text after a restart (kept encrypted). */
   restoreText: boolean;
+  /** Ctrl+Tab goes through the terminals by last use, or as they are listed. */
+  tabOrder: "recent" | "list";
   /** Ask before closing a tab, pane or window that still runs something. */
   confirmClose: boolean;
   /** Lift text colours to at least this contrast; 0 picks by theme, 1 leaves them alone. */
@@ -99,6 +101,7 @@ export const DEFAULT_PREFS: TerminalPrefs = {
   osc52: "ask",
   shellIntegration: true,
   restoreText: false,
+  tabOrder: "recent",
   confirmClose: true,
   minContrast: 0,
   blocks: "full",
@@ -147,6 +150,7 @@ export function parsePrefs(raw: unknown): TerminalPrefs {
     osc52: oneOf(r.osc52, ["deny", "ask", "allow"] as const, d.osc52),
     shellIntegration: bool(r.shellIntegration, d.shellIntegration),
     restoreText: bool(r.restoreText, d.restoreText),
+    tabOrder: oneOf(r.tabOrder, ["recent", "list"] as const, d.tabOrder),
     confirmClose: bool(r.confirmClose, d.confirmClose),
     minContrast: MIN_CONTRASTS.find((v) => v === r.minContrast) ?? d.minContrast,
     blocks: oneOf(r.blocks, ["off", "separators", "full"] as const, d.blocks),

@@ -7,6 +7,7 @@ import { closing } from "$features/terminal/closing.svelte";
 import SplitMenu from "$features/terminal/SplitMenu.svelte";
 import { sessions } from "$features/terminal/session.svelte";
 import TabStrip from "$features/terminal/TabStrip.svelte";
+import TabSwitcher from "$features/terminal/TabSwitcher.svelte";
 import { vault } from "$features/vault/vault.svelte";
 import {
   localShells,
@@ -167,6 +168,7 @@ const terminalFullscreen = $derived(
 <svelte:window {onkeydown} />
 <Toaster />
 <CloseGuard />
+<TabSwitcher />
 
 {#snippet newTab()}
   <div class="flex shrink-0 items-center">
