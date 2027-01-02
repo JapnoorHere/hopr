@@ -10,8 +10,9 @@ use hopsh_store::history::is_excluded;
 use hopsh_store::{CommandFilter, NewCommand};
 use serde::{Deserialize, Serialize};
 use specta::Type;
-use tauri::{AppHandle, State};
+use tauri::AppHandle;
 
+use crate::rooms::Mine;
 use crate::sessions::SessionManager;
 use crate::state::AppState;
 
@@ -67,15 +68,15 @@ impl HistoryState {
 
 #[tauri::command]
 #[specta::specta]
-pub fn history_settings(history: State<'_, HistoryState>) -> HistorySettings {
+pub fn history_settings(history: Mine<HistoryState>) -> HistorySettings {
     history.get()
 }
 
 #[tauri::command]
 #[specta::specta]
 pub async fn history_set_settings(
-    state: State<'_, Arc<AppState>>,
-    history: State<'_, HistoryState>,
+    state: Mine<Arc<AppState>>,
+    history: Mine<HistoryState>,
     settings: HistorySettings,
 ) -> Result<(), AppError> {
     if settings.exclude.len() > 100 || settings.exclude.iter().any(|p| p.len() > 200) {
@@ -121,9 +122,9 @@ pub struct CommandInput {
 #[tauri::command]
 #[specta::specta]
 pub async fn history_add(
-    state: State<'_, Arc<AppState>>,
-    history: State<'_, HistoryState>,
-    manager: State<'_, SessionManager>,
+    state: Mine<Arc<AppState>>,
+    history: Mine<HistoryState>,
+    manager: Mine<SessionManager>,
     entry: CommandInput,
 ) -> Result<Option<CommandRecord>, AppError> {
     let settings = history.get();
@@ -160,7 +161,7 @@ pub async fn history_add(
 #[tauri::command]
 #[specta::specta]
 pub async fn history_list(
-    state: State<'_, Arc<AppState>>,
+    state: Mine<Arc<AppState>>,
     query: String,
     host_id: Option<String>,
     cwd: Option<String>,
@@ -182,7 +183,7 @@ pub async fn history_list(
 
 #[tauri::command]
 #[specta::specta]
-pub async fn history_delete(state: State<'_, Arc<AppState>>, id: String) -> Result<(), AppError> {
+pub async fn history_delete(state: Mine<Arc<AppState>>, id: String) -> Result<(), AppError> {
     state.require_unlocked()?;
     Ok(state.store.delete_command(&id).await?)
 }
@@ -190,7 +191,7 @@ pub async fn history_delete(state: State<'_, Arc<AppState>>, id: String) -> Resu
 /// Forget every command and connection.
 #[tauri::command]
 #[specta::specta]
-pub async fn history_clear(state: State<'_, Arc<AppState>>) -> Result<u32, AppError> {
+pub async fn history_clear(state: Mine<Arc<AppState>>) -> Result<u32, AppError> {
     state.require_unlocked()?;
     let n = state.store.clear_history().await?;
     state.audit("history.clear", None, format!("Cleared {n} commands"));
@@ -201,7 +202,7 @@ pub async fn history_clear(state: State<'_, Arc<AppState>>) -> Result<u32, AppEr
 #[tauri::command]
 #[specta::specta]
 pub async fn connections_list(
-    state: State<'_, Arc<AppState>>,
+    state: Mine<Arc<AppState>>,
     host_id: Option<String>,
     limit: u32,
 ) -> Result<Vec<ConnectionRecord>, AppError> {

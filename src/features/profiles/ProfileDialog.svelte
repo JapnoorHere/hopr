@@ -50,7 +50,10 @@ async function submit(open: boolean) {
     return;
   }
   if (open) {
-    await profiles.open(r.data.id);
+    const opened = await profiles.open(r.data.id);
+    busy = false;
+    if (!opened.ok) error = opened.error.message;
+    else if (!profiles.leaving) onclose();
     return;
   }
   busy = false;

@@ -5,38 +5,29 @@ import Choice from "$features/settings/ui/Choice.svelte";
 import Group from "$features/settings/ui/Group.svelte";
 import Row from "$features/settings/ui/Row.svelte";
 import { shell } from "$features/shell/shell.state.svelte";
-import { sessions } from "$features/terminal/session.svelte";
 import { passwords } from "$features/vault/passwords.svelte";
 import { Plus } from "$lib/icons";
-import { commands, type Profile } from "$lib/ipc";
+import type { Profile } from "$lib/ipc";
 import { toast } from "$lib/ui/toast.svelte";
-import { isQuickWindow } from "$lib/window";
 import ProfileDeleteDialog from "./ProfileDeleteDialog.svelte";
 import ProfileDialog from "./ProfileDialog.svelte";
 import ProfileTile from "./ProfileTile.svelte";
 import { profileName, profiles } from "./profiles.svelte";
-import SwitchAsk from "./SwitchAsk.svelte";
 
 let editing = $state<Profile | null | "new">(null);
 let deleting = $state<Profile | null>(null);
-let asking = $state<Profile | null>(null);
 let menuFor = $state<string | null>(null);
 
-async function open(p: Profile, sure = false) {
+async function open(p: Profile) {
   if (p.id === profiles.current) {
     editing = p;
     return;
   }
-  if (isQuickWindow) return void commands.mainShow();
-  if (!sure && sessions.sessionTabs.length > 0) {
-    asking = p;
-    return;
-  }
-  asking = null;
   const r = await profiles.open(p.id);
   if (!r.ok) toast.error(r.error.message);
 }
 
+$effect(() => profiles.watch());
 $effect(() => void passwords.load());
 
 const start = $derived(profiles.askAtStart ? "ask" : (profiles.always ?? "last"));
@@ -50,15 +41,10 @@ function setStart(v: string) {
 }
 </script>
 
-<Group title="Your profiles" help="Each has its own servers, keys and history." plain>
+<Group title="Your profiles" help="Each has its own servers, keys and history. What runs in one goes on while you are in another." plain>
   {#snippet tools()}
     <button type="button" class="btn-secondary" onclick={() => (editing = "new")}><Plus size={18} /> New profile</button>
   {/snippet}
-  {#if asking}
-    <div class="ask">
-      <SwitchAsk profile={asking} onconfirm={() => asking && open(asking, true)} ondone={() => (asking = null)} />
-    </div>
-  {/if}
   <div class="tiles">
     {#each profiles.list as p (p.id)}
       <ProfileTile
@@ -93,8 +79,5 @@ function setStart(v: string) {
     flex-wrap: wrap;
     gap: 14px;
     padding: 4px 0;
-  }
-  .ask {
-    margin-bottom: 14px;
   }
 </style>

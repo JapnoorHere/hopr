@@ -1,15 +1,17 @@
 <script lang="ts">
 /** One profile: who, how much is in it, when it was last open. */
 
+import { closing } from "$features/terminal/closing.svelte";
 import { passwords } from "$features/vault/passwords.svelte";
 import { vault } from "$features/vault/vault.svelte";
-import { AppWindow, DotsThree, LockSimple, PencilSimple, PushPin, Trash } from "$lib/icons";
+import { AppWindow, DotsThree, LockSimple, PencilSimple, Power, PushPin, Trash } from "$lib/icons";
 import type { Profile } from "$lib/ipc";
 import { ago } from "$lib/time";
 import ContextItem from "$lib/ui/ContextItem.svelte";
 import Menu from "$lib/ui/Menu.svelte";
 import ProfileAvatar from "./ProfileAvatar.svelte";
 import { profileName, profiles } from "./profiles.svelte";
+import { parts, runs } from "./running";
 
 interface Props {
   profile: Profile;
@@ -36,13 +38,23 @@ let {
 }: Props = $props();
 
 const open = $derived(p.id === profiles.current);
+const running = $derived(profiles.openOf(p.id));
+const busy = $derived(running ? runs(running) : 0);
 /** Not at a start: nothing is open yet, whatever was used last. */
 const shows = $derived(!option || profiles.fromMenu);
 const always = $derived(profiles.always === p.id);
 const facts = $derived(
   [
     p.hosts ? `${p.hosts} server${p.hosts === 1 ? "" : "s"}` : p.hosts === 0 ? "No servers" : "",
-    open && shows ? "Open now" : p.lastUsed ? ago(new Date(p.lastUsed * 1000).toISOString()) : "",
+    busy && shows
+      ? `${busy} running`
+      : open && shows
+        ? "Open now"
+        : running && shows
+          ? "Open"
+          : p.lastUsed
+            ? ago(new Date(p.lastUsed * 1000).toISOString())
+            : "",
   ].filter(Boolean),
 );
 </script>
@@ -63,7 +75,7 @@ const facts = $derived(
     <span class="name" title={profileName(p)}>{profileName(p)}</span>
     {#if passwords.one && passwords.asks(p)}<span class="asks" title="Asks for its password"><LockSimple size={16} /><span class="sr-only">Asks for its password</span></span>{/if}
     {#if profiles.switching === p.id}<span class="meta">Opening…</span>
-    {:else}{#each facts.length ? facts : ["New"] as fact (fact)}<span class="meta" class:now={fact === "Open now"}>{fact}</span>{/each}{/if}
+    {:else}{#each facts.length ? facts : ["New"] as fact (fact)}<span class="meta" class:now={fact === "Open now" || fact.endsWith(" running")} title={running && fact.endsWith(" running") ? parts(running).join(", ") : undefined}>{fact}</span>{/each}{/if}
     {#if always}<span class="always"><PushPin size={16} weight="fill" /> Always opens</span>{/if}
   </button>
   <div class="more" class:shown={menuOpen}>
@@ -78,6 +90,7 @@ const facts = $derived(
         {#if passwords.lockOf(p.id) === "master"}<ContextItem label="Give it its own password…" icon={LockSimple} onselect={() => (passwords.changing = { to: "own", id: p.id })} />
         {:else if passwords.lockOf(p.id) === "own"}<ContextItem label="Use the master password…" icon={LockSimple} onselect={() => (passwords.changing = { to: "join", id: p.id })} />{/if}
       {/if}
+      {#if running && shows && profiles.list.length > 1}<ContextItem label="Close profile…" icon={Power} onselect={() => void closing.profile(p.id)} />{/if}
       {#if !open}<ContextItem label="Delete…" icon={Trash} danger onselect={ondelete} />{/if}
     </Menu>
   </div>

@@ -48,6 +48,7 @@ import { fullscreen } from "$lib/fullscreen.svelte";
 import { i18n } from "$lib/i18n/i18n.svelte";
 import { commands, events, inTauri } from "$lib/ipc";
 import { follow } from "$lib/ipc/listen";
+import { present } from "$lib/present";
 import { matches, shortcuts } from "$lib/shortcuts";
 import SelectMenu from "$lib/ui/SelectMenu.svelte";
 import Toaster from "$lib/ui/Toaster.svelte";
@@ -60,9 +61,9 @@ const onboarding = $derived(
 const viewed = $derived(
   sessions.selectedTab?.isHome && hostlist.viewing ? library.host(hostlist.viewing) : undefined,
 );
-const protectedView = $derived(
-  !vault.open || onboarding || profiles.picking || profiles.switching !== null,
-);
+const protectedView = $derived(!vault.open || onboarding || profiles.picking || profiles.leaving);
+/** Hopsh just started and asks which profile: nothing begins in this one yet. */
+const choosing = $derived(profiles.picking && !profiles.fromMenu);
 /** Without a vault, whatever would save something asks for one first. */
 const needsVault = $derived(
   vault.guest &&
@@ -123,11 +124,14 @@ const terminalFullscreen = $derived(
     !history.replaying,
 );
 
-// After a switch the "Opening" screen stays until there is something to see and use.
+// The "Opening" screen stays, or a new window unseen, until there is something to see and use.
 $effect(() => {
   if (!vault.settled || (vault.unlocked && !onboarding && !library.loaded)) return;
   const frame = requestAnimationFrame(() =>
-    requestAnimationFrame(() => globalThis.hopshArrived?.()),
+    requestAnimationFrame(() => {
+      globalThis.hopshArrived?.();
+      present();
+    }),
   );
   return () => cancelAnimationFrame(frame);
 });
@@ -159,7 +163,7 @@ $effect(() => {
 });
 // Tunnels marked "start when Hopsh unlocks" (main window only; they run in the backend).
 $effect(() => {
-  if (vault.unlocked && isMainWindow) void tunnels.autostart();
+  if (vault.unlocked && isMainWindow && !choosing) void tunnels.autostart();
 });
 
 $effect(() => {
@@ -183,7 +187,7 @@ $effect(() => {
   if (isMainWindow && vault.unlocked) void workspaces.startup();
 });
 $effect(() => {
-  if (!vault.unlocked || onboarding || profiles.switching) return;
+  if (!vault.unlocked || onboarding || profiles.leaving) return;
   workspaces.changed(JSON.stringify(sessions.snapshot()), isMainWindow);
 });
 
@@ -254,9 +258,9 @@ $effect(() => {
       }
       event.preventDefault();
       // Closing the main window may only hide it in the tray: nothing stops then.
-      const hides = isMainWindow && (await commands.desktopPrefs()).closeToTray;
-      if (!hides && !(await closing.allowed(sessions.list))) return;
-      if (vault.unlocked && !profiles.switching) {
+      const stops = await commands.windowCloseStops();
+      if (!stops.hides && !(await closing.allowed(sessions.list, stops.elsewhere))) return;
+      if (vault.unlocked && !profiles.leaving) {
         await keepText();
         await workspaces.flush(JSON.stringify(sessions.snapshot()));
       }
@@ -288,6 +292,14 @@ $effect(() => {
     disposed = true;
     unlisten?.();
   };
+});
+
+// Quit was picked in the tray, with something running somewhere.
+$effect(() => {
+  if (!inTauri || !isMainWindow) return;
+  return follow(events.quitAskEvent, async () => {
+    if (await closing.end("quit")) await commands.appQuit();
+  });
 });
 
 // Main window: tray "Recent hosts" and picking one there.

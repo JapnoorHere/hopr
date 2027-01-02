@@ -9,7 +9,7 @@ use hopsh_core::model::RemoteKind;
 use hopsh_core::{AppError, ErrorCode};
 use serde::{Deserialize, Serialize};
 use specta::Type;
-use tauri::{AppHandle, Manager};
+use tauri::Manager;
 use tauri_plugin_opener::OpenerExt;
 use tauri_specta::Event;
 
@@ -51,10 +51,6 @@ pub(super) fn temp_root() -> PathBuf {
         None if cfg!(debug_assertions) => "hopsh-edit-dev".to_owned(),
         None => "hopsh-edit".to_owned(),
     };
-    let own = match crate::instance::side() {
-        Some(profile) => format!("{own}-{profile}"),
-        None => own,
-    };
     std::env::temp_dir().join(own)
 }
 
@@ -64,21 +60,20 @@ pub fn clear_temp() {
 }
 
 pub(super) fn edit_event(
-    app: &AppHandle,
+    app: &Ctx,
     edit_id: &str,
     host_id: &str,
     remote: &str,
     status: &str,
     message: Option<String>,
 ) {
-    let _ = EditEvent {
+    app.tell(&EditEvent {
         edit_id: edit_id.to_owned(),
         host_id: host_id.to_owned(),
         remote: remote.to_owned(),
         status: status.to_owned(),
         message,
-    }
-    .emit(app);
+    });
 }
 
 pub(super) fn local_mtime(p: &Path) -> Option<std::time::SystemTime> {
@@ -86,7 +81,7 @@ pub(super) fn local_mtime(p: &Path) -> Option<std::time::SystemTime> {
 }
 
 pub(super) async fn upload_edit(
-    app: &AppHandle,
+    app: &Ctx,
     edit_id: &str,
     force: bool,
 ) -> Result<&'static str, AppError> {
@@ -123,10 +118,11 @@ pub(super) async fn upload_edit(
 }
 
 /// Open the local copy in the chosen editor, or in the file type's own app.
-fn open_in_editor(app: &AppHandle, local: &Path) -> Result<(), AppError> {
+fn open_in_editor(app: &Ctx, local: &Path) -> Result<(), AppError> {
     let fail = |e: &dyn std::fmt::Display| AppError::internal("Couldn't open an editor", e);
     // The chosen editor may have been uninstalled since.
     let editor = app
+        .handle()
         .state::<crate::device::Device>()
         .get()
         .editor
@@ -138,6 +134,7 @@ fn open_in_editor(app: &AppHandle, local: &Path) -> Result<(), AppError> {
             .map(drop)
             .map_err(|e| fail(&e)),
         editor => app
+            .handle()
             .opener()
             .open_path(local.to_string_lossy(), editor)
             .map_err(|e| fail(&e)),
@@ -150,7 +147,7 @@ fn open_in_editor(app: &AppHandle, local: &Path) -> Result<(), AppError> {
 #[tauri::command]
 #[specta::specta]
 pub async fn sftp_edit(
-    app: AppHandle,
+    app: Ctx,
     host_id: String,
     path: String,
     open: bool,
@@ -163,7 +160,7 @@ pub async fn sftp_edit(
     }
     let edit_id = uuid::Uuid::new_v4().to_string();
     // On Linux everybody shares the folder for temporary files.
-    let root = temp_root();
+    let root = app.state::<Files>().temp.clone();
     std::fs::create_dir_all(&root)
         .and_then(|()| crate::system::keep_private(&root))
         .map_err(|e| AppError::internal("Couldn't make a place for the file", e))?;
@@ -220,11 +217,7 @@ pub async fn sftp_edit(
 /// copy (editors offer to reload it).
 #[tauri::command]
 #[specta::specta]
-pub async fn sftp_edit_resolve(
-    app: AppHandle,
-    edit_id: String,
-    overwrite: bool,
-) -> Result<(), AppError> {
+pub async fn sftp_edit_resolve(app: Ctx, edit_id: String, overwrite: bool) -> Result<(), AppError> {
     let (host_id, remote, local) = edit_of(&app, &edit_id)?;
     if overwrite {
         let status = upload_edit(&app, &edit_id, true).await?;
@@ -244,7 +237,7 @@ pub async fn sftp_edit_resolve(
     Ok(())
 }
 
-fn edit_of(app: &AppHandle, edit_id: &str) -> Result<(String, String, PathBuf), AppError> {
+fn edit_of(app: &Ctx, edit_id: &str) -> Result<(String, String, PathBuf), AppError> {
     app.state::<Files>()
         .edits
         .lock()
@@ -268,7 +261,7 @@ pub struct EditVersions {
 /// The two versions behind a conflict, to compare. Text files only.
 #[tauri::command]
 #[specta::specta]
-pub async fn sftp_edit_versions(app: AppHandle, edit_id: String) -> Result<EditVersions, AppError> {
+pub async fn sftp_edit_versions(app: Ctx, edit_id: String) -> Result<EditVersions, AppError> {
     let (host_id, remote, local) = edit_of(&app, &edit_id)?;
     let theirs = sftp(&app, &host_id)
         .await?
@@ -291,7 +284,7 @@ pub async fn sftp_edit_versions(app: AppHandle, edit_id: String) -> Result<EditV
 /// Stop watching a locally edited file and delete the temp copy.
 #[tauri::command]
 #[specta::specta]
-pub fn sftp_edit_stop(app: AppHandle, edit_id: String) {
+pub fn sftp_edit_stop(app: Ctx, edit_id: String) {
     let edit = app
         .state::<Files>()
         .edits
@@ -309,7 +302,7 @@ pub fn sftp_edit_stop(app: AppHandle, edit_id: String) {
 /// Local path of an edit (tests write to it to simulate saving in an editor).
 #[tauri::command]
 #[specta::specta]
-pub fn sftp_edit_path(app: AppHandle, edit_id: String) -> Option<String> {
+pub fn sftp_edit_path(app: Ctx, edit_id: String) -> Option<String> {
     app.state::<Files>().edits.lock().ok().and_then(|e| {
         e.get(&edit_id)
             .map(|e| e.local.to_string_lossy().into_owned())

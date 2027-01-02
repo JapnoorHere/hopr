@@ -15,15 +15,12 @@ import { vault } from "./features/vault/vault.svelte";
 import { letAppWriteClipboard } from "./lib/clipboard";
 import { fullscreen } from "./lib/fullscreen.svelte";
 import { i18n } from "./lib/i18n/i18n.svelte";
-import { commands, events, inTauri } from "./lib/ipc";
+import { events, inTauri } from "./lib/ipc";
 import { follow } from "./lib/ipc/listen";
+import { painted, present } from "./lib/present";
 import { watchProblems } from "./lib/problems";
 import { shortcuts } from "./lib/shortcuts";
-import { readText, safeSessionStorage, writeText } from "./lib/storage";
-import { isQuickWindow } from "./lib/window";
-
-/** Set once this window has been shown at start-up (survives reloads, not restarts). */
-const SHOWN_KEY = "hopsh.shown";
+import { isMainWindow, isQuickWindow, windowLabel } from "./lib/window";
 
 watchProblems();
 letAppWriteClipboard();
@@ -94,10 +91,9 @@ const { default: Root } = isQuickWindow
   : await import("./App.svelte");
 mount(Root, { target });
 
-// App windows open hidden: show this one once its first frame is on screen, so it never
-// flashes black while starting. Once per window: a reload while it sits in the tray must
-// not bring it back. The quick terminal shows itself.
-if (inTauri && !isQuickWindow && !readText(SHOWN_KEY, safeSessionStorage())) {
-  writeText(SHOWN_KEY, "1", safeSessionStorage());
-  requestAnimationFrame(() => requestAnimationFrame(() => void commands.windowPresent()));
-}
+/** Longest a window of another profile waits for what is in it. */
+const FILLED_MS = 2500;
+// The quick terminal shows itself. A window that takes the place of another profile's comes with
+// everything in it (App says when), not with an empty page first.
+if (isMainWindow && windowLabel !== "main") setTimeout(present, FILLED_MS);
+else if (!isQuickWindow) painted(present);

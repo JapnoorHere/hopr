@@ -7,11 +7,12 @@ use hopsh_core::AppError;
 use hopsh_core::model::Workspace;
 use serde::Deserialize;
 use serde_json::{Value, json};
-use tauri::{Manager, State, WebviewWindow};
+use tauri::{Manager, WebviewWindow};
 
+use crate::rooms::Mine;
 use crate::state::AppState;
 
-type S<'a> = State<'a, Arc<AppState>>;
+type S = Mine<Arc<AppState>>;
 
 fn check_layout(layout_json: &str) -> Result<(), AppError> {
     if layout_json.len() > 512 * 1024
@@ -25,7 +26,7 @@ fn check_layout(layout_json: &str) -> Result<(), AppError> {
 /// Every workspace (the autosave first).
 #[tauri::command]
 #[specta::specta]
-pub async fn workspaces_list(state: S<'_>) -> Result<Vec<Workspace>, AppError> {
+pub async fn workspaces_list(state: S) -> Result<Vec<Workspace>, AppError> {
     state.require_unlocked()?;
     Ok(state.store.list_workspaces().await?)
 }
@@ -34,7 +35,7 @@ pub async fn workspaces_list(state: S<'_>) -> Result<Vec<Workspace>, AppError> {
 #[tauri::command]
 #[specta::specta]
 pub async fn workspace_save(
-    state: S<'_>,
+    state: S,
     name: String,
     layout_json: String,
 ) -> Result<Workspace, AppError> {
@@ -59,7 +60,7 @@ fn combined_layout(windows: &BTreeMap<String, WindowLayout>) -> String {
     let mut tabs = Vec::new();
     let mut active = 0;
     for (label, layout) in windows {
-        if label == "main" {
+        if crate::winmgr::is_home(label) {
             active = tabs.len() + layout.active.min(layout.tabs.len().saturating_sub(1));
         }
         tabs.extend_from_slice(&layout.tabs);
@@ -83,7 +84,7 @@ pub(crate) async fn forget_window(state: &AppState, label: &str) {
 #[specta::specta]
 pub async fn workspace_autosave(
     window: WebviewWindow,
-    state: S<'_>,
+    state: S,
     layout_json: String,
 ) -> Result<(), AppError> {
     // Autosave isn't user activity, so it must not postpone auto-lock.
@@ -115,7 +116,7 @@ pub async fn workspace_autosave(
 /// Delete a named workspace.
 #[tauri::command]
 #[specta::specta]
-pub async fn workspace_delete(state: S<'_>, id: String) -> Result<(), AppError> {
+pub async fn workspace_delete(state: S, id: String) -> Result<(), AppError> {
     state.require_unlocked()?;
     Ok(state.store.delete_workspace(&id).await?)
 }
@@ -123,7 +124,7 @@ pub async fn workspace_delete(state: S<'_>, id: String) -> Result<(), AppError> 
 /// Open this workspace at startup (`null` = none).
 #[tauri::command]
 #[specta::specta]
-pub async fn workspace_set_startup(state: S<'_>, id: Option<String>) -> Result<(), AppError> {
+pub async fn workspace_set_startup(state: S, id: Option<String>) -> Result<(), AppError> {
     state.require_unlocked()?;
     Ok(state.store.set_startup_workspace(id.as_deref()).await?)
 }

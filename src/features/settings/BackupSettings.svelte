@@ -1,6 +1,7 @@
 <script lang="ts">
 /** Copies of the vault (made daily or by hand), restoring one, and settings as a file. */
 import { revealItemInDir } from "@tauri-apps/plugin-opener";
+import { closing } from "$features/terminal/closing.svelte";
 import { prefs } from "$features/terminal/prefs.svelte";
 import { wrap } from "$features/vault/vault.svelte";
 import { appearance } from "$lib/design/appearance.svelte";
@@ -133,7 +134,7 @@ function size(bytes: number): string {
     <form class="ask" onsubmit={restore} novalidate>
       <p>
         <b>Go back to {restoring.label}?</b> Servers, keys, saved commands, tunnels, history and this profile's settings are
-        replaced when Hopsh restarts. What you have now is kept as a copy beside them. From then on Hopsh opens with the password of that time.
+        replaced when this profile opens again. What you have now is kept as a copy beside them. From then on it opens with the password of that time.
       </p>
       <PasswordInput bind:value={password} placeholder="Password it was made with" aria-label="Backup password" autofocus aria-invalid={!!error} oninput={() => (error = null)} />
       <FieldError message={error} />
@@ -148,8 +149,8 @@ function size(bytes: number): string {
 {#if inTauri}
   {#if pending}
     <div class="ready" role="status">
-      <span>The backup goes in when Hopsh restarts.</span>
-      <button type="button" class="btn-primary" onclick={() => commands.appRestart("restore a backup")}>Restart now</button>
+      <span>The backup goes in when this profile opens again.</span>
+      <button type="button" class="btn-primary" onclick={() => closing.restore()}>Open it again</button>
     </div>
   {/if}
   <Group title="Your vault" help="Encrypted with your password. Hopsh makes a copy every day and keeps the last 7.">

@@ -1,7 +1,8 @@
 //! Hopsh's windows: which window to bring up on the virtual desktop in front, and tabs dragged
 //! out of a window (merged into the window under the pointer, or a new window there).
 //!
-//! Window kinds, by label: `main`; `win-*`, another full window (opened on a virtual desktop
+//! Window kinds, by label: `main`, a profile's first window, and `main-*`, that of one more open
+//! profile (`rooms.rs` knows whose each window is); `win-*`, another full window (opened on a virtual desktop
 //! with no Hopsh window); `tab-*`, a window holding torn-off tabs (it closes with its last
 //! tab); `quick` and `quick-*`, quick terminals.
 
@@ -16,6 +17,7 @@ use tauri::{AppHandle, Manager, State, WebviewUrl, WebviewWindow, WebviewWindowB
 use tauri_specta::Event;
 use tokio::sync::oneshot;
 
+use crate::rooms::{Ctx, Mine, rooms};
 use crate::state::AppState;
 
 /// Biggest handoff accepted (scrollback for every pane of a tab).
@@ -25,9 +27,14 @@ pub fn is_quick(label: &str) -> bool {
     label == "quick" || label.starts_with("quick-")
 }
 
+/// A profile's first window: it owns what is done once per profile (autosave, sync, the tray).
+pub fn is_home(label: &str) -> bool {
+    label == "main" || label.starts_with("main-")
+}
+
 /// A window that shows the app with tabs (not a quick terminal).
 pub fn is_app(label: &str) -> bool {
-    label == "main" || label.starts_with("win-") || label.starts_with("tab-")
+    is_home(label) || label.starts_with("win-") || label.starts_with("tab-")
 }
 
 pub(crate) fn new_label(prefix: &str) -> String {
@@ -98,11 +105,13 @@ pub fn bring_up(w: &WebviewWindow) {
     }
 }
 
-/// A new full Hopsh window on the desktop in front (`win-*`).
+/// A new full Hopsh window on the desktop in front (`win-*`), of the profile used last.
 pub fn open_app_window(app: &AppHandle) {
-    let app = app.clone();
+    let Some(room) = rooms(app).front_room() else {
+        return;
+    };
     tauri::async_runtime::spawn(async move {
-        if let Err(e) = window_new(app).await {
+        if let Err(e) = window_new(room).await {
             eprintln!("hopsh: window failed: {e}");
         }
     });
@@ -111,9 +120,9 @@ pub fn open_app_window(app: &AppHandle) {
 /// Open a full Hopsh window on this desktop.
 #[tauri::command]
 #[specta::specta]
-pub async fn window_new(app: AppHandle) -> Result<String, AppError> {
+pub async fn window_new(room: Ctx) -> Result<String, AppError> {
     let label = new_label("win");
-    build_window(&app, &label, None).await?;
+    build_window(room.handle(), &label, &room.id, None).await?;
     Ok(label)
 }
 
@@ -235,6 +244,8 @@ fn bar_at(app: &AppHandle, from: &str, point: (f64, f64), unlocked: bool) -> Opt
     for (label, w) in app.webview_windows() {
         if label == from
             || crate::spare::is(app, &label)
+            // A tab's terminal lives in its profile.
+            || !rooms(app).same(from, &label)
             || (!is_app(&label) && !is_quick(&label))
             || !w.is_visible().unwrap_or(false)
             || w.is_minimized().unwrap_or(true)
@@ -300,7 +311,7 @@ fn preview(app: &AppHandle, target: &str, source: &str, title: Option<String>, a
 pub async fn window_drag_track(
     window: WebviewWindow,
     pointer: DragPointer,
-    state: State<'_, Arc<AppState>>,
+    state: Mine<Arc<AppState>>,
 ) -> Result<Option<String>, AppError> {
     let app = window.app_handle();
     let drags = app.state::<TabDrags>();
@@ -478,7 +489,9 @@ pub fn moved(app: &AppHandle, label: &str) {
         let mut over: Option<String> = None;
         while button_down() {
             let hit = app.cursor_position().ok().and_then(|p| {
-                let unlocked = app.state::<Arc<AppState>>().is_unlocked();
+                let unlocked = rooms(&app)
+                    .of_window(&label)
+                    .is_some_and(|r| r.state::<Arc<AppState>>().is_unlocked());
                 bar_at(&app, &label, (p.x, p.y), unlocked)
             });
             let now = hit.as_ref().map(|h| h.label.clone());
@@ -554,7 +567,7 @@ pub struct TabsArrivedEvent;
 pub async fn window_tab_drop(
     app: AppHandle,
     window: WebviewWindow,
-    state: State<'_, Arc<AppState>>,
+    state: Mine<Arc<AppState>>,
     handoff: String,
     x: f64,
     y: f64,
@@ -578,16 +591,18 @@ pub struct WindowEntry {
 /// The other app windows (not quick terminals), main first.
 #[tauri::command]
 #[specta::specta]
-pub fn window_list(app: AppHandle, window: WebviewWindow) -> Vec<WindowEntry> {
+pub fn window_list(
+    app: AppHandle,
+    window: WebviewWindow,
+    state: Mine<Arc<AppState>>,
+) -> Vec<WindowEntry> {
     let mut out: Vec<WindowEntry> = app
         .webview_windows()
         .into_iter()
         .filter(|(label, w)| {
-            accepts_tab(
-                window.label(),
-                label,
-                app.state::<Arc<AppState>>().is_unlocked(),
-            ) && w.is_visible().unwrap_or(false)
+            accepts_tab(window.label(), label, state.is_unlocked())
+                && rooms(&app).same(window.label(), label)
+                && w.is_visible().unwrap_or(false)
                 && on_this_desktop(w)
         })
         .map(|(label, w)| WindowEntry {
@@ -595,7 +610,7 @@ pub fn window_list(app: AppHandle, window: WebviewWindow) -> Vec<WindowEntry> {
             label,
         })
         .collect();
-    out.sort_by_key(|e| (e.label != "main", e.label.clone()));
+    out.sort_by_key(|e| (!is_home(&e.label), e.label.clone()));
     out
 }
 
@@ -604,15 +619,16 @@ pub fn window_list(app: AppHandle, window: WebviewWindow) -> Vec<WindowEntry> {
 #[specta::specta]
 pub async fn window_tab_send(
     app: AppHandle,
-    state: State<'_, Arc<AppState>>,
+    state: Mine<Arc<AppState>>,
     window: WebviewWindow,
     handoff: String,
     to: String,
 ) -> Result<(), AppError> {
-    let Some(w) = app
-        .get_webview_window(&to)
-        .filter(|w| accepts_tab(window.label(), &to, state.is_unlocked()) && on_this_desktop(w))
-    else {
+    let Some(w) = app.get_webview_window(&to).filter(|w| {
+        accepts_tab(window.label(), &to, state.is_unlocked())
+            && rooms(&app).same(window.label(), &to)
+            && on_this_desktop(w)
+    }) else {
         return Err(AppError::invalid("That window is unavailable"));
     };
     send_handoff(&app, &state, window.label(), handoff, w).await
@@ -744,9 +760,12 @@ pub(crate) async fn tear_off(
     at: Option<(f64, f64)>,
 ) -> Result<String, AppError> {
     let from = source.label();
+    let profile = rooms(app)
+        .id_of_window(from)
+        .ok_or_else(|| AppError::invalid("This profile is closed"))?;
     let size = detached_size(source);
     if !is_quick(from)
-        && let Some(ready) = crate::spare::take(app)
+        && let Some(ready) = crate::spare::take(app, &profile)
     {
         let label = ready.label().to_owned();
         let point = at.or_else(|| {
@@ -772,7 +791,7 @@ pub(crate) async fn tear_off(
     }
     let label = new_label(if is_quick(from) { "quick-tab" } else { "tab" });
     let (id, received) = queue_handoff(state, &label, from, data)?;
-    let window = match build_window(app, &label, at.map(|p| (p, size))).await {
+    let window = match build_window(app, &label, &profile, at.map(|p| (p, size))).await {
         Ok(window) => window,
         Err(e) => {
             cancel_handoff(state, &label, id);
@@ -869,15 +888,159 @@ fn fit(at: (f64, f64), size: (f64, f64), area: Option<Rect>) -> Rect {
 pub async fn build_window(
     app: &AppHandle,
     label: &str,
+    profile: &str,
     at: Option<((f64, f64), (f64, f64))>,
 ) -> Result<WebviewWindow, AppError> {
-    let window = build_hidden(app, label).await?;
+    let window = build_hidden(app, label, profile).await?;
     if let Some((point, size)) = at {
         put(&window, detached_rect(app, point, size, false));
     }
     show_when_painted(window.clone());
     Ok(window)
 }
+
+/// Bring a window up because the person asked for that one, wherever it is.
+pub fn come_up(w: &WebviewWindow) {
+    crate::rooms::is_back(w.app_handle(), w.label());
+    if w.is_minimized().unwrap_or(false) {
+        let _ = w.unminimize();
+    }
+    let _ = w.show();
+    let _ = w.set_focus();
+}
+
+/// Show `to` exactly where `here` is, at once: the page changes, the window seems to stay.
+pub fn take_place(to: &WebviewWindow, here: &WebviewWindow) {
+    let filled = here.is_maximized().unwrap_or(false) || crate::fullscreen::is_on(here);
+    still(to, true);
+    same_desktop(to, here);
+    if let (Ok(at), Ok(size)) = (here.outer_position(), here.outer_size()) {
+        if to.is_maximized().unwrap_or(false) && !filled {
+            let _ = to.unmaximize();
+        }
+        if filled {
+            // On the same screen, and a size to go back to.
+            let _ = to.set_position(tauri::PhysicalPosition::new(at.x + 60, at.y + 60));
+        } else {
+            frame(to, at, size);
+        }
+    }
+    come_up(to);
+    if filled {
+        let _ = to.maximize();
+    }
+    still(to, false);
+}
+
+/// Put a new window next to another one, not exactly over it.
+pub fn place_beside(to: &WebviewWindow, here: &WebviewWindow) {
+    if here.is_maximized().unwrap_or(false) || crate::fullscreen::is_on(here) {
+        return;
+    }
+    let (Ok(at), Ok(size)) = (here.outer_position(), here.outer_size()) else {
+        return;
+    };
+    let step = 36.0 * here.scale_factor().unwrap_or(1.0);
+    let (x, y) = (f64::from(at.x), f64::from(at.y));
+    let area = work_area_at(here.app_handle(), x + step, y + step).map(|(area, _)| area);
+    let size = (f64::from(size.width), f64::from(size.height));
+    let (x, y, width, height) = fit((x + step, y + step), size, area);
+    frame(
+        to,
+        tauri::PhysicalPosition::new(x as i32, y as i32),
+        tauri::PhysicalSize::new(width as u32, height as u32),
+    );
+}
+
+/// Give a window exactly this outer frame. One that was never shown still counts a title bar it
+/// doesn't have when it is told a size for its content.
+#[cfg(windows)]
+#[allow(unsafe_code)] // No safe API for it.
+fn frame(w: &WebviewWindow, at: tauri::PhysicalPosition<i32>, size: tauri::PhysicalSize<u32>) {
+    use windows::Win32::Foundation::HWND;
+    use windows::Win32::UI::WindowsAndMessaging::{SWP_NOACTIVATE, SWP_NOZORDER, SetWindowPos};
+    let Ok(hwnd) = w.hwnd() else { return };
+    let (width, height) = (size.width.cast_signed(), size.height.cast_signed());
+    // SAFETY: the handle is of a live window of ours.
+    unsafe {
+        let _ = SetWindowPos(
+            HWND(hwnd.0),
+            None,
+            at.x,
+            at.y,
+            width,
+            height,
+            SWP_NOZORDER | SWP_NOACTIVATE,
+        );
+    }
+}
+
+#[cfg(not(windows))]
+fn frame(w: &WebviewWindow, at: tauri::PhysicalPosition<i32>, size: tauri::PhysicalSize<u32>) {
+    let _ = w.set_position(at);
+    let _ = w.set_size(size);
+}
+
+/// Out of sight; what it shows goes on.
+pub fn leave(w: &WebviewWindow) {
+    still(w, true);
+    let _ = w.hide();
+    still(w, false);
+}
+
+/// Windows fades windows in and out; not when one takes another's place.
+#[cfg(windows)]
+#[allow(unsafe_code)] // No safe API for it.
+fn still(w: &WebviewWindow, on: bool) {
+    use windows::Win32::Foundation::HWND;
+    use windows::Win32::Graphics::Dwm::{DWMWA_TRANSITIONS_FORCEDISABLED, DwmSetWindowAttribute};
+    use windows::core::BOOL;
+    let Ok(hwnd) = w.hwnd() else { return };
+    let on = BOOL::from(on);
+    // SAFETY: the handle is of a live window of ours, and the value outlives the call.
+    unsafe {
+        let _ = DwmSetWindowAttribute(
+            HWND(hwnd.0),
+            DWMWA_TRANSITIONS_FORCEDISABLED,
+            (&raw const on).cast(),
+            size_of::<BOOL>() as u32,
+        );
+    }
+}
+
+#[cfg(not(windows))]
+fn still(_: &WebviewWindow, _: bool) {}
+
+/// A window that was last seen on another virtual desktop comes to this one's.
+#[cfg(windows)]
+#[allow(unsafe_code)] // IVirtualDesktopManager has no safe API.
+fn same_desktop(to: &WebviewWindow, here: &WebviewWindow) {
+    use windows::Win32::Foundation::HWND;
+    use windows::Win32::System::Com::{
+        CLSCTX_ALL, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx, CoUninitialize,
+    };
+    use windows::Win32::UI::Shell::{IVirtualDesktopManager, VirtualDesktopManager};
+    let (Ok(to), Ok(here)) = (to.hwnd(), here.hwnd()) else {
+        return;
+    };
+    // SAFETY: both handles are of live windows of ours; COM is balanced on this thread after
+    // the manager is released.
+    unsafe {
+        let initialized = CoInitializeEx(None, COINIT_MULTITHREADED).is_ok();
+        if let Ok(m) =
+            CoCreateInstance::<_, IVirtualDesktopManager>(&VirtualDesktopManager, None, CLSCTX_ALL)
+            && let Ok(desktop) = m.GetWindowDesktopId(HWND(here.0))
+        {
+            let _ = m.MoveWindowToDesktop(HWND(to.0), &raw const desktop);
+        }
+        if initialized {
+            CoUninitialize();
+        }
+    }
+}
+
+#[cfg(not(windows))]
+fn same_desktop(_: &WebviewWindow, _: &WebviewWindow) {}
 
 /// Whether the window in front belongs to Hopsh (a file picker of ours counts).
 #[cfg(windows)]
@@ -912,12 +1075,18 @@ pub(crate) fn put(window: &WebviewWindow, rect: Rect) {
     ));
 }
 
-/// A window that isn't shown yet.
-pub(crate) async fn build_hidden(app: &AppHandle, label: &str) -> Result<WebviewWindow, AppError> {
+/// A window of a profile that isn't shown yet.
+pub(crate) async fn build_hidden(
+    app: &AppHandle,
+    label: &str,
+    profile: &str,
+) -> Result<WebviewWindow, AppError> {
+    // Before it is there: its page asks at once.
+    rooms(app).bind(label, profile);
     let quick = is_quick(label);
     let size = if quick { (900.0, 520.0) } else { SIZE };
     let b = WebviewWindowBuilder::new(app, label, WebviewUrl::App("index.html".into()));
-    let window = crate::webview::apply(b, app)
+    let built = crate::webview::apply(b, app)
         .title(if quick {
             "Hopsh quick terminal"
         } else {
@@ -932,8 +1101,14 @@ pub(crate) async fn build_hidden(app: &AppHandle, label: &str) -> Result<Webview
         .visible(false)
         // Opening must not take the mouse from the page a tab is being dragged from.
         .focused(false)
-        .build()
-        .map_err(|e| AppError::internal("Could not open the destination window", e))?;
+        .build();
+    let window = match built {
+        Ok(window) => window,
+        Err(e) => {
+            rooms(app).unbind(label);
+            return Err(AppError::internal("Could not open the window", e));
+        }
+    };
     #[cfg(windows)]
     if quick {
         let tagged = window.clone();
@@ -1004,7 +1179,9 @@ mod tests {
     fn window_kinds() {
         assert!(is_quick("quick") && is_quick("quick-1a2b"));
         assert!(!is_quick("main") && !is_quick("quicker"));
-        for app in ["main", "win-abc", "tab-abc"] {
+        assert!(is_home("main") && is_home("main-abc"));
+        assert!(!is_home("win-abc") && !is_home("mainly"));
+        for app in ["main", "main-abc", "win-abc", "tab-abc"] {
             assert!(is_app(app), "{app}");
         }
         assert!(!is_app("quick") && !is_app("settings"));

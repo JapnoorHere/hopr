@@ -20,7 +20,7 @@ function choose(way: "one" | "each") {
   <Segmented label="How profiles open" compact value={passwords.one ? "one" : "each"} options={[{ id: "one", label: "One password for all" }, { id: "each", label: "One for each" }]} onchange={choose} />
 </Row>
 {#each own as p (p.id)}
-  <Row label={profileName(p)} help={passwords.busy(p.id) ? "Has its own password. Close its window to change that." : "Has its own password."} sub>
+  <Row label={profileName(p)} help={passwords.busy(p.id) ? "Has its own password. Another copy of Hopsh has it open." : "Has its own password."} sub>
     <button type="button" class="btn-secondary" disabled={passwords.busy(p.id)} onclick={() => (passwords.changing = { to: "join", id: p.id })}>Use the master password…</button>
   </Row>
 {/each}

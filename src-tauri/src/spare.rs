@@ -13,6 +13,7 @@ use std::time::Duration;
 use hopsh_core::AppError;
 use tauri::{AppHandle, Manager, WebviewWindow};
 
+use crate::rooms::{Ctx, rooms};
 use crate::winmgr;
 
 /// How long an unused spare window is kept.
@@ -21,6 +22,8 @@ const KEEP: Duration = Duration::from_secs(60);
 #[derive(Default)]
 struct Slot {
     label: Option<String>,
+    /// The profile it is for.
+    profile: String,
     /// Its page has painted, so it can be shown.
     painted: bool,
     shown: bool,
@@ -43,13 +46,6 @@ pub fn is(app: &AppHandle, label: &str) -> bool {
         .slot
         .lock()
         .is_ok_and(|s| s.label.as_deref() == Some(label))
-}
-
-/// Windows people can see or bring back: every one but the spare and the main window.
-pub fn others_open(app: &AppHandle) -> bool {
-    app.webview_windows()
-        .keys()
-        .any(|label| label != "main" && !is(app, label))
 }
 
 /// The spare window's page painted: true when this was the spare (which must not be shown yet).
@@ -92,10 +88,16 @@ pub fn label(app: &AppHandle) -> Option<String> {
     spare(app).slot.lock().ok()?.label.clone()
 }
 
-/// Take it for a tab, when there is one.
-pub fn take(app: &AppHandle) -> Option<WebviewWindow> {
+/// Take it for a tab of this profile, when there is one.
+pub fn take(app: &AppHandle, profile: &str) -> Option<WebviewWindow> {
     let state = spare(app);
-    let label = std::mem::take(&mut *state.slot.lock().ok()?).label?;
+    let label = {
+        let mut slot = state.slot.lock().ok()?;
+        if slot.profile != profile {
+            return None;
+        }
+        std::mem::take(&mut *slot).label?
+    };
     app.get_webview_window(&label)
 }
 
@@ -160,7 +162,11 @@ pub fn follow(app: &AppHandle, rect: Option<(i32, i32, i32, i32)>) -> bool {
 /// A tab is being dragged out: have a window ready for it.
 #[tauri::command]
 #[specta::specta]
-pub async fn window_prepare(app: AppHandle) -> Result<(), AppError> {
+pub async fn window_prepare(app: AppHandle, room: Ctx) -> Result<(), AppError> {
+    // One ready for another profile is no use here.
+    if label(&app).is_some_and(|l| rooms(&app).id_of_window(&l).as_deref() != Some(&room.id)) {
+        close(&app);
+    }
     let state = spare(&app);
     let used = state.uses.fetch_add(1, Ordering::Relaxed) + 1;
     let fresh = {
@@ -171,13 +177,14 @@ pub async fn window_prepare(app: AppHandle) -> Result<(), AppError> {
         if slot.label.is_none() {
             let label = winmgr::new_label("tab");
             slot.label = Some(label.clone());
+            slot.profile.clone_from(&room.id);
             Some(label)
         } else {
             None
         }
     };
     if let Some(label) = fresh
-        && let Err(e) = winmgr::build_hidden(&app, &label).await
+        && let Err(e) = winmgr::build_hidden(&app, &label, &room.id).await
     {
         forget(&app, &label);
         return Err(e);

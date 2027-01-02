@@ -8,9 +8,9 @@ use std::sync::{Arc, Mutex};
 use hopsh_core::{AppError, ErrorCode};
 use hopsh_sftp::Sftp;
 use hopsh_ssh::ConnectParams;
-use tauri::{AppHandle, Manager};
 use tokio::sync::Semaphore;
 
+use crate::rooms::Ctx;
 use crate::sessions;
 use crate::state::AppState;
 
@@ -46,14 +46,17 @@ pub struct Files {
     queue: Mutex<VecDeque<String>>,
     slots: Arc<Semaphore>,
     edits: Mutex<HashMap<String, Edit>>,
+    /// Where the local copies being edited are.
+    temp: std::path::PathBuf,
     concurrency: std::sync::atomic::AtomicUsize,
     throttle: Arc<hopsh_sftp::Throttle>,
     /// Hosts nothing shows any more, whose session closes when their last transfer ends.
     close_when_idle: Mutex<HashSet<String>>,
 }
 
-impl Default for Files {
-    fn default() -> Self {
+impl Files {
+    /// For the profile `id`.
+    pub fn new(id: &str) -> Self {
         Self {
             sessions: tokio::sync::Mutex::new(HashMap::new()),
             opening: Mutex::new(HashMap::new()),
@@ -62,18 +65,31 @@ impl Default for Files {
             queue: Mutex::new(VecDeque::new()),
             slots: Arc::new(Semaphore::new(CONCURRENCY)),
             edits: Mutex::new(HashMap::new()),
+            temp: edit::temp_root().join(id),
             concurrency: std::sync::atomic::AtomicUsize::new(CONCURRENCY),
             throttle: Arc::new(hopsh_sftp::Throttle::default()),
             close_when_idle: Mutex::new(HashSet::new()),
         }
     }
+
+    /// Transfers running or waiting to.
+    pub fn active(&self) -> usize {
+        self.jobs
+            .lock()
+            .map_or(0, |jobs| jobs.iter().filter(|j| j.is_active()).count())
+    }
+
+    /// Files of servers open in an editor here.
+    pub fn editing(&self) -> usize {
+        self.edits.lock().map_or(0, |e| e.len())
+    }
 }
 
-/// Close everything SFTP holds for the open profile: transfers, sessions, local edits.
-pub(crate) async fn reset(app: &AppHandle) {
+/// Close everything SFTP holds for a profile: transfers, sessions, local edits.
+pub(crate) async fn reset(app: &Ctx) {
     let files = app.state::<Files>();
     files.era.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
-    transfers::cancel_all(&files);
+    transfers::cancel_all(files);
     if let Ok(mut idle) = files.close_when_idle.lock() {
         idle.clear();
     }
@@ -83,7 +99,7 @@ pub(crate) async fn reset(app: &AppHandle) {
         }
         edits.clear();
     }
-    edit::clear_temp();
+    let _ = std::fs::remove_dir_all(&files.temp);
     let sessions: Vec<Arc<Sftp>> = files
         .sessions
         .lock()
@@ -106,8 +122,8 @@ fn opening(files: &Files, host_id: &str) -> Arc<tokio::sync::Mutex<()>> {
 }
 
 /// Drop a host's SFTP session and close its connection.
-async fn close_session(app: &AppHandle, host_id: &str) {
-    let turn = opening(&app.state::<Files>(), host_id);
+async fn close_session(app: &Ctx, host_id: &str) {
+    let turn = opening(app.state::<Files>(), host_id);
     let _turn = turn.lock().await;
     let s = app.state::<Files>().sessions.lock().await.remove(host_id);
     if let Some(s) = s {
@@ -121,12 +137,12 @@ async fn params_for(state: &Arc<AppState>, host_id: &str) -> Result<ConnectParam
 }
 
 /// The SFTP session for a host, opening (or reopening a dropped) one as needed.
-async fn sftp(app: &AppHandle, host_id: &str) -> Result<Arc<Sftp>, AppError> {
-    let state = app.state::<Arc<AppState>>().inner().clone();
+async fn sftp(app: &Ctx, host_id: &str) -> Result<Arc<Sftp>, AppError> {
+    let state = app.state::<Arc<AppState>>().clone();
     state.require_unlocked()?;
     let files = app.state::<Files>();
     let era = files.era.load(std::sync::atomic::Ordering::SeqCst);
-    let turn = opening(&files, host_id);
+    let turn = opening(files, host_id);
     let _turn = turn.lock().await;
     let old = {
         let mut map = files.sessions.lock().await;
@@ -154,8 +170,8 @@ async fn sftp(app: &AppHandle, host_id: &str) -> Result<Arc<Sftp>, AppError> {
     Ok(s)
 }
 
-async fn label_of(app: &AppHandle, host_id: &str) -> String {
-    let state = app.state::<Arc<AppState>>().inner().clone();
+async fn label_of(app: &Ctx, host_id: &str) -> String {
+    let state = app.state::<Arc<AppState>>().clone();
     state
         .store
         .get_host(host_id)

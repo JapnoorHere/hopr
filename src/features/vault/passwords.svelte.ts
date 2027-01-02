@@ -35,8 +35,10 @@ class PasswordsStore {
   /** Opening this profile asks for a password. */
   asks(p: Profile): boolean {
     if (p.id === profiles.current) return !!vault.status?.exists && !vault.open;
+    if (profiles.openOf(p.id)?.unlocked) return false;
     const lock = this.lockOf(p.id);
-    return lock === "own" || (lock === "master" && !vault.status?.masterOpen);
+    const typed = this.view?.masterOpen ?? vault.status?.masterOpen;
+    return lock === "own" || (lock === "master" && !typed);
   }
 
   with(lock: LockKind): Profile[] {

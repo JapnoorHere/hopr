@@ -8,10 +8,11 @@ use std::time::{Duration, Instant};
 use hopsh_core::{AppError, ErrorCode};
 use serde::{Deserialize, Serialize};
 use specta::Type;
-use tauri::{AppHandle, Manager, State};
+use tauri::{Manager, State};
 use tauri_specta::Event;
 
 use super::*;
+use crate::rooms::Mine;
 
 /// Upload or download.
 #[derive(Serialize, Deserialize, Clone, Copy, PartialEq, Eq, Type)]
@@ -84,6 +85,16 @@ pub(super) struct Job {
     wrote: Arc<Wrote>,
 }
 
+impl Job {
+    /// Not over yet: closing its profile would stop it.
+    pub(super) fn is_active(&self) -> bool {
+        matches!(
+            self.info.status,
+            TransferStatus::Queued | TransferStatus::Running | TransferStatus::Paused
+        )
+    }
+}
+
 /// What a transfer has put at its target, across attempts. Only its own bytes are continued:
 /// anything else there belongs to another file, or to an older version of this one.
 #[derive(Default)]
@@ -106,11 +117,11 @@ fn finished(s: TransferStatus) -> bool {
     matches!(s, TransferStatus::Done | TransferStatus::Cancelled)
 }
 
-pub(super) fn emit(app: &AppHandle, t: &Transfer) {
-    let _ = t.clone().emit(app);
+pub(super) fn emit(app: &Ctx, t: &Transfer) {
+    app.tell(t);
 }
 
-pub(super) fn update(app: &AppHandle, id: &str, f: impl FnOnce(&mut Transfer)) -> Option<Transfer> {
+pub(super) fn update(app: &Ctx, id: &str, f: impl FnOnce(&mut Transfer)) -> Option<Transfer> {
     let files = app.state::<Files>();
     let mut jobs = files.jobs.lock().ok()?;
     let job = jobs.iter_mut().find(|j| j.info.id == id)?;
@@ -118,7 +129,7 @@ pub(super) fn update(app: &AppHandle, id: &str, f: impl FnOnce(&mut Transfer)) -
     Some(job.info.clone())
 }
 
-pub(super) fn enqueue(app: &AppHandle, info: Transfer) {
+pub(super) fn enqueue(app: &Ctx, info: Transfer) {
     let files = app.state::<Files>();
     let id = info.id.clone();
     emit(app, &info);
@@ -150,7 +161,7 @@ pub(super) fn enqueue(app: &AppHandle, info: Transfer) {
 }
 
 /// Start queued jobs while slots are free.
-pub(super) fn pump(app: AppHandle) {
+pub(super) fn pump(app: Ctx) {
     tauri::async_runtime::spawn(async move {
         loop {
             let slots = app.state::<Files>().slots.clone();
@@ -212,10 +223,10 @@ pub(super) fn host_busy(files: &Files, host_id: &str) -> bool {
 }
 
 /// A close asked for while transfers ran happens once the host's last one ends.
-async fn release_if_idle(app: &AppHandle, host_id: &str) {
+async fn release_if_idle(app: &Ctx, host_id: &str) {
     let asked = {
         let files = app.state::<Files>();
-        !host_busy(&files, host_id)
+        !host_busy(files, host_id)
             && files
                 .close_when_idle
                 .lock()
@@ -226,7 +237,7 @@ async fn release_if_idle(app: &AppHandle, host_id: &str) {
     }
 }
 
-pub(super) async fn run_job(app: &AppHandle, id: &str) {
+pub(super) async fn run_job(app: &Ctx, id: &str) {
     let (info, cancel, pausing, wrote) = {
         let files = app.state::<Files>();
         let Ok(jobs) = files.jobs.lock() else { return };
@@ -302,7 +313,7 @@ pub(super) async fn run_job(app: &AppHandle, id: &str) {
 
 /// Clear away what a cancelled transfer left. A file it was replacing can't be brought back, so
 /// that is said instead.
-async fn discard(app: &AppHandle, t: &Transfer, wrote: &Wrote) {
+async fn discard(app: &Ctx, t: &Transfer, wrote: &Wrote) {
     if !wrote.started() {
         return;
     }
@@ -336,7 +347,7 @@ async fn discard(app: &AppHandle, t: &Transfer, wrote: &Wrote) {
 }
 
 pub(super) async fn transfer_once(
-    app: &AppHandle,
+    app: &Ctx,
     info: &Transfer,
     wrote: &Wrote,
     cancel: &AtomicBool,
@@ -437,6 +448,18 @@ pub const CONCURRENCY_KEY: &str = "transfers.concurrency";
 /// Settings key: speed limit in KiB/s.
 pub const LIMIT_KEY: &str = "transfers.limit_kbps";
 
+impl TransferSettings {
+    /// As this computer has them.
+    pub fn saved(d: &crate::device::DeviceSettings) -> Self {
+        Self {
+            concurrency: d.transfer_concurrency.unwrap_or(3),
+            limit_kbps: d.transfer_limit_kbps.unwrap_or(0),
+            download_dir: d.download_dir.clone(),
+            editor: d.editor.clone(),
+        }
+    }
+}
+
 impl Files {
     /// Apply settings: resize the slot pool and set the shared speed limit.
     pub fn apply(&self, s: &TransferSettings) {
@@ -471,7 +494,7 @@ impl Files {
 #[tauri::command]
 #[specta::specta]
 pub fn transfers_settings(
-    files: State<'_, Files>,
+    files: Mine<Files>,
     device: State<'_, crate::device::Device>,
 ) -> TransferSettings {
     files.settings(device.get())
@@ -480,10 +503,7 @@ pub fn transfers_settings(
 /// Change transfer settings (applies to running transfers too).
 #[tauri::command]
 #[specta::specta]
-pub async fn transfers_set_settings(
-    app: AppHandle,
-    settings: TransferSettings,
-) -> Result<(), AppError> {
+pub async fn transfers_set_settings(app: Ctx, settings: TransferSettings) -> Result<(), AppError> {
     if !(1..=8).contains(&settings.concurrency) || settings.limit_kbps > 10_000_000 {
         return Err(AppError::invalid(
             "Choose 1–8 transfers and a sensible limit",
@@ -499,18 +519,21 @@ pub async fn transfers_set_settings(
     {
         return Err(AppError::invalid("That program doesn't exist"));
     }
-    app.state::<crate::device::Device>().update(|d| {
+    app.handle().state::<crate::device::Device>().update(|d| {
         d.download_dir.clone_from(&settings.download_dir);
         d.editor.clone_from(&settings.editor);
         d.transfer_concurrency = Some(settings.concurrency);
         d.transfer_limit_kbps = Some(settings.limit_kbps);
     })?;
-    app.state::<Files>().apply(&settings);
+    // They are this computer's: every open profile has the same.
+    for room in crate::rooms::rooms(app.handle()).all() {
+        room.state::<Files>().apply(&settings);
+    }
     Ok(())
 }
 
 /// When the queue has finished and the app isn't in front, say so (S4).
-pub(super) fn notify_if_idle(app: &AppHandle) {
+pub(super) fn notify_if_idle(app: &Ctx) {
     use tauri_plugin_notification::NotificationExt;
     let (active, done, failed) = {
         let files = app.state::<Files>();
@@ -540,10 +563,12 @@ pub(super) fn notify_if_idle(app: &AppHandle) {
             j.notified.store(true, Ordering::Relaxed);
         }
     }
-    let focused = app
-        .webview_windows()
-        .values()
-        .any(|w| w.is_focused().unwrap_or(false));
+    // Another profile's window in front shows nothing of this one.
+    let rooms = app.handle().state::<crate::rooms::Rooms>();
+    let focused = rooms.windows_of(&app.id).iter().any(|l| {
+        let window = app.handle().get_webview_window(l);
+        window.is_some_and(|w| w.is_focused().unwrap_or(false))
+    });
     if focused {
         return;
     }
@@ -553,6 +578,7 @@ pub(super) fn notify_if_idle(app: &AppHandle) {
         (d, f) => format!("{d} finished, {f} failed"),
     };
     let _ = app
+        .handle()
         .notification()
         .builder()
         .title("Hopsh")
@@ -563,7 +589,7 @@ pub(super) fn notify_if_idle(app: &AppHandle) {
 /// Every transfer in this run (oldest first).
 #[tauri::command]
 #[specta::specta]
-pub fn transfers_list(files: State<'_, Files>) -> Vec<Transfer> {
+pub fn transfers_list(files: Mine<Files>) -> Vec<Transfer> {
     files
         .jobs
         .lock()
@@ -571,7 +597,7 @@ pub fn transfers_list(files: State<'_, Files>) -> Vec<Transfer> {
         .unwrap_or_default()
 }
 
-pub(super) fn signal(app: &AppHandle, id: &str, pause: bool) -> Result<(), AppError> {
+pub(super) fn signal(app: &Ctx, id: &str, pause: bool) -> Result<(), AppError> {
     let files = app.state::<Files>();
     let (waiting, wrote) = {
         let jobs = files
@@ -619,21 +645,21 @@ pub(super) fn signal(app: &AppHandle, id: &str, pause: bool) -> Result<(), AppEr
 /// Stop a transfer for good.
 #[tauri::command]
 #[specta::specta]
-pub fn transfer_cancel(app: AppHandle, id: String) -> Result<(), AppError> {
+pub fn transfer_cancel(app: Ctx, id: String) -> Result<(), AppError> {
     signal(&app, &id, false)
 }
 
 /// Pause a transfer (it resumes from the same byte).
 #[tauri::command]
 #[specta::specta]
-pub fn transfer_pause(app: AppHandle, id: String) -> Result<(), AppError> {
+pub fn transfer_pause(app: Ctx, id: String) -> Result<(), AppError> {
     signal(&app, &id, true)
 }
 
 /// Resume a paused transfer, or retry a failed or cancelled one (from where it stopped).
 #[tauri::command]
 #[specta::specta]
-pub fn transfer_resume(app: AppHandle, id: String) -> Result<(), AppError> {
+pub fn transfer_resume(app: Ctx, id: String) -> Result<(), AppError> {
     let t = update(&app, &id, |t| {
         if matches!(
             t.status,
@@ -657,7 +683,7 @@ pub fn transfer_resume(app: AppHandle, id: String) -> Result<(), AppError> {
 /// Forget finished, failed and cancelled transfers.
 #[tauri::command]
 #[specta::specta]
-pub fn transfers_clear(files: State<'_, Files>) {
+pub fn transfers_clear(files: Mine<Files>) {
     if let Ok(mut jobs) = files.jobs.lock() {
         jobs.retain(|j| {
             matches!(

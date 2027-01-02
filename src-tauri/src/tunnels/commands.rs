@@ -6,8 +6,8 @@ use hopsh_core::AppError;
 use hopsh_core::model::{Protocol, Tunnel, TunnelInput};
 use serde::{Deserialize, Serialize};
 use specta::Type;
-use tauri::{AppHandle, State};
 
+use crate::rooms::{Ctx, Mine};
 use crate::state::AppState;
 
 use super::runtime::{start, stop};
@@ -26,8 +26,8 @@ pub struct TunnelView {
 #[tauri::command]
 #[specta::specta]
 pub async fn tunnels_list(
-    state: State<'_, Arc<AppState>>,
-    mgr: State<'_, TunnelManager>,
+    state: Mine<Arc<AppState>>,
+    mgr: Mine<TunnelManager>,
 ) -> Result<Vec<TunnelView>, AppError> {
     state.require_unlocked()?;
     Ok(state
@@ -47,7 +47,7 @@ pub async fn tunnels_list(
 #[tauri::command]
 #[specta::specta]
 pub async fn tunnel_save(
-    state: State<'_, Arc<AppState>>,
+    state: Mine<Arc<AppState>>,
     id: Option<String>,
     input: TunnelInput,
 ) -> Result<Tunnel, AppError> {
@@ -63,8 +63,8 @@ pub async fn tunnel_save(
 #[tauri::command]
 #[specta::specta]
 pub async fn tunnel_delete(
-    app: AppHandle,
-    state: State<'_, Arc<AppState>>,
+    app: Ctx,
+    state: Mine<Arc<AppState>>,
     id: String,
 ) -> Result<(), AppError> {
     state.require_unlocked()?;
@@ -74,13 +74,13 @@ pub async fn tunnel_delete(
 
 #[tauri::command]
 #[specta::specta]
-pub async fn tunnel_start(app: AppHandle, id: String) -> Result<TunnelStatus, AppError> {
+pub async fn tunnel_start(app: Ctx, id: String) -> Result<TunnelStatus, AppError> {
     start(&app, &id).await
 }
 
 #[tauri::command]
 #[specta::specta]
-pub async fn tunnel_stop(app: AppHandle, id: String) -> Result<(), AppError> {
+pub async fn tunnel_stop(app: Ctx, id: String) -> Result<(), AppError> {
     stop(&app, &id).await;
     Ok(())
 }
@@ -89,10 +89,7 @@ pub async fn tunnel_stop(app: AppHandle, id: String) -> Result<(), AppError> {
 /// Returns how many are running.
 #[tauri::command]
 #[specta::specta]
-pub async fn tunnels_autostart(
-    app: AppHandle,
-    state: State<'_, Arc<AppState>>,
-) -> Result<u32, AppError> {
+pub async fn tunnels_autostart(app: Ctx, state: Mine<Arc<AppState>>) -> Result<u32, AppError> {
     state.require_unlocked()?;
     let mut n = 0;
     let auto: Vec<Tunnel> = state

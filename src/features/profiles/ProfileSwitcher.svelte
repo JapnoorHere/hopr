@@ -5,22 +5,30 @@
  */
 
 import { shell } from "$features/shell/shell.state.svelte";
-import { sessions } from "$features/terminal/session.svelte";
+import { closing } from "$features/terminal/closing.svelte";
 import { passwords } from "$features/vault/passwords.svelte";
-import { AppWindow, CaretUpDown, Check, GearSix, LockSimple, Plus, SquaresFour } from "$lib/icons";
+import {
+  AppWindow,
+  CaretUpDown,
+  Check,
+  GearSix,
+  LockSimple,
+  Plus,
+  Power,
+  SquaresFour,
+} from "$lib/icons";
 import type { Profile } from "$lib/ipc";
 import Menu from "$lib/ui/Menu.svelte";
 import { toast } from "$lib/ui/toast.svelte";
 import ProfileAvatar from "./ProfileAvatar.svelte";
 import ProfileDialog from "./ProfileDialog.svelte";
 import { profileName, profiles } from "./profiles.svelte";
-import SwitchAsk from "./SwitchAsk.svelte";
+import { parts, runs } from "./running";
 
 let { folded = false }: { folded?: boolean } = $props();
 
 let open = $state(false);
 let creating = $state(false);
-let confirming = $state<Profile | null>(null);
 
 const active = $derived(profiles.active);
 
@@ -29,13 +37,8 @@ async function pick(p: Profile) {
     open = false;
     return;
   }
-  if (sessions.sessionTabs.length > 0 && confirming?.id !== p.id) {
-    confirming = p;
-    return;
-  }
-  // The menu would float over "Opening …".
-  open = false;
   const r = await profiles.open(p.id);
+  open = false;
   if (!r.ok) toast.error(r.error.message);
 }
 
@@ -45,9 +48,20 @@ async function apart(p: Profile) {
 
 function close() {
   open = false;
-  confirming = null;
 }
+
+$effect(() => (open ? profiles.watch() : undefined));
 </script>
+
+{#snippet what(p: Profile)}
+  {@const r = profiles.openOf(p.id)}
+  {@const n = r ? runs(r) : 0}
+  <span class="what">
+    <span class="truncate">{profileName(p)}</span>
+    {#if profiles.switching === p.id}<span class="sub">Opening…</span>
+    {:else if r && n > 0}<span class="sub" title={parts(r).join(", ")}><i></i>{n} running</span>{/if}
+  </span>
+{/snippet}
 
 {#if active}
   <div>
@@ -75,21 +89,27 @@ function close() {
         <div class="one">
           <button type="button" role="menuitem" class="menu-item min-w-0 flex-1" onclick={() => pick(p)}>
             <ProfileAvatar profile={p} size={26} />
-            <span class="min-w-0 flex-1 truncate">{profileName(p)}</span>
+            {@render what(p)}
             {#if p.id === profiles.current}<Check size={20} class="text-accent" />{/if}
             {#if passwords.one && passwords.asks(p)}<span class="text-muted" title="Asks for its password"><LockSimple size={18} /></span>{/if}
-            {#if profiles.switching === p.id}<span class="text-sm text-faint">Opening…</span>{/if}
           </button>
           {#if p.id !== profiles.current}
             <button type="button" role="menuitem" class="apart" aria-label="Open {profileName(p)} in a new window" title="Open in a new window" onclick={() => apart(p)}><AppWindow size={20} /></button>
           {/if}
+          {#if profiles.openOf(p.id) && profiles.list.length > 1}
+            <button
+              type="button"
+              role="menuitem"
+              class="apart"
+              aria-label="Close profile {profileName(p)}"
+              title="Close profile…"
+              onclick={() => {
+                close();
+                void closing.profile(p.id);
+              }}><Power size={20} /></button>
+          {/if}
         </div>
       {/each}
-      {#if confirming}
-        <div class="m-1">
-          <SwitchAsk profile={confirming} onconfirm={() => confirming && pick(confirming)} ondone={close} />
-        </div>
-      {/if}
       <hr class="menu-sep" />
       <button
         type="button"
@@ -155,6 +175,27 @@ function close() {
   .one {
     display: flex;
     gap: 2px;
+  }
+  .what {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.3;
+  }
+  .sub {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    font-size: 14px;
+    color: var(--text-muted);
+  }
+  /* It is alive: the same mark as a live terminal. */
+  .sub i {
+    width: 7px;
+    height: 7px;
+    background: var(--live);
+    border-radius: 50%;
   }
   .apart {
     display: grid;

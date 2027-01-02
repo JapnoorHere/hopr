@@ -10,13 +10,13 @@ use hopsh_core::session::{
 };
 use hopsh_core::{AppError, CloseReason, ErrorCode, HostKeyDecision, SessionId, SessionState};
 use secrecy::SecretString;
+use tauri::Manager;
 use tauri::ipc::Channel;
-use tauri::{AppHandle, Manager, State};
-use tauri_specta::Event;
 use tokio::sync::mpsc;
 
 use super::route::*;
 use super::*;
+use crate::rooms::{Ctx, Mine};
 use crate::state::AppState;
 
 /// Open a session. Returns its id at once; progress arrives as `SessionStateEvent`s
@@ -25,15 +25,15 @@ use crate::state::AppState;
 #[specta::specta]
 pub async fn session_open(
     window: tauri::WebviewWindow,
-    manager: State<'_, SessionManager>,
-    state: State<'_, Arc<AppState>>,
+    room: Ctx,
     target: ConnectTarget,
     cols: u32,
     rows: u32,
     output: Channel<RawBytes>,
 ) -> Result<SessionId, AppError> {
+    let manager = room.state::<SessionManager>();
+    let state = room.state::<Arc<AppState>>();
     check_size(cols, rows)?;
-    let app = window.app_handle().clone();
     let id = uuid::Uuid::new_v4().to_string();
     let (tx, rx) = mpsc::channel(OUTPUT_CAPACITY);
     let flow = Arc::new(FlowControl::default());
@@ -80,9 +80,8 @@ pub async fn session_open(
             match host.protocol {
                 Protocol::Ssh => {
                     let plan = SshPlan::Host { host_id };
-                    audit_target = Some(plan.audit_target(&state).await);
-                    let params =
-                        build_params(state.inner().clone(), plan, None, cols, rows).await?;
+                    audit_target = Some(plan.audit_target(state).await);
+                    let params = build_params(state.clone(), plan, None, cols, rows).await?;
                     hopsh_ssh::spawn_session(id.clone(), params, tx, flow.clone())
                 }
                 Protocol::Telnet | Protocol::Serial => {
@@ -91,7 +90,7 @@ pub async fn session_open(
                         label: host.label.clone(),
                     };
                     let handle = if host.protocol == Protocol::Telnet {
-                        target.record(&state, "session.connect", "Telnet (unencrypted)");
+                        target.record(state, "session.connect", "Telnet (unencrypted)");
                         hopsh_term::telnet::spawn_telnet(
                             id.clone(),
                             host.hostname.clone(),
@@ -112,7 +111,7 @@ pub async fn session_open(
                             flow.clone(),
                         )?;
                         target.record(
-                            &state,
+                            state,
                             "session.connect",
                             format!("Serial {}", host.hostname),
                         );
@@ -138,14 +137,14 @@ pub async fn session_open(
                 username: username.trim().to_owned(),
             };
             let password = password.filter(|p| !p.is_empty()).map(SecretString::from);
-            audit_target = Some(plan.audit_target(&state).await);
-            let params = build_params(state.inner().clone(), plan, password, cols, rows).await?;
+            audit_target = Some(plan.audit_target(state).await);
+            let params = build_params(state.clone(), plan, password, cols, rows).await?;
             hopsh_ssh::spawn_session(id.clone(), params, tx, flow.clone())
         }
         ConnectTarget::Config { alias } => {
             let plan = SshPlan::Config { alias };
-            audit_target = Some(plan.audit_target(&state).await);
-            let params = build_params(state.inner().clone(), plan, None, cols, rows).await?;
+            audit_target = Some(plan.audit_target(state).await);
+            let params = build_params(state.clone(), plan, None, cols, rows).await?;
             hopsh_ssh::spawn_session(id.clone(), params, tx, flow.clone())
         }
     };
@@ -172,8 +171,11 @@ pub async fn session_open(
         pid,
         conn_id: Mutex::new(None),
     });
-    if app.state::<crate::history::HistoryState>().get().record_all
-        && let Err(e) = crate::recording::start(&state, &live, "")
+    if room
+        .state::<crate::history::HistoryState>()
+        .get()
+        .record_all
+        && let Err(e) = crate::recording::start(state, &live, "")
     {
         eprintln!("hopsh: couldn't start recording: {}", e.message);
     }
@@ -208,12 +210,16 @@ pub async fn session_open(
         },
     ));
     manager.insert(handle.clone(), live.clone())?;
-    if app.get_webview_window(window.label()).is_none() {
+    if window
+        .app_handle()
+        .get_webview_window(window.label())
+        .is_none()
+    {
         let _ = handle.close().await;
         manager.remove(&id);
         return Err(AppError::invalid("The terminal window has closed"));
     }
-    forward_state(app, handle, state.inner().clone(), audit_target, live);
+    forward_state(room.clone(), handle, state.clone(), audit_target, live);
     Ok(id)
 }
 
@@ -229,7 +235,7 @@ pub(super) fn close_reason(state: &SessionState) -> &'static str {
 }
 
 pub(super) fn forward_state(
-    app: AppHandle,
+    room: Ctx,
     handle: SessionHandle,
     app_state: Arc<AppState>,
     audit: Option<AuditTarget>,
@@ -282,13 +288,12 @@ pub(super) fn forward_state(
                     _ => {}
                 }
             }
-            let _ = SessionStateEvent {
+            room.tell(&SessionStateEvent {
                 id: handle.id.clone(),
                 state,
-            }
-            .emit(&app);
+            });
             if terminal {
-                app.state::<SessionManager>().remove(&handle.id);
+                room.state::<SessionManager>().remove(&handle.id);
                 break;
             }
             if rx.changed().await.is_err() {
@@ -302,8 +307,8 @@ pub(super) fn forward_state(
 #[tauri::command]
 #[specta::specta]
 pub fn session_write(
-    manager: State<'_, SessionManager>,
-    state: State<'_, Arc<AppState>>,
+    manager: Mine<SessionManager>,
+    state: Mine<Arc<AppState>>,
     id: String,
     data: Vec<u8>,
 ) -> Result<(), AppError> {
@@ -320,7 +325,7 @@ pub fn session_write(
 #[tauri::command]
 #[specta::specta]
 pub async fn sessions_running(
-    manager: State<'_, SessionManager>,
+    manager: Mine<SessionManager>,
     ids: Vec<String>,
 ) -> Result<Vec<Running>, AppError> {
     let shells: Vec<_> = ids
@@ -347,7 +352,7 @@ pub async fn sessions_running(
 #[tauri::command]
 #[specta::specta]
 pub fn session_resize(
-    manager: State<'_, SessionManager>,
+    manager: Mine<SessionManager>,
     id: String,
     cols: u32,
     rows: u32,
@@ -370,18 +375,14 @@ pub fn session_resize(
 /// A lost connection is waiting before its next attempt: try now.
 #[tauri::command]
 #[specta::specta]
-pub fn session_retry_now(manager: State<'_, SessionManager>, id: String) -> Result<(), AppError> {
+pub fn session_retry_now(manager: Mine<SessionManager>, id: String) -> Result<(), AppError> {
     manager.get(&id)?.try_retry_now()
 }
 
 /// The UI rendered `bytes` of output (flow control).
 #[tauri::command]
 #[specta::specta]
-pub fn session_ack(
-    manager: State<'_, SessionManager>,
-    id: String,
-    bytes: u32,
-) -> Result<(), AppError> {
+pub fn session_ack(manager: Mine<SessionManager>, id: String, bytes: u32) -> Result<(), AppError> {
     manager.get(&id)?.ack(u64::from(bytes));
     Ok(())
 }
@@ -390,7 +391,7 @@ pub fn session_ack(
 #[tauri::command]
 #[specta::specta]
 pub fn session_host_key_decision(
-    manager: State<'_, SessionManager>,
+    manager: Mine<SessionManager>,
     id: String,
     decision: HostKeyDecision,
 ) -> Result<(), AppError> {
@@ -401,7 +402,7 @@ pub fn session_host_key_decision(
 #[tauri::command]
 #[specta::specta]
 pub fn session_prompt_response(
-    manager: State<'_, SessionManager>,
+    manager: Mine<SessionManager>,
     id: String,
     reply: Option<PromptReply>,
 ) -> Result<(), AppError> {
@@ -417,7 +418,7 @@ pub fn session_prompt_response(
 #[specta::specta]
 pub fn session_detach(
     window: tauri::WebviewWindow,
-    manager: State<'_, SessionManager>,
+    manager: Mine<SessionManager>,
     ids: Vec<String>,
 ) -> Result<(), AppError> {
     let mut ids = ids;
@@ -451,7 +452,7 @@ pub fn session_detach(
 #[specta::specta]
 pub fn session_attach(
     window: tauri::WebviewWindow,
-    manager: State<'_, SessionManager>,
+    manager: Mine<SessionManager>,
     id: String,
     output: Channel<RawBytes>,
 ) -> Result<(), AppError> {
@@ -479,7 +480,7 @@ pub fn session_attach(
 /// Close a session. Closing one that already ended is not an error.
 #[tauri::command]
 #[specta::specta]
-pub async fn session_close(manager: State<'_, SessionManager>, id: String) -> Result<(), AppError> {
+pub async fn session_close(manager: Mine<SessionManager>, id: String) -> Result<(), AppError> {
     match manager.get(&id) {
         Ok(handle) => handle.close().await.or(Ok(())),
         Err(_) => Ok(()),

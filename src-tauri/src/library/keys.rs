@@ -17,7 +17,7 @@ use super::*;
 #[tauri::command]
 #[specta::specta]
 pub async fn key_set_certificate(
-    state: S<'_>,
+    state: S,
     id: String,
     certificate: Option<String>,
 ) -> Result<Option<CertificateInfo>, AppError> {
@@ -70,7 +70,7 @@ pub struct DeployReport {
 #[tauri::command]
 #[specta::specta]
 pub async fn key_deploy(
-    state: S<'_>,
+    state: S,
     host_id: String,
     key_id: String,
     password: Option<String>,
@@ -144,7 +144,7 @@ pub(crate) fn new_key(label: String, k: hopsh_ssh::keys::ParsedKey) -> NewKey {
 #[tauri::command]
 #[specta::specta]
 pub async fn key_generate(
-    state: S<'_>,
+    state: S,
     label: String,
     algorithm: KeyAlgorithm,
     comment: String,
@@ -162,7 +162,7 @@ pub async fn key_generate(
 #[tauri::command]
 #[specta::specta]
 pub async fn key_import(
-    state: S<'_>,
+    state: S,
     label: String,
     text: String,
     passphrase: Option<String>,
@@ -181,7 +181,7 @@ pub async fn key_import(
 /// Rename a key.
 #[tauri::command]
 #[specta::specta]
-pub async fn key_rename(state: S<'_>, id: String, label: String) -> Result<(), AppError> {
+pub async fn key_rename(state: S, id: String, label: String) -> Result<(), AppError> {
     state.require_unlocked()?;
     Ok(state.store.rename_key(&id, &label_ok(&label)?).await?)
 }
@@ -189,7 +189,7 @@ pub async fn key_rename(state: S<'_>, id: String, label: String) -> Result<(), A
 /// Delete a key (refused while hosts use it).
 #[tauri::command]
 #[specta::specta]
-pub async fn key_delete(state: S<'_>, id: String) -> Result<(), AppError> {
+pub async fn key_delete(state: S, id: String) -> Result<(), AppError> {
     state.require_unlocked()?;
     let label = state
         .store
@@ -208,7 +208,7 @@ pub async fn key_delete(state: S<'_>, id: String) -> Result<(), AppError> {
 /// Trusted host keys.
 #[tauri::command]
 #[specta::specta]
-pub async fn known_hosts_list(state: S<'_>) -> Result<Vec<KnownHost>, AppError> {
+pub async fn known_hosts_list(state: S) -> Result<Vec<KnownHost>, AppError> {
     state.require_unlocked()?;
     Ok(state.store.list_known_hosts().await?)
 }
@@ -216,7 +216,7 @@ pub async fn known_hosts_list(state: S<'_>) -> Result<Vec<KnownHost>, AppError> 
 /// Forget a trusted host key.
 #[tauri::command]
 #[specta::specta]
-pub async fn known_host_delete(state: S<'_>, id: String) -> Result<(), AppError> {
+pub async fn known_host_delete(state: S, id: String) -> Result<(), AppError> {
     state.require_unlocked()?;
     let what = state
         .store

@@ -1,11 +1,10 @@
 <script lang="ts">
 /**
  * "Choose a profile": shown when Hopsh opens (like a browser's profile picker) and from the
- * switcher. Picking the open profile carries on; another one opens in place.
+ * switcher. Picking the open profile carries on; another one comes up, and this one keeps running.
  */
 
 import { fade } from "svelte/transition";
-import { sessions } from "$features/terminal/session.svelte";
 import { passwords } from "$features/vault/passwords.svelte";
 import { ArrowLeft, Plus } from "$lib/icons";
 import HopshMark from "$lib/icons/HopshMark.svelte";
@@ -19,7 +18,6 @@ import ProfileDeleteDialog from "./ProfileDeleteDialog.svelte";
 import ProfileDialog from "./ProfileDialog.svelte";
 import ProfileTile from "./ProfileTile.svelte";
 import { profiles } from "./profiles.svelte";
-import SwitchAsk from "./SwitchAsk.svelte";
 
 /** Opened from the switcher (can be dismissed), rather than at start-up. */
 let { dismissible = false }: { dismissible?: boolean } = $props();
@@ -28,16 +26,9 @@ let editing = $state<Profile | null | "new">(null);
 let deleting = $state<Profile | null>(null);
 /** The profile whose ⋯ menu is open. */
 let menuFor = $state<string | null>(null);
-/** Switching away with tabs open asks first. */
-let confirming = $state<Profile | null>(null);
 let grid = $state<HTMLDivElement>();
 
 async function pick(p: Profile) {
-  if (p.id !== profiles.current && sessions.sessionTabs.length > 0 && confirming?.id !== p.id) {
-    confirming = p;
-    return;
-  }
-  confirming = null;
   const r = await profiles.open(p.id);
   if (!r.ok) toast.error(r.error.message);
 }
@@ -52,8 +43,7 @@ function onkey(e: KeyboardEvent) {
   const tiles = [...(grid?.querySelectorAll<HTMLElement>("[data-tile]") ?? [])];
   const at = tiles.indexOf(document.activeElement as HTMLElement);
   if (e.key === "Escape") {
-    if (confirming) confirming = null;
-    else close();
+    close();
     e.preventDefault();
     e.stopImmediatePropagation();
   } else if (["ArrowRight", "ArrowDown"].includes(e.key)) {
@@ -69,6 +59,7 @@ function onkey(e: KeyboardEvent) {
 }
 
 $effect(() => void passwords.load());
+$effect(() => profiles.watch());
 
 $effect(() => {
   // Start on the profile used last.
@@ -113,12 +104,6 @@ $effect(() => {
         </button>
       </div>
     </div>
-
-    {#if confirming}
-      <div class="mt-6 w-full max-w-[520px] text-left">
-        <SwitchAsk profile={confirming} onconfirm={() => confirming && pick(confirming)} ondone={() => (confirming = null)} />
-      </div>
-    {/if}
 
     <label class="check mt-8 text-sm text-muted">
       <input

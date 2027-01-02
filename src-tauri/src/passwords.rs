@@ -11,15 +11,14 @@ use hopsh_vault::{KdfParams, MasterHeader, UnlockedVault, VaultHeader};
 use secrecy::{ExposeSecret, SecretString};
 use serde::{Deserialize, Serialize};
 use specta::Type;
-use tauri::State;
+use tauri_specta::Event;
 
 use crate::master::{self, Lock, Master};
-use crate::profiles::Profiles;
+use crate::rooms::{Ctx, Mine, ProfilesChangedEvent, rooms};
 use crate::state::{AppState, keychain};
 use crate::vault::{blocking, check_new_password, load_lock_times, open_master, vault_err};
 
-type S<'a> = State<'a, Arc<AppState>>;
-type P<'a> = State<'a, Profiles>;
+type S = Mine<Arc<AppState>>;
 
 /// New locks, ready to be put on.
 pub struct Change {
@@ -57,7 +56,7 @@ impl From<Lock> for LockKind {
 pub struct ProfileLock {
     pub id: String,
     pub lock: LockKind,
-    /// Open in a window of its own: its password can't be changed from here.
+    /// Another copy of Hopsh has it open: its password can't be changed from here.
     pub busy: bool,
 }
 
@@ -88,6 +87,13 @@ pub struct OwnRecovery {
     pub recovery_key: String,
 }
 
+const IN_USE: &str = "Another copy of Hopsh has it open";
+
+fn elsewhere(ctx: &Ctx, id: &str) -> bool {
+    let root = &ctx.state::<Arc<AppState>>().root;
+    rooms(ctx.handle()).get(id).is_none() && crate::instance::taken(&crate::profiles::dir(root, id))
+}
+
 /// How a profile opens. One that can't be read counts as having its own password: nothing is
 /// changed about it then.
 pub async fn lock(root: &Path, id: &str) -> Lock {
@@ -100,12 +106,12 @@ pub async fn lock(root: &Path, id: &str) -> Lock {
 
 #[tauri::command]
 #[specta::specta]
-pub async fn passwords_get(state: S<'_>, profiles: P<'_>) -> Result<PasswordsView, AppError> {
+pub async fn passwords_get(state: S, ctx: Ctx) -> Result<PasswordsView, AppError> {
     let mut out = Vec::new();
     for p in crate::profiles::load(&state.root).profiles {
         out.push(ProfileLock {
             lock: lock(&state.root, &p.id).await.into(),
-            busy: profiles.elsewhere(&p.id),
+            busy: elsewhere(&ctx, &p.id),
             id: p.id,
         });
     }
@@ -122,8 +128,8 @@ pub async fn passwords_get(state: S<'_>, profiles: P<'_>) -> Result<PasswordsVie
 #[tauri::command]
 #[specta::specta]
 pub async fn master_begin(
-    state: S<'_>,
-    profiles: P<'_>,
+    state: S,
+    ctx: Ctx,
     current: String,
     new_password: Option<String>,
 ) -> Result<String, AppError> {
@@ -134,8 +140,8 @@ pub async fn master_begin(
     if let Some(p) = &new_password {
         check_new_password(p)?;
     }
-    let id = profiles.current();
-    let (header, vault, minutes) = open_seen(&state, &profiles, &id, &current).await?;
+    let id = ctx.id.clone();
+    let (header, vault, minutes) = open_seen(&ctx, &id, &current).await?;
     let password = SecretString::from(new_password.unwrap_or(current));
     let (new, key, recovery) =
         blocking(move || hopsh_vault::new_master(&password, KdfParams::DEFAULT))
@@ -155,7 +161,7 @@ pub async fn master_begin(
 /// Type the master password, to let another profile use it.
 #[tauri::command]
 #[specta::specta]
-pub async fn master_open(state: S<'_>, password: String) -> Result<(), AppError> {
+pub async fn master_open(state: S, password: String) -> Result<(), AppError> {
     state.require_unlocked()?;
     let m = master::load(&state.root)
         .ok_or_else(|| AppError::invalid("There is no master password yet"))?;
@@ -166,15 +172,14 @@ pub async fn master_open(state: S<'_>, password: String) -> Result<(), AppError>
 
 /// A profile's header and its opened vault, with its password or its recovery key.
 async fn open_seen(
-    state: &AppState,
-    profiles: &Profiles,
+    ctx: &Ctx,
     id: &str,
     password: &str,
 ) -> Result<(VaultHeader, UnlockedVault, Option<u32>), AppError> {
-    if profiles.elsewhere(id) {
-        return Err(AppError::invalid("Close its window first"));
+    if elsewhere(ctx, id) {
+        return Err(AppError::invalid(IN_USE));
     }
-    let seen = master::see(&state.root, id).await?;
+    let seen = master::see(&ctx.state::<Arc<AppState>>().root, id).await?;
     let header = seen
         .header
         .ok_or_else(|| AppError::invalid("That profile isn't set up yet"))?;
@@ -192,14 +197,9 @@ async fn open_seen(
 /// Let one more profile open with the master password, given its own password or recovery key.
 #[tauri::command]
 #[specta::specta]
-pub async fn master_add(
-    state: S<'_>,
-    profiles: P<'_>,
-    id: String,
-    password: String,
-) -> Result<(), AppError> {
+pub async fn master_add(state: S, ctx: Ctx, id: String, password: String) -> Result<(), AppError> {
     state.require_unlocked()?;
-    let (header, vault, minutes) = open_seen(&state, &profiles, &id, &password).await?;
+    let (header, vault, minutes) = open_seen(&ctx, &id, &password).await?;
     let mut change = state.change.lock().await;
     let file = master::load(&state.root);
     let c = match &mut *change {
@@ -238,7 +238,7 @@ fn shorter(a: Option<u32>, b: Option<u32>) -> Option<u32> {
 /// Take a profile out of the change again.
 #[tauri::command]
 #[specta::specta]
-pub async fn master_drop(state: S<'_>, id: String) -> Result<(), AppError> {
+pub async fn master_drop(state: S, id: String) -> Result<(), AppError> {
     if let Some(c) = &mut *state.change.lock().await {
         c.locks.remove(&id);
     }
@@ -250,8 +250,8 @@ pub async fn master_drop(state: S<'_>, id: String) -> Result<(), AppError> {
 #[tauri::command]
 #[specta::specta]
 pub async fn master_leave(
-    state: S<'_>,
-    profiles: P<'_>,
+    state: S,
+    ctx: Ctx,
     password: String,
     picks: Vec<OwnPassword>,
 ) -> Result<Vec<OwnRecovery>, AppError> {
@@ -268,8 +268,8 @@ pub async fn master_leave(
     let mut locks = BTreeMap::new();
     let mut keys = Vec::new();
     for pick in picks {
-        if profiles.elsewhere(&pick.id) {
-            return Err(AppError::invalid("Close its window first"));
+        if elsewhere(&ctx, &pick.id) {
+            return Err(AppError::invalid(IN_USE));
         }
         let header = master::see(&state.root, &pick.id)
             .await?
@@ -312,9 +312,8 @@ pub async fn master_leave(
 /// The recovery keys are safe: put the new locks on. Returns the profiles that have them.
 #[tauri::command]
 #[specta::specta]
-pub async fn master_apply(state: S<'_>, profiles: P<'_>) -> Result<Vec<String>, AppError> {
+pub async fn master_apply(state: S, ctx: Ctx) -> Result<Vec<String>, AppError> {
     state.require_unlocked()?;
-    let current = profiles.current();
     let c = state
         .change
         .lock()
@@ -342,14 +341,14 @@ pub async fn master_apply(state: S<'_>, profiles: P<'_>) -> Result<Vec<String>, 
         Ok(())
     })?;
     // From here on the change is safe, whatever happens: what fails now is tried at each start.
-    if let Err(e) = master::settle(&state.root, Some((&current, &state.store))).await {
+    if let Err(e) = master::settle(&state.root, &rooms(ctx.handle()).stores()).await {
         eprintln!(
             "hopsh: a profile's new password lock is still waiting: {}",
             e.message
         );
     }
     for id in &ids {
-        keychain::forget_for(id);
+        keychain::forget(id);
     }
     if c.closing {
         keychain::forget_master();
@@ -357,7 +356,8 @@ pub async fn master_apply(state: S<'_>, profiles: P<'_>) -> Result<Vec<String>, 
     } else {
         state.keep_master(c.key);
     }
-    load_lock_times(&state).await;
+    crate::rooms::load_lock_times(ctx.handle()).await;
+    let _ = ProfilesChangedEvent.emit(ctx.handle());
     state.audit(
         "vault.passwords",
         None,
@@ -373,14 +373,15 @@ pub async fn master_apply(state: S<'_>, profiles: P<'_>) -> Result<Vec<String>, 
 /// Forget a change that wasn't applied.
 #[tauri::command]
 #[specta::specta]
-pub async fn master_cancel(state: S<'_>) -> Result<(), AppError> {
+pub async fn master_cancel(state: S) -> Result<(), AppError> {
     *state.change.lock().await = None;
     Ok(())
 }
 
 /// After a new master password: put it on the copies the other profiles carry, so the old one
-/// opens nothing. Those open elsewhere get it when they next open.
-pub async fn catch_up(state: &AppState, current: &str) {
+/// opens nothing. Those another copy of Hopsh has open get it when they next open.
+pub async fn catch_up(ctx: &Ctx) {
+    let state = ctx.state::<Arc<AppState>>();
     let (Some(m), Some(key)) = (master::load(&state.root), state.master()) else {
         return;
     };
@@ -406,7 +407,7 @@ pub async fn catch_up(state: &AppState, current: &str) {
         Ok(())
     });
     let done = match written {
-        Ok(()) => master::settle(&state.root, Some((current, &state.store))).await,
+        Ok(()) => master::settle(&state.root, &rooms(ctx.handle()).stores()).await,
         Err(e) => Err(e),
     };
     if let Err(e) = done {

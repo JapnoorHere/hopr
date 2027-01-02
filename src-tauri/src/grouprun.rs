@@ -10,11 +10,11 @@ use hopsh_core::model::{Host, Protocol};
 use hopsh_core::{AppError, ErrorCode};
 use serde::{Deserialize, Serialize};
 use specta::Type;
-use tauri::{AppHandle, Manager, State};
 use tauri_specta::Event;
 use tokio::sync::Semaphore;
 use zeroize::Zeroizing;
 
+use crate::rooms::{Ctx, Mine};
 use crate::sessions;
 use crate::snippets::{fill_builtin, fill_secrets};
 use crate::state::AppState;
@@ -68,6 +68,21 @@ pub struct GroupRunEvent {
 #[derive(Default)]
 pub struct GroupRuns(Mutex<HashMap<String, Arc<AtomicBool>>>);
 
+impl GroupRuns {
+    pub fn none(&self) -> bool {
+        self.0.lock().is_ok_and(|m| m.is_empty())
+    }
+
+    /// Hosts not started yet are skipped.
+    pub fn cancel_all(&self) {
+        if let Ok(m) = self.0.lock() {
+            for cancel in m.values() {
+                cancel.store(true, Ordering::Relaxed);
+            }
+        }
+    }
+}
+
 fn tail(s: String) -> String {
     if s.len() <= MAX_EVENT_OUTPUT {
         return s;
@@ -93,8 +108,8 @@ fn event(run: &str, host: &Host, state: HostRunState) -> GroupRunEvent {
     }
 }
 
-struct Ctx {
-    app: AppHandle,
+struct Run {
+    room: Ctx,
     state: Arc<AppState>,
     slots: Arc<Semaphore>,
     cancel: Arc<AtomicBool>,
@@ -110,18 +125,19 @@ fn command_for(command: &str, h: &Host) -> Zeroizing<String> {
     Zeroizing::new(fill_builtin(&text, "user", &h.username))
 }
 
-async fn run_one(ctx: Arc<Ctx>, h: Host) {
+async fn run_one(ctx: Arc<Run>, h: Host) {
     let Ok(_permit) = ctx.slots.clone().acquire_owned().await else {
         return;
     };
     if ctx.cancel.load(Ordering::Relaxed)
         || (ctx.stop_on_fail && ctx.failed.load(Ordering::Relaxed))
     {
-        let _ = event(&ctx.run_id, &h, HostRunState::Skipped).emit(&ctx.app);
+        ctx.room
+            .tell(&event(&ctx.run_id, &h, HostRunState::Skipped));
         return;
     }
     let mut ev = event(&ctx.run_id, &h, HostRunState::Running);
-    let _ = ev.clone().emit(&ctx.app);
+    ctx.room.tell(&ev);
     let started = Instant::now();
     let result = if h.protocol == Protocol::Ssh {
         match sessions::quiet_params(&ctx.state, &h.id, hopsh_ssh::SessionHooks::default()).await {
@@ -161,7 +177,7 @@ async fn run_one(ctx: Arc<Ctx>, h: Host) {
     if ev.state == HostRunState::Failed {
         ctx.failed.store(true, Ordering::Relaxed);
     }
-    let _ = ev.emit(&ctx.app);
+    ctx.room.tell(&ev);
 }
 
 /// Start running `command` on `host_ids`. Returns the run id at once; results arrive as
@@ -169,9 +185,9 @@ async fn run_one(ctx: Arc<Ctx>, h: Host) {
 #[tauri::command]
 #[specta::specta]
 pub async fn group_run(
-    app: AppHandle,
-    state: State<'_, Arc<AppState>>,
-    runs: State<'_, GroupRuns>,
+    room: Ctx,
+    state: Mine<Arc<AppState>>,
+    runs: Mine<GroupRuns>,
     host_ids: Vec<String>,
     command: String,
     parallel: u32,
@@ -207,10 +223,10 @@ pub async fn group_run(
         ),
     );
     for h in &hosts {
-        let _ = event(&run_id, h, HostRunState::Queued).emit(&app);
+        room.tell(&event(&run_id, h, HostRunState::Queued));
     }
-    let ctx = Arc::new(Ctx {
-        app: app.clone(),
+    let ctx = Arc::new(Run {
+        room: room.clone(),
         state: state.inner().clone(),
         slots: Arc::new(Semaphore::new(usize::try_from(parallel).unwrap_or(1))),
         cancel,
@@ -227,7 +243,7 @@ pub async fn group_run(
         for t in tasks {
             let _ = t.await;
         }
-        if let Ok(mut m) = ctx.app.state::<GroupRuns>().0.lock() {
+        if let Ok(mut m) = ctx.room.state::<GroupRuns>().0.lock() {
             m.remove(&ctx.run_id);
         }
     });
@@ -237,7 +253,7 @@ pub async fn group_run(
 /// Stop a run: hosts not started yet are skipped (running ones finish).
 #[tauri::command]
 #[specta::specta]
-pub fn group_run_cancel(runs: State<'_, GroupRuns>, run_id: String) {
+pub fn group_run_cancel(runs: Mine<GroupRuns>, run_id: String) {
     if let Ok(m) = runs.0.lock()
         && let Some(c) = m.get(&run_id)
     {

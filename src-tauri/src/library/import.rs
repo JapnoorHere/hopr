@@ -16,7 +16,7 @@ pub(crate) fn home_dir() -> Result<PathBuf, AppError> {
 /// Trust every key in `~/.ssh/known_hosts`.
 #[tauri::command]
 #[specta::specta]
-pub async fn import_known_hosts(state: S<'_>) -> Result<ImportSummary, AppError> {
+pub async fn import_known_hosts(state: S) -> Result<ImportSummary, AppError> {
     state.require_unlocked()?;
     let path = home_dir()?.join(".ssh").join("known_hosts");
     let text = std::fs::read_to_string(&path)

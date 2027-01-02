@@ -24,7 +24,7 @@ import { commands, inTauri, type WindowEntry } from "$lib/ipc";
 import { appear, sink } from "$lib/motion";
 import { shortcutText } from "$lib/platform";
 import { shortcuts } from "$lib/shortcuts";
-import { isQuickWindow } from "$lib/window";
+import { isHomeLabel, isQuickWindow } from "$lib/window";
 import { closing } from "./closing.svelte";
 import { sessions, type Tab } from "./session.svelte";
 
@@ -126,7 +126,7 @@ function onkeydown(e: KeyboardEvent) {
 
 function title(w: WindowEntry): string {
   const t = w.title.replace(/^Hopsh( — )?/, "");
-  return w.label === "main" ? `Main window${t ? ` — ${t}` : ""}` : t || "Hopsh window";
+  return isHomeLabel(w.label) ? `Main window${t ? ` — ${t}` : ""}` : t || "Hopsh window";
 }
 </script>
 

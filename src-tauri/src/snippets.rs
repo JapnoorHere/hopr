@@ -7,15 +7,15 @@ use hopsh_core::AppError;
 use hopsh_core::model::{Snippet, SnippetInput};
 use hopsh_store::snippets::valid_secret_name;
 use secrecy::ExposeSecret;
-use tauri::State;
 use zeroize::Zeroizing;
 
+use crate::rooms::Mine;
 use crate::sessions::SessionManager;
 use crate::state::AppState;
 
 #[tauri::command]
 #[specta::specta]
-pub async fn snippets_list(state: State<'_, Arc<AppState>>) -> Result<Vec<Snippet>, AppError> {
+pub async fn snippets_list(state: Mine<Arc<AppState>>) -> Result<Vec<Snippet>, AppError> {
     state.require_unlocked()?;
     Ok(state.store.list_snippets().await?)
 }
@@ -23,7 +23,7 @@ pub async fn snippets_list(state: State<'_, Arc<AppState>>) -> Result<Vec<Snippe
 #[tauri::command]
 #[specta::specta]
 pub async fn snippet_save(
-    state: State<'_, Arc<AppState>>,
+    state: Mine<Arc<AppState>>,
     id: Option<String>,
     input: SnippetInput,
 ) -> Result<Snippet, AppError> {
@@ -36,7 +36,7 @@ pub async fn snippet_save(
 
 #[tauri::command]
 #[specta::specta]
-pub async fn snippet_delete(state: State<'_, Arc<AppState>>, id: String) -> Result<(), AppError> {
+pub async fn snippet_delete(state: Mine<Arc<AppState>>, id: String) -> Result<(), AppError> {
     state.require_unlocked()?;
     Ok(state.store.delete_snippet(&id).await?)
 }
@@ -44,7 +44,7 @@ pub async fn snippet_delete(state: State<'_, Arc<AppState>>, id: String) -> Resu
 /// Names of the secrets snippets can use (values never leave the backend).
 #[tauri::command]
 #[specta::specta]
-pub async fn secrets_list(state: State<'_, Arc<AppState>>) -> Result<Vec<String>, AppError> {
+pub async fn secrets_list(state: Mine<Arc<AppState>>) -> Result<Vec<String>, AppError> {
     state.require_unlocked()?;
     Ok(state.store.secret_names().await?)
 }
@@ -52,7 +52,7 @@ pub async fn secrets_list(state: State<'_, Arc<AppState>>) -> Result<Vec<String>
 #[tauri::command]
 #[specta::specta]
 pub async fn secret_set(
-    state: State<'_, Arc<AppState>>,
+    state: Mine<Arc<AppState>>,
     name: String,
     value: String,
 ) -> Result<(), AppError> {
@@ -74,7 +74,7 @@ pub async fn secret_set(
 
 #[tauri::command]
 #[specta::specta]
-pub async fn secret_delete(state: State<'_, Arc<AppState>>, name: String) -> Result<(), AppError> {
+pub async fn secret_delete(state: Mine<Arc<AppState>>, name: String) -> Result<(), AppError> {
     state.require_unlocked()?;
     state.store.delete_secret(&name).await?;
     state.audit(
@@ -162,8 +162,8 @@ pub(crate) fn fill_builtin(text: &str, name: &str, value: &str) -> String {
 #[tauri::command]
 #[specta::specta]
 pub async fn session_type(
-    state: State<'_, Arc<AppState>>,
-    manager: State<'_, SessionManager>,
+    state: Mine<Arc<AppState>>,
+    manager: Mine<SessionManager>,
     id: String,
     text: String,
     enter: bool,

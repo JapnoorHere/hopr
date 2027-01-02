@@ -8,7 +8,7 @@ use hopsh_core::{AppError, ErrorCode};
 use hopsh_sftp::Sftp;
 use serde::{Deserialize, Serialize};
 use specta::Type;
-use tauri::{AppHandle, Manager};
+use tauri::Manager;
 
 use super::transfers::*;
 use super::*;
@@ -136,7 +136,7 @@ pub(super) async fn free_remote(s: &Sftp, path: &str) -> String {
 #[tauri::command]
 #[specta::specta]
 pub async fn transfers_upload(
-    app: AppHandle,
+    app: Ctx,
     host_id: String,
     local_paths: Vec<String>,
     remote_dir: String,
@@ -222,7 +222,7 @@ pub async fn transfers_upload(
 #[tauri::command]
 #[specta::specta]
 pub async fn transfers_download(
-    app: AppHandle,
+    app: Ctx,
     host_id: String,
     remote_paths: Vec<String>,
     local_dir: Option<String>,
@@ -231,6 +231,7 @@ pub async fn transfers_download(
     let s = sftp(&app, &host_id).await?;
     // The chosen folder may be on a drive that isn't there now.
     let chosen = app
+        .handle()
         .state::<crate::device::Device>()
         .get()
         .download_dir
@@ -238,6 +239,7 @@ pub async fn transfers_download(
     let base = match local_dir.or(chosen) {
         Some(d) => PathBuf::from(d),
         None => app
+            .handle()
             .path()
             .download_dir()
             .map_err(|_| AppError::new(ErrorCode::Internal, "No Downloads folder"))?,

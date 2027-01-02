@@ -5,14 +5,13 @@ use hopsh_core::AppError;
 use hopsh_core::model::{RemoteEntry, RemoteKind};
 use serde::{Deserialize, Serialize};
 use specta::Type;
-use tauri::{AppHandle, Manager};
 
 use super::*;
 
 /// Start browsing a host: its home folder.
 #[tauri::command]
 #[specta::specta]
-pub async fn sftp_open(app: AppHandle, host_id: String) -> Result<String, AppError> {
+pub async fn sftp_open(app: Ctx, host_id: String) -> Result<String, AppError> {
     // Browsing again: a close that was waiting for transfers no longer applies.
     if let Ok(mut idle) = app.state::<Files>().close_when_idle.lock() {
         idle.remove(&host_id);
@@ -24,7 +23,7 @@ pub async fn sftp_open(app: AppHandle, host_id: String) -> Result<String, AppErr
 #[tauri::command]
 #[specta::specta]
 pub async fn sftp_list(
-    app: AppHandle,
+    app: Ctx,
     host_id: String,
     path: String,
 ) -> Result<Vec<RemoteEntry>, AppError> {
@@ -35,11 +34,7 @@ pub async fn sftp_list(
 /// Resolve a typed path (`~`, `..`) to an absolute one.
 #[tauri::command]
 #[specta::specta]
-pub async fn sftp_resolve(
-    app: AppHandle,
-    host_id: String,
-    path: String,
-) -> Result<String, AppError> {
+pub async fn sftp_resolve(app: Ctx, host_id: String, path: String) -> Result<String, AppError> {
     check_path(&path)?;
     let s = sftp(&app, &host_id).await?;
     let p = if path == "~" || path.starts_with("~/") {
@@ -54,7 +49,7 @@ pub async fn sftp_resolve(
 #[tauri::command]
 #[specta::specta]
 pub async fn sftp_mkdir(
-    app: AppHandle,
+    app: Ctx,
     host_id: String,
     dir: String,
     name: String,
@@ -70,7 +65,7 @@ pub async fn sftp_mkdir(
 #[tauri::command]
 #[specta::specta]
 pub async fn sftp_touch(
-    app: AppHandle,
+    app: Ctx,
     host_id: String,
     dir: String,
     name: String,
@@ -86,7 +81,7 @@ pub async fn sftp_touch(
 #[tauri::command]
 #[specta::specta]
 pub async fn sftp_rename(
-    app: AppHandle,
+    app: Ctx,
     host_id: String,
     path: String,
     name: String,
@@ -101,7 +96,7 @@ pub async fn sftp_rename(
 #[tauri::command]
 #[specta::specta]
 pub async fn sftp_move(
-    app: AppHandle,
+    app: Ctx,
     host_id: String,
     paths: Vec<String>,
     dir: String,
@@ -137,11 +132,7 @@ pub async fn sftp_move(
 /// Delete entries (folders with their contents).
 #[tauri::command]
 #[specta::specta]
-pub async fn sftp_remove(
-    app: AppHandle,
-    host_id: String,
-    paths: Vec<String>,
-) -> Result<(), AppError> {
+pub async fn sftp_remove(app: Ctx, host_id: String, paths: Vec<String>) -> Result<(), AppError> {
     let s = sftp(&app, &host_id).await?;
     for p in &paths {
         check_path(p)?;
@@ -157,7 +148,7 @@ pub async fn sftp_remove(
 #[tauri::command]
 #[specta::specta]
 pub async fn sftp_chmod(
-    app: AppHandle,
+    app: Ctx,
     host_id: String,
     path: String,
     mode: u32,
@@ -209,11 +200,7 @@ pub(super) fn image_type(name: &str) -> Option<&'static str> {
 /// Preview a file: text, image, or nothing (S10).
 #[tauri::command]
 #[specta::specta]
-pub async fn sftp_preview(
-    app: AppHandle,
-    host_id: String,
-    path: String,
-) -> Result<Preview, AppError> {
+pub async fn sftp_preview(app: Ctx, host_id: String, path: String) -> Result<Preview, AppError> {
     check_path(&path)?;
     let s = sftp(&app, &host_id).await?;
     let entry = s.stat(&path).await?;
@@ -245,11 +232,11 @@ pub async fn sftp_preview(
 /// Drop the SFTP session for a host.
 #[tauri::command]
 #[specta::specta]
-pub async fn sftp_close(app: AppHandle, host_id: String) -> Result<(), AppError> {
+pub async fn sftp_close(app: Ctx, host_id: String) -> Result<(), AppError> {
     // Transfers still going keep the connection; it closes when the last one ends.
     {
         let files = app.state::<Files>();
-        if super::transfers::host_busy(&files, &host_id) {
+        if super::transfers::host_busy(files, &host_id) {
             if let Ok(mut idle) = files.close_when_idle.lock() {
                 idle.insert(host_id);
             }

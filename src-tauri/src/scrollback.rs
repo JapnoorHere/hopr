@@ -5,8 +5,8 @@
 use std::path::PathBuf;
 
 use hopsh_core::{AppError, ErrorCode};
-use tauri::State;
 
+use crate::rooms::Mine;
 use crate::state::AppState;
 
 /// Bound to its terminal, so one file can't be passed off as another's.
@@ -38,7 +38,7 @@ fn path_of(state: &AppState, key: &str) -> Result<PathBuf, AppError> {
 #[tauri::command]
 #[specta::specta]
 pub async fn scrollback_save(
-    state: State<'_, std::sync::Arc<AppState>>,
+    state: Mine<std::sync::Arc<AppState>>,
     key: String,
     text: String,
 ) -> Result<(), AppError> {
@@ -64,7 +64,7 @@ pub async fn scrollback_save(
 #[tauri::command]
 #[specta::specta]
 pub async fn scrollback_load(
-    state: State<'_, std::sync::Arc<AppState>>,
+    state: Mine<std::sync::Arc<AppState>>,
     key: String,
 ) -> Result<Option<String>, AppError> {
     let path = path_of(&state, &key)?;
@@ -82,7 +82,7 @@ pub async fn scrollback_load(
 #[tauri::command]
 #[specta::specta]
 pub async fn scrollback_keep(
-    state: State<'_, std::sync::Arc<AppState>>,
+    state: Mine<std::sync::Arc<AppState>>,
     keys: Vec<String>,
 ) -> Result<(), AppError> {
     let Ok(mut files) = tokio::fs::read_dir(dir(&state)).await else {

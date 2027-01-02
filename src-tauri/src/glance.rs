@@ -8,15 +8,25 @@ use hopsh_core::AppError;
 use hopsh_ssh::QuietConnection as Connection;
 use serde::Serialize;
 use specta::Type;
-use tauri::State;
 use tokio::sync::Mutex;
 
+use crate::rooms::Mine;
 use crate::sessions;
 use crate::state::AppState;
 
 /// Open connections, by host id.
 #[derive(Default)]
 pub struct Glances(Mutex<HashMap<String, Arc<Connection>>>);
+
+impl Glances {
+    /// Let every connection go (the profile closes).
+    pub async fn close_all(&self) {
+        let open: Vec<_> = self.0.lock().await.drain().map(|(_, c)| c).collect();
+        for c in open {
+            c.disconnect().await;
+        }
+    }
+}
 
 /// How full one file system is.
 #[derive(Debug, Clone, PartialEq, Serialize, Type)]
@@ -187,8 +197,8 @@ fn parse(out: &str) -> Glance {
 #[tauri::command]
 #[specta::specta]
 pub async fn host_glance(
-    state: State<'_, Arc<AppState>>,
-    glances: State<'_, Glances>,
+    state: Mine<Arc<AppState>>,
+    glances: Mine<Glances>,
     host_id: String,
 ) -> Result<Glance, AppError> {
     let params =
@@ -219,7 +229,7 @@ pub async fn host_glance(
 /// The panel closed: let the connection go.
 #[tauri::command]
 #[specta::specta]
-pub async fn host_glance_end(glances: State<'_, Glances>, host_id: String) -> Result<(), AppError> {
+pub async fn host_glance_end(glances: Mine<Glances>, host_id: String) -> Result<(), AppError> {
     let open = glances.0.lock().await.remove(&host_id);
     if let Some(c) = open {
         c.disconnect().await;

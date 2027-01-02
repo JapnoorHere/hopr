@@ -12,12 +12,12 @@ use hopsh_vault::KdfParams;
 use secrecy::{ExposeSecret, SecretString};
 use serde::{Deserialize, Serialize};
 use specta::Type;
-use tauri::State;
 use time::OffsetDateTime;
 use time::format_description::well_known::Rfc3339;
 use tokio::sync::Mutex;
 use zeroize::Zeroizing;
 
+use crate::rooms::Mine;
 use crate::state::AppState;
 
 const CONFIG_KEY: &str = "sync.config";
@@ -110,7 +110,7 @@ fn status_of(c: Option<Config>) -> SyncStatus {
 
 #[tauri::command]
 #[specta::specta]
-pub async fn sync_status(state: State<'_, Arc<AppState>>) -> Result<SyncStatus, AppError> {
+pub async fn sync_status(state: Mine<Arc<AppState>>) -> Result<SyncStatus, AppError> {
     state.require_unlocked()?;
     Ok(status_of(config(&state).await?))
 }
@@ -120,8 +120,8 @@ pub async fn sync_status(state: State<'_, Arc<AppState>>) -> Result<SyncStatus, 
 #[tauri::command]
 #[specta::specta]
 pub async fn sync_enable(
-    state: State<'_, Arc<AppState>>,
-    lock: State<'_, SyncLock>,
+    state: Mine<Arc<AppState>>,
+    lock: Mine<SyncLock>,
     folder: String,
     passphrase: String,
     device_name: String,
@@ -184,8 +184,8 @@ pub async fn sync_enable(
 #[tauri::command]
 #[specta::specta]
 pub async fn sync_now(
-    state: State<'_, Arc<AppState>>,
-    lock: State<'_, SyncLock>,
+    state: Mine<Arc<AppState>>,
+    lock: Mine<SyncLock>,
 ) -> Result<SyncReport, AppError> {
     run(&state, &lock).await
 }
@@ -250,7 +250,7 @@ async fn run(state: &Arc<AppState>, lock: &SyncLock) -> Result<SyncReport, AppEr
 /// Turn sync off on this device (the folder and other devices are left alone).
 #[tauri::command]
 #[specta::specta]
-pub async fn sync_disable(state: State<'_, Arc<AppState>>) -> Result<(), AppError> {
+pub async fn sync_disable(state: Mine<Arc<AppState>>) -> Result<(), AppError> {
     state.require_unlocked()?;
     state.store.delete_setting(CONFIG_KEY).await?;
     state.store.delete_setting(KEY_KEY).await?;

@@ -17,7 +17,7 @@ use super::*;
 /// Create a host.
 #[tauri::command]
 #[specta::specta]
-pub async fn host_create(state: S<'_>, input: HostInput) -> Result<Host, AppError> {
+pub async fn host_create(state: S, input: HostInput) -> Result<Host, AppError> {
     let vault = state.vault()?;
     Ok(state.store.create_host(&vault, input.normalized()?).await?)
 }
@@ -25,7 +25,7 @@ pub async fn host_create(state: S<'_>, input: HostInput) -> Result<Host, AppErro
 /// Update a host.
 #[tauri::command]
 #[specta::specta]
-pub async fn host_update(state: S<'_>, id: String, input: HostInput) -> Result<Host, AppError> {
+pub async fn host_update(state: S, id: String, input: HostInput) -> Result<Host, AppError> {
     let vault = state.vault()?;
     Ok(state
         .store
@@ -50,7 +50,7 @@ pub struct HostTest {
 #[tauri::command]
 #[specta::specta]
 pub async fn host_test(
-    state: S<'_>,
+    state: S,
     id: Option<String>,
     input: HostInput,
 ) -> Result<HostTest, AppError> {
@@ -119,7 +119,7 @@ pub async fn host_test(
 /// Soft-delete hosts (the UI offers Undo).
 #[tauri::command]
 #[specta::specta]
-pub async fn hosts_delete(state: S<'_>, ids: Vec<String>) -> Result<(), AppError> {
+pub async fn hosts_delete(state: S, ids: Vec<String>) -> Result<(), AppError> {
     state.require_unlocked()?;
     for id in &ids {
         let label = state.store.get_host(id).await.ok().map(|h| h.label);
@@ -134,7 +134,7 @@ pub async fn hosts_delete(state: S<'_>, ids: Vec<String>) -> Result<(), AppError
 /// Undo a delete.
 #[tauri::command]
 #[specta::specta]
-pub async fn hosts_restore(state: S<'_>, ids: Vec<String>) -> Result<(), AppError> {
+pub async fn hosts_restore(state: S, ids: Vec<String>) -> Result<(), AppError> {
     state.require_unlocked()?;
     for id in &ids {
         state.store.restore_host(id).await?;
@@ -145,7 +145,7 @@ pub async fn hosts_restore(state: S<'_>, ids: Vec<String>) -> Result<(), AppErro
 /// Copy a host with its settings and secrets ("label (copy)").
 #[tauri::command]
 #[specta::specta]
-pub async fn host_duplicate(state: S<'_>, id: String) -> Result<Host, AppError> {
+pub async fn host_duplicate(state: S, id: String) -> Result<Host, AppError> {
     let vault = state.vault()?;
     Ok(state.store.duplicate_host(&vault, &id).await?)
 }
@@ -153,7 +153,7 @@ pub async fn host_duplicate(state: S<'_>, id: String) -> Result<Host, AppError> 
 /// Apply one change to many hosts. Returns how many changed.
 #[tauri::command]
 #[specta::specta]
-pub async fn hosts_bulk_edit(state: S<'_>, edit: BulkEdit) -> Result<u32, AppError> {
+pub async fn hosts_bulk_edit(state: S, edit: BulkEdit) -> Result<u32, AppError> {
     state.require_unlocked()?;
     if edit.ids.len() > 10_000 {
         return Err(AppError::invalid("Too many hosts in one edit"));
@@ -176,7 +176,7 @@ pub enum ExportFormat {
 #[tauri::command]
 #[specta::specta]
 pub async fn hosts_export(
-    state: S<'_>,
+    state: S,
     format: ExportFormat,
     ids: Vec<String>,
 ) -> Result<String, AppError> {
@@ -242,7 +242,7 @@ pub struct PingResult {
 /// hop is reachable from here.
 #[tauri::command]
 #[specta::specta]
-pub async fn hosts_ping(state: S<'_>, ids: Vec<String>) -> Result<Vec<PingResult>, AppError> {
+pub async fn hosts_ping(state: S, ids: Vec<String>) -> Result<Vec<PingResult>, AppError> {
     state.require_unlocked()?;
     let hosts = state.store.list_hosts().await?;
     let mut set = tokio::task::JoinSet::new();
@@ -293,7 +293,7 @@ pub async fn hosts_ping(state: S<'_>, ids: Vec<String>) -> Result<Vec<PingResult
 /// Send a host its wake-up packet.
 #[tauri::command]
 #[specta::specta]
-pub async fn host_wake(state: S<'_>, id: String) -> Result<(), AppError> {
+pub async fn host_wake(state: S, id: String) -> Result<(), AppError> {
     state.require_unlocked()?;
     let h = state.store.get_host(&id).await?;
     let mac = h.options.wake_address().ok_or_else(|| {
@@ -312,7 +312,7 @@ pub async fn host_wake(state: S<'_>, id: String) -> Result<(), AppError> {
 /// Returns the seconds until it is cleared (0 = not cleared).
 #[tauri::command]
 #[specta::specta]
-pub async fn host_copy_password(state: S<'_>, id: String) -> Result<u32, AppError> {
+pub async fn host_copy_password(state: S, id: String) -> Result<u32, AppError> {
     let vault = state.vault()?;
     let host = state.store.get_host(&id).await?;
     let creds = state.store.host_credentials(&vault, &id).await?;
@@ -332,7 +332,7 @@ pub async fn host_copy_password(state: S<'_>, id: String) -> Result<u32, AppErro
 /// Pin or unpin a host.
 #[tauri::command]
 #[specta::specta]
-pub async fn host_set_favorite(state: S<'_>, id: String, favorite: bool) -> Result<(), AppError> {
+pub async fn host_set_favorite(state: S, id: String, favorite: bool) -> Result<(), AppError> {
     state.require_unlocked()?;
     Ok(state.store.set_favorite(&id, favorite).await?)
 }
@@ -340,7 +340,7 @@ pub async fn host_set_favorite(state: S<'_>, id: String, favorite: bool) -> Resu
 /// Create a group.
 #[tauri::command]
 #[specta::specta]
-pub async fn group_create(state: S<'_>, name: String) -> Result<Group, AppError> {
+pub async fn group_create(state: S, name: String) -> Result<Group, AppError> {
     state.require_unlocked()?;
     Ok(state.store.create_group(&label_ok(&name)?).await?)
 }
@@ -348,7 +348,7 @@ pub async fn group_create(state: S<'_>, name: String) -> Result<Group, AppError>
 /// Rename a group.
 #[tauri::command]
 #[specta::specta]
-pub async fn group_rename(state: S<'_>, id: String, name: String) -> Result<(), AppError> {
+pub async fn group_rename(state: S, id: String, name: String) -> Result<(), AppError> {
     state.require_unlocked()?;
     Ok(state.store.rename_group(&id, &label_ok(&name)?).await?)
 }
@@ -356,7 +356,7 @@ pub async fn group_rename(state: S<'_>, id: String, name: String) -> Result<(), 
 /// Delete a group (its hosts become ungrouped).
 #[tauri::command]
 #[specta::specta]
-pub async fn group_delete(state: S<'_>, id: String) -> Result<(), AppError> {
+pub async fn group_delete(state: S, id: String) -> Result<(), AppError> {
     state.require_unlocked()?;
     Ok(state.store.delete_group(&id).await?)
 }

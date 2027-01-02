@@ -4,6 +4,7 @@
   "description": "Least-privilege capability for Hopsh windows (main, quick terminal, torn-off tabs)",
   "windows": [
     "main",
+    "main-*",
     "quick",
     "tab-*",
     "win-*",

@@ -1,17 +1,16 @@
-//! App-wide state: the database, the unlocked vault (if any) and auto-lock bookkeeping.
+//! A profile's state: the database, the unlocked vault (if any) and auto-lock bookkeeping.
 
 use std::collections::HashMap;
-use std::path::PathBuf;
-use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, RwLock};
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use hopsh_core::{AppError, ErrorCode};
 use hopsh_store::Store;
 use hopsh_vault::UnlockedVault;
 use serde::{Deserialize, Serialize};
 use specta::Type;
-use tauri::AppHandle;
 use tauri_specta::Event;
 
 /// Settings key for the auto-lock timeout (minutes, 0 = never).
@@ -30,13 +29,12 @@ pub struct VaultLockedEvent {
 pub struct AppState {
     pub store: Store,
     vault: RwLock<Option<Arc<UnlockedVault>>>,
-    /// The unlocked master key, when one password opens all profiles. It stays when another
-    /// profile is opened, and goes with a lock.
-    master: RwLock<Option<Arc<UnlockedVault>>>,
-    /// When it was last unlocked here. A lock in another window only counts after that.
-    unlocked_at: Mutex<Option<SystemTime>>,
-    /// Minutes without use before the master key goes (0 = never).
-    master_lock_minutes: AtomicU32,
+    /// What all open profiles share: the master key.
+    keys: Arc<Keys>,
+    /// The master password opens this profile, so it locks when that one does.
+    joined: AtomicBool,
+    /// The profile.
+    pub id: String,
     /// The folder all profiles are in.
     pub root: PathBuf,
     /// New locks for profiles, made but not applied: their recovery keys are being saved.
@@ -45,8 +43,8 @@ pub struct AppState {
     last_activity: AtomicU64,
     auto_lock_minutes: AtomicU32,
     clipboard_clear_secs: AtomicU32,
-    /// Where `hopsh.db` and `backups/` live (changes when another profile is opened).
-    data_dir: RwLock<PathBuf>,
+    /// Where `hopsh.db` and `backups/` live.
+    data_dir: PathBuf,
     /// Tabs handed to a window (torn off, or dropped on it), by window label, in order,
     /// until it picks them up.
     pub(crate) handoffs: Mutex<HashMap<String, Vec<crate::winmgr::PendingHandoff>>>,
@@ -68,36 +66,31 @@ impl AppState {
     pub fn new(
         store: Store,
         root: PathBuf,
+        id: String,
         data_dir: PathBuf,
-        auto_lock_minutes: u32,
+        keys: Arc<Keys>,
         clipboard_clear_secs: u32,
     ) -> Self {
         Self {
             store,
             vault: RwLock::new(None),
-            master: RwLock::new(None),
-            unlocked_at: Mutex::new(None),
-            master_lock_minutes: AtomicU32::new(0),
+            keys,
+            joined: AtomicBool::new(false),
+            id,
             root,
             change: tokio::sync::Mutex::new(None),
             vault_creation: tokio::sync::Mutex::new(()),
             last_activity: AtomicU64::new(now_secs()),
-            auto_lock_minutes: AtomicU32::new(auto_lock_minutes),
+            auto_lock_minutes: AtomicU32::new(AUTO_LOCK_DEFAULT),
             clipboard_clear_secs: AtomicU32::new(clipboard_clear_secs),
-            data_dir: RwLock::new(data_dir),
+            data_dir,
             handoffs: Mutex::new(HashMap::new()),
             workspace_windows: tokio::sync::Mutex::new(std::collections::BTreeMap::new()),
         }
     }
 
-    pub fn data_dir(&self) -> PathBuf {
-        self.data_dir.read().map(|d| d.clone()).unwrap_or_default()
-    }
-
-    pub fn set_data_dir(&self, dir: PathBuf) {
-        if let Ok(mut d) = self.data_dir.write() {
-            *d = dir;
-        }
+    pub fn data_dir(&self) -> &Path {
+        &self.data_dir
     }
 
     pub fn db_path(&self) -> PathBuf {
@@ -164,23 +157,10 @@ impl AppState {
         if let Ok(mut g) = self.vault.write() {
             *g = Some(Arc::new(vault));
         }
-        if let Ok(mut t) = self.unlocked_at.lock() {
-            *t = Some(SystemTime::now());
-        }
         self.touch();
     }
 
-    /// Lock: drop our references so the keys are zeroized once in-flight users finish.
-    pub fn lock(&self) {
-        self.lock_profile();
-        self.set_master(None);
-        // Locks being prepared hold keys too.
-        if let Ok(mut c) = self.change.try_lock() {
-            *c = None;
-        }
-    }
-
-    /// Lock the open profile only: another one is about to open.
+    /// Lock: drop our reference, so the key is zeroized once in-flight users finish.
     pub fn lock_profile(&self) {
         if let Ok(mut g) = self.vault.write() {
             *g = None;
@@ -189,28 +169,23 @@ impl AppState {
 
     /// The unlocked master key, if there is one.
     pub fn master(&self) -> Option<Arc<UnlockedVault>> {
-        self.master.read().ok().and_then(|g| g.clone())
+        self.keys.get()
     }
 
     pub fn set_master(&self, key: Option<UnlockedVault>) {
-        if let Ok(mut g) = self.master.write() {
-            *g = key.map(Arc::new);
-        }
+        self.keys.set(key.map(Arc::new));
         self.touch();
     }
 
     pub fn keep_master(&self, key: Arc<UnlockedVault>) {
-        if let Ok(mut g) = self.master.write() {
-            *g = Some(key);
-        }
+        self.keys.set(Some(key));
     }
 
+    /// Somebody uses this profile.
     pub fn touch(&self) {
-        let now = now_secs();
-        let before = self.last_activity.swap(now, Ordering::Relaxed);
-        // Another window of Hopsh with the master key counts this as use too.
-        if now >= before + USED_EVERY && self.master().is_some() {
-            together::used(&self.root);
+        self.last_activity.store(now_secs(), Ordering::Relaxed);
+        if self.joined() {
+            self.keys.touch();
         }
     }
 
@@ -218,111 +193,68 @@ impl AppState {
         self.auto_lock_minutes.load(Ordering::Relaxed)
     }
 
-    pub fn set_auto_lock_minutes(&self, minutes: u32) {
-        self.auto_lock_minutes.store(minutes, Ordering::Relaxed);
-    }
-
-    pub fn set_master_lock_minutes(&self, minutes: u32) {
-        self.master_lock_minutes.store(minutes, Ordering::Relaxed);
-    }
-
-    fn idle_expired(&self) -> bool {
-        let master = self.master().is_some();
-        let over = |minutes: u32, last: u64| {
-            minutes > 0 && now_secs().saturating_sub(last) >= u64::from(minutes) * 60
-        };
-        let last = self.last_activity.load(Ordering::Relaxed);
-        let own = self.auto_lock_minutes();
-        let shared = self.master_lock_minutes.load(Ordering::Relaxed);
-        let expired = |last| self.is_unlocked() && over(own, last) || master && over(shared, last);
-        // Look at the other windows only when it matters.
-        expired(last) && !(master && !expired(last.max(together::last_used(&self.root))))
-    }
-}
-
-/// How often, at most, use here is told to other windows (seconds).
-const USED_EVERY: u64 = 20;
-
-/// What copies of Hopsh with the same master password tell each other, through the times of two
-/// files: that somebody uses one, and that one was locked.
-mod together {
-    use std::path::Path;
-    use std::time::{SystemTime, UNIX_EPOCH};
-
-    const USED: &str = "master.used";
-    const LOCKED: &str = "master.locked";
-
-    pub fn used(root: &Path) {
-        stamp(root, USED);
-    }
-
-    pub fn last_used(root: &Path) -> u64 {
-        changed(root, USED)
-            .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
-            .map_or(0, |d| d.as_secs())
-    }
-
-    pub fn lock(root: &Path) {
-        stamp(root, LOCKED);
-    }
-
-    pub fn last_lock(root: &Path) -> Option<SystemTime> {
-        changed(root, LOCKED)
-    }
-
-    fn stamp(root: &Path, file: &str) {
-        let _ = std::fs::write(root.join(file), format!("{:?}", SystemTime::now()));
-    }
-
-    fn changed(root: &Path, file: &str) -> Option<SystemTime> {
-        std::fs::metadata(root.join(file)).ok()?.modified().ok()
-    }
-}
-
-/// Lock because somebody asked for it. With one password for all profiles, every window locks.
-pub fn lock_now(app: &AppHandle, state: &AppState, why: &'static str) {
-    if state.is_unlocked() {
-        state.audit("vault.lock", None, why);
-    }
-    if crate::master::load(&state.root).is_some() {
-        together::lock(&state.root);
-    }
-    locked(app, state, "manual");
-}
-
-fn locked(app: &AppHandle, state: &AppState, reason: &str) {
-    state.lock();
-    let _ = VaultLockedEvent {
-        reason: reason.into(),
-    }
-    .emit(app);
-}
-
-/// Lock after the configured time without use, or when another window with the same master
-/// password was locked.
-pub fn spawn_auto_lock(app: AppHandle, state: Arc<AppState>) {
-    tauri::async_runtime::spawn(async move {
-        let mut tick = tokio::time::interval(Duration::from_secs(2));
-        let mut seen = together::last_lock(&state.root);
-        loop {
-            tick.tick().await;
-            let now = together::last_lock(&state.root);
-            let since = state.unlocked_at.lock().ok().and_then(|t| *t);
-            let elsewhere = now != seen && now > since;
-            seen = now;
-            if !state.is_unlocked() && state.master().is_none() {
-                continue;
-            }
-            if elsewhere {
-                locked(&app, &state, "manual");
-            } else if state.idle_expired() {
-                if state.is_unlocked() {
-                    state.audit("vault.lock", None, "Locked after inactivity");
-                }
-                locked(&app, &state, "idle");
-            }
+    /// How long this profile, and the master key, stay unlocked without use.
+    pub fn set_lock_times(&self, joined: bool, own: u32, master: u32) {
+        self.joined.store(joined, Ordering::Relaxed);
+        self.auto_lock_minutes.store(own, Ordering::Relaxed);
+        // A profile with its own password only has a say while nothing else set a time.
+        if joined || self.keys.minutes.load(Ordering::Relaxed) == 0 {
+            self.keys.minutes.store(master, Ordering::Relaxed);
         }
-    });
+    }
+
+    /// The master password opens it, and locks it when that one's time is over.
+    pub fn joined(&self) -> bool {
+        self.joined.load(Ordering::Relaxed)
+    }
+
+    /// Unused for too long, by itself: with the master key there, that one's time counts.
+    pub fn idle_expired(&self) -> bool {
+        self.is_unlocked()
+            && !(self.joined() && self.master().is_some())
+            && over(
+                self.auto_lock_minutes(),
+                self.last_activity.load(Ordering::Relaxed),
+            )
+    }
+}
+
+fn over(minutes: u32, last: u64) -> bool {
+    minutes > 0 && now_secs().saturating_sub(last) >= u64::from(minutes) * 60
+}
+
+/// The master key, for all open profiles. Use of any profile it opens keeps it.
+#[derive(Default)]
+pub struct Keys {
+    key: RwLock<Option<Arc<UnlockedVault>>>,
+    used: AtomicU64,
+    /// Minutes without use before it goes (0 = never).
+    minutes: AtomicU32,
+}
+
+impl Keys {
+    pub fn get(&self) -> Option<Arc<UnlockedVault>> {
+        self.key.read().ok().and_then(|g| g.clone())
+    }
+
+    pub fn set(&self, key: Option<Arc<UnlockedVault>>) {
+        if let Ok(mut g) = self.key.write() {
+            *g = key;
+        }
+        self.touch();
+    }
+
+    fn touch(&self) {
+        self.used.store(now_secs(), Ordering::Relaxed);
+    }
+
+    pub fn expired(&self) -> bool {
+        self.get().is_some()
+            && over(
+                self.minutes.load(Ordering::Relaxed),
+                self.used.load(Ordering::Relaxed),
+            )
+    }
 }
 
 /// "Remember on this device": the DEK in the OS keychain (Credential Manager, Keychain,
@@ -336,19 +268,9 @@ pub mod keychain {
     const OLD_SERVICE: &str = "dev.hopr.app";
     const USER: &str = "vault-dek";
 
-    /// The open profile: each profile remembers its own key. The original profile keeps the
-    /// old name, so a key remembered before profiles existed still works.
-    static PROFILE: std::sync::RwLock<String> = std::sync::RwLock::new(String::new());
-
     /// A custom data folder (HOPSH_DATA_DIR: tests, portable copies) gets its own names, so its
     /// profiles never overwrite the keys remembered by the normal install.
     static SCOPE: std::sync::OnceLock<String> = std::sync::OnceLock::new();
-
-    pub fn set_profile(id: &str) {
-        if let Ok(mut p) = PROFILE.write() {
-            id.clone_into(&mut p);
-        }
-    }
 
     pub fn set_data_scope(root: &std::path::Path) {
         let path = root.to_string_lossy();
@@ -389,18 +311,10 @@ pub mod keychain {
         }
     }
 
-    fn entry() -> Option<keyring::Entry> {
-        entry_in(SERVICE)
-    }
-
-    fn entry_in(service: &str) -> Option<keyring::Entry> {
-        let id = PROFILE.read().ok().map(|p| p.clone()).unwrap_or_default();
-        let id = if id.is_empty() {
-            crate::profiles::DEFAULT_ID
-        } else {
-            id.as_str()
-        };
-        keyring::Entry::new(service, &user_for(id)).ok()
+    /// Each profile remembers its own key. The original profile keeps the old name, so a key
+    /// remembered before profiles existed still works.
+    fn entry(id: &str) -> Option<keyring::Entry> {
+        keyring::Entry::new(SERVICE, &user_for(id)).ok()
     }
 
     /// The master key's place, beside those of the profiles (whose ids are never "master").
@@ -425,17 +339,18 @@ pub mod keychain {
     }
 
     /// The remembered key, taken over from its old place the first time.
-    fn saved() -> Option<Zeroizing<String>> {
-        if let Ok(text) = entry()?.get_password() {
+    fn saved(id: &str) -> Option<Zeroizing<String>> {
+        if let Ok(text) = entry(id)?.get_password() {
             return Some(Zeroizing::new(text));
         }
-        let text = Zeroizing::new(entry_in(OLD_SERVICE)?.get_password().ok()?);
-        let _ = entry()?.set_password(&text);
+        let old = keyring::Entry::new(OLD_SERVICE, &user_for(id)).ok()?;
+        let text = Zeroizing::new(old.get_password().ok()?);
+        let _ = entry(id)?.set_password(&text);
         Some(text)
     }
 
-    /// Forget a (deleted) profile's remembered key.
-    pub fn forget_for(id: &str) {
+    /// Forget a profile's remembered key.
+    pub fn forget(id: &str) {
         for service in [SERVICE, OLD_SERVICE] {
             if let Ok(e) = keyring::Entry::new(service, &user_for(id)) {
                 let _ = e.delete_credential();
@@ -443,26 +358,18 @@ pub mod keychain {
         }
     }
 
-    pub fn store(dek: &[u8]) -> bool {
+    pub fn store(id: &str, dek: &[u8]) -> bool {
         let encoded = Zeroizing::new(BASE64.encode(dek));
-        entry().is_some_and(|e| e.set_password(&encoded).is_ok())
+        entry(id).is_some_and(|e| e.set_password(&encoded).is_ok())
     }
 
-    pub fn load() -> Option<Zeroizing<Vec<u8>>> {
-        let text = saved()?;
+    pub fn load(id: &str) -> Option<Zeroizing<Vec<u8>>> {
+        let text = saved(id)?;
         BASE64.decode(text.as_bytes()).ok().map(Zeroizing::new)
     }
 
-    pub fn exists() -> bool {
-        saved().is_some()
-    }
-
-    pub fn forget() {
-        for service in [SERVICE, OLD_SERVICE] {
-            if let Some(e) = entry_in(service) {
-                let _ = e.delete_credential();
-            }
-        }
+    pub fn exists(id: &str) -> bool {
+        saved(id).is_some()
     }
 
     #[cfg(test)]

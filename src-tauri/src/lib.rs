@@ -22,6 +22,7 @@ mod platform;
 mod procs;
 mod profiles;
 mod recording;
+mod rooms;
 mod savefile;
 mod scrollback;
 mod sessions;
@@ -63,7 +64,8 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             profiles::profiles_set_start,
             profiles::profile_delete,
             profiles::profile_switch,
-            profiles::profile_open_window,
+            profiles::profile_close,
+            profiles::profile_reopen,
             vault::vault_status,
             vault::vault_create,
             vault::vault_create_shared,
@@ -163,6 +165,8 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             platform::window_visible,
             platform::window_present,
             platform::window_close,
+            platform::window_close_stops,
+            platform::app_quit,
             platform::tray_hosts_take,
             platform::app_restart,
             platform::window_tear_off,
@@ -253,6 +257,8 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             snap::SnapHoverEvent,
             state::VaultLockedEvent,
             platform::MainTabsClosedEvent,
+            platform::QuitAskEvent,
+            rooms::ProfilesChangedEvent,
             vault::VaultUnlockedEvent,
             platform::TrayConnectEvent,
             platform::QuickSlideEvent,
@@ -321,28 +327,17 @@ pub fn run() {
     let mut app_builder = tauri::Builder::default();
     // One Hopsh at a time: launching it again (or the pinned quick terminal) hands over to the
     // running copy. Dev builds and HOPSH_DATA_DIR runs (tests, portable) stay independent.
-    // So does a copy started for one profile.
-    if cfg!(not(debug_assertions))
-        && std::env::var_os("HOPSH_DATA_DIR").is_none()
-        && instance::side().is_none()
-    {
+    if cfg!(not(debug_assertions)) && std::env::var_os("HOPSH_DATA_DIR").is_none() {
         app_builder = app_builder.plugin(tauri_plugin_single_instance::init(|app, args, cwd| {
             launch::ask(app, &args, std::path::Path::new(&cwd));
             platform::on_second_instance(app, &args);
         }));
     }
     let result = app_builder
-        .manage(sessions::SessionManager::default())
         .manage(winmgr::TabDrags::default())
         .manage(spare::Spare::default())
         .manage(launch::Launches::default())
         .manage(updates::Pending::default())
-        .manage(sftp::Files::default())
-        .manage(history::HistoryState::default())
-        .manage(tunnels::TunnelManager::default())
-        .manage(grouprun::GroupRuns::default())
-        .manage(glance::Glances::default())
-        .manage(sync::SyncLock::default())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_dialog::init())
@@ -370,100 +365,51 @@ pub fn run() {
                 std::process::exit(0);
             }
             sftp::edit::clear_temp();
-            if instance::side().is_none() {
-                webview::clear_stale_caches(app.handle());
-            }
+            webview::clear_stale_caches(app.handle());
             // Window, hotkey and transfer settings belong to this computer, not a profile.
             let device = device::Device::open(root.clone());
             // Each profile is its own data folder; open the last used one.
-            let profiles = profiles::Profiles::open(root, instance::side());
-            // Started twice for one profile: the copy that has it stays.
-            if instance::side().is_some() && !profiles.holds() {
-                std::process::exit(0);
-            }
-            if quick_mode {
-                profiles.skip_ask();
-            }
-            let data_dir = profiles.data_dir();
-            std::fs::create_dir_all(&data_dir)?;
-            system::keep_private(&data_dir)?;
-            state::keychain::set_profile(&profiles.current());
-            let (current, root) = (profiles.current(), profiles.root().to_path_buf());
+            let (profiles, start) = profiles::Profiles::open(root.clone());
             app.manage(profiles);
-            let db_path = data_dir.join("hopsh.db");
-            // A restore staged before the last restart replaces the database now.
-            if hopsh_store::backup::apply_pending_restore(&db_path)? {
-                eprintln!("hopsh: restored the database from a backup");
-            }
-            let (state, close_to_tray, hotkey, transfer, history) =
-                tauri::async_runtime::block_on(async {
-                    let store = hopsh_store::Store::open(&db_path).await?;
-                    // New password locks that a change of all profiles didn't get to.
-                    if let Err(e) = master::settle(&root, Some((&current, &store))).await {
-                        eprintln!("hopsh: a new password lock is still waiting: {}", e.message);
-                    }
-                    // Cut off while making the first vault: the master password opens nothing.
-                    if store.vault_header().await?.is_none() {
-                        let _ = master::drop_if_unused(&root).await;
-                    }
-                    let _ = store.purge_deleted_hosts().await;
-                    let _ = store.prune_history().await;
-                    let history = store
-                        .setting::<history::HistorySettings>(history::SETTINGS_KEY)
-                        .await
-                        .ok()
-                        .flatten()
-                        .unwrap_or_default();
-                    let minutes = store
-                        .setting::<u32>(state::AUTO_LOCK_KEY)
+            // `hopsh --quick` opens the last profile without asking.
+            let asking = (start.ask && !quick_mode).then(|| "main".to_owned());
+            app.manage(rooms::Rooms::new(start.id.clone(), asking));
+            let handle = app.handle().clone();
+            let (close_to_tray, hotkey, transfer) = tauri::async_runtime::block_on(async {
+                let room = rooms::open_held(&handle, &start.id, &root, start.held).await?;
+                let store = &room.state::<Arc<state::AppState>>().store;
+                // Device settings; one not saved there yet comes from this profile once.
+                let saved = device.get();
+                let close_to_tray = match saved.close_to_tray {
+                    Some(v) => v,
+                    None => store
+                        .setting::<bool>(platform::CLOSE_TO_TRAY_KEY)
                         .await?
-                        .unwrap_or(state::AUTO_LOCK_DEFAULT);
-                    let clear = store
-                        .setting::<u32>(clipboard::CLEAR_KEY)
+                        .unwrap_or(true),
+                };
+                let hotkey = match saved.hotkey {
+                    Some(v) => v,
+                    None => store
+                        .setting::<String>(platform::HOTKEY_KEY)
                         .await?
-                        .unwrap_or(clipboard::CLEAR_DEFAULT);
-                    // Device settings; one not saved there yet comes from this profile once.
-                    let saved = device.get();
-                    let close_to_tray = match saved.close_to_tray {
+                        .unwrap_or_else(|| platform::HOTKEY_DEFAULT.to_owned()),
+                };
+                let transfer = sftp::TransferSettings {
+                    download_dir: saved.download_dir,
+                    editor: saved.editor,
+                    concurrency: match saved.transfer_concurrency {
                         Some(v) => v,
-                        None => store
-                            .setting::<bool>(platform::CLOSE_TO_TRAY_KEY)
-                            .await?
-                            .unwrap_or(true),
-                    };
-                    let hotkey = match saved.hotkey {
+                        None => store.setting(sftp::CONCURRENCY_KEY).await?.unwrap_or(3),
+                    },
+                    limit_kbps: match saved.transfer_limit_kbps {
                         Some(v) => v,
-                        None => store
-                            .setting::<String>(platform::HOTKEY_KEY)
-                            .await?
-                            .unwrap_or_else(|| platform::HOTKEY_DEFAULT.to_owned()),
-                    };
-                    let state =
-                        Arc::new(state::AppState::new(store, root, data_dir, minutes, clear));
-                    let transfer = sftp::TransferSettings {
-                        download_dir: saved.download_dir.clone(),
-                        editor: saved.editor.clone(),
-                        concurrency: match saved.transfer_concurrency {
-                            Some(v) => v,
-                            None => state
-                                .store
-                                .setting(sftp::CONCURRENCY_KEY)
-                                .await?
-                                .unwrap_or(3),
-                        },
-                        limit_kbps: match saved.transfer_limit_kbps {
-                            Some(v) => v,
-                            None => state.store.setting(sftp::LIMIT_KEY).await?.unwrap_or(0),
-                        },
-                    };
-                    Ok::<_, hopsh_store::StoreError>((
-                        state,
-                        close_to_tray,
-                        hotkey,
-                        transfer,
-                        history,
-                    ))
-                })?;
+                        None => store.setting(sftp::LIMIT_KEY).await?.unwrap_or(0),
+                    },
+                };
+                room.state::<sftp::Files>().apply(&transfer);
+                Ok::<_, hopsh_core::AppError>((close_to_tray, hotkey, transfer))
+            })
+            .map_err(|e| e.message)?;
             device.update(|d| {
                 d.close_to_tray = Some(close_to_tray);
                 d.hotkey = Some(hotkey.clone());
@@ -471,25 +417,13 @@ pub fn run() {
                 d.transfer_limit_kbps = Some(transfer.limit_kbps);
             })?;
             app.manage(device);
-            if let Some(key) = instance::handed_key() {
-                tauri::async_runtime::block_on(vault::open_handed(&state, &key));
-            } else {
-                tauri::async_runtime::block_on(vault::open_shared(&state));
+            rooms::spawn_watch(app.handle().clone());
+            app.manage(platform::Platform::new(close_to_tray, hotkey));
+            // Without one Hopsh still works: closing its window then ends it.
+            if let Err(e) = platform::init_tray(app.handle()) {
+                eprintln!("hopsh: no tray icon: {e}");
             }
-            state::spawn_auto_lock(app.handle().clone(), state.clone());
-            app.manage(state);
-            app.state::<sftp::Files>().apply(&transfer);
-            app.state::<history::HistoryState>().set(history);
-            // The tray icon and the hotkey belong to the first copy; closing a second one ends it.
-            let first = instance::side().is_none();
-            app.manage(platform::Platform::new(close_to_tray && first, hotkey));
-            if first {
-                // Without one Hopsh still works: closing its window then ends it.
-                if let Err(e) = platform::init_tray(app.handle()) {
-                    eprintln!("hopsh: no tray icon: {e}");
-                }
-                platform::init_hotkey(app.handle());
-            }
+            platform::init_hotkey(app.handle());
             #[cfg(target_os = "macos")]
             menubar::init(app.handle())?;
             let args: Vec<String> = std::env::args().collect();

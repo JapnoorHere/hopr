@@ -9,13 +9,13 @@ use hopsh_store::backup::{self, BackupHeader};
 use secrecy::SecretString;
 use serde::{Deserialize, Serialize};
 use specta::Type;
-use tauri::State;
 use time::OffsetDateTime;
 use time::format_description::well_known::Rfc3339;
 
+use crate::rooms::Mine;
 use crate::state::AppState;
 
-type S<'a> = State<'a, Arc<AppState>>;
+type S = Mine<Arc<AppState>>;
 
 /// Automatic backups kept.
 pub const KEEP_AUTO: usize = 7;
@@ -114,7 +114,7 @@ pub fn spawn_auto_backup(state: Arc<AppState>) {
 /// Backups on this device, newest first.
 #[tauri::command]
 #[specta::specta]
-pub async fn backups_list(state: S<'_>) -> Result<Vec<BackupInfo>, AppError> {
+pub async fn backups_list(state: S) -> Result<Vec<BackupInfo>, AppError> {
     state.require_unlocked()?;
     Ok(backup::list(&state.backups_dir())
         .iter()
@@ -125,14 +125,14 @@ pub async fn backups_list(state: S<'_>) -> Result<Vec<BackupInfo>, AppError> {
 /// Folder that holds the backups (for "Show in folder").
 #[tauri::command]
 #[specta::specta]
-pub fn backups_dir(state: S<'_>) -> String {
+pub fn backups_dir(state: S) -> String {
     state.backups_dir().to_string_lossy().into_owned()
 }
 
 /// Back up now.
 #[tauri::command]
 #[specta::specta]
-pub async fn backup_now(state: S<'_>) -> Result<BackupInfo, AppError> {
+pub async fn backup_now(state: S) -> Result<BackupInfo, AppError> {
     let b = write_backup(&state, false).await?;
     state.audit("backup.create", None, format!("Backup {}", b.name));
     Ok(b)
@@ -143,7 +143,7 @@ pub async fn backup_now(state: S<'_>) -> Result<BackupInfo, AppError> {
 #[tauri::command]
 #[specta::specta]
 pub async fn backup_restore(
-    state: S<'_>,
+    state: S,
     name: Option<String>,
     bytes: Option<Vec<u8>>,
     password: String,
@@ -182,6 +182,6 @@ pub async fn backup_restore(
 /// A restore is waiting for a restart.
 #[tauri::command]
 #[specta::specta]
-pub fn backup_restore_pending(state: S<'_>) -> bool {
+pub fn backup_restore_pending(state: S) -> bool {
     backup::pending_path(&state.db_path()).exists()
 }

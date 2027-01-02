@@ -121,7 +121,7 @@ mod bar {
 
     fn on_pick(app: &AppHandle, id: &str) {
         match id {
-            QUIT => app.exit(0),
+            QUIT => crate::platform::quit(app),
             WINDOW => crate::winmgr::open_app_window(app),
             _ => {
                 let Some(id) = id.strip_prefix(RUN) else {

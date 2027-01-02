@@ -1,15 +1,15 @@
 /**
- * Profiles: separate vaults, each in its own data folder (see src-tauri/src/profiles.rs).
- * Switching happens in place: the backend moves to the chosen profile and the page reloads (no
- * restart, the window stays). The picker shows at start-up.
+ * Profiles: separate vaults, each in its own data folder and with its own terminals (see
+ * src-tauri/src/rooms.rs). A window belongs to one profile: going to another one brings up that
+ * one's window, and nothing that runs here stops. The picker shows at start-up.
  */
 import { wrap } from "$features/vault/vault.svelte";
 import { appearance } from "$lib/design/appearance.svelte";
-import { commands, inTauri, type Profile } from "$lib/ipc";
+import { commands, events, inTauri, type OpenProfile, type Profile } from "$lib/ipc";
+import { follow } from "$lib/ipc/listen";
 import { motion } from "$lib/platform";
 import { SWITCHED_KEY, safeSessionStorage, setStorageScope, writeJson } from "$lib/storage";
 import { toast } from "$lib/ui/toast.svelte";
-import { isMainWindow } from "$lib/window";
 import { initials, profileName } from "./initials";
 
 export { profileName } from "./initials";
@@ -29,7 +29,7 @@ interface Opening {
 }
 declare global {
   var hopshCover: ((to: Opening, arriving: boolean) => () => void) | undefined;
-  /** After a switch: takes the "Opening" screen away. */
+  /** After the page loaded again: takes the "Opening" screen away. */
   var hopshArrived: (() => void) | undefined;
 }
 const FADE_MS = 140;
@@ -44,10 +44,27 @@ class ProfilesStore {
   picking = $state(false);
   /** The picker was opened from the switcher (so it can be dismissed). */
   fromMenu = $state(false);
-  /** A switch is under way (the page reloads into the other profile). */
+  /** The profile that is opening. */
   switching = $state<string | null>(null);
+  /** This page is about to load again, for another profile or from the start. */
+  leaving = $state(false);
+  /** The open profiles, and what runs in them. */
+  running = $state<OpenProfile[]>([]);
 
   active = $derived(this.list.find((p) => p.id === this.current) ?? null);
+
+  /** An open profile's terminals and the like; undefined while it is closed. */
+  openOf(id: string): OpenProfile | undefined {
+    return this.running.find((r) => r.id === id);
+  }
+
+  /** Keep what runs elsewhere up to date while it is on screen. */
+  watch(): () => void {
+    if (!inTauri) return () => {};
+    void this.refresh();
+    const timer = setInterval(() => void this.refresh(), 2000);
+    return () => clearInterval(timer);
+  }
 
   /** Show the picker over what is open. */
   pick() {
@@ -63,8 +80,11 @@ class ProfilesStore {
     this.current = v.current;
     this.askAtStart = v.askAtStart;
     this.always = v.always;
-    this.picking = isMainWindow && v.askNow;
+    this.running = v.open;
+    this.picking = v.askNow;
     setStorageScope(v.current);
+    // Another window renamed, added, opened or closed one.
+    follow(events.profilesChangedEvent, () => void this.refresh());
   }
 
   async refresh() {
@@ -73,6 +93,7 @@ class ProfilesStore {
     this.list = v.profiles;
     this.askAtStart = v.askAtStart;
     this.always = v.always;
+    this.running = v.open;
   }
 
   async create(name: string) {
@@ -108,30 +129,68 @@ class ProfilesStore {
     void commands.profileSetHosts(n).then(() => this.refresh());
   }
 
-  /** Open a profile: the current one just closes the picker; another is opened in place. */
+  /** Go to a profile. Its window takes this one's place; what runs here goes on. */
   async open(id: string) {
+    const done = { ok: true as const, data: null };
+    // One at a time: a second click while one opens changes nothing.
+    if (this.switching) return done;
+    // Chosen at a start, nothing was opened here yet: this window turns to that profile.
+    const starting = this.picking && !this.fromMenu;
     if (id === this.current) {
       this.picking = false;
-      return { ok: true as const, data: null };
+      if (starting && inTauri) await commands.profileSwitch(id, false);
+      return done;
     }
-    // One at a time: a second click while one opens changes nothing.
-    if (this.switching) return { ok: true as const, data: null };
     this.switching = id;
     const to = this.#opening(id);
-    const uncover = globalThis.hopshCover?.(to, false);
-    await new Promise((r) => setTimeout(r, to.fade));
-    const r = wrap(await commands.profileSwitch(id));
-    // It can fail before anything changed, or once the other profile is the open one.
-    if (!r.ok && (await commands.profilesGet()).current === this.current) {
-      this.switching = null;
-      uncover?.();
-      return r;
+    const uncover = starting ? globalThis.hopshCover?.(to, false) : undefined;
+    if (starting) await new Promise((r) => setTimeout(r, to.fade));
+    const r = wrap(await commands.profileSwitch(id, false));
+    if (r.ok && r.data) {
+      // Every store (hosts, tabs, saved layout) starts again for that profile; the page that
+      // arrives begins with the same screen.
+      this.leaving = true;
+      writeJson(SWITCHED_KEY, to, safeSessionStorage());
+      location.reload();
+      return done;
     }
-    // Every store (hosts, tabs, theme, saved layout) starts again for the new profile; the
-    // page that arrives begins with the same screen.
-    writeJson(SWITCHED_KEY, to, safeSessionStorage());
-    location.reload();
+    this.switching = null;
+    uncover?.();
+    if (!r.ok) return r;
+    this.picking = false;
+    void this.refresh();
+    return done;
+  }
+
+  /** Open a profile in a window beside this one. */
+  async openWindow(id: string): Promise<boolean> {
+    if (this.switching) return false;
+    this.switching = id;
+    const r = wrap(await commands.profileSwitch(id, true));
+    this.switching = null;
+    if (!r.ok) toast.error(r.error.message);
+    else void this.refresh();
+    return r.ok;
+  }
+
+  /** Close a profile with all that runs in it. `sure`: that was said, and answered. */
+  async close(id: string, sure: boolean) {
+    const r = wrap(await commands.profileClose(id, sure));
+    if (r.ok && r.data) this.#again();
+    else if (r.ok) void this.refresh();
     return r;
+  }
+
+  /** Close this profile and open it again: a restored backup goes in. */
+  async reopen() {
+    const r = wrap(await commands.profileReopen());
+    if (r.ok) this.#again();
+    else toast.error(r.error.message);
+  }
+
+  #again() {
+    this.leaving = true;
+    location.reload();
   }
 
   #opening(id: string): Opening {
@@ -148,13 +207,6 @@ class ProfilesStore {
       motion: document.documentElement.dataset.motion ?? "full",
       fade: motion(FADE_MS),
     };
-  }
-
-  /** Open a profile in a window of its own; everything here keeps running. */
-  async openWindow(id: string): Promise<boolean> {
-    const r = wrap(await commands.profileOpenWindow(id));
-    if (!r.ok) toast.error(r.error.message);
-    return r.ok;
   }
 }
 

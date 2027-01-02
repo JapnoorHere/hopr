@@ -1,4 +1,5 @@
 /** Signed updates (U6): check, download (signature verified in the backend), install. */
+import { closing } from "$features/terminal/closing.svelte";
 import { wrap } from "$features/vault/vault.svelte";
 import { commands, inTauri, type UpdateInfo } from "$lib/ipc";
 
@@ -29,6 +30,7 @@ class UpdatesStore {
 
   /** Download and verify, then install and restart. */
   async install() {
+    if (!(await closing.end("update"))) return;
     this.message = null;
     this.phase = "downloading";
     const dl = wrap(await commands.updateDownload());

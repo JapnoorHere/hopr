@@ -135,7 +135,7 @@ const go = { password: begin, others: checkAll, key: apply, done: close };
           <div>
             <b>{profileName(p)}</b>
             {#if joined[p.id]}<span class="ok"><CheckCircle size={18} weight="fill" /> Will open with the master password</span>
-            {:else if passwords.busy(p.id)}<span>Close its window first, or leave it as it is.</span>
+            {:else if passwords.busy(p.id)}<span>Another copy of Hopsh has it open. Close that, or leave it as it is.</span>
             {:else}
               <PasswordInput value={typed[p.id] ?? ""} placeholder="Password or recovery key" aria-label="Password for {profileName(p)}" autocomplete="off" aria-invalid={!!wrong[p.id]}
                 oninput={(e) => {

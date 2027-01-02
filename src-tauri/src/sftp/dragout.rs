@@ -4,9 +4,9 @@
 
 use hopsh_core::AppError;
 use hopsh_core::model::RemoteKind;
-use tauri::AppHandle;
 
 use super::{check_path, sftp};
+use crate::rooms::Ctx;
 
 /// More than this is work for the transfer list, which can pause and resume.
 const MAX_ITEMS: usize = 2000;
@@ -45,7 +45,7 @@ fn windows_name(name: &str) -> String {
     }
 }
 
-async fn items(app: &AppHandle, host_id: &str, paths: Vec<String>) -> Result<Vec<Item>, AppError> {
+async fn items(app: &Ctx, host_id: &str, paths: Vec<String>) -> Result<Vec<Item>, AppError> {
     let s = sftp(app, host_id).await?;
     let mut out = Vec::new();
     let mut todo = Vec::new();
@@ -91,7 +91,7 @@ async fn items(app: &AppHandle, host_id: &str, paths: Vec<String>) -> Result<Vec
 #[tauri::command]
 #[specta::specta]
 pub async fn sftp_drag_out(
-    app: AppHandle,
+    app: Ctx,
     host_id: String,
     paths: Vec<String>,
 ) -> Result<bool, AppError> {
@@ -101,10 +101,11 @@ pub async fn sftp_drag_out(
         let (tx, rx) = tokio::sync::oneshot::channel();
         let handle = app.clone();
         // OLE's drag runs on the thread that owns the window.
-        app.run_on_main_thread(move || {
-            let _ = tx.send(native::drag(handle, host_id, items));
-        })
-        .map_err(|e| AppError::internal("Couldn't start the drag", e))?;
+        app.handle()
+            .run_on_main_thread(move || {
+                let _ = tx.send(native::drag(handle, host_id, items));
+            })
+            .map_err(|e| AppError::internal("Couldn't start the drag", e))?;
         rx.await
             .map_err(|e| AppError::internal("The drag ended early", e))?
     }
@@ -123,8 +124,8 @@ mod native {
     use std::sync::Arc;
     use std::sync::atomic::{AtomicBool, Ordering};
 
+    use crate::rooms::Ctx;
     use hopsh_core::AppError;
-    use tauri::AppHandle;
     use windows::Win32::Foundation::{
         CloseHandle, DATA_S_SAMEFORMATETC, DRAGDROP_S_CANCEL, DRAGDROP_S_DROP,
         DRAGDROP_S_USEDEFAULTCURSORS, DV_E_FORMATETC, E_FAIL, E_NOTIMPL, FILETIME, HANDLE,
@@ -268,7 +269,7 @@ mod native {
 
     #[implement(IDataObject, IDataObjectAsyncCapability)]
     pub(super) struct Dragged {
-        app: AppHandle,
+        app: Ctx,
         host_id: String,
         items: Vec<Item>,
         /// Downloads wait here until the target has read them.
@@ -448,7 +449,7 @@ mod native {
         }
     }
 
-    pub(super) fn object(app: AppHandle, host_id: String, items: Vec<Item>) -> Dragged {
+    pub(super) fn object(app: Ctx, host_id: String, items: Vec<Item>) -> Dragged {
         Dragged {
             app,
             host_id,
@@ -463,11 +464,7 @@ mod native {
     }
 
     /// Run the drag until the button is let go. `Ok(false)`: nothing took the files.
-    pub(super) fn drag(
-        app: AppHandle,
-        host_id: String,
-        items: Vec<Item>,
-    ) -> Result<bool, AppError> {
+    pub(super) fn drag(app: Ctx, host_id: String, items: Vec<Item>) -> Result<bool, AppError> {
         // Listing a folder takes a moment; a button let go by now must not drop anything.
         // SAFETY: reads the state of a mouse button.
         if unsafe { GetAsyncKeyState(i32::from(VK_LBUTTON.0)) } >= 0 {

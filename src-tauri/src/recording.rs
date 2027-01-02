@@ -13,10 +13,11 @@ use hopsh_core::model::Recording;
 use hopsh_core::{AppError, ErrorCode};
 use serde::Deserialize;
 use specta::Type;
-use tauri::{AppHandle, State};
+use tauri::AppHandle;
 use time::OffsetDateTime;
 use time::format_description::well_known::Rfc3339;
 
+use crate::rooms::Mine;
 use crate::sessions::{Live, Recorder, SessionManager};
 use crate::state::AppState;
 
@@ -130,8 +131,8 @@ pub fn start(state: &AppState, live: &Live, screen: &str) -> Result<String, AppE
 #[tauri::command]
 #[specta::specta]
 pub fn recording_start(
-    state: State<'_, Arc<AppState>>,
-    manager: State<'_, SessionManager>,
+    state: Mine<Arc<AppState>>,
+    manager: Mine<SessionManager>,
     id: String,
     screen: String,
 ) -> Result<String, AppError> {
@@ -146,7 +147,7 @@ pub fn recording_start(
 #[tauri::command]
 #[specta::specta]
 pub fn recording_stop(
-    manager: State<'_, SessionManager>,
+    manager: Mine<SessionManager>,
     id: String,
 ) -> Result<Option<String>, AppError> {
     Ok(manager.live(&id)?.stop_recording())
@@ -155,7 +156,7 @@ pub fn recording_stop(
 /// The file a session is recording to, if any.
 #[tauri::command]
 #[specta::specta]
-pub fn recording_status(manager: State<'_, SessionManager>, id: String) -> Option<String> {
+pub fn recording_status(manager: Mine<SessionManager>, id: String) -> Option<String> {
     let live = manager.live(&id).ok()?;
     let rec = live.rec.lock().ok()?;
     rec.as_ref().map(|r| r.name.clone())
@@ -210,7 +211,7 @@ fn prune(dir: &Path, keep: u64) {
 /// Recordings, newest first.
 #[tauri::command]
 #[specta::specta]
-pub fn recordings_list(state: State<'_, Arc<AppState>>) -> Result<Vec<Recording>, AppError> {
+pub fn recordings_list(state: Mine<Arc<AppState>>) -> Result<Vec<Recording>, AppError> {
     let dir = dir(&state);
     let Ok(entries) = std::fs::read_dir(&dir) else {
         return Ok(Vec::new()); // nothing recorded yet
@@ -251,10 +252,7 @@ pub fn recordings_list(state: State<'_, Arc<AppState>>) -> Result<Vec<Recording>
 /// A recording's contents (asciicast text) for replay.
 #[tauri::command]
 #[specta::specta]
-pub async fn recording_read(
-    state: State<'_, Arc<AppState>>,
-    name: String,
-) -> Result<String, AppError> {
+pub async fn recording_read(state: Mine<Arc<AppState>>, name: String) -> Result<String, AppError> {
     let path = path_of(&state, &name)?;
     let meta =
         std::fs::metadata(&path).map_err(|e| io_err("That recording no longer exists", &e))?;
@@ -270,7 +268,7 @@ pub async fn recording_read(
 
 #[tauri::command]
 #[specta::specta]
-pub fn recording_delete(state: State<'_, Arc<AppState>>, name: String) -> Result<(), AppError> {
+pub fn recording_delete(state: Mine<Arc<AppState>>, name: String) -> Result<(), AppError> {
     let path = path_of(&state, &name)?;
     std::fs::remove_file(&path).map_err(|e| io_err("Couldn't delete the recording", &e))
 }
@@ -293,7 +291,7 @@ pub enum ExportAs {
 #[specta::specta]
 pub async fn recording_export(
     app: AppHandle,
-    state: State<'_, Arc<AppState>>,
+    state: Mine<Arc<AppState>>,
     name: String,
     content: ExportAs,
 ) -> Result<Option<String>, AppError> {

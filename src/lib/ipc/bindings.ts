@@ -9,26 +9,34 @@ import * as __TAURI_EVENT from "@tauri-apps/api/event";
 export const commands = {
 	/**  Version and platform of the running build. */
 	appInfo: () => __TAURI_INVOKE<AppInfo>("app_info"),
-	/**  Every profile, the open one, and whether to show the picker now. */
+	/**  Every profile, which are open, this window's own, and whether to show the picker now. */
 	profilesGet: () => __TAURI_INVOKE<ProfilesView>("profiles_get"),
 	/**  A new, empty profile (its vault is set up the first time it opens). */
 	profileCreate: (name: string) => typedError<Profile, AppError>(__TAURI_INVOKE("profile_create", { name })),
 	/**  Rename a profile. */
 	profileRename: (id: string, name: string) => typedError<Profile, AppError>(__TAURI_INVOKE("profile_rename", { id, name })),
-	/**  How many hosts the open profile has, for the picker. */
+	/**  How many hosts this window's profile has, for the picker. */
 	profileSetHosts: (hosts: number) => typedError<null, AppError>(__TAURI_INVOKE("profile_set_hosts", { hosts })),
 	/**  What opens at a start: the picker (`ask`), always the same profile, or the last one. */
 	profilesSetStart: (ask: boolean, always: string | null) => typedError<null, AppError>(__TAURI_INVOKE("profiles_set_start", { ask, always })),
-	/**  Delete a profile and all its data (hosts, keys, history, backups). Not the open one. */
+	/**  Delete a profile and all its data (hosts, keys, history, backups). Not an open one. */
 	profileDelete: (id: string) => typedError<null, AppError>(__TAURI_INVOKE("profile_delete", { id })),
 	/**
-	 *  Open another profile in place, without restarting: what belongs to the open one closes
-	 *  (tabs, tunnels, transfers, the vault), the database and remembered key switch over, and the
-	 *  UI reloads itself once this returns.
+	 *  Go to another profile. Its window takes this one's place, or opens `beside` it; nothing that
+	 *  runs here stops. True when this window itself turned to that profile and has to load again
+	 *  (chosen at a start, before anything was opened).
 	 */
-	profileSwitch: (id: string) => typedError<null, AppError>(__TAURI_INVOKE("profile_switch", { id })),
-	/**  Open another profile in a window of its own; what runs here stays. */
-	profileOpenWindow: (id: string) => typedError<null, AppError>(__TAURI_INVOKE("profile_open_window", { id })),
+	profileSwitch: (id: string, beside: boolean) => typedError<boolean, AppError>(__TAURI_INVOKE("profile_switch", { id, beside })),
+	/**
+	 *  Close a profile with everything that runs in it, in all its windows. `sure`: the person was
+	 *  told what stops. True when this window has to load again, to ask which profile to open.
+	 */
+	profileClose: (id: string, sure: boolean) => typedError<boolean, AppError>(__TAURI_INVOKE("profile_close", { id, sure })),
+	/**
+	 *  Open this window's profile again, so a restored backup goes in. This window has to load
+	 *  again; other profiles don't notice.
+	 */
+	profileReopen: () => typedError<null, AppError>(__TAURI_INVOKE("profile_reopen")),
 	/**  Current vault status. */
 	vaultStatus: () => typedError<VaultStatus, AppError>(__TAURI_INVOKE("vault_status")),
 	/**
@@ -53,7 +61,7 @@ export const commands = {
 	 *  for all, that is the master password.
 	 */
 	vaultChangePassword: (current: string, newPassword: string) => typedError<null, AppError>(__TAURI_INVOKE("vault_change_password", { current, newPassword })),
-	/**  Lock now (Ctrl+Shift+L). Sessions keep running behind the lock screen. */
+	/**  Lock now (Ctrl+Shift+L): every open profile. Sessions keep running behind the lock screen. */
 	vaultLock: () => __TAURI_INVOKE<void>("vault_lock"),
 	/**  Forget the remembered key on this device. */
 	vaultForgetDevice: () => typedError<null, AppError>(__TAURI_INVOKE("vault_forget_device")),
@@ -287,8 +295,8 @@ export const commands = {
 	 *  whether clicking elsewhere hides it.
 	 */
 	desktopSetQuick: (drop: boolean, autoHide: boolean) => typedError<null, AppError>(__TAURI_INVOKE("desktop_set_quick", { drop, autoHide })),
-	/**  Replace the tray's "Recent hosts" list. */
-	traySetRecent: (hosts: TrayHost[]) => typedError<null, AppError>(__TAURI_INVOKE("tray_set_recent", { hosts })),
+	/**  This profile's "Recent hosts" for the tray, which lists those of the profile used last. */
+	traySetRecent: (hosts: TrayHost[]) => __TAURI_INVOKE<void>("tray_set_recent", { hosts }),
 	/**  Toggle the quick terminal (also bound to the global hotkey). */
 	quickToggle: () => __TAURI_INVOKE<void>("quick_toggle"),
 	/**  Bring the main window to the front. */
@@ -302,6 +310,9 @@ export const commands = {
 	windowPresent: () => __TAURI_INVOKE<void>("window_present"),
 	/**  Close the requested window after its latest layout was saved. */
 	windowClose: () => typedError<null, AppError>(__TAURI_INVOKE("window_close")),
+	windowCloseStops: () => __TAURI_INVOKE<CloseStops>("window_close_stops"),
+	/**  Quit: the person knows what stops. */
+	appQuit: () => __TAURI_INVOKE<void>("app_quit"),
 	/**  Host connections requested from the tray for this window. */
 	trayHostsTake: () => __TAURI_INVOKE<string[]>("tray_hosts_take"),
 	/**  Restart from the UI (after a restore is staged), with the reason logged. */
@@ -532,7 +543,9 @@ export const events = {
 	launchEvent: makeEvent<LaunchEvent>("launch-event"),
 	mainTabsClosedEvent: makeEvent<MainTabsClosedEvent>("main-tabs-closed-event"),
 	menuCommandEvent: makeEvent<MenuCommandEvent>("menu-command-event"),
+	profilesChangedEvent: makeEvent<ProfilesChangedEvent>("profiles-changed-event"),
 	quickSlideEvent: makeEvent<QuickSlideEvent>("quick-slide-event"),
+	quitAskEvent: makeEvent<QuitAskEvent>("quit-ask-event"),
 	sessionStateEvent: makeEvent<SessionStateEvent>("session-state-event"),
 	snapHoverEvent: makeEvent<SnapHoverEvent>("snap-hover-event"),
 	tabAttachPreviewEvent: makeEvent<TabAttachPreviewEvent>("tab-attach-preview-event"),
@@ -689,6 +702,13 @@ export type CloseReason =
 "remote_exited" | 
 /**  The network or server dropped the connection. */
 "connection_lost";
+
+/**  What closing this window would stop beyond what is in it, when Hopsh ends with it. */
+export type CloseStops = {
+	/**  It only goes to the tray: nothing stops. */
+	hides: boolean,
+	elsewhere: OpenProfile[],
+};
 
 /**  A command the UI saw run. */
 export type CommandInput = {
@@ -1398,6 +1418,20 @@ export type MenuCommandEvent = {
 	id: string,
 };
 
+/**  What runs in an open profile. */
+export type OpenProfile = {
+	/**  Profile id. */
+	id: string,
+	terminals: number,
+	tunnels: number,
+	transfers: number,
+	/**  Files of servers open in an editor here. */
+	files: number,
+	/**  Where the terminals are; empty while that profile is locked. */
+	names: string[],
+	unlocked: boolean,
+};
+
 /**  How Hopsh can be opened from outside. */
 export type Outside = {
 	/**  This system can do it at all. */
@@ -1488,20 +1522,25 @@ export type Profile = {
 export type ProfileLock = {
 	id: string,
 	lock: LockKind,
-	/**  Open in a window of its own: its password can't be changed from here. */
+	/**  Another copy of Hopsh has it open: its password can't be changed from here. */
 	busy: boolean,
 };
+
+/**  The list of profiles, or which of them are open, changed. */
+export type ProfilesChangedEvent = null;
 
 /**  What the UI sees. */
 export type ProfilesView = {
 	profiles: Profile[],
-	/**  The open profile. */
+	/**  The profile of this window. */
 	current: string,
 	askAtStart: boolean,
 	/**  The profile that opens at every start, if one was chosen. */
 	always: string | null,
-	/**  Show the picker now (this launch). */
+	/**  This window asks which profile to open. */
 	askNow: boolean,
+	/**  The open profiles, and what runs in them. */
+	open: OpenProfile[],
 };
 
 /**  One input field of an authentication prompt. */
@@ -1553,6 +1592,9 @@ export type QuickSlideEvent = {
 	/**  From the top edge of the screen, not in the middle. */
 	drop: boolean,
 };
+
+/**  Quitting would stop something: this window says what, and asks. */
+export type QuitAskEvent = null;
 
 /**  Terminal bytes. Sent to JS as a raw `ArrayBuffer`, not a JSON number array. */
 export type RawBytes = number[];

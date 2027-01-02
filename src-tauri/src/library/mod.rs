@@ -14,11 +14,11 @@ use hopsh_core::AppError;
 use hopsh_core::model::{AuditEvent, Group, Host, SshKeyInfo};
 use serde::{Deserialize, Serialize};
 use specta::Type;
-use tauri::State;
 
+use crate::rooms::Mine;
 use crate::state::AppState;
 
-type S<'a> = State<'a, Arc<AppState>>;
+type S = Mine<Arc<AppState>>;
 
 /// Everything the hosts screen shows.
 #[derive(Serialize, Deserialize, Clone, Type)]
@@ -67,7 +67,7 @@ fn label_ok(s: &str) -> Result<String, AppError> {
 /// Hosts, groups and keys in one call.
 #[tauri::command]
 #[specta::specta]
-pub async fn library_get(state: S<'_>) -> Result<Library, AppError> {
+pub async fn library_get(state: S) -> Result<Library, AppError> {
     state.require_unlocked()?;
     let mut keys = state.store.list_keys().await?;
     for k in &mut keys {
@@ -87,7 +87,7 @@ pub async fn library_get(state: S<'_>) -> Result<Library, AppError> {
 /// Newest audit events first.
 #[tauri::command]
 #[specta::specta]
-pub async fn audit_list(state: S<'_>, limit: u32) -> Result<Vec<AuditEvent>, AppError> {
+pub async fn audit_list(state: S, limit: u32) -> Result<Vec<AuditEvent>, AppError> {
     state.require_unlocked()?;
     Ok(state.store.audit_list(limit.min(10_000)).await?)
 }

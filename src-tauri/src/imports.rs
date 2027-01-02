@@ -12,10 +12,10 @@ use hopsh_import::foreign::{self, ForeignHost, ForeignImport, ForeignSource};
 use hopsh_vault::UnlockedVault;
 use serde::{Deserialize, Serialize};
 use specta::Type;
-use tauri::State;
 
 use crate::library::keys::new_key;
 use crate::library::{ImportSummary, home_dir};
+use crate::rooms::Mine;
 use crate::state::AppState;
 
 fn read_file(path: &Path) -> Result<String, AppError> {
@@ -177,7 +177,7 @@ pub struct FoundSource {
 /// Look in the usual places of each app. Apps without sessions here are left out.
 #[tauri::command]
 #[specta::specta]
-pub async fn import_found(state: State<'_, Arc<AppState>>) -> Result<Vec<FoundSource>, AppError> {
+pub async fn import_found(state: Mine<Arc<AppState>>) -> Result<Vec<FoundSource>, AppError> {
     state.require_unlocked()?;
     tokio::task::spawn_blocking(|| {
         [
@@ -236,7 +236,7 @@ fn with_user(mut h: ForeignHost) -> ForeignHost {
 #[tauri::command]
 #[specta::specta]
 pub async fn import_preview(
-    state: State<'_, Arc<AppState>>,
+    state: Mine<Arc<AppState>>,
     source: ForeignSource,
     path: Option<String>,
 ) -> Result<ImportPreview, AppError> {
@@ -358,7 +358,7 @@ async fn link_jumps(
 #[tauri::command]
 #[specta::specta]
 pub async fn import_apply(
-    state: State<'_, Arc<AppState>>,
+    state: Mine<Arc<AppState>>,
     source: ForeignSource,
     path: Option<String>,
     picks: Vec<ImportPick>,

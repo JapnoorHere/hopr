@@ -9,11 +9,10 @@ use hopsh_core::AppError;
 use hopsh_core::model::{Tunnel, TunnelKind};
 use hopsh_ssh::forward::{ForwardStats, RemoteForwards, serve_local, serve_socks};
 use hopsh_ssh::{ConnectParams, QuietConnection, SessionHooks};
-use tauri::{AppHandle, Manager};
-use tauri_specta::Event;
 use tokio::net::TcpListener;
 use tokio::sync::watch;
 
+use crate::rooms::Ctx;
 use crate::sessions;
 use crate::state::AppState;
 
@@ -58,6 +57,19 @@ pub(super) fn status_of(id: &str, r: &Running) -> TunnelStatus {
 }
 
 impl TunnelManager {
+    /// The tunnels that are on.
+    pub(crate) fn running_ids(&self) -> Vec<String> {
+        self.running
+            .lock()
+            .map(|m| {
+                m.iter()
+                    .filter(|(_, r)| !matches!(r.state, TunnelState::Stopped | TunnelState::Failed))
+                    .map(|(id, _)| id.clone())
+                    .collect()
+            })
+            .unwrap_or_default()
+    }
+
     pub(super) fn status(&self, id: &str) -> TunnelStatus {
         self.running
             .lock()
@@ -106,7 +118,7 @@ impl TunnelManager {
 }
 
 /// Emit stats once a second while anything is running or starting.
-pub(super) fn ensure_ticker(app: &AppHandle) {
+pub(super) fn ensure_ticker(app: &Ctx) {
     let mgr = app.state::<TunnelManager>();
     if mgr.ticking.swap(true, Ordering::SeqCst) {
         return;
@@ -120,7 +132,7 @@ pub(super) fn ensure_ticker(app: &AppHandle) {
             let busy = tunnels
                 .iter()
                 .any(|t| !matches!(t.state, TunnelState::Stopped | TunnelState::Failed));
-            let _ = TunnelStatsEvent { tunnels }.emit(&app);
+            app.tell(&TunnelStatsEvent { tunnels });
             if !busy {
                 mgr.ticking.store(false, Ordering::SeqCst);
                 break;
@@ -168,7 +180,7 @@ struct Way {
 }
 
 /// Connect and start forwarding, listening on `port`.
-async fn open(app: &AppHandle, t: &Tunnel, way: &Way, port: u16, run: u64) -> Result<(), AppError> {
+async fn open(app: &Ctx, t: &Tunnel, way: &Way, port: u16, run: u64) -> Result<(), AppError> {
     let mgr = app.state::<TunnelManager>();
     let (stats, stop_rx) = mgr
         .with(&t.id, run, |r| (r.stats.clone(), r.stop.subscribe()))
@@ -226,7 +238,7 @@ async fn open(app: &AppHandle, t: &Tunnel, way: &Way, port: u16, run: u64) -> Re
 
 /// Bring the tunnel back on the same port whenever its connection drops, for as long as it is
 /// on: after sleep, a network change or a server restart.
-async fn keep_up(app: AppHandle, t: Tunnel, way: Way, run: u64) {
+async fn keep_up(app: Ctx, t: Tunnel, way: Way, run: u64) {
     let mgr = app.state::<TunnelManager>();
     loop {
         tokio::time::sleep(Duration::from_secs(1)).await;
@@ -286,8 +298,8 @@ pub(super) fn describe(t: &Tunnel, bound: Option<u16>) -> String {
 
 /// Start a tunnel (no-op if it runs already). Returns its status once it is listening
 /// or has failed.
-pub(super) async fn start(app: &AppHandle, id: &str) -> Result<TunnelStatus, AppError> {
-    let state = app.state::<Arc<AppState>>().inner().clone();
+pub(super) async fn start(app: &Ctx, id: &str) -> Result<TunnelStatus, AppError> {
+    let state = app.state::<Arc<AppState>>().clone();
     state.require_unlocked()?;
     let t = state.store.get_tunnel(id).await?;
     let mgr = app.state::<TunnelManager>();
@@ -348,8 +360,8 @@ pub(super) async fn start(app: &AppHandle, id: &str) -> Result<TunnelStatus, App
     Ok(mgr.status(id))
 }
 
-/// Stop every running tunnel (another profile is being opened).
-pub(crate) async fn stop_all(app: &AppHandle) {
+/// Stop every running tunnel (the profile closes).
+pub(crate) async fn stop_all(app: &Ctx) {
     let ids: Vec<String> = app
         .state::<TunnelManager>()
         .running
@@ -361,7 +373,7 @@ pub(crate) async fn stop_all(app: &AppHandle) {
     }
 }
 
-pub(super) async fn stop(app: &AppHandle, id: &str) {
+pub(super) async fn stop(app: &Ctx, id: &str) {
     let mgr = app.state::<TunnelManager>();
     let removed = mgr.running.lock().ok().and_then(|mut m| m.remove(id));
     if let Some(r) = removed {
@@ -373,8 +385,7 @@ pub(super) async fn stop(app: &AppHandle, id: &str) {
             conn.disconnect().await;
         }
     }
-    let _ = TunnelStatsEvent {
+    app.tell(&TunnelStatsEvent {
         tunnels: vec![TunnelStatus::idle(id)],
-    }
-    .emit(app);
+    });
 }

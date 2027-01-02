@@ -20,6 +20,7 @@ use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
 use tauri_specta::Event;
 
 use crate::device::Device;
+use crate::rooms::{Ctx, Mine, OpenProfile, rooms};
 use crate::state::AppState;
 use crate::winmgr;
 
@@ -58,7 +59,6 @@ pub struct Platform {
     opening_main: Mutex<Option<String>>,
     pending_tray: Mutex<HashMap<String, Vec<String>>>,
     opening_quick: AtomicBool,
-    main_closed: AtomicBool,
 }
 
 impl Platform {
@@ -71,7 +71,6 @@ impl Platform {
             opening_main: Mutex::new(None),
             pending_tray: Mutex::new(HashMap::new()),
             opening_quick: AtomicBool::new(false),
-            main_closed: AtomicBool::new(false),
         }
     }
 
@@ -365,6 +364,9 @@ pub fn open_quick(app: &AppHandle) {
     {
         return;
     }
+    let Some(room) = rooms(app).front_room() else {
+        return;
+    };
     let label = if app.get_webview_window(QUICK).is_some() {
         format!(
             "{QUICK}-{}",
@@ -377,6 +379,8 @@ pub fn open_quick(app: &AppHandle) {
     // window there would wait on itself.
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
+        // It stays with this profile, whichever is in front later.
+        rooms(&app).bind(&label, &room.id);
         let b = WebviewWindowBuilder::new(&app, &label, WebviewUrl::App("index.html".into()));
         let built = crate::webview::apply(b, &app)
             .title("Hopsh quick terminal")
@@ -467,12 +471,14 @@ pub fn show_main(app: &AppHandle) {
 
 fn show_main_with_host(app: &AppHandle, host: Option<&str>) {
     let platform = app.state::<Platform>();
+    let rooms = rooms(app);
+    let front = rooms.front();
     if let Some(w) = winmgr::window_here(app, |label| {
-        winmgr::is_app(label) && !label.starts_with("tab-")
+        winmgr::is_app(label)
+            && !label.starts_with("tab-")
+            && rooms.id_of_window(label).as_deref() == Some(&front)
     }) {
-        if w.label() == "main" {
-            platform.main_closed.store(false, Ordering::Relaxed);
-        }
+        crate::rooms::is_back(app, w.label());
         queue_tray_host(&platform, w.label(), host);
         winmgr::bring_up(&w);
         if let Some(host_id) = host {
@@ -490,32 +496,32 @@ fn show_main_with_host(app: &AppHandle, host: Option<&str>) {
         queue_tray_host(&platform, label, host);
         return;
     }
-    let config = if app.get_webview_window("main").is_none() {
-        app.config()
-            .app
-            .windows
-            .iter()
-            .find(|w| w.label == "main")
-            .cloned()
+    let label = if rooms.home_of(&front).is_none() {
+        rooms.new_home()
     } else {
-        None
+        winmgr::new_label("win")
     };
-    let label = config
-        .as_ref()
-        .map(|w| w.label.clone())
-        .unwrap_or_else(|| winmgr::new_label("win"));
+    // The very first window comes as the app's configuration has it.
+    let config = app
+        .config()
+        .app
+        .windows
+        .iter()
+        .find(|w| w.label == label)
+        .cloned();
     queue_tray_host(&platform, &label, host);
     *opening = Some(label.clone());
     drop(opening);
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
         let built = if let Some(config) = config {
+            crate::rooms::rooms(&app).bind(&label, &front);
             WebviewWindowBuilder::from_config(&app, &config)
                 .and_then(|b| crate::webview::apply(b, &app).build())
                 .inspect(|w| winmgr::show_when_painted(w.clone()))
                 .map_err(internal)
         } else {
-            winmgr::build_window(&app, &label, None).await
+            winmgr::build_window(&app, &label, &front, None).await
         };
         let platform = app.state::<Platform>();
         if let Ok(mut opening) = platform.opening_main.lock() {
@@ -605,16 +611,61 @@ fn on_menu(app: &AppHandle, id: &str) {
         "show" => show_main(app),
         "new" => winmgr::open_app_window(app),
         "quick" => toggle_quick(app),
-        "lock" => {
-            let state = app.state::<Arc<AppState>>();
-            crate::state::lock_now(app, &state, "Locked from the tray");
-        }
-        "quit" => app.exit(0),
+        "lock" => crate::rooms::lock_all(app, "Locked from the tray"),
+        "quit" => quit(app),
         other => {
             if let Some(host_id) = other.strip_prefix("host:") {
                 show_main_with_host(app, Some(host_id));
             }
         }
+    }
+}
+
+/// Quit Hopsh was picked. With something running in any profile, the window in front asks first.
+pub fn quit(app: &AppHandle) {
+    let rooms = rooms(app);
+    let running = rooms.all().iter().any(|r| !r.running().nothing());
+    let home = rooms.home_of(&rooms.front());
+    match home.filter(|_| running) {
+        Some(label) => {
+            show_main(app);
+            let _ = QuitAskEvent.emit_to(app, &label);
+        }
+        None => app.exit(0),
+    }
+}
+
+/// Quitting would stop something: this window says what, and asks.
+#[derive(Serialize, Deserialize, Clone, Type, Event)]
+pub struct QuitAskEvent;
+
+/// Quit: the person knows what stops.
+#[tauri::command]
+#[specta::specta]
+pub fn app_quit(app: AppHandle) {
+    app.exit(0);
+}
+
+/// What closing this window would stop beyond what is in it, when Hopsh ends with it.
+#[derive(Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct CloseStops {
+    /// It only goes to the tray: nothing stops.
+    pub hides: bool,
+    pub elsewhere: Vec<OpenProfile>,
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn window_close_stops(window: WebviewWindow, platform: State<'_, Platform>) -> CloseStops {
+    let hides = winmgr::is_home(window.label()) && platform.hides();
+    CloseStops {
+        hides,
+        elsewhere: if platform.hides() {
+            Vec::new()
+        } else {
+            crate::rooms::stops_with(&window)
+        },
     }
 }
 
@@ -661,18 +712,25 @@ pub struct MainTabsClosedEvent;
 pub async fn window_close(window: WebviewWindow) -> Result<(), AppError> {
     let app = window.app_handle();
     let platform = app.state::<Platform>();
-    if window.label() == "main" {
+    let label = window.label();
+    if winmgr::is_home(label)
+        && let Some(room) = rooms(app).of_window(label)
+    {
         if platform.hides() {
             window.hide().map_err(internal)?;
             tray_notice(app);
             return Ok(());
         }
-        if crate::spare::others_open(app) {
-            platform.main_closed.store(true, Ordering::Relaxed);
+        let others = rooms(app)
+            .windows_of(&room.id)
+            .iter()
+            .any(|l| l != label && !crate::spare::is(app, l));
+        if others {
+            room.shut.store(true, Ordering::Relaxed);
             window.hide().map_err(internal)?;
-            let _ = MainTabsClosedEvent.emit_to(app, "main");
-            app.state::<crate::sessions::SessionManager>()
-                .close_window("main")
+            let _ = MainTabsClosedEvent.emit_to(app, label);
+            room.state::<crate::sessions::SessionManager>()
+                .close_window(label)
                 .await;
             return Ok(());
         }
@@ -706,6 +764,10 @@ pub fn on_window_event(window: &Window, event: &WindowEvent) {
         winmgr::moved(window.app_handle(), window.label());
         return;
     }
+    if matches!(event, WindowEvent::Focused(true)) {
+        crate::rooms::came_to_front(window.app_handle(), window.label());
+        return;
+    }
     if matches!(event, WindowEvent::Focused(false)) {
         quick_lost_focus(window.app_handle(), window.label());
         return;
@@ -717,24 +779,15 @@ pub fn on_window_event(window: &Window, event: &WindowEvent) {
     let label = window.label().to_owned();
     winmgr::remove_tab_drag_window(&app, &label);
     crate::spare::forget(&app, &label);
-    if label == "main" {
+    if winmgr::is_home(&label) {
         crate::spare::close(&app);
     }
     tauri::async_runtime::spawn(async move {
-        app.state::<crate::sessions::SessionManager>()
-            .close_window(&label)
-            .await;
-        crate::workspaces::forget_window(&app.state::<Arc<AppState>>(), &label).await;
         let platform = app.state::<Platform>();
         if let Ok(mut pending) = platform.pending_tray.lock() {
             pending.remove(&label);
         }
-        if platform.main_closed.load(Ordering::Relaxed)
-            && !platform.hides()
-            && !crate::spare::others_open(&app)
-        {
-            app.exit(0);
-        }
+        crate::rooms::window_gone(&app, &label, platform.hides()).await;
     });
 }
 
@@ -769,11 +822,7 @@ pub async fn desktop_set_close_to_tray(
     enabled: bool,
 ) -> Result<(), AppError> {
     device.update(|d| d.close_to_tray = Some(enabled))?;
-    // A second copy has no tray icon to come back from.
-    platform.close_to_tray.store(
-        enabled && crate::instance::side().is_none(),
-        Ordering::Relaxed,
-    );
+    platform.close_to_tray.store(enabled, Ordering::Relaxed);
     Ok(())
 }
 
@@ -787,11 +836,6 @@ pub async fn desktop_set_quick_hotkey(
     platform: State<'_, Platform>,
     chord: String,
 ) -> Result<(), AppError> {
-    if crate::instance::side().is_some() {
-        return Err(AppError::invalid(
-            "Change this in the Hopsh window you opened first: it owns the hotkey",
-        ));
-    }
     let chord = chord.trim().to_owned();
     let old = platform
         .hotkey
@@ -840,15 +884,19 @@ pub async fn desktop_set_quick(
     Ok(())
 }
 
-/// Replace the tray's "Recent hosts" list.
+/// This profile's "Recent hosts" for the tray, which lists those of the profile used last.
 #[tauri::command]
 #[specta::specta]
-pub fn tray_set_recent(app: AppHandle, hosts: Vec<TrayHost>) -> Result<(), AppError> {
-    if let Some(tray) = app.tray_by_id(TRAY_ID) {
-        let menu = build_menu(&app, &hosts).map_err(internal)?;
-        tray.set_menu(Some(menu)).map_err(internal)?;
+pub fn tray_set_recent(room: Ctx, hosts: Vec<TrayHost>) {
+    crate::rooms::set_recent(&room, hosts);
+}
+
+pub fn show_recent(app: &AppHandle, hosts: &[TrayHost]) {
+    if let Some(tray) = app.tray_by_id(TRAY_ID)
+        && let Ok(menu) = build_menu(app, hosts)
+    {
+        let _ = tray.set_menu(Some(menu));
     }
-    Ok(())
 }
 
 /// Toggle the quick terminal (also bound to the global hotkey).
@@ -910,7 +958,9 @@ pub fn main_show(app: AppHandle) {
 #[tauri::command]
 #[specta::specta]
 pub fn window_present(window: WebviewWindow) {
-    if !crate::spare::painted(window.app_handle(), window.label()) {
+    let (app, label) = (window.app_handle(), window.label());
+    // Another window waits to show it, in its own place.
+    if !rooms(app).painted(label) && !crate::spare::painted(app, label) {
         winmgr::bring_up(&window);
     }
 }
@@ -922,7 +972,7 @@ pub fn window_present(window: WebviewWindow) {
 pub async fn window_tear_off(
     app: AppHandle,
     window: WebviewWindow,
-    state: State<'_, Arc<AppState>>,
+    state: Mine<Arc<AppState>>,
     handoff: String,
 ) -> Result<String, AppError> {
     winmgr::tear_off(&app, &state, &window, handoff, None).await
@@ -932,9 +982,9 @@ pub async fn window_tear_off(
 #[tauri::command]
 #[specta::specta]
 pub fn window_handoff_take(
-    manager: State<'_, crate::sessions::SessionManager>,
+    manager: Mine<crate::sessions::SessionManager>,
     window: WebviewWindow,
-    state: State<'_, Arc<AppState>>,
+    state: Mine<Arc<AppState>>,
 ) -> Option<String> {
     if !winmgr::is_quick(window.label()) && !state.is_unlocked() {
         return None;

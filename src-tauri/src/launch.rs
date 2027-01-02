@@ -76,14 +76,20 @@ pub fn ask(app: &AppHandle, args: &[String], cwd: &Path) -> bool {
     if let Ok(mut list) = app.state::<Launches>().0.lock() {
         list.push(ask);
     }
-    let _ = LaunchEvent.emit(app);
+    // The profile used last opens it.
+    if let Some(room) = crate::rooms::rooms(app).front_room() {
+        room.tell(&LaunchEvent);
+    }
     true
 }
 
 /// Take what is waiting to be opened (a window that can open it asks).
 #[tauri::command]
 #[specta::specta]
-pub fn launch_take(launches: State<'_, Launches>) -> Vec<LaunchAsk> {
+pub fn launch_take(room: crate::rooms::Ctx, launches: State<'_, Launches>) -> Vec<LaunchAsk> {
+    if crate::rooms::rooms(room.handle()).front() != room.id {
+        return Vec::new();
+    }
     launches
         .0
         .lock()

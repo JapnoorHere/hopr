@@ -56,6 +56,7 @@ windows-core = "0.62"
 windows = { version = "0.62", features = [
   "Security_Credentials_UI",
   "Win32_Foundation",
+  "Win32_Graphics_Dwm",
   "Win32_Graphics_Gdi",
   "Win32_Storage_EnhancedStorage",
   "Win32_Storage_FileSystem",

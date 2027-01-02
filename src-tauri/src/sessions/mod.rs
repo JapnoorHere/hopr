@@ -122,7 +122,7 @@ impl SessionManager {
         }
     }
 
-    /// Close every session (another profile is being opened).
+    /// Close every session (its profile closes), and wait a moment for each to end well.
     pub(crate) async fn close_all(&self) {
         let handles: Vec<SessionHandle> = self
             .lock()
@@ -131,12 +131,35 @@ impl SessionManager {
         for h in handles {
             let _ = h.close().await;
         }
+        // Each takes itself off the list once its end is in the history.
+        for _ in 0..30 {
+            if self.lock().is_ok_and(|m| m.is_empty()) {
+                break;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+        }
         if let Ok(mut m) = self.lock() {
             m.clear();
         }
         if let Ok(mut l) = self.lives.lock() {
             l.clear();
         }
+    }
+
+    /// Where the live sessions are ("web-01", "PowerShell"), except those in one window.
+    pub(crate) fn labels(&self, except: Option<&str>) -> Vec<String> {
+        let Ok(lives) = self.lives.lock() else {
+            return Vec::new();
+        };
+        let mut labels: Vec<String> = lives
+            .values()
+            .filter(|l| {
+                except.is_none() || l.owner.lock().is_ok_and(|o| Some(o.as_str()) != except)
+            })
+            .map(|l| l.who.label.clone())
+            .collect();
+        labels.sort_by_key(|l| l.to_lowercase());
+        labels
     }
 
     fn remove(&self, id: &str) {

@@ -156,11 +156,11 @@ async fn put(
     root: &Path,
     id: &str,
     new: &VaultHeader,
-    open: Option<(&str, &Store)>,
+    open: &[(String, Store)],
 ) -> Result<Put, AppError> {
     let dir = profiles::dir(root, id);
     let db = dir.join("hopsh.db");
-    if let Some((_, store)) = open.filter(|(current, _)| *current == id) {
+    if let Some((_, store)) = open.iter().find(|(open, _)| open == id) {
         put_in(store, new).await?;
     } else {
         if !db.is_file() {
@@ -179,9 +179,9 @@ async fn put(
     Ok(Put::Done)
 }
 
-/// Put waiting locks on their profiles. `open` is the profile this copy has open. Those another
-/// copy has open keep waiting. One that fails doesn't hold up the rest.
-pub async fn settle(root: &Path, open: Option<(&str, &Store)>) -> Result<(), AppError> {
+/// Put waiting locks on their profiles. `open` are the databases of the open profiles. Those
+/// another copy has open keep waiting. One that fails doesn't hold up the rest.
+pub async fn settle(root: &Path, open: &[(String, Store)]) -> Result<(), AppError> {
     let Some(m) = load(root) else { return Ok(()) };
     if m.waiting.is_empty() && !m.closing {
         return Ok(());
@@ -321,7 +321,7 @@ mod tests {
         b.write_down(&[0, 1, 2]).await;
         // Hopsh stopped here: nothing in the databases yet, all three open as before.
         assert!(unlock(&b.header(1).await, &pw("p1")).is_ok());
-        settle(&b.root, None).await.unwrap();
+        settle(&b.root, &[]).await.unwrap();
         for i in 0..3 {
             let h = b.header(i).await;
             assert!(unlock(&h, &pw("one")).is_ok());
@@ -337,12 +337,12 @@ mod tests {
         let b = bench().await;
         b.write_down(&[1, 2]).await;
         let held = crate::instance::hold(&profiles::dir(&b.root, &b.ids[1]));
-        settle(&b.root, None).await.unwrap();
+        settle(&b.root, &[]).await.unwrap();
         assert!(unlock(&b.header(1).await, &pw("p1")).is_ok());
         assert!(unlock(&b.header(2).await, &pw("one")).is_ok());
         assert_eq!(load(&b.root).unwrap().waiting.len(), 1);
         drop(held);
-        settle(&b.root, None).await.unwrap();
+        settle(&b.root, &[]).await.unwrap();
         assert!(unlock(&b.header(1).await, &pw("one")).is_ok());
     }
 
@@ -350,7 +350,7 @@ mod tests {
     async fn one_for_each_again_removes_the_file_last() {
         let b = bench().await;
         let (_, open) = b.write_down(&[0, 1, 2]).await;
-        settle(&b.root, None).await.unwrap();
+        settle(&b.root, &[]).await.unwrap();
         let mut waiting = BTreeMap::new();
         for i in 0..3 {
             let h = b.header(i).await;
@@ -367,12 +367,12 @@ mod tests {
         })
         .unwrap();
         let held = crate::instance::hold(&profiles::dir(&b.root, &b.ids[2]));
-        settle(&b.root, None).await.unwrap();
+        settle(&b.root, &[]).await.unwrap();
         // One still needs the master password, so it stays.
         assert!(load(&b.root).is_some());
         assert!(unlock(&b.header(2).await, &pw("one")).is_ok());
         drop(held);
-        settle(&b.root, None).await.unwrap();
+        settle(&b.root, &[]).await.unwrap();
         assert!(load(&b.root).is_none());
         for i in 0..3 {
             assert!(unlock(&b.header(i).await, &pw(&format!("n{i}"))).is_ok());
@@ -393,7 +393,7 @@ mod tests {
             Ok(())
         })
         .unwrap();
-        settle(&b.root, None).await.unwrap();
+        settle(&b.root, &[]).await.unwrap();
         assert!(unlock(&b.header(1).await, &pw("p1")).is_ok());
         assert!(load(&b.root).unwrap().waiting.is_empty());
     }
@@ -403,7 +403,7 @@ mod tests {
         let b = bench().await;
         let old = b.header(1).await;
         b.write_down(&[1]).await;
-        settle(&b.root, None).await.unwrap();
+        settle(&b.root, &[]).await.unwrap();
         // The header is kept as JSON: its numbers would be there word for word.
         let needle = serde_json::to_string(&old.dek_wrapped).unwrap();
         let dir = profiles::dir(&b.root, &b.ids[1]);
@@ -418,7 +418,7 @@ mod tests {
     async fn a_damaged_file_counts_as_none_and_an_unused_one_goes() {
         let b = bench().await;
         b.write_down(&[1]).await;
-        settle(&b.root, None).await.unwrap();
+        settle(&b.root, &[]).await.unwrap();
         assert!(!drop_if_unused(&b.root).await.unwrap());
         std::fs::write(b.root.join(FILE), b"{half").unwrap();
         assert!(load(&b.root).is_none());

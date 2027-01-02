@@ -8,15 +8,15 @@ use hopsh_vault::{KdfParams, UnlockedVault, VaultError, VaultHeader};
 use secrecy::{ExposeSecret, SecretString};
 use serde::{Deserialize, Serialize};
 use specta::Type;
-use tauri::{AppHandle, State};
+use tauri::AppHandle;
 use tauri_specta::Event;
 
 use crate::master::{self, JOIN_ASKED, Lock, Master};
-use crate::profiles::Profiles;
-use crate::state::{AUTO_LOCK_DEFAULT, AUTO_LOCK_KEY, AppState, keychain, lock_now};
+use crate::rooms::{self, Ctx, Mine};
+use crate::state::{AUTO_LOCK_DEFAULT, AUTO_LOCK_KEY, AppState, keychain};
 use crate::{backups, clipboard, hello};
 
-type S<'a> = State<'a, Arc<AppState>>;
+type S = Mine<Arc<AppState>>;
 
 #[derive(Serialize, Deserialize, Clone, Type, Event)]
 pub struct VaultUnlockedEvent;
@@ -130,10 +130,10 @@ async fn hello_on(state: &AppState, door: Option<&Door>) -> bool {
     on.ok().flatten().unwrap_or(false)
 }
 
-fn remembered(door: Option<&Door>) -> bool {
+fn remembered(state: &AppState, door: Option<&Door>) -> bool {
     match door {
         Some(Door::Master(..)) => keychain::load_master().is_some(),
-        _ => keychain::exists(),
+        _ => keychain::exists(&state.id),
     }
 }
 
@@ -145,9 +145,9 @@ fn remember_key(remember: bool, state: &AppState, vault: &UnlockedVault) {
             keychain::forget_master();
             true
         }
-        (None, true) => keychain::store(&vault.export_dek()),
+        (None, true) => keychain::store(&state.id, &vault.export_dek()),
         (None, false) => {
-            keychain::forget();
+            keychain::forget(&state.id);
             true
         }
     };
@@ -164,8 +164,8 @@ pub(crate) async fn load_lock_times(state: &AppState) {
     let shared = file.as_ref().and_then(|m| m.auto_lock_minutes);
     let header = state.store.vault_header().await.ok().flatten();
     let joined = master::lock_of(header.as_ref(), file.as_ref()) == Lock::Master;
-    state.set_master_lock_minutes(shared.unwrap_or(own));
-    state.set_auto_lock_minutes(if joined { shared.unwrap_or(own) } else { own });
+    let master = shared.unwrap_or(own);
+    state.set_lock_times(joined, if joined { master } else { own }, master);
 }
 
 /// Open the profile with the unlocked master key.
@@ -202,20 +202,10 @@ pub(crate) async fn open_shared(state: &Arc<AppState>) {
     }
 }
 
-/// This window was opened from an unlocked one, which handed over the master key.
-pub(crate) async fn open_handed(state: &Arc<AppState>, key: &[u8]) {
-    if let Some(m) = master::load(&state.root)
-        && let Ok(key) = hopsh_vault::unlock_with_dek(&m.master.lock, key)
-    {
-        state.set_master(Some(key));
-    }
-    open_shared(state).await;
-}
-
 /// Current vault status.
 #[tauri::command]
 #[specta::specta]
-pub async fn vault_status(state: S<'_>) -> Result<VaultStatus, AppError> {
+pub async fn vault_status(state: S) -> Result<VaultStatus, AppError> {
     let exists = state.store.vault_header().await?.is_some();
     let door = if exists {
         Some(door(&state).await?)
@@ -234,7 +224,7 @@ pub async fn vault_status(state: S<'_>) -> Result<VaultStatus, AppError> {
     Ok(VaultStatus {
         exists,
         unlocked: state.is_unlocked(),
-        remembered: remembered(door.as_ref()),
+        remembered: remembered(&state, door.as_ref()),
         hello_ready: hello::available().await,
         hello: hello_on(&state, door.as_ref()).await,
         auto_lock_minutes: state.auto_lock_minutes(),
@@ -247,10 +237,10 @@ pub async fn vault_status(state: S<'_>) -> Result<VaultStatus, AppError> {
 }
 
 /// Shared tail of every successful unlock.
-fn unlocked(state: &S<'_>, vault: hopsh_vault::UnlockedVault, how: &str) {
+fn unlocked(state: &Arc<AppState>, vault: hopsh_vault::UnlockedVault, how: &str) {
     state.set_vault(vault);
     state.audit("vault.unlock", None, how.to_owned());
-    backups::spawn_auto_backup(state.inner().clone());
+    backups::spawn_auto_backup(state.clone());
 }
 
 /// Create the vault. Returns the recovery key, shown to the user exactly once. With `remember`,
@@ -259,8 +249,8 @@ fn unlocked(state: &S<'_>, vault: hopsh_vault::UnlockedVault, how: &str) {
 #[tauri::command]
 #[specta::specta]
 pub async fn vault_create(
-    app: AppHandle,
-    state: S<'_>,
+    ctx: Ctx,
+    state: S,
     password: String,
     remember: bool,
     one: bool,
@@ -296,7 +286,7 @@ pub async fn vault_create(
         // A choice, so nobody has to be asked about it later.
         no_join(&state).await?;
         // The master key may be here from another profile: this one doesn't use it.
-        if remember && !keychain::store(&nv.vault.export_dek()) {
+        if remember && !keychain::store(&state.id, &nv.vault.export_dek()) {
             eprintln!("hopsh: could not store the vault key in the OS keychain");
         }
         (nv.vault, nv.recovery_key)
@@ -307,7 +297,7 @@ pub async fn vault_create(
     state.set_vault(vault);
     load_lock_times(&state).await;
     let recovery = recovery.expose_secret().to_owned();
-    let _ = VaultUnlockedEvent.emit(&app);
+    told(&ctx).await;
     Ok(recovery)
 }
 
@@ -316,8 +306,8 @@ pub async fn vault_create(
 #[tauri::command]
 #[specta::specta]
 pub async fn vault_create_shared(
-    app: AppHandle,
-    state: S<'_>,
+    ctx: Ctx,
+    state: S,
     password: Option<String>,
 ) -> Result<(), AppError> {
     let _creation = state.vault_creation.lock().await;
@@ -338,8 +328,14 @@ pub async fn vault_create_shared(
     state.store.save_vault_header(&header).await?;
     state.set_vault(vault);
     load_lock_times(&state).await;
-    let _ = VaultUnlockedEvent.emit(&app);
+    told(&ctx).await;
     Ok(())
+}
+
+/// Tell the profile's windows, and open what the same master password opens.
+async fn told(ctx: &Ctx) {
+    ctx.tell(&VaultUnlockedEvent);
+    rooms::open_with_master(ctx.handle()).await;
 }
 
 fn ask_master() -> AppError {
@@ -369,7 +365,7 @@ pub(crate) async fn open_master(
 /// This profile keeps its own password: don't offer the master password again.
 #[tauri::command]
 #[specta::specta]
-pub async fn vault_no_join(state: S<'_>) -> Result<(), AppError> {
+pub async fn vault_no_join(state: S) -> Result<(), AppError> {
     no_join(&state).await
 }
 
@@ -384,8 +380,8 @@ async fn no_join(state: &AppState) -> Result<(), AppError> {
 #[tauri::command]
 #[specta::specta]
 pub async fn vault_unlock(
-    app: AppHandle,
-    state: S<'_>,
+    ctx: Ctx,
+    state: S,
     password: String,
     remember: bool,
 ) -> Result<(), AppError> {
@@ -411,8 +407,8 @@ pub async fn vault_unlock(
                 })?;
             // With Windows Hello on, the key stays remembered: Hello is what guards it.
             if !(remember || on) {
-                keychain::forget();
-            } else if !keychain::store(&vault.export_dek()) {
+                keychain::forget(&state.id);
+            } else if !keychain::store(&state.id, &vault.export_dek()) {
                 eprintln!("hopsh: could not store the vault key in the OS keychain");
             }
             (vault, "Password")
@@ -425,7 +421,7 @@ pub async fn vault_unlock(
         what.to_owned()
     };
     unlocked(&state, vault, &how);
-    let _ = VaultUnlockedEvent.emit(&app);
+    told(&ctx).await;
     Ok(())
 }
 
@@ -433,14 +429,14 @@ pub async fn vault_unlock(
 #[tauri::command]
 #[specta::specta]
 pub async fn vault_unlock_remembered(
-    app: AppHandle,
+    ctx: Ctx,
     window: tauri::WebviewWindow,
-    state: S<'_>,
+    state: S,
 ) -> Result<(), AppError> {
     let door = door(&state).await?;
     let dek = match &door {
         Door::Master(..) => keychain::load_master(),
-        Door::Own(_) => keychain::load(),
+        Door::Own(_) => keychain::load(&state.id),
     }
     .ok_or_else(|| AppError::invalid("This device doesn't remember the vault key"))?;
     let guarded = hello_on(&state, Some(&door)).await;
@@ -469,14 +465,14 @@ pub async fn vault_unlock_remembered(
                 "Remembered device key"
             };
             unlocked(&state, v, how);
-            let _ = VaultUnlockedEvent.emit(&app);
+            told(&ctx).await;
             Ok(())
         }
         Err(_) => {
             // Stale (e.g. vault re-created).
             match door {
                 Door::Master(..) => keychain::forget_master(),
-                Door::Own(_) => keychain::forget(),
+                Door::Own(_) => keychain::forget(&state.id),
             }
             Err(AppError::invalid(
                 "The remembered key no longer matches; enter your password",
@@ -489,9 +485,8 @@ pub async fn vault_unlock_remembered(
 #[tauri::command]
 #[specta::specta]
 pub async fn vault_recover(
-    app: AppHandle,
-    state: S<'_>,
-    profiles: State<'_, Profiles>,
+    ctx: Ctx,
+    state: S,
     recovery_key: String,
     new_password: String,
 ) -> Result<(), AppError> {
@@ -513,7 +508,7 @@ pub async fn vault_recover(
             keychain::forget_master();
             state.set_master(Some(key));
             state.set_vault(vault);
-            crate::passwords::catch_up(&state, &profiles.current()).await;
+            crate::passwords::catch_up(&ctx).await;
             state.audit(
                 "vault.recover",
                 None,
@@ -529,13 +524,13 @@ pub async fn vault_recover(
             .await?
             .map_err(vault_err)?;
             state.store.replace_lock(&new_header).await?;
-            keychain::forget();
+            keychain::forget(&state.id);
             state.set_vault(vault);
             state.audit("vault.recover", None, "New password, with the recovery key");
         }
     }
     load_lock_times(&state).await;
-    let _ = VaultUnlockedEvent.emit(&app);
+    told(&ctx).await;
     Ok(())
 }
 
@@ -580,8 +575,8 @@ fn own_password(
 #[tauri::command]
 #[specta::specta]
 pub async fn vault_change_password(
-    state: S<'_>,
-    profiles: State<'_, Profiles>,
+    state: S,
+    ctx: Ctx,
     current: String,
     new_password: String,
 ) -> Result<(), AppError> {
@@ -600,7 +595,7 @@ pub async fn vault_change_password(
             .map_err(vault_err)?;
             new_master_password(&state, new)?;
             state.set_master(Some(key));
-            crate::passwords::catch_up(&state, &profiles.current()).await;
+            crate::passwords::catch_up(&ctx).await;
             state.audit("vault.password_changed", None, "Master password changed");
         }
         Door::Own(header) => {
@@ -617,22 +612,22 @@ pub async fn vault_change_password(
     Ok(())
 }
 
-/// Lock now (Ctrl+Shift+L). Sessions keep running behind the lock screen.
+/// Lock now (Ctrl+Shift+L): every open profile. Sessions keep running behind the lock screen.
 #[tauri::command]
 #[specta::specta]
-pub fn vault_lock(app: AppHandle, state: S<'_>) {
-    // Every window hears it (the quick terminal, torn-off tabs), not only the one that locked.
-    lock_now(&app, &state, "Locked manually");
+pub fn vault_lock(app: AppHandle) {
+    // Every profile, and every window of it, not only the one that locked.
+    rooms::lock_all(&app, "Locked manually");
 }
 
 /// Forget the remembered key on this device.
 #[tauri::command]
 #[specta::specta]
-pub async fn vault_forget_device(state: S<'_>) -> Result<(), AppError> {
+pub async fn vault_forget_device(state: S) -> Result<(), AppError> {
     if matches!(door(&state).await?, Door::Master(..)) {
         keychain::forget_master();
     } else {
-        keychain::forget();
+        keychain::forget(&state.id);
     }
     state.audit(
         "vault.forget_device",
@@ -648,7 +643,7 @@ pub async fn vault_forget_device(state: S<'_>) -> Result<(), AppError> {
 #[specta::specta]
 pub async fn vault_set_hello(
     window: tauri::WebviewWindow,
-    state: S<'_>,
+    state: S,
     on: bool,
 ) -> Result<(), AppError> {
     let vault = state.vault()?;
@@ -661,7 +656,7 @@ pub async fn vault_set_hello(
         hello::verify(&window, hello::WHY_FIRST).await?;
         let kept = match &master {
             Some(m) => keychain::store_master(&m.export_dek()),
-            None => keychain::store(&vault.export_dek()),
+            None => keychain::store(&state.id, &vault.export_dek()),
         };
         if !kept {
             return Err(AppError::invalid(
@@ -671,7 +666,7 @@ pub async fn vault_set_hello(
     } else if shared {
         keychain::forget_master();
     } else {
-        keychain::forget();
+        keychain::forget(&state.id);
     }
     if shared {
         master::edit(&state.root, |now| {
@@ -691,7 +686,7 @@ pub async fn vault_set_hello(
 /// The user is active (throttled pings from the UI): postpones auto-lock.
 #[tauri::command]
 #[specta::specta]
-pub fn vault_activity(state: S<'_>) {
+pub fn vault_activity(state: S) {
     if state.is_unlocked() {
         state.touch();
     }
@@ -700,7 +695,7 @@ pub fn vault_activity(state: S<'_>) {
 /// Set the auto-lock timeout (0 = never).
 #[tauri::command]
 #[specta::specta]
-pub async fn vault_set_auto_lock(state: S<'_>, minutes: u32) -> Result<(), AppError> {
+pub async fn vault_set_auto_lock(state: S, minutes: u32) -> Result<(), AppError> {
     state.require_unlocked()?;
     if minutes > 24 * 60 {
         return Err(AppError::invalid("Choose at most 24 hours"));
@@ -731,7 +726,7 @@ pub async fn vault_set_auto_lock(state: S<'_>, minutes: u32) -> Result<(), AppEr
 /// Set how long a copied secret stays on the clipboard (0 = until replaced).
 #[tauri::command]
 #[specta::specta]
-pub async fn vault_set_clipboard_clear(state: S<'_>, seconds: u32) -> Result<(), AppError> {
+pub async fn vault_set_clipboard_clear(state: S, seconds: u32) -> Result<(), AppError> {
     state.require_unlocked()?;
     if seconds > 600 {
         return Err(AppError::invalid("Choose at most 10 minutes"));

@@ -52,7 +52,7 @@ async function prepare() {
   wrong = {};
   if (!master) wrong.master = "Enter your master password";
   for (const p of picks) {
-    if (passwords.busy(p.id)) wrong[p.id] = "Close its window first";
+    if (passwords.busy(p.id)) wrong[p.id] = "Another copy of Hopsh has it open";
     else if ((one || typed[p.id]) && isMasterPasswordTooShort(typed[p.id] ?? ""))
       wrong[p.id] = `Use at least ${MIN_MASTER_PASSWORD} characters`;
   }
